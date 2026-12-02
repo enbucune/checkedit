@@ -1,146 +1,114 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="vi">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Tra cứu dữ liệu tuyến</title>
-<link rel="stylesheet" href="style.css">
-<script src="https://accounts.google.com/gsi/client" async defer></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Previs Studio · ams → nhân vật 3D</title>
+<style>
+:root{--bg:#0e1116;--panel:#161b22;--panel2:#1f2630;--line:#2b3440;--text:#e6ebf1;--muted:#8b98a8;--accent:#4cb3ff;--rec:#ff5468}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--text);font:13px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;display:grid;grid-template-rows:auto 1fr auto;grid-template-columns:1fr 270px;overflow:hidden}
+button,select,input[type=number]{font:inherit;color:var(--text);background:var(--panel2);border:1px solid var(--line);border-radius:6px;height:30px;padding:0 10px}
+button{cursor:pointer;white-space:nowrap}
+button:hover:not(:disabled),select:hover{border-color:#3d4a5a}
+button:disabled{opacity:.45;cursor:default}
+.primary{background:#1f5f99;border-color:var(--accent)}
+.rec{background:#5a1d27;border-color:var(--rec);color:#ffd2d8}
+label{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+header{grid-column:1/3;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 12px;background:var(--panel);border-bottom:1px solid var(--line)}
+header b{margin-right:6px}
+.version{color:var(--muted);font-size:11px;font-weight:500}
+#diagnostics{display:grid;gap:6px;font-size:11px;font-variant-numeric:tabular-nums}
+.diag-row{display:grid;grid-template-columns:1fr auto auto;gap:6px;align-items:center}
+.diag-ok{color:#8ed1ad}.diag-warn{color:#ffbb79}.diag-bad{color:#ff8a94}
+#frameNumber{width:76px;padding:0 6px} #time{min-width:55px} footer{flex-wrap:wrap}
+@media(max-width:800px){body{grid-template-columns:minmax(0,1fr) 215px}aside{padding:8px}footer{gap:5px}}
+.sep{width:1px;height:22px;background:var(--line)}
+#viewport{position:relative;display:flex;align-items:center;justify-content:center;background:#000;overflow:hidden;min-height:0}
+#viewport canvas{display:block}
+#camTag{position:absolute;right:12px;top:10px;font-size:11px;padding:2px 8px;border-radius:4px;background:rgba(0,0,0,.55);color:#cfd8e3;pointer-events:none}
+#camTag.ams{background:rgba(160,40,60,.8);color:#fff}
+body.embed #camTag{display:none}
+#overlay{position:absolute;left:12px;top:10px;color:#cfd8e3;font-size:12px;text-shadow:0 1px 2px #000;pointer-events:none;white-space:pre}
+#drop{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(20,40,70,.7);font-size:18px;border:3px dashed var(--accent)}
+aside{grid-row:2/4;grid-column:2;background:var(--panel);border-left:1px solid var(--line);padding:12px;overflow:auto;display:flex;flex-direction:column;gap:14px}
+aside h3{margin:0 0 6px;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.char{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px;display:grid;gap:6px}
+.char .name{display:flex;gap:6px;align-items:center;font-weight:600}
+.swatch{width:12px;height:12px;border-radius:3px;flex:none}
+.char select{width:100%}
+.hint{color:var(--muted);font-size:12px;margin:0}
+#saved{display:grid;gap:4px}
+#saved div{display:flex;align-items:center;gap:6px;font-size:12px}
+#saved span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#saved button{height:22px;padding:0 8px;font-size:11px}
+footer{grid-column:1;display:flex;gap:10px;align-items:center;padding:8px 12px;background:var(--panel);border-top:1px solid var(--line)}
+#time{flex:1}
+#clock{font-variant-numeric:tabular-nums;min-width:110px;text-align:right;color:var(--muted)}
+#progress{position:absolute;left:0;right:0;bottom:0;height:4px;background:transparent}
+#progress i{display:block;height:100%;width:0;background:var(--rec)}
+#status{color:var(--muted);flex:1;min-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.toggles{display:grid;gap:6px}
+body.embed{display:block;background:transparent}
+body.embed header,body.embed aside,body.embed footer,body.embed #overlay{display:none}
+body.embed #viewport{position:fixed;inset:0}
+</style>
 </head>
 <body>
-
-<div class="app-shell">
-
-  <aside class="rail" id="rail">
-    <div class="rail-brand">
-      <span class="rail-brand-mark">🚌</span>
-      <div>
-        <div class="rail-brand-title">Tra cứu dữ liệu tuyến</div>
-        <div class="rail-brand-sub">Đối chiếu EBMS &amp; phân công</div>
-      </div>
-    </div>
-
-    <div id="authArea" class="rail-auth">
-      <button id="btnGoogleLogin" class="btn btn-login">
-        <img src="https://www.google.com/favicon.ico" alt="" style="width:16px;height:16px;vertical-align:middle;margin-right:6px">
-        Đăng nhập bằng Google
-      </button>
-      <div id="userInfo" class="user-info" style="display:none">
-        <img id="userAvatar" class="user-avatar" alt="">
-        <div class="user-meta">
-          <span id="userName" class="user-name"></span>
-          <button id="btnLogout" class="link-btn">Đăng xuất</button>
-        </div>
-      </div>
-    </div>
-
-    <div id="mainContent" class="rail-body">
-      <section class="rail-section">
-        <h2 class="rail-heading">Dữ liệu nguồn</h2>
-        <div id="dropzone" class="dropzone">
-          <div class="dz-icon">📥</div>
-          <div class="dz-text">Kéo thả file Excel vào đây<br><span>hoặc bấm để chọn file</span></div>
-          <input type="file" id="fileInput" accept=".xlsx,.xls" multiple hidden>
-        </div>
-        <div id="fileList" class="file-list"></div>
-        <p class="field-hint">File trên Drive tự xóa sau 5 giờ. Quá hạn thì upload lại.</p>
-        <button id="btnClearFiles" class="link-btn link-btn-danger">Xóa danh sách file</button>
-      </section>
-
-      <section class="rail-section">
-        <h2 class="rail-heading">Thông tin ghi nhận</h2>
-        <div class="field-group">
-          <label class="field-label" for="inputNgayDo">Ngày ghi nhận</label>
-          <input type="date" id="inputNgayDo" class="field-input">
-        </div>
-        <div class="field-group">
-          <label class="field-label" for="inputNguoiDo">Người đo</label>
-          <input type="text" id="inputNguoiDo" class="field-input" value="Nguyễn Hoài Nam" placeholder="Nhập tên người đo">
-        </div>
-        <p class="field-hint">Áp dụng cho Trích xuất NV. Để trống ngày sẽ lấy hôm nay.</p>
-      </section>
-
-      <section class="rail-section">
-        <h2 class="rail-heading">Tác vụ</h2>
-        <div class="task-list">
-          <button class="task-btn" data-action="soSanhEBMS">
-            <span class="task-icon">📊</span>
-            <span>
-              <span class="task-title">So sánh EBMS</span>
-              <span class="task-desc">Đối chiếu phân công với EBMS</span>
-            </span>
-          </button>
-          <button class="task-btn" data-action="trichXuatV1">
-            <span class="task-icon">👥</span>
-            <span>
-              <span class="task-title">Trích xuất NV v1</span>
-              <span class="task-desc">Ngày · Tuyến · Giờ đi · Tên · CV</span>
-            </span>
-          </button>
-          <button class="task-btn" data-action="tongHopXe">
-            <span class="task-icon">🚐</span>
-            <span>
-              <span class="task-title">Tổng hợp Xe</span>
-              <span class="task-desc">Lịch chạy · Cảnh báo giờ · Mất chuyến</span>
-            </span>
-          </button>
-        </div>
-      </section>
-    </div>
-  </aside>
-
-  <main class="workspace">
-
-    <div id="loginNotice" class="empty-state">
-      <div class="empty-icon">🔐</div>
-      <h2>Đăng nhập để bắt đầu tra cứu</h2>
-      <p>Đăng nhập Google ở thanh bên trái để tải dữ liệu và chạy tác vụ.</p>
-    </div>
-
-    <div id="resultsWorkspace" style="display:none">
-
-      <div id="noDataYet" class="empty-state">
-        <div class="empty-icon">📂</div>
-        <h2>Chưa có dữ liệu để tra cứu</h2>
-        <p>Tải file Excel lên và chạy một tác vụ ở thanh bên trái.</p>
-      </div>
-
-      <div class="lookup-bar" style="display:none">
-        <div class="search-field">
-          <span class="search-icon">🔍</span>
-          <input type="text" id="searchInput" placeholder="Tìm theo tuyến, tên, biển số, ghi chú...">
-        </div>
-        <div class="lookup-meta" id="lookupMeta"></div>
-      </div>
-
-      <div id="statCards" class="stat-cards" style="display:none"></div>
-      <div id="routeTabs" class="route-tabs" style="display:none"></div>
-      <div id="filterChips" class="filter-chips" style="display:none"></div>
-
-      <section class="card result-card" id="resultCard" style="display:none">
-        <div class="result-head">
-          <h2 id="resultTitle">Kết quả</h2>
-          <div class="result-actions">
-            <button id="btnExportCSV" class="btn btn-ghost">⬇️ Xuất CSV</button>
-            <button id="btnCloseResult" class="btn btn-ghost">✖️ Đóng</button>
-          </div>
-        </div>
-        <div id="copyBar" class="copy-bar" style="display:none"></div>
-        <div id="summary" class="summary"></div>
-        <div id="resultContent" class="result-content"></div>
-      </section>
-
-    </div>
-
-  </main>
-
-</div>
-
-<div id="loading" class="loading" style="display:none">
-  <div class="spinner"></div>
-  <div id="loadingText">Đang xử lý...</div>
-</div>
-
-<script src="app.js"></script>
+<header>
+  <b>Previs Studio <span class="version">0.2</span></b>
+  <select id="scene" title="Cảnh trong AI Motion Studio"></select>
+  <button id="open">Mở JSON / model…</button>
+  <input id="file" type="file" accept=".json,.glb,.fbx" multiple hidden>
+  <span class="sep"></span>
+  <label>Bối cảnh <select id="env"></select></label>
+  <label>Khung hình <select id="aspect">
+    <option value="16:9">16:9</option><option value="2.39:1">Điện ảnh 2.39:1</option><option value="9:16">9:16 dọc</option><option value="1:1">1:1</option>
+  </select></label>
+  <label>Camera <select id="camMode" title="C: đổi nhanh giữa xem chuyển động và camera ams">
+    <option value="review">Xem chuyển động (đứng yên)</option>
+    <option value="follow">Bám nhân vật (không xoay)</option>
+    <option value="ams">Camera cảnh ams (setup quay)</option>
+  </select></label>
+  <button id="camReset" title="F: đặt lại góc nhìn vào nhân vật">Căn lại góc</button>
+  <label>Chất lượng <select id="quality"><option value="low" selected>Nhẹ (M1)</option><option value="high">Cao</option></select></label>
+  <span class="sep"></span>
+  <label>Xuất <select id="res"><option value="1080">1080p</option><option value="1440">1440p</option><option value="2160">4K</option><option value="720">720p</option></select></label>
+  <button id="export" class="rec">● Xuất video</button>
+  <span id="status"></span>
+</header>
+<main id="viewport"><div id="overlay"></div><div id="camTag"></div><div id="drop">Thả file .json (cảnh ams) hoặc .glb / .fbx (nhân vật Mixamo)</div><div id="progress"><i></i></div></main>
+<aside>
+  <section><h3>Nhân vật</h3><div id="chars"></div>
+    <p class="hint">Model phải có khung xương Mixamo. Tải nhân vật miễn phí ở mixamo.com (định dạng FBX, "With Skin", T-pose) rồi thả vào đây. Model đã nạp được lưu trong trình duyệt, mở lại trang vẫn còn.</p>
+    <div id="saved"></div></section>
+  <section class="toggles"><h3>Hiển thị</h3>
+    <label><input type="checkbox" id="ikLegs" checked> Khoá chân đúng toạ độ ams (IK)</label>
+    <label><input type="checkbox" id="ikArms" checked> Cổ tay đúng toạ độ ams (IK)</label>
+    <label><input type="checkbox" id="skeleton"> Hiện khung ams để đối chiếu</label>
+    <label><input type="checkbox" id="tint" checked> Tô màu theo nhân vật (Xbot)</label>
+    <label><input type="checkbox" id="ao" checked> Đổ bóng khe (AO)</label>
+    <label><input type="checkbox" id="bloom" checked> Bloom nhẹ</label>
+    <label>Phơi sáng <input type="range" id="exposure" min="0.4" max="2" step="0.05" value="1"></label>
+  </section>
+  <section><h3>Kiểm tra khớp / IK</h3>
+    <label><input type="checkbox" id="debugIK"> Hiện điểm đích & sai lệch</label>
+    <div id="diagnostics"><p class="hint">Bật để xem sai số khuỷu, gối, cổ tay và cổ chân.</p></div>
+    <p class="hint">Đầu mút: xanh ≤ 1 cm · cam ≤ 3 cm · đỏ > 3 cm. Khuỷu/gối có thể lệch do khác tỉ lệ xương.</p>
+  </section>
+  <section><h3>Phím tắt</h3><p class="hint">Space: phát/dừng · ← →: lùi/tiến 1 frame · Home: về đầu · C: đổi camera xem / camera ams · F: căn lại góc xem</p></section>
+</aside>
+<footer>
+  <button id="play" class="primary">▶ Phát</button>
+  <button id="prevFrame" title="Lùi một frame">◀</button>
+  <button id="nextFrame" title="Tiến một frame">▶</button>
+  <input id="time" type="range" min="0" max="10" step="0.001" value="0">
+  <label>Frame <input id="frameNumber" type="number" min="0" max="0" value="0"></label>
+  <label><input id="loop" type="checkbox" checked> Lặp</label>
+  <span id="clock">0.00 / 0.00s</span>
+  <label>Tốc độ <select id="speed"><option>0.25</option><option>0.5</option><option selected>1</option><option>2</option></select></label>
+</footer>
+<script type="module" src="/src/main.js"></script>
 </body>
 </html>
