@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {scopeFrames,removeScopedFrame,writeChannel,snapTime} from '../editing.js';
-import {validate,migrate,presetChannels,evalLocal,optimize} from '../core.js?v=0.34';
-import {makeAiBrief} from '../library.js?v=0.34';
-import {makeBVH,makeGLB} from '../exporters.js?v=0.34';
+import {validate,migrate,presetChannels,evalLocal,optimize} from '../core.js?v=0.35';
+import {makeAiBrief} from '../library.js?v=0.35';
+import {makeBVH,makeGLB} from '../exporters.js?v=0.35';
 const read=f=>migrate(JSON.parse(fs.readFileSync(new URL('../'+f,import.meta.url),'utf8')));
 const p=read('project.json');
 const b=JSON.stringify(p.tracks.filter(t=>t.actor==='B')),cam=JSON.stringify(p.cameraKeys),other=JSON.stringify(p.tracks.filter(t=>t.actor==='A'&&t.joint!=='R_elbow'));

@@ -1,0 +1,307 @@
+{
+  "schemaVersion": 2,
+  "app": "0.35",
+  "fps": 30,
+  "duration": 3,
+  "characters": [
+    {
+      "id": "A",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "yaw": 90,
+      "color": "#65caff"
+    }
+  ],
+  "objects": [
+    {
+      "name": "Kiếm",
+      "desc": "kiếm thẳng hai lưỡi, chuôi bọc da, chắn tay bằng đồng",
+      "shape": "sword",
+      "position": [
+        -2.7,
+        0.15000000000000002,
+        -2.2
+      ],
+      "size": [
+        1,
+        0.2,
+        0.04
+      ],
+      "color": "#c9d1d9"
+    },
+    {
+      "name": "Đao",
+      "desc": "đao một lưỡi bản rộng, lưỡi hơi cong",
+      "shape": "saber",
+      "position": [
+        -0.9,
+        0.11,
+        -2.2
+      ],
+      "size": [
+        1.05,
+        0.12,
+        0.04
+      ],
+      "color": "#c9d1d9"
+    },
+    {
+      "name": "Kiếm Nhật",
+      "desc": "katana lưỡi cong, chuôi quấn dây, tsuba tròn",
+      "shape": "katana",
+      "position": [
+        0.9,
+        0.09,
+        -2.2
+      ],
+      "size": [
+        1.02,
+        0.08,
+        0.08
+      ],
+      "color": "#c9d1d9"
+    },
+    {
+      "name": "Dao găm",
+      "desc": "dao găm lưỡi nhọn hai cạnh",
+      "shape": "dagger",
+      "position": [
+        2.7,
+        0.09,
+        -2.2
+      ],
+      "size": [
+        0.32,
+        0.08,
+        0.03
+      ],
+      "color": "#c9d1d9"
+    },
+    {
+      "name": "Dao",
+      "desc": "dao một lưỡi, cán gỗ",
+      "shape": "knife",
+      "position": [
+        -2.7,
+        0.07500000000000001,
+        -1.1
+      ],
+      "size": [
+        0.3,
+        0.05,
+        0.025
+      ],
+      "color": "#c9d1d9"
+    },
+    {
+      "name": "Kéo đóng",
+      "desc": "kéo hai vòng tay cầm, tư thế đóng",
+      "shape": "scissors",
+      "position": [
+        -0.9,
+        0.10500000000000001,
+        -1.1
+      ],
+      "size": [
+        0.23,
+        0.11,
+        0.025
+      ],
+      "color": "#497ca0"
+    },
+    {
+      "name": "Kéo mở",
+      "desc": "kéo hai vòng tay cầm, tư thế mở",
+      "shape": "scissors_open",
+      "position": [
+        0.9,
+        0.13,
+        -1.1
+      ],
+      "size": [
+        0.23,
+        0.16,
+        0.025
+      ],
+      "color": "#497ca0"
+    },
+    {
+      "name": "Dao bếp bản rộng",
+      "desc": "dao bếp bản rộng, cán gỗ",
+      "shape": "cleaver",
+      "position": [
+        2.7,
+        0.10500000000000001,
+        -1.1
+      ],
+      "size": [
+        0.34,
+        0.11,
+        0.03
+      ],
+      "color": "#73523d"
+    },
+    {
+      "name": "Đại kiếm",
+      "desc": "đại kiếm fantasy bản rộng, chắn tay trang trí",
+      "shape": "greatsword",
+      "position": [
+        -2.7,
+        0.21000000000000002,
+        0
+      ],
+      "size": [
+        1.4,
+        0.32,
+        0.09
+      ],
+      "color": "#526c89"
+    },
+    {
+      "name": "Giáo",
+      "desc": "giáo cán gỗ dài, mũi thép hình lá",
+      "shape": "spear",
+      "position": [
+        -0.9,
+        0.1,
+        0
+      ],
+      "size": [
+        2.15,
+        0.1,
+        0.06
+      ],
+      "color": "#8b5a2b"
+    },
+    {
+      "name": "Gậy",
+      "desc": "gậy gỗ tròn",
+      "shape": "staff",
+      "position": [
+        0.9,
+        0.07,
+        0
+      ],
+      "size": [
+        1.6,
+        0.04,
+        0.04
+      ],
+      "color": "#8b5a2b"
+    },
+    {
+      "name": "Rìu",
+      "desc": "rìu cán gỗ, lưỡi thép",
+      "shape": "axe",
+      "position": [
+        2.7,
+        0.18,
+        0
+      ],
+      "size": [
+        0.7,
+        0.26,
+        0.04
+      ],
+      "color": "#8b5a2b"
+    },
+    {
+      "name": "Búa",
+      "desc": "búa cán gỗ, đầu sắt",
+      "shape": "hammer",
+      "position": [
+        -2.7,
+        0.13,
+        1.1
+      ],
+      "size": [
+        0.5,
+        0.16,
+        0.08
+      ],
+      "color": "#8b5a2b"
+    },
+    {
+      "name": "Cờ lê",
+      "desc": "cờ lê hai đầu, màu thép",
+      "shape": "wrench",
+      "position": [
+        -0.9,
+        0.0825,
+        1.1
+      ],
+      "size": [
+        0.25,
+        0.065,
+        0.018
+      ],
+      "color": "#8b9cac"
+    },
+    {
+      "name": "Tua vít",
+      "desc": "tua vít cán nhựa",
+      "shape": "screwdriver",
+      "position": [
+        0.9,
+        0.0675,
+        1.1
+      ],
+      "size": [
+        0.22,
+        0.035,
+        0.035
+      ],
+      "color": "#dd8240"
+    },
+    {
+      "name": "Đèn pin",
+      "desc": "đèn pin cầm tay",
+      "shape": "flashlight",
+      "position": [
+        2.7,
+        0.08,
+        1.1
+      ],
+      "size": [
+        0.22,
+        0.06,
+        0.06
+      ],
+      "color": "#445b74"
+    },
+    {
+      "name": "Xẻng",
+      "desc": "xẻng cán gỗ, lưỡi thép",
+      "shape": "shovel",
+      "position": [
+        -2.7,
+        0.175,
+        2.2
+      ],
+      "size": [
+        1.05,
+        0.25,
+        0.08
+      ],
+      "color": "#71523d"
+    }
+  ],
+  "tracks": [],
+  "cameraKeys": [
+    [
+      0,
+      25,
+      55,
+      10,
+      "smooth",
+      0,
+      0,
+      0,
+      35
+    ]
+  ],
+  "notes": []
+}

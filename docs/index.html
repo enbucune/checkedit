@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="vi">
 <meta charset="utf-8">
-<meta name="app-version" content="0.34">
+<meta name="app-version" content="0.35">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>AI Motion Studio</title>
 <style>
@@ -200,7 +200,7 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
 </style>
 
 <header class="topbar">
- <div class="brand">AI Motion Studio<small>v0.34 · Motion Lab</small></div>
+ <div class="brand">AI Motion Studio<small>v0.35 · Props Lab</small></div>
  <div class="grp">
   <label class="button" for="upload" title="Mở file project JSON">Mở</label>
   <input id="upload" type="file" accept=".json">
@@ -579,5 +579,5 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
 </dialog>
 
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
-<script type="module">import('./engine.js?v=0.34').catch(e=>{document.getElementById('status').textContent='Không khởi động được studio: '+e.message+' · mở qua localhost/HTTPS và kiểm tra mạng CDN';console.error(e)});</script>
+<script type="module">import('./engine.js?v=0.35').catch(e=>{document.getElementById('status').textContent='Không khởi động được studio: '+e.message+' · mở qua localhost/HTTPS và kiểm tra mạng CDN';console.error(e)});</script>
 </html>

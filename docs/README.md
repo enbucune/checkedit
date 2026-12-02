@@ -1,4 +1,4 @@
-# AI Motion Studio v0.34 — Motion Lab
+# AI Motion Studio v0.35 — Props Lab
 
 Bản nâng cấp từ meochano2 qua v0.32. Giữ schema JSON v2, các cảnh, model Xbot, retarget, thư viện chuyển động và công cụ xuất của bản gốc.
 
@@ -39,3 +39,10 @@ node --experimental-default-type=module tests/motion-lab.test.mjs
 ```
 
 Đã chạy cả hai bộ kiểm thử, kiểm tra cú pháp toàn bộ JS/MJS, không có ID HTML trùng. Các test mới kiểm tra capture/mask, blend override/additive, fade, mute, cô lập nhân vật/camera, dữ liệu nguồn không đổi, giới hạn graph, giới hạn root assist, xuất BVH/GLB sau bake. Chưa chạy kiểm thử giao diện WebGL hoặc đánh giá chất lượng IK thực tế do môi trường không phân giải được CDN Three.js; cần thử thao tác kéo tay/chân, preview và graph trên trình duyệt có mạng. Không bổ sung model anime, không chuyển sang WebGPU.
+
+## v0.35 — Props Lab
+- 17 mẫu đạo cụ 3D procedural dùng chung hình học giữa rig nhẹ, chế độ 3D và xuất GLB.
+- 8 mẫu mới: đại kiếm, kéo đóng, kéo mở, dao bếp bản rộng, cờ lê, tua vít, đèn pin, xẻng.
+- Mở tab Thư viện → Đạo cụ; chọn mẫu, chỉnh vị trí / xoay / kích thước, chọn Cầm / thả để gắn vào tay.
+- Kéo mở và đóng là hai mẫu tĩnh độc lập, chưa có khớp bản lề. Va chạm vẫn dựa trên hộp bao; các mẫu cũ ngoài danh sách 17 vẫn giữ phương thức xuất GLB cũ.
+- Mở `props-showcase.json` để xem các mẫu. Kiểm thử Node: `node tests/props.test.mjs`. Chưa kiểm thử WebGL trực tiếp.

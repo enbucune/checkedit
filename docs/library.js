@@ -1,6 +1,6 @@
 // AI Motion Studio library: poses, motion clips, timeline ops, notes, prompt, agent API.
 // Pure data functions on the project JSON. Used by the UI (engine.js), the CLI and AI agents alike.
-import {SEG,segDist,attachAt,propTransform,propLowest,isAttachTrack,objectName,characterName,ANKLE_HEIGHT as ANK,evalPose,solveTwoBone,solveHinge,jointLimit,cameraChannel,cameraLens,checkMotion,limbHit,Q as QT,APP_VERSION,SCHEMA_VERSION,JOINTS,BODY_JOINTS,HAND_PRESETS,presetAngles,fingerJoints,isPresetTrack,isContactTrack,sample,migrate,validate,optimize,fullReport,stringifyProject,evalLocal,fk,lowestPoint,contactAt,DEFAULT_CAMERA} from './core.js?v=0.34';
+import {SEG,segDist,attachAt,propTransform,propLowest,isAttachTrack,objectName,characterName,ANKLE_HEIGHT as ANK,evalPose,solveTwoBone,solveHinge,jointLimit,cameraChannel,cameraLens,checkMotion,limbHit,Q as QT,APP_VERSION,SCHEMA_VERSION,JOINTS,BODY_JOINTS,HAND_PRESETS,presetAngles,fingerJoints,isPresetTrack,isContactTrack,sample,migrate,validate,optimize,fullReport,stringifyProject,evalLocal,fk,lowestPoint,contactAt,DEFAULT_CAMERA} from './core.js?v=0.35';
 
 const R=Math.PI/180;
 const snap=(p,t)=>Math.round(t*p.fps)/p.fps;
@@ -194,6 +194,15 @@ export function uniqueObjectName(p,base){let used=new Set((p.objects||[]).map((o
 // Thư viện đạo cụ dựng sẵn. Trục dài luôn là X, chuôi / báng ở đầu -X để "Đặt khít vào lòng bàn tay" cầm đúng chuôi.
 // size là kích thước thật (m); vật vẫn là hộp bao khi tính toán, shape chỉ đổi hình hiển thị 3D.
 export const PROP_SHAPES={
+ greatsword:{label:'Đại kiếm',group:'Vũ khí',size:[1.4,.32,.09],color:'#526c89',desc:'đại kiếm fantasy bản rộng, chắn tay trang trí'},
+ scissors:{label:'Kéo đóng',group:'Dụng cụ',size:[.23,.11,.025],color:'#497ca0',desc:'kéo hai vòng tay cầm, tư thế đóng'},
+ scissors_open:{label:'Kéo mở',group:'Dụng cụ',size:[.23,.16,.025],color:'#497ca0',desc:'kéo hai vòng tay cầm, tư thế mở'},
+ cleaver:{label:'Dao bếp bản rộng',group:'Dụng cụ',size:[.34,.11,.03],color:'#73523d',desc:'dao bếp bản rộng, cán gỗ'},
+ wrench:{label:'Cờ lê',group:'Dụng cụ',size:[.25,.065,.018],color:'#8b9cac',desc:'cờ lê hai đầu, màu thép'},
+ screwdriver:{label:'Tua vít',group:'Dụng cụ',size:[.22,.035,.035],color:'#dd8240',desc:'tua vít cán nhựa'},
+ flashlight:{label:'Đèn pin',group:'Dụng cụ',size:[.22,.06,.06],color:'#445b74',desc:'đèn pin cầm tay'},
+ shovel:{label:'Xẻng',group:'Dụng cụ',size:[1.05,.25,.08],color:'#71523d',desc:'xẻng cán gỗ, lưỡi thép'},
+
  sword:{label:'Kiếm',group:'Vũ khí',size:[1,.2,.04],color:'#c9d1d9',desc:'kiếm thẳng hai lưỡi, chuôi bọc da, chắn tay bằng đồng'},
  saber:{label:'Đao',group:'Vũ khí',size:[1.05,.12,.04],color:'#c9d1d9',desc:'đao một lưỡi bản rộng, lưỡi hơi cong'},
  katana:{label:'Kiếm Nhật',group:'Vũ khí',size:[1.02,.08,.08],color:'#c9d1d9',desc:'katana lưỡi cong, chuôi quấn dây, tsuba tròn'},
@@ -354,7 +363,7 @@ export function makeAiBrief(input,{level='detailed'}={}){const L=BRIEF_LEVELS[le
  const cast=p.characters.map(c=>{let {l}=W(c.id,0);return {id:c.id,...(c.name?{name:c.name}:{}),...(c.desc?{desc:c.desc}:{}),color:c.color,heightM:1.88,start:{position:l.pos.map(r3),facingDeg:r1(l.yaw),facing:facingWords(p,c.id,0,l.yaw)}}});
  const propTrack=(i,ax)=>p.tracks.find(t=>t.actor==='@object:'+i&&t.axis===ax);
  const props=(p.objects||[]).map((o,i)=>{let tr=p.tracks.filter(t=>t.actor==='@object:'+i&&t.keys.length>1&&!isAttachTrack(t)&&varies(t)),anim=null;if(tr.length){let ts=tr.flatMap(t=>t.keys.map(k=>k[0]));anim={from:r3(Math.min(...ts)),to:r3(Math.max(...ts)),changes:[...new Set(tr.map(t=>({p:'position',r:'rotation',s:'size'})[t.axis[0]]))]}}
-  let holds=propHolds(p,i);return {index:i,name:objectName(o,i),...(o.desc?{desc:o.desc}:{}),...(holds.length?{holds:holds.map(h=>({from:h.from,to:h.to,by:h.by,part:h.joint}))}:{}),shape:'box',...(()=>{let t0=propTransform(p,i,0);return {sizeM:t0.size.map(r3),position:t0.pos.map(r3),rotationDeg:t0.rotDeg.map(r1)}})(),color:o.color,...(anim?{animated:anim}:{})}});
+  let holds=propHolds(p,i);return {index:i,name:objectName(o,i),...(o.desc?{desc:o.desc}:{}),...(holds.length?{holds:holds.map(h=>({from:h.from,to:h.to,by:h.by,part:h.joint}))}:{}),shape:o.shape||'box',...(()=>{let t0=propTransform(p,i,0);return {sizeM:t0.size.map(r3),position:t0.pos.map(r3),rotationDeg:t0.rotDeg.map(r1)}})(),color:o.color,...(anim?{animated:anim}:{})}});
  // camera
  const cams=(p.cameraKeys?.length?p.cameraKeys:[[0,...DEFAULT_CAMERA.slice(0,3),'smooth',...DEFAULT_CAMERA.slice(3)]]).map((k,i,a)=>{let tgt=[k[5]??0,k[6]??1,k[7]??0],A=k[1]*Math.PI/180,E=k[2]*Math.PI/180,pos=[tgt[0]+Math.sin(A)*Math.cos(E)*k[3],tgt[1]+Math.sin(E)*k[3],tgt[2]+Math.cos(A)*Math.cos(E)*k[3]],prev=a[i-1],move='static';
   if(prev){let da=k[1]-prev[1],dd=k[3]-prev[3];move=[Math.abs(da)>5?`orbit ${da>0?'left':'right'} ${Math.abs(Math.round(da))}°`:'',dd<-.4?'push in':dd>.4?'pull out':''].filter(Boolean).join(' + ')||'hold'}
@@ -392,7 +401,7 @@ export function makeAiBrief(input,{level='detailed'}={}){const L=BRIEF_LEVELS[le
  const brief={format:'ai-motion-studio/ai-brief',version:1,app:APP_VERSION,detail:{level,description:L.label},
   howToRead:['Units: metres, seconds, degrees. World axes: +Y up, floor at y=0. A character with yaw 0° faces +Z; yaw +90° faces +X.',
    'Characters are 1.88 m mannequins. "root" is the point between the feet on the floor; "hips" is ~0.94 m above it. Joint names: L_ = the character\'s own left.',
-   'cast/props: who and what is in the scene (name + desc = how it should look). Each prop is a box of sizeM at position (centre). props[].holds = time ranges when a character holds it (part = joint: R_wrist right hand, L_wrist left hand, chest back, hips hip); after a hold ends the prop is released (it falls / stays where trajectory.props says).',
+   'cast/props: who and what is in the scene (name + desc = how it should look). Each prop has a shape and bounding box of sizeM at position (centre). props[].holds = time ranges when a character holds it (part = joint: R_wrist right hand, L_wrist left hand, chest back, hips hip); after a hold ends the prop is released (it falls / stays where trajectory.props says).',
    'beats: the action timeline. keyPoses give world positions of the main joints at start / peak (decisive moment) / end; result = hit | blocked | miss | dodged | evade | guard | knocked down. strikingLimb = the hand/foot delivering the attack; impact = what it touched first; alsoTouches = other parts touched at the same moment (within 3 cm); graze:true = only brushed the defender\'s arm while dodging.',
    'contacts: body parts touching between characters (intended = planned hit). feetOnGround: time ranges when each foot is planted (no sliding).',
    'camera: shot description plus exact numbers; position = where the camera is, target = what it looks at; vertical FOV 42°.',

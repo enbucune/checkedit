@@ -1,6 +1,7 @@
+import {propModel} from './prop-models.js?v=0.35';
 // AI Motion Studio — exporters: BVH, glTF (.glb), OpenPose keypoints, Google Flow pack, ZIP. Pure JS (browser + Node).
-import {APP_VERSION,RIG,OFFSET,Q,V,fk,evalPose,sample,cameraChannel,DEFAULT_CAMERA,cameraLens,lensToFov,propTransform,propLowest,attachAt,objectName,ANKLE_HEIGHT} from './core.js?v=0.34';
-import {camWords,propHolds} from './library.js?v=0.34';
+import {APP_VERSION,RIG,OFFSET,Q,V,fk,evalPose,sample,cameraChannel,DEFAULT_CAMERA,cameraLens,lensToFov,propTransform,propLowest,attachAt,objectName,ANKLE_HEIGHT} from './core.js?v=0.35';
+import {camWords,propHolds} from './library.js?v=0.35';
 const R=Math.PI/180,num=v=>{let s=(+v).toFixed(5);s=s.replace(/0+$/,'').replace(/\.$/,'');return s==='-0'?'0':s};
 const CHILDREN=(()=>{let m={};for(let [n,par] of RIG)(m[par||'']||(m[par||'']=[])).push(n);return m})();
 const REST=(()=>{let pos={};for(let [n,par,off] of RIG)pos[n]=V.add(par?pos[par]:[0,0,0],off);return pos})();
@@ -59,7 +60,7 @@ export function makeGLB(p,{fps=p.fps,t0=0,t1=p.duration,aspect=16/9}={}){
   animate(nodeOf.$root,'translation',rootT);animate(nodeOf.$root,'rotation',rootR);for(let [n] of RIG){animate(nodeOf[n],'rotation',rot[n]);if(isIdent('rotation',g.nodes[nodeOf[n]].rotation)&&!g.animations[0].channels.some(ch=>ch.target.node===nodeOf[n]))delete g.nodes[nodeOf[n]].rotation}}
  // props (unit cube scaled by size; world transform incl. being held)
  let cube=meshBuilder();cube.box([0,0,0],[1,1,1],0);let cP=acc(new Float32Array(cube.P),'VEC3',5126,34962,true),cN=acc(new Float32Array(cube.N),'VEC3',5126,34962,false),cI=acc(new Uint32Array(cube.I),'SCALAR',5125,34963,false);
- (p.objects||[]).forEach((o,i)=>{g.meshes.push({name:objectName(o,i),primitives:[{attributes:{POSITION:cP,NORMAL:cN},indices:cI,material:material(objectName(o,i),o.color||'#64748b')}]});let ni=node({name:objectName(o,i),mesh:g.meshes.length-1,extras:{desc:o.desc||''}});g.scenes[0].nodes.push(ni);
+ (p.objects||[]).forEach((o,i)=>{const model=propModel(o.shape,o.color);let primitives=model?model.map(part=>{let m=material(part.name,part.color);g.materials[m].doubleSided=true;g.materials[m].pbrMetallicRoughness.metallicFactor=['steel','edge','gold'].includes(part.name)?.72:.08;return {attributes:{POSITION:acc(new Float32Array(part.positions),'VEC3',5126,34962,true),NORMAL:acc(new Float32Array(part.normals),'VEC3',5126,34962,false)},material:m}}):[{attributes:{POSITION:cP,NORMAL:cN},indices:cI,material:material(objectName(o,i),o.color||'#64748b')}];g.meshes.push({name:objectName(o,i),primitives});let ni=node({name:objectName(o,i),mesh:g.meshes.length-1,extras:{desc:o.desc||'',shape:o.shape||'box'}});g.scenes[0].nodes.push(ni);
   let F=ts.length,tr=new Float32Array(F*3),rq=new Float32Array(F*4),sc=new Float32Array(F*3);ts.forEach((t,f)=>{let x=propTransform(p,i,t);tr.set(x.pos,f*3);rq.set(x.q,f*4);sc.set(x.size,f*3)});animate(ni,'translation',tr);animate(ni,'rotation',rq);animate(ni,'scale',sc);
   for(let path of ['rotation','scale'])if(isIdent(path,g.nodes[ni][path])&&!g.animations[0].channels.some(ch=>ch.target.node===ni&&ch.target.path===path))delete g.nodes[ni][path]});
  // camera (glTF cameras look down local −Z: columns = right, up, back)

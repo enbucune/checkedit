@@ -1,5 +1,6 @@
 // Bối cảnh: ánh sáng, sàn, bầu trời, vật thể ams và hậu kỳ.
 import * as THREE from 'three';
+import {propModel,PROP_MODELS} from '../prop-models.js?v=0.35';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { Sky } from 'three/addons/objects/Sky.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
@@ -147,8 +148,11 @@ const SHAPE_BUILDERS = (() => {
     rock(g, M) { const geo = new THREE.IcosahedronGeometry(.3, 2), p = geo.attributes.position, r = rng(17); for (let i = 0; i < p.count; i++) { const k = .8 + r() * .35; p.setXYZ(i, p.getX(i) * k, p.getY(i) * k * .7, p.getZ(i) * k * .85); } geo.computeVertexNormals(); g.add(new THREE.Mesh(geo, M.stone)); },
   };
 })();
-export const PROP_SHAPE_KEYS = Object.keys(SHAPE_BUILDERS);
+export const PROP_SHAPE_KEYS = [...new Set([...Object.keys(SHAPE_BUILDERS),...PROP_MODELS])];
 function buildShape(spec) {
+  const model=propModel(spec.shape,spec.color);
+  if(model){const g=new THREE.Group();for(const part of model){const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(part.positions,3));geo.setAttribute('normal',new THREE.Float32BufferAttribute(part.normals,3));const metallic=['steel','edge','gold'].includes(part.name);const mesh=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:part.color,metalness:metallic?.72:.08,roughness:metallic?.33:.64,side:THREE.DoubleSide}));mesh.castShadow=mesh.receiveShadow=true;g.add(mesh)}return g;}
+
   const inner = new THREE.Group(); SHAPE_BUILDERS[spec.shape](inner, propMats(spec));
   const bb = new THREE.Box3().setFromObject(inner), size = bb.getSize(new THREE.Vector3()), c = bb.getCenter(new THREE.Vector3());
   for (const k of ['x', 'y', 'z']) size[k] = Math.max(size[k], 1e-4);
@@ -267,7 +271,7 @@ export class Stage {
   buildProps(objects) {
     for (const m of this.props) { m.traverse(o => { if (o.isMesh) { o.geometry.dispose(); for (const x of [].concat(o.material)) x.dispose(); } }); this.propGroup.remove(m); }
     this.props = (objects || []).map(o => {
-      if (SHAPE_BUILDERS[o.shape]) { const g = buildShape(o); this.propGroup.add(g); return g; }
+      if (SHAPE_BUILDERS[o.shape] || PROP_MODELS.includes(o.shape)) { const g = buildShape(o); this.propGroup.add(g); return g; }
       const m = new THREE.Mesh(new RoundedBoxGeometry(1, 1, 1, 3, .04), materialFor(o));
       m.castShadow = m.receiveShadow = true; this.propGroup.add(m); return m;
     });
