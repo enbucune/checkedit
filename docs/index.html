@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="vi">
 <meta charset="utf-8">
-<meta name="app-version" content="0.37">
+<meta name="app-version" content="0.38">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>AI Motion Studio</title>
 <style>
@@ -200,7 +200,7 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
 </style>
 
 <header class="topbar">
- <div class="brand">AI Motion Studio<small>v0.37 · Quick Equip + Zoom</small></div>
+ <div class="brand">AI Motion Studio<small>v0.38 · Smart Motion</small></div>
  <div class="grp">
   <label class="button" for="upload" title="Mở file project JSON">Mở</label>
   <input id="upload" type="file" accept=".json">
@@ -326,7 +326,7 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
       <button id="dropBtn" title="Thả và tự tạo đường rơi theo trọng lực xuống sàn (chỉnh lại keyframe sau)">⤓ Thả rơi xuống sàn</button>
       <button id="snapGripBtn" title="Đặt vật thể nằm khít trong nắm tay (cạnh dài nằm ngang qua lòng bàn tay)">Đặt khít vào lòng bàn tay</button>
       <label class="toggle"><input id="keepGripPose" type="checkbox"> Giữ vị trí hiện tại (cầm thủ công)</label><label class="toggle"><input id="autoHand" type="checkbox" checked> Tự nắm tay khi cầm, mở tay khi thả</label>
-      <p class="hint">Khi đang cầm, kéo / xoay vật thể để chỉnh kiểu cầm (tự lưu).</p>
+      <div class="row"><button id="smartGripNow" class="primary">Cầm bằng 2 tay</button><button id="smartGripRange">Cầm theo đoạn…</button></div><p class="hint">Cầm 2 tay tại playhead hoặc dùng Motion Lab để bake theo đoạn. Cần gắn đạo cụ vào tay chính trước.</p><p class="hint">Khi đang cầm, kéo / xoay vật thể để chỉnh kiểu cầm (tự lưu).</p>
      </div>
     </div>
     <div class="card"><h4 id="jointCardTitle">Khớp</h4>
@@ -370,6 +370,19 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
    </section>
 
    <section class="tab" data-tab="motionlab">
+    <div class="card"><h4>Smart Motion · chỉnh theo đoạn</h4><div class="stack">
+      <div class="row"><label class="field">Từ giây<input id="smartStart" type="number" min="0" step="0.033333" value="0"></label><label class="field">Đến giây<input id="smartEnd" type="number" min="0" step="0.033333" value="2"></label></div>
+      <div class="row"><button id="smartStartHere">Từ playhead</button><button id="smartEndHere">Đến playhead</button></div>
+      <label class="field">Nhân vật<select id="smartActor"></select></label><label class="field">Vùng cơ thể<select id="smartMask"></select></label>
+      <label class="field">Khoảng cách tay phụ (m)<input id="smartSpacing" type="number" min="-0.5" max="0.5" step="0.01" value="0.12"></label>
+      <button id="smartBakeGrip" class="primary">Bake cầm hai tay · đạo cụ đang chọn</button>
+      <button id="smartMirror">Lật tư thế cả đoạn</button>
+      <label class="field">Độ làm mượt<input id="smartStrength" type="range" min="0" max="1" step="0.05" value="0.5"></label><button id="smartSmooth">Làm mượt các key</button>
+      <button id="smartContacts">Tự phát hiện chân trụ · toàn cảnh</button>
+      <div class="row"><label class="field">Dịch X (m)<input id="smartX" type="number" step="0.1" value="0"></label><label class="field">Dịch Z (m)<input id="smartZ" type="number" step="0.1" value="1"></label><label class="field">Độ cong (m)<input id="smartArc" type="number" step="0.1" value="0"></label></div><button id="smartPath">Thêm đường di chuyển</button>
+      <p class="hint" id="smartInfo" role="status">Chọn khoảng và nhân vật. Bake tạo key tại mỗi frame; Ctrl+Z hoàn tác. Cầm hai tay theo đạo cụ đang chọn.</p>
+    </div></div>
+    <div class="card"><h4>Góc nhìn nhanh</h4><div class="stack"><div class="row"><button data-smart-view="0,0">Trước</button><button data-smart-view="180,0">Sau</button><button data-smart-view="90,0">Trái</button><button data-smart-view="-90,0">Phải</button></div><div class="row"><button data-smart-view="0,89">Trên</button><button data-smart-view="0,-89">Dưới</button><button id="smartFocus">Focus (F)</button></div><p class="hint">Chỉ đổi camera xem, không ghi key camera quay.</p></div></div>
     <div class="card"><h4>Graph Editor · F-curves</h4><div class="stack"><div class="row"><select id="graphActor" aria-label="Nhân vật"></select><select id="graphJoint" aria-label="Khớp"></select><select id="graphAxis" aria-label="Trục"></select></div><button id="graphFollow">Lấy khớp đang chọn</button><canvas id="graphCanvas" width="320" height="200" aria-label="Đồ thị keyframe"></canvas><div class="row"><label class="field">Giây<input id="graphTime" type="number" step="0.0333"></label><label class="field">Giá trị<input id="graphValue" type="number" step="0.1"></label></div><label class="field">Nội suy tới key<select id="graphEase"><option value="smooth">Smooth</option><option value="linear">Linear</option><option value="hold">Hold</option><option value="easeIn">Ease In</option><option value="easeOut">Ease Out</option><option value="easeInOut">Ease In-Out</option><option value="strike">Strike</option><option value="overshoot">Overshoot</option></select></label><div class="row"><button id="graphSet" class="primary">Cập nhật key</button><button id="graphAdd">+ Key tại playhead</button><button id="graphDelete" class="danger">Xoá</button></div><p class="hint" id="graphInfo">Chọn kênh. Kéo điểm để sửa thời gian và giá trị. Kéo ngang bị giới hạn giữa hai key liền kề.</p></div></div>
     <div class="card"><h4>Animation Layers · Motion Mixer</h4><div class="stack"><label class="field">Nhân vật nguồn<select id="mixActor"></select></label><label class="field">Vùng cơ thể<select id="mixMask"></select></label><div class="row"><label class="field">Từ giây<input id="mixFrom" type="number" min="0" step="0.1" value="0"></label><label class="field">Đến giây<input id="mixTo" type="number" min="0" step="0.1" value="2"></label></div><button id="mixCapture" class="primary">+ Lấy chuyển động vào layer</button><div id="mixLayers"></div><div class="row"><button id="mixPreview">Xem thử (áp dụng tạm)</button><button id="mixApply" class="primary">Bake vào timeline</button></div><div class="row"><button id="mixSave">Lưu layer JSON</button><label class="button" for="mixImport">Mở layer JSON</label><input id="mixImport" type="file" accept=".json" hidden></div><p class="hint" id="mixInfo">Layer lưu độc lập; trộn theo thứ tự từ trên xuống. Override thay giá trị; Additive cộng phần chênh với frame đầu. Bake mới ghi vào project, có Undo.</p></div></div>
    </section>
@@ -580,5 +593,5 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
 </dialog>
 
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
-<script type="module">import('./engine.js?v=0.37').catch(e=>{document.getElementById('status').textContent='Không khởi động được studio: '+e.message+' · mở qua localhost/HTTPS và kiểm tra mạng CDN';console.error(e)});</script>
+<script type="module">import('./engine.js?v=0.38').catch(e=>{document.getElementById('status').textContent='Không khởi động được studio: '+e.message+' · mở qua localhost/HTTPS và kiểm tra mạng CDN';console.error(e)});</script>
 </html>

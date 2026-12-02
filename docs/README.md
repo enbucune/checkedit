@@ -1,4 +1,4 @@
-# AI Motion Studio v0.37 — Quick Equip + Zoom
+# AI Motion Studio v0.38 — Smart Motion
 
 Bản nâng cấp từ meochano2 qua v0.32. Giữ schema JSON v2, các cảnh, model Xbot, retarget, thư viện chuyển động và công cụ xuất của bản gốc.
 
@@ -52,3 +52,11 @@ Trong Thư viện → Đạo cụ, chọn nhân vật/tay trên menu rồi bấm
 
 ## v0.37 — Viewport zoom
 Lăn chuột lên/xuống hoặc cuộn dọc trackpad để zoom trong mọi chế độ công cụ. Shift+cuộn dịch ngang; Alt+cuộn xoay; vuốt ngang trackpad xoay ngang. Chụm trackpad có hỗ trợ khi trình duyệt gửi wheel Ctrl. Camera xem độc lập với camera quay. Xóa bộ nhận wheel cũ vốn chặn một số chuột trên Mac. Cuộn ở inspector và timeline vẫn giữ chức năng riêng.
+
+## v0.38 — Smart Motion
+- Trong Thư viện, gắn đạo cụ vào tay chính như v0.37. Chọn đạo cụ → Chỉnh → Cầm bằng 2 tay (tại frame hiện tại), hoặc Cầm theo đoạn… → Motion Lab → chọn thời gian và Bake cầm hai tay. Khoảng cách tay phụ là điểm dịch dọc theo trục đạo cụ ảo; điều chỉnh dấu và giá trị nếu cần. Solver dùng hinge IK, không di chuyển tay chính và từ chối bake nếu lỗi lòng bàn tay vượt 6 cm ở bất kỳ frame nào. Không tự duy trì constraint trực tiếp khi sửa tay chính sau bake: chạy lại bake. Có Undo. Mở smart-motion-demo.json để xem ví dụ đã bake.
+- Motion Lab → Smart Motion: lật tư thế theo đoạn theo mask (không lật đường đi, đạo cụ, hoặc contact); làm mượt giá trị key trung gian, bỏ qua Hold/Strike/Overshoot; tự phát hiện chân trụ trên mặt sàn toàn cảnh từ độ cao và vận tốc, không ghi đè track contact có sẵn. Không phát hiện va chạm tay vào vật thể tùy ý.
+- Thêm đường di chuyển: nhập độ dịch X/Z và độ cong ngang, áp dụng offset mượt lên root, giữ offset cuối đoạn. Không sinh bước chân, không tự cân bằng; kiểm tra contact sau khi dùng.
+- Góc nhìn nhanh: sáu hướng + Focus, chỉ tác động camera xem.
+- Bake theo FPS, tối đa 3600 frame/cảnh. Chỉ sửa kênh mục tiêu, giữ mẫu frame bên ngoài đoạn; nội suy dưới frame có thể đổi và file có thể lớn hơn. Không thêm schema, model anime, solver vật lý, multi-select hoặc Quad View.
+- Kiểm thử: chạy `node --experimental-default-type=module tests/smart-motion.test.mjs` và các test cũ. Tất cả sáu bộ test đạt, bao gồm bảy scene cũ và xuất GLB/BVH. Chưa chạy WebGL/DOM đầu-cuối vì CDN không phân giải được.

@@ -1,12 +1,13 @@
-import {viewportWheel,wheelDistance} from './viewport-wheel.js?v=0.37';
-import {propModel} from './prop-models.js?v=0.37';
-import {MASKS,captureLayer,composeLayers,validateLayer,editGraphKey,rootAssist} from './animation-tools.js?v=0.37';
-import {scopeFrames,removeScopedFrame,writeChannel,snapTime} from './editing.js?v=0.37';
+import {twoHandGrip,mirrorRange,smoothKeys,autoContacts,offsetPath} from './smart-motion.js?v=0.38';
+import {viewportWheel,wheelDistance} from './viewport-wheel.js?v=0.38';
+import {propModel} from './prop-models.js?v=0.38';
+import {MASKS,captureLayer,composeLayers,validateLayer,editGraphKey,rootAssist} from './animation-tools.js?v=0.38';
+import {scopeFrames,removeScopedFrame,writeChannel,snapTime} from './editing.js?v=0.38';
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 import {TransformControls} from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/TransformControls.js';
-import {APP_VERSION,HAND_PRESETS,presetAngles,presetChannels,isPresetTrack,fingerJoints,sample,migrate,validate,optimize,stringifyProject,actorTracks,footLock,fullReport,RIG,objectName,easeValue,attachAt,fk,evalPose,V,propTransform,jointLimit,cameraLens,lensToFov,DEFAULT_LENS} from './core.js?v=0.37';
-import {makeBVH,makeGLB,makeFlowPack,zipStore,poseKeypoints,drawOpenPose,cameraAt,frameTimes} from './exporters.js?v=0.37';
-import {POSES,MOTIONS,listMotions,applyPose,mirrorPose,applyMotion,extractClip,moveKeys,scaleRange,deleteFrames,addNote,makePrompt,runCommands,catalog,inspect,bakeProject,addObject,removeObject,duplicateObject,makeAiBrief,stringifyBrief,grabObject,equipObject,addEquippedProp,AUTO_GRIP_FRACTION,handOccupied,releaseObject,dropObject,snapToHand,propHolds,HOLD_JOINTS,newLibrary,normLibrary,libPut,mergeLibrary,capturePose,useLibMotion,PROP_SHAPES} from './library.js?v=0.37';
+import {APP_VERSION,HAND_PRESETS,presetAngles,presetChannels,isPresetTrack,fingerJoints,sample,migrate,validate,optimize,stringifyProject,actorTracks,footLock,fullReport,RIG,objectName,easeValue,attachAt,fk,evalPose,V,propTransform,jointLimit,cameraLens,lensToFov,DEFAULT_LENS} from './core.js?v=0.38';
+import {makeBVH,makeGLB,makeFlowPack,zipStore,poseKeypoints,drawOpenPose,cameraAt,frameTimes} from './exporters.js?v=0.38';
+import {POSES,MOTIONS,listMotions,applyPose,mirrorPose,applyMotion,extractClip,moveKeys,scaleRange,deleteFrames,addNote,makePrompt,runCommands,catalog,inspect,bakeProject,addObject,removeObject,duplicateObject,makeAiBrief,stringifyBrief,grabObject,equipObject,addEquippedProp,AUTO_GRIP_FRACTION,handOccupied,releaseObject,dropObject,snapToHand,propHolds,HOLD_JOINTS,newLibrary,normLibrary,libPut,mergeLibrary,capturePose,useLibMotion,PROP_SHAPES} from './library.js?v=0.38';
 const $=id=>document.getElementById(id), rad=Math.PI/180;
 const scene=new T.Scene();scene.background=new T.Color(0x182332);const grid=new T.GridHelper(12,24);scene.add(grid);const renderer=new T.WebGLRenderer({antialias:false,preserveDrawingBuffer:true});renderer.setPixelRatio(1);$('view').append(renderer.domElement);const camera=new T.PerspectiveCamera(42,1,.05,100);
 const sphere=new T.SphereGeometry(1,14,10), cylinder=new T.CylinderGeometry(1,1,1,10), cube=new T.BoxGeometry(1,1,1);let project, actors=[], props=[], time=0, playing=false, az=0, recording=false;
@@ -1268,4 +1269,23 @@ function solveCoordinatedIK(ik,target){
  const prevLoad=load;load=function(p){prevLoad(p);chosen=-1;dragKey=null;actorSig='';graphSig='';syncActors();keyFields();paintGraph(true)};
  new ResizeObserver(()=>paintGraph(true)).observe(gc);if(project){syncActors();keyFields();renderLayers()}
  Object.assign(window.ams,{captureLayer:(id,a,b,mask)=>captureLayer(project,id,a,b,mask),composeLayers:ls=>composeLayers(project,ls)});
+}
+
+// Smart Motion: explicit range bake, transactional edits and undo.
+{
+ const say=m=>{$('smartInfo').textContent=m;$('status').textContent=m};
+ const actor=$('smartActor'),mask=$('smartMask');for(let [k,v] of Object.entries(MASKS))mask.append(new Option(v,k));
+ let sig='';function sync(){if(!project)return;let ids=project.characters.map(c=>c.id),s=ids.join('|');if(s!==sig){let old=actor.value;actor.replaceChildren(...project.characters.map(c=>new Option(c.name?c.id+' · '+c.name:c.id,c.id)));if(ids.includes(old))actor.value=old;sig=s}let i=selObj();let h=i==null?null:attachAt(project,i,time);$('smartGripNow').disabled=$('smartGripRange').disabled=!h||!/_wrist$/.test(h.joint)||recording;}
+ const oldDraw=draw;draw=function(){oldDraw();if(!exporting)sync()};const oldSelect=select;select=function(s){oldSelect(s);sync();if(s?.actor)actor.value=s.actor};
+ function bounds(){let a=Number($('smartStart').value),b=Number($('smartEnd').value);if($('smartStart').value===''||$('smartEnd').value==='')throw Error('Nhập đủ khoảng thời gian');return [a,b]}
+ function action(fn){if(!project||recording)return;if(draft.size||camDraft){say('Lưu hoặc bỏ chỉnh sửa đang dở trước');return}playing=false;try{let r=fn();if(!r)return;let errors=validate(r.project).errors;if(errors.length)throw Error(errors[0]);snapshot();project.tracks=r.project.tracks;seek(time);afterEdit(r.msg);say(r.msg)}catch(e){say(e.message)}}
+ function grip(a,b){let i=selObj();if(i==null)throw Error('Chọn đạo cụ đang được cầm');let r=twoHandGrip(project,i,a,b,{spacing:Number($('smartSpacing').value)});if(r.unreachable)throw Error('Không bake: '+r.unreachable+' frame lệch >6 cm (tối đa '+(r.worst*100).toFixed(1)+' cm). Hãy đưa tay chính gần thân hơn hoặc đổi khoảng cách tay phụ.');return {...r,msg:`Đã bake cầm hai tay · ${r.frames} frame · sai số tối đa ${(r.worst*100).toFixed(1)} cm · Ctrl+Z hoàn tác`}}
+ $('smartGripNow').onclick=()=>action(()=>grip(nowT(),nowT()));$('smartGripRange').onclick=()=>{let i=selObj();if(i==null)return;$('smartStart').value=nowT();let h=attachAt(project,i,time),tr=project.tracks.find(t=>t.actor==='@object:'+i&&t.axis==='attach'),next=tr?.keys.find(k=>k[0]>time+1e-7);$('smartEnd').value=Math.max(nowT(),Math.min(project.duration,next?next[0]-1/project.fps:project.duration,nowT()+2));if(h)actor.value=h.to;showTab('motionlab')};
+ $('smartStartHere').onclick=()=>$('smartStart').value=nowT();$('smartEndHere').onclick=()=>$('smartEnd').value=nowT();
+ $('smartBakeGrip').onclick=()=>action(()=>grip(...bounds()));$('smartMirror').onclick=()=>action(()=>({project:mirrorRange(project,actor.value,...bounds(),mask.value),msg:'Đã lật tư thế theo đoạn · giữ nguyên root, camera và đạo cụ'}));
+ $('smartSmooth').onclick=()=>action(()=>{let r=smoothKeys(project,actor.value,...bounds(),mask.value,Number($('smartStrength').value));if(!r.count){say('Không có key trung gian phù hợp');return null}return {...r,msg:'Đã làm mượt '+r.count+' key · giữ điểm đầu/cuối và đoạn Hold/Strike/Overshoot'}});
+ $('smartContacts').onclick=()=>action(()=>{let r=autoContacts(project,actor.value);if(!r.added){say('Không tìm được đoạn chân trụ mới; chân có contact cũ không bị sửa');return null}return {...r,msg:'Đã thêm '+r.added+' đoạn khóa chân · giữ contact cũ'}});
+ $('smartPath').onclick=()=>action(()=>({project:offsetPath(project,actor.value,...bounds(),Number($('smartX').value),Number($('smartZ').value),Number($('smartArc').value)),msg:'Đã thêm đường di chuyển root · không tự sinh bước chân, kiểm tra contact nếu cần'}));
+ for(let b of document.querySelectorAll('[data-smart-view]'))b.onclick=()=>{if(!project||recording)return;if(shotView&&camDraft){say('Lưu camera quay trước khi đổi góc xem');return}setShotView(false);let st=viewState().slice(),[a,e]=b.dataset.smartView.split(',').map(Number);st[0]=a;st[1]=e;setCam(st);invalidate()};$('smartFocus').onclick=()=>{if(!project||recording)return;if(shotView&&camDraft){say('Lưu camera quay trước khi focus');return}setShotView(false);frameSelected()};
+ sync();Object.assign(window.ams,{smartGrip:(i,a,b,o)=>twoHandGrip(project,i,a,b,o),smartMirror:(id,a,b,m)=>mirrorRange(project,id,a,b,m),smartContacts:id=>autoContacts(project,id)});
 }
