@@ -1,6 +1,6 @@
 // AI Motion Studio library: poses, motion clips, timeline ops, notes, prompt, agent API.
 // Pure data functions on the project JSON. Used by the UI (engine.js), the CLI and AI agents alike.
-import {SEG,segDist,attachAt,propTransform,propLowest,isAttachTrack,objectName,characterName,ANKLE_HEIGHT as ANK,evalPose,solveTwoBone,solveHinge,jointLimit,cameraChannel,cameraLens,checkMotion,limbHit,Q as QT,APP_VERSION,SCHEMA_VERSION,JOINTS,BODY_JOINTS,HAND_PRESETS,presetAngles,fingerJoints,isPresetTrack,isContactTrack,sample,migrate,validate,optimize,fullReport,stringifyProject,evalLocal,fk,lowestPoint,contactAt,DEFAULT_CAMERA} from './core.js?v=0.35';
+import {SEG,segDist,attachAt,propTransform,propLowest,isAttachTrack,objectName,characterName,ANKLE_HEIGHT as ANK,evalPose,solveTwoBone,solveHinge,jointLimit,cameraChannel,cameraLens,checkMotion,limbHit,Q as QT,APP_VERSION,SCHEMA_VERSION,JOINTS,BODY_JOINTS,HAND_PRESETS,presetAngles,fingerJoints,isPresetTrack,isContactTrack,sample,migrate,validate,optimize,fullReport,stringifyProject,evalLocal,fk,lowestPoint,contactAt,DEFAULT_CAMERA} from './core.js?v=0.37';
 
 const R=Math.PI/180;
 const snap=(p,t)=>Math.round(t*p.fps)/p.fps;
@@ -428,6 +428,13 @@ export function grabObject(p,i,actor,joint,t,{handPreset='auto'}={}){i=propIndex
  setKey(p,'@object:'+i,'$root','attach',t,{to:actor,joint,offset,rot});
  if(handPreset&&/_wrist$/.test(joint))applyHand(p,actor,joint[0],handPreset==='auto'?'sword':handPreset,t);
  return {offset,rot,distanceM:+Math.hypot(...d).toFixed(3)}}
+// Auto equip visual props at their handle, rather than preserving the old world pose.
+// Fractions along the normalized visual asset, not dimensions of real tools.
+export const AUTO_GRIP_FRACTION=Object.freeze({sword:.13,saber:.13,katana:.13,greatsword:.16,dagger:.13,knife:.19,cleaver:.19,scissors:.16,scissors_open:.16,spear:.43,staff:.5,axe:.18,hammer:.18,wrench:.48,screwdriver:.25,flashlight:.34,shovel:.26});
+export function handOccupied(p,actor,joint,t,except=-1){return (p.objects||[]).findIndex((o,i)=>{if(i===except)return false;let h=attachAt(p,i,t);return h?.to===actor&&h.joint===joint})}
+export function equipObject(p,i,actor,joint,t,{handPreset='auto'}={}){i=propIndex(p,i);t=snap(p,t);if(!p.objects?.[i])throw Error('Không có đạo cụ');if(!p.characters.some(c=>c.id===actor))throw Error('Không có nhân vật '+actor);if(!/^[LR]_wrist$/.test(joint))throw Error('Chọn tay trái hoặc tay phải');if(handOccupied(p,actor,joint,t,i)>=0)throw Error('Tay này đang cầm vật thể khác. Hãy thả trước hoặc chọn tay còn lại.');
+ let r=grabObject(p,i,actor,joint,t,{handPreset});return {...r,...snapToHand(p,i,t)}}
+export function addEquippedProp(p,shape,actor,joint,t,{position=[0,.25,0],handPreset='auto'}={}){let d=PROP_SHAPES[shape];if(!d||!Object.hasOwn(AUTO_GRIP_FRACTION,shape))throw Error('Đạo cụ chưa có điểm cầm tự động');if(!p.characters.some(c=>c.id===actor)||! /^[LR]_wrist$/.test(joint))throw Error('Chọn nhân vật và tay');if(handOccupied(p,actor,joint,snap(p,t))>=0)throw Error('Tay này đang cầm vật thể khác. Hãy thả trước hoặc chọn tay còn lại.');let i=addObject(p,{name:d.label,desc:d.desc,shape,color:d.color,size:d.size.slice(),position});equipObject(p,i,actor,joint,t,{handPreset});return i}
 // Release at time t: the prop stays exactly where it left the hand (keys px..rz written at t); animate the fall yourself or use dropObject.
 export function releaseObject(p,i,t,{handPreset='auto'}={}){i=propIndex(p,i);t=snap(p,t);let held=attachAt(p,i,t);if(!held)throw Error('Vật thể đang không được cầm');let tf=propTransform(p,i,t);
  setKey(p,'@object:'+i,'$root','attach',t,null);let a='@object:'+i,cur=evalAxis=>{let tr=findTrack(p,a,'$root',evalAxis);return tr?sample(tr.keys,t):null};
@@ -451,7 +458,8 @@ export function propHolds(p,i){let tr=p.tracks.find(x=>x.actor==='@object:'+i&&x
 
 // Snap the active grip: the prop's longest side runs across the fist (joint local +X), handle end in the palm.
 export function snapToHand(p,i,t){i=propIndex(p,i);let held=attachAt(p,i,t);if(!held)throw Error('Vật thể đang không được cầm');let tf=propTransform(p,i,t),size=tf.size,L=[0,1,2].reduce((m,k)=>size[k]>size[m]?k:m,0);
- let rot=L===0?[0,0,0]:L===1?[0,0,-90]:[0,90,0],len=size[L],grip=/_wrist$/.test(held.joint)?[0,-.085,.012]:[0,0,.12],offset=[grip[0]+Math.max(0,len/2-.09),grip[1],grip[2]].map(v=>+v.toFixed(4));
+ let shape=p.objects[i].shape,known=Object.hasOwn(AUTO_GRIP_FRACTION,shape),wrist=/_wrist$/.test(held.joint);if(known)L=0;
+ let rot=L===0?[0,0,0]:L===1?[0,0,-90]:[0,90,0],len=size[L],grip=wrist?[0,-.075,-.035]:[0,0,.12],fraction=known?AUTO_GRIP_FRACTION[shape]:null,offset=[grip[0]+(fraction===null?Math.max(0,len/2-.09):len*(.5-fraction)),grip[1],grip[2]].map(v=>+v.toFixed(4));
  let tr=p.tracks.find(x=>x.actor==='@object:'+i&&x.axis==='attach'),k=tr.keys.find(k=>Math.abs(k[0]-held.from)<1e-9);k[1]={...k[1],offset,rot};return {offset,rot}}
 
 // ================= v0.20: personal library — poses + clips reused across projects =================

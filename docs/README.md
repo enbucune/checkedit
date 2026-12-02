@@ -1,4 +1,4 @@
-# AI Motion Studio v0.35 — Props Lab
+# AI Motion Studio v0.37 — Quick Equip + Zoom
 
 Bản nâng cấp từ meochano2 qua v0.32. Giữ schema JSON v2, các cảnh, model Xbot, retarget, thư viện chuyển động và công cụ xuất của bản gốc.
 
@@ -40,9 +40,15 @@ node --experimental-default-type=module tests/motion-lab.test.mjs
 
 Đã chạy cả hai bộ kiểm thử, kiểm tra cú pháp toàn bộ JS/MJS, không có ID HTML trùng. Các test mới kiểm tra capture/mask, blend override/additive, fade, mute, cô lập nhân vật/camera, dữ liệu nguồn không đổi, giới hạn graph, giới hạn root assist, xuất BVH/GLB sau bake. Chưa chạy kiểm thử giao diện WebGL hoặc đánh giá chất lượng IK thực tế do môi trường không phân giải được CDN Three.js; cần thử thao tác kéo tay/chân, preview và graph trên trình duyệt có mạng. Không bổ sung model anime, không chuyển sang WebGPU.
 
-## v0.35 — Props Lab
+## v0.36 — Props Lab
 - 17 mẫu đạo cụ 3D procedural dùng chung hình học giữa rig nhẹ, chế độ 3D và xuất GLB.
 - 8 mẫu mới: đại kiếm, kéo đóng, kéo mở, dao bếp bản rộng, cờ lê, tua vít, đèn pin, xẻng.
 - Mở tab Thư viện → Đạo cụ; chọn mẫu, chỉnh vị trí / xoay / kích thước, chọn Cầm / thả để gắn vào tay.
 - Kéo mở và đóng là hai mẫu tĩnh độc lập, chưa có khớp bản lề. Va chạm vẫn dựa trên hộp bao; các mẫu cũ ngoài danh sách 17 vẫn giữ phương thức xuất GLB cũ.
 - Mở `props-showcase.json` để xem các mẫu. Kiểm thử Node: `node tests/props.test.mjs`. Chưa kiểm thử WebGL trực tiếp.
+
+## v0.36 — Quick Equip
+Trong Thư viện → Đạo cụ, chọn nhân vật/tay trên menu rồi bấm đạo cụ. Tự gắn điểm cầm và tạo preset ngón tay ở frame đang đứng. Tay đã cầm đạo cụ khác sẽ báo lỗi thay vì chồng vật thể. Chọn Đặt vào cảnh để thêm như cũ. Với vật thể có sẵn, Cầm ngay tự đặt chuôi; tích Giữ vị trí hiện tại để cầm theo cách thủ công cũ. Các điểm cầm là ước lượng trên rig mannequin, chưa mô phỏng va chạm ngón tay hoặc hai vòng kéo.
+
+## v0.37 — Viewport zoom
+Lăn chuột lên/xuống hoặc cuộn dọc trackpad để zoom trong mọi chế độ công cụ. Shift+cuộn dịch ngang; Alt+cuộn xoay; vuốt ngang trackpad xoay ngang. Chụm trackpad có hỗ trợ khi trình duyệt gửi wheel Ctrl. Camera xem độc lập với camera quay. Xóa bộ nhận wheel cũ vốn chặn một số chuột trên Mac. Cuộn ở inspector và timeline vẫn giữ chức năng riêng.

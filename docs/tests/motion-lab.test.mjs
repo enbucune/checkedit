@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {validate,migrate,sample,evalLocal} from '../core.js?v=0.35';
-import {captureLayer,composeLayers,maskIncludes,validateLayer,editGraphKey,rootAssist} from '../animation-tools.js?v=0.35';
-import {makeBVH,makeGLB} from '../exporters.js?v=0.35';
+import {validate,migrate,sample,evalLocal} from '../core.js?v=0.36';
+import {captureLayer,composeLayers,maskIncludes,validateLayer,editGraphKey,rootAssist} from '../animation-tools.js?v=0.36';
+import {makeBVH,makeGLB} from '../exporters.js?v=0.36';
 const p=migrate(JSON.parse(fs.readFileSync(new URL('../project.json',import.meta.url),'utf8')));
 const original=JSON.stringify(p), layer=captureLayer(p,'A',0,2,'arms');
 assert(layer.tracks.length>0);assert(layer.tracks.every(t=>maskIncludes('arms',t.joint)));assert.equal(layer.duration,2);

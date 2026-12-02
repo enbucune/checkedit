@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="vi">
 <meta charset="utf-8">
-<meta name="app-version" content="0.35">
+<meta name="app-version" content="0.37">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>AI Motion Studio</title>
 <style>
@@ -200,7 +200,7 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
 </style>
 
 <header class="topbar">
- <div class="brand">AI Motion Studio<small>v0.35 · Props Lab</small></div>
+ <div class="brand">AI Motion Studio<small>v0.37 · Quick Equip + Zoom</small></div>
  <div class="grp">
   <label class="button" for="upload" title="Mở file project JSON">Mở</label>
   <input id="upload" type="file" accept=".json">
@@ -250,7 +250,7 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
    </div>
    <div id="labels" aria-hidden="true"></div>
    <div id="hoverTip" hidden></div>
-   <p id="navHint">Kéo trái để xoay quanh điểm nhìn · kéo phải hoặc Shift + kéo để dịch · cuộn để zoom</p>
+   <p id="navHint">Kéo trái để xoay quanh điểm nhìn · kéo phải hoặc Shift + kéo để dịch · lăn chuột để zoom · Shift+cuộn để dịch</p>
    <div hidden>
     <select id="tool"><option value="camera">Camera</option><option value="rotate">Xoay khớp / vật thể</option><option value="move">Di chuyển nhân vật / vật thể</option><option value="scale">Co giãn vật thể</option><option value="ik">IK · kéo tay, chân, thân, đầu</option></select>
     <select id="cameraMode"><option value="orbit">Xoay quanh điểm</option><option value="pan">Kéo ngang / dọc</option><option value="fly">Góc nhìn tự do</option></select>
@@ -322,10 +322,10 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
      <div class="stack">
       <p class="hint" id="holdState">Tự do</p>
       <select id="holdWho" aria-label="Ai cầm, bằng đâu"></select>
-      <div class="row"><button id="grabBtn" class="primary" title="Gắn vật thể vào khớp đã chọn từ mốc này, giữ nguyên vị trí hiện tại làm kiểu cầm">✊ Cầm tại mốc này</button><button id="releaseBtn" title="Thả tại mốc này: vật thể dừng đúng chỗ rời tay, anh tự keyframe đường rơi">Thả</button></div>
+      <div class="row"><button id="grabBtn" class="primary" title="Tự đặt đạo cụ vào lòng bàn tay tại mốc này">✊ Cầm ngay</button><button id="releaseBtn" title="Thả tại mốc này: vật thể dừng đúng chỗ rời tay, anh tự keyframe đường rơi">Thả</button></div>
       <button id="dropBtn" title="Thả và tự tạo đường rơi theo trọng lực xuống sàn (chỉnh lại keyframe sau)">⤓ Thả rơi xuống sàn</button>
       <button id="snapGripBtn" title="Đặt vật thể nằm khít trong nắm tay (cạnh dài nằm ngang qua lòng bàn tay)">Đặt khít vào lòng bàn tay</button>
-      <label class="toggle"><input id="autoHand" type="checkbox" checked> Tự nắm tay khi cầm, mở tay khi thả</label>
+      <label class="toggle"><input id="keepGripPose" type="checkbox"> Giữ vị trí hiện tại (cầm thủ công)</label><label class="toggle"><input id="autoHand" type="checkbox" checked> Tự nắm tay khi cầm, mở tay khi thả</label>
       <p class="hint">Khi đang cầm, kéo / xoay vật thể để chỉnh kiểu cầm (tự lưu).</p>
      </div>
     </div>
@@ -398,8 +398,8 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
      </div>
     </div>
     <div class="card"><h4>Đạo cụ</h4>
-     <div class="stack"><div id="propLib"></div>
-      <p class="hint">Bấm để thêm vào chỗ camera đang nhìn. Vũ khí có chuôi / báng ở một đầu: chọn tay ở thẻ Cầm / thả, bấm ✊ Cầm rồi "Đặt khít vào lòng bàn tay" là cầm đúng chuôi. Đổi hình dáng vật thể bất kỳ ở thẻ Vật thể.</p>
+     <div class="stack"><label for="propEquipWho">Thêm đạo cụ trực tiếp vào tay</label><select id="propEquipWho" aria-label="Nhân vật và tay cầm"><option value="floor">Đặt vào cảnh (không cầm)</option></select><div id="propLib"></div>
+      <p class="hint">Chọn nhân vật và tay, sau đó bấm một đạo cụ: tự đặt chuôi vào tay tại mốc hiện tại. Chọn “Đặt vào cảnh” để thêm tự do. Đồ vật chưa có điểm cầm tự động vẫn được đặt vào cảnh.</p>
      </div>
     </div>
     <div class="card"><h4>Thư viện của anh</h4>
@@ -563,6 +563,7 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
   <div class="sc"><span>Xoá toàn bộ key lớp / vùng trên timeline cũ</span><span><kbd>Shift+Delete</kbd></span></div>
   <div class="sc"><span>Keyframe trước / sau</span><span><kbd>J</kbd> <kbd>L</kbd></span></div>
   <div class="sc"><span>Lùi / tiến 1 frame (Shift: 1 giây)</span><span><kbd>,</kbd> <kbd>.</kbd></span></div>
+  <div class="sc"><span>Lăn chuột trên viewport: zoom · Shift: dịch · Alt: xoay</span><span>cuộn</span></div>
   <div class="sc"><span>Lăn chuột trên timeline: từng frame (Shift: 10 frame)</span><span>cuộn</span></div>
   <div class="sc"><span>Về đầu / về cuối</span><span><kbd>Home</kbd> <kbd>End</kbd></span></div>
   <div class="sc"><span>Ghi chú ý đồ</span><span><kbd>N</kbd></span></div>
@@ -579,5 +580,5 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
 </dialog>
 
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
-<script type="module">import('./engine.js?v=0.35').catch(e=>{document.getElementById('status').textContent='Không khởi động được studio: '+e.message+' · mở qua localhost/HTTPS và kiểm tra mạng CDN';console.error(e)});</script>
+<script type="module">import('./engine.js?v=0.37').catch(e=>{document.getElementById('status').textContent='Không khởi động được studio: '+e.message+' · mở qua localhost/HTTPS và kiểm tra mạng CDN';console.error(e)});</script>
 </html>
