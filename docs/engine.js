@@ -1,9 +1,10 @@
-import {scopeFrames,removeScopedFrame,writeChannel,snapTime} from './editing.js?v=0.32';
+import {MASKS,captureLayer,composeLayers,validateLayer,editGraphKey,rootAssist} from './animation-tools.js?v=0.34';
+import {scopeFrames,removeScopedFrame,writeChannel,snapTime} from './editing.js?v=0.34';
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 import {TransformControls} from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/TransformControls.js';
-import {APP_VERSION,HAND_PRESETS,presetAngles,presetChannels,isPresetTrack,fingerJoints,sample,migrate,validate,optimize,stringifyProject,actorTracks,footLock,fullReport,RIG,objectName,easeValue,attachAt,fk,evalPose,V,propTransform,jointLimit,cameraLens,lensToFov,DEFAULT_LENS} from './core.js?v=0.33';
-import {makeBVH,makeGLB,makeFlowPack,zipStore,poseKeypoints,drawOpenPose,cameraAt,frameTimes} from './exporters.js?v=0.32';
-import {POSES,MOTIONS,listMotions,applyPose,mirrorPose,applyMotion,extractClip,moveKeys,scaleRange,deleteFrames,addNote,makePrompt,runCommands,catalog,inspect,bakeProject,addObject,removeObject,duplicateObject,makeAiBrief,stringifyBrief,grabObject,releaseObject,dropObject,snapToHand,propHolds,HOLD_JOINTS,newLibrary,normLibrary,libPut,mergeLibrary,capturePose,useLibMotion,PROP_SHAPES} from './library.js?v=0.32';
+import {APP_VERSION,HAND_PRESETS,presetAngles,presetChannels,isPresetTrack,fingerJoints,sample,migrate,validate,optimize,stringifyProject,actorTracks,footLock,fullReport,RIG,objectName,easeValue,attachAt,fk,evalPose,V,propTransform,jointLimit,cameraLens,lensToFov,DEFAULT_LENS} from './core.js?v=0.34';
+import {makeBVH,makeGLB,makeFlowPack,zipStore,poseKeypoints,drawOpenPose,cameraAt,frameTimes} from './exporters.js?v=0.34';
+import {POSES,MOTIONS,listMotions,applyPose,mirrorPose,applyMotion,extractClip,moveKeys,scaleRange,deleteFrames,addNote,makePrompt,runCommands,catalog,inspect,bakeProject,addObject,removeObject,duplicateObject,makeAiBrief,stringifyBrief,grabObject,releaseObject,dropObject,snapToHand,propHolds,HOLD_JOINTS,newLibrary,normLibrary,libPut,mergeLibrary,capturePose,useLibMotion,PROP_SHAPES} from './library.js?v=0.34';
 const $=id=>document.getElementById(id), rad=Math.PI/180;
 const scene=new T.Scene();scene.background=new T.Color(0x182332);const grid=new T.GridHelper(12,24);scene.add(grid);const renderer=new T.WebGLRenderer({antialias:false,preserveDrawingBuffer:true});renderer.setPixelRatio(1);$('view').append(renderer.domElement);const camera=new T.PerspectiveCamera(42,1,.05,100);
 const sphere=new T.SphereGeometry(1,14,10), cylinder=new T.CylinderGeometry(1,1,1,10), cube=new T.BoxGeometry(1,1,1);let project, actors=[], props=[], time=0, playing=false, az=0, recording=false;
@@ -200,7 +201,7 @@ function cursorRay(e){let r=canvas.getBoundingClientRect();pointer.set((e.client
 function beginIK(s,e){if(s.kind!=='joint')return null;let m=s.name.match(/^([LR])_(wrist|ankle|elbow|knee)$/);if(!m)return null;let a=actors.find(a=>a.spec.id===s.actor),leg=['ankle','knee'].includes(m[2]),j=a.joints,upper=j[m[1]+'_'+(leg?'hip':'shoulder')],mid=j[m[1]+'_'+(leg?'knee':'elbow')],end=s.g,one=end===mid;
  scene.updateMatrixWorld(true);let origin=worldPos(end),normal=camera.getWorldDirection(new T.Vector3()),plane=new T.Plane().setFromNormalAndCoplanarPoint(normal,origin),hit=cursorRay(e).intersectPlane(plane,new T.Vector3());if(!hit)return null;
  let start=worldPos(upper),middle=worldPos(mid),direction=origin.clone().sub(start).normalize(),bend=middle.clone().sub(start);bend.addScaledVector(direction,-bend.dot(direction));if(bend.lengthSq()<1e-8){bend.set(0,0,leg?1:-1).applyQuaternion(a.root.getWorldQuaternion(new T.Quaternion()));bend.addScaledVector(direction,-bend.dot(direction))}if(bend.lengthSq()<1e-8)bend.crossVectors(direction,new T.Vector3(1,0,0));if(bend.lengthSq()<1e-8)bend.set(0,1,0);
- return {upper,mid,end,one,plane,offset:origin.clone().sub(hit),bend:bend.normalize(),initialDirection:direction};}
+ return {upper,mid,end,one,plane,offset:origin.clone().sub(hit),bend:bend.normalize(),initialDirection:direction,body:a,leg,originRoot:a.root.position.clone(),bodyStart:new Map(['spine','chest','L_clavicle','R_clavicle'].map(n=>[j[n],j[n].rotation.clone()])),support:['L','R'].filter(side=>!leg||side!==m[1]).map(side=>({side,pos:worldPos(j[side+'_ankle']),q:j[side+'_ankle'].getWorldQuaternion(new T.Quaternion())})).filter(x=>x.pos.y<.13)};}
 function alignBone(g,from,to){if(from.lengthSq()<1e-12||to.lengthSq()<1e-12)return;let before=g.rotation.clone(),w=g.getWorldQuaternion(new T.Quaternion()),parent=g.parent.getWorldQuaternion(new T.Quaternion()),delta=new T.Quaternion().setFromUnitVectors(from.normalize(),to.normalize());g.quaternion.copy(parent.invert().multiply(delta).multiply(w));let next=g.rotation.clone();for(let ax of ['x','y','z'])next[ax]+=Math.round((before[ax]-next[ax])/(2*Math.PI))*2*Math.PI;g.rotation.copy(next);g.updateWorldMatrix(false,true)}
 // ---- Giới hạn khớp: mọi thao tác xoay đều nằm trong biên độ thật của khớp (bảng LIMITS trong core.js) ----
 const jointNameCache=new WeakMap();
@@ -359,7 +360,7 @@ function solveChain(chain,eff,goal){for(let it=0;it<16;it++){for(let i=chain.len
 function moveBodyIK(ik,e){let hit=cursorRay(e).intersectPlane(ik.plane,new T.Vector3());if(!hit)return;let d=hit.clone().sub(ik.last);ik.last=hit;
  if(ik.root){ik.root.position.add(d);ik.root.updateWorldMatrix(false,true);rememberNode(ik.root);$('status').textContent='IK · kéo '+ik.label+(pins.size?' · bộ phận đã khoá giữ nguyên':'')+' · K để lưu';return}
  ik.goal.add(d);solveChain(ik.chain,ik.eff,ik.goal);ik.chain.forEach(rememberNode);$('status').textContent='IK · '+selected.label+' · K để lưu toàn cảnh'}
-function moveIK(ik,e){if(ik.root||ik.chain)return moveBodyIK(ik,e);let hit=cursorRay(e).intersectPlane(ik.plane,new T.Vector3());if(!hit)return;let target=hit.add(ik.offset);solveIK(ik,target);rememberNode(ik.upper);if(!ik.one)rememberNode(ik.mid);$('status').textContent='IK · '+selected.label+' · K để lưu toàn cảnh'}
+function moveIK(ik,e){if(ik.root||ik.chain)return moveBodyIK(ik,e);let hit=cursorRay(e).intersectPlane(ik.plane,new T.Vector3());if(!hit)return;let target=hit.add(ik.offset);if($('fullIK').checked&&!ik.one&&ik.body)solveCoordinatedIK(ik,target);else solveIK(ik,target);rememberNode(ik.upper);if(!ik.one)rememberNode(ik.mid);$('status').textContent='IK · '+selected.label+' · sai số '+(worldPos(ik.end).distanceTo(target)*100).toFixed(1)+' cm · K lưu phần chỉnh'}
 // Copy the evaluated scene (including drafts), then paste as one normal all-scene keyframe.
 function sceneNodes(){return [...actors.flatMap(a=>[a.root,...Object.values(a.joints)]),...props]}
 function sceneSignature(){return JSON.stringify([actors.map(a=>[a.spec.id,Object.keys(a.joints)]),props.map((g,i)=>[project.objects[i].id??i,project.objects[i].size])])}
@@ -851,8 +852,6 @@ CAM_HINT.orbit+=' · bấm khớp để chỉnh';
  const ENVS=[['studio','Studio'],['dojo','Võ đường'],['day','Ban ngày'],['dusk','Hoàng hôn'],['night','Đêm trăng']];
  let charKey='',on=true,lib=null,loading=null,stage=null,group3d=null,propKey='',exporting3d=false;
  const rigs=new Map(),templates=new Map(),assign=new Map();
- const ANIME='Anime Character';
- const modelOf=a=>a?.spec.model||'Xbot';
   const markScene=new T.Scene(),markGeo=new T.SphereGeometry(1,20,14);
  const markSel=new T.Mesh(markGeo,new T.MeshBasicMaterial({color:0xffd84a,depthTest:false,depthWrite:false,toneMapped:false}));
  const markHov=new T.Mesh(markGeo,new T.MeshBasicMaterial({color:0x8fd8ff,transparent:true,opacity:.75,depthTest:false,depthWrite:false,toneMapped:false}));
@@ -867,17 +866,16 @@ CAM_HINT.orbit+=' · bấm khớp để chỉnh';
  const addBtn=document.createElement('button');addBtn.textContent='+ Nhân vật';addBtn.title='Nạp nhân vật Mixamo (.fbx "With Skin" hoặc .glb) cho nhân vật đang chọn';
  const modeBtn=document.createElement('button');modeBtn.textContent='3D / Rig';modeBtn.title='Bật / tắt hiển thị 3D nặng; rig nhẹ vẫn chỉnh được cùng dữ liệu';modeBtn.onclick=()=>{if(recording||exporting3d)return;on=!on;modeBtn.textContent=on?'3D / Rig':'Rig nhẹ / 3D';document.body.classList.toggle('rig-light',!on);if(on)init().catch(()=>{});invalidate();modeBtn.blur()};bar.append(modeBtn,envSel,charBox,addBtn,file);$('record').parentElement.before(bar);$('record').title='Xuất video 3D theo từng frame (khổ chọn ở tab Xuất)';
  const say=m=>{$('status').textContent=m};
- function renderChars(){charBox.replaceChildren();for(let a of actors){let s=document.createElement('select');s.title='Model của nhân vật '+a.spec.id;for(let m of templates.keys())s.append(new Option(a.spec.id+': '+m,m));s.append(new Option(a.spec.id+': Khối hình',BLOCK));s.value=templates.has(modelOf(a))||modelOf(a)===BLOCK?modelOf(a):'Xbot';s.onchange=()=>{snapshot();a.spec.model=s.value;assign.set(a.spec.id,s.value);autoSave();s.blur();invalidate()};charBox.append(s)}}
+ function renderChars(){charBox.replaceChildren();for(let a of actors){let s=document.createElement('select');s.title='Model của nhân vật '+a.spec.id;for(let m of templates.keys())s.append(new Option(a.spec.id+': '+m,m));s.append(new Option(a.spec.id+': Khối hình',BLOCK));s.value=assign.get(a.spec.id)||'Xbot';s.onchange=()=>{assign.set(a.spec.id,s.value);s.blur();invalidate()};charBox.append(s)}}
  // ---- nạp thư viện 3D (chỉ khi bật lần đầu) ----
  function prep(obj){obj.traverse(o=>{if(o.isMesh){o.castShadow=o.receiveShadow=true;o.frustumCulled=false}});return obj}
  function init(){return loading||(loading=(async()=>{say('Đang nạp 3D…');
-  const [R,S,G,F,SU,LM,AR]=await Promise.all([import('./3d/retarget.js?v=6'),import('./3d/stage.js?v=3'),import('three/addons/loaders/GLTFLoader.js'),import('three/addons/loaders/FBXLoader.js'),import('three/addons/utils/SkeletonUtils.js'),import('./3d/lens.js?v=1'),import('./3d/anime-rig.js?v=1')]);
-  lib={R,S,gltf:new G.GLTFLoader(),fbx:new F.FBXLoader(),SU,AR};lens=new LM.LensFX(renderer);
+  const [R,S,G,F,SU,LM]=await Promise.all([import('./3d/retarget.js?v=6'),import('./3d/stage.js?v=3'),import('three/addons/loaders/GLTFLoader.js'),import('three/addons/loaders/FBXLoader.js'),import('three/addons/utils/SkeletonUtils.js'),import('./3d/lens.js?v=1')]);
+  lib={R,S,gltf:new G.GLTFLoader(),fbx:new F.FBXLoader(),SU};lens=new LM.LensFX(renderer);
   renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;
   stage=new S.Stage(renderer);group3d=new T.Group();group3d.visible=false;scene.add(group3d);group3d.add(stage.envGroup,stage.propGroup);
   setEnv(envSel.value,false);
   templates.set('Xbot',{object:prep((await lib.gltf.loadAsync('./3d/Xbot.glb')).scene),kind:'xbot'});
-  renderChars();invalidate();try{const o=prep((await lib.gltf.loadAsync('./3d/AnimeCharacter.glb')).scene);lib.AR.createAnimeRig(lib.SU.clone(o));templates.set(ANIME,{object:o,kind:'anime'});}catch(e){console.error(e);say('Không nạp được Anime Character: '+e.message);renderChars();return;}
   renderChars();say('3D sẵn sàng · Trackpad: 2 ngón xoay, Shift+2 ngón dịch, chụm để zoom · nhấp đúp để đặt tâm xoay');invalidate()})().catch(e=>{loading=null;say('Không nạp được 3D: '+e.message);throw e}))}
  function envIntensity(root){let k=(stage?.envIntensity??1)*LS.amb;root.traverse(o=>{if(!o.isMesh)return;for(let m of [].concat(o.material))if(m&&'envMapIntensity' in m)m.envMapIntensity=k})}
  function setEnv(v,force=true){stage.setEnvironment(v);envDefaults(force);envIntensity(group3d);invalidate()}
@@ -892,11 +890,11 @@ CAM_HINT.orbit+=' · bấm khớp để chỉnh';
    B(s+'_wrist',0,-.045,0,.085,.09,.035);for(let f=0;f<5;f++)for(let b=0;b<3;b++)B(`${s}_finger${f}_${b}`,0,-.0125,0,.017,.028,.017);
    S(s+'_hip',.065);B(s+'_hip',0,-.22,0,.14,.4,.14);S(s+'_knee',.055);B(s+'_knee',0,-.22,0,.11,.4,.11);S(s+'_ankle',.045);B(s+'_ankle',0,-.03,.05,.1,.06,.22)}
   a.blocks=list;a.blockMat=mat;return list}
- function rigFor(a){let name=templates.has(modelOf(a))?modelOf(a):'Xbot',key=name+'|'+a.spec.color,r=rigs.get(a.spec.id);if(r&&r.key===key)return r.rig;if(r){group3d.remove(r.rig.wrap)}
-  let t=templates.get(name),rig;try{rig=t.kind==='anime'?lib.AR.createAnimeRig(lib.SU.clone(t.object)):lib.R.createRig(lib.SU.clone(t.object))}catch(e){say(a.spec.id+': '+e.message);assign.delete(a.spec.id);a.spec.model='Xbot';t=templates.get('Xbot');rig=lib.R.createRig(lib.SU.clone(t.object))}
+ function rigFor(a){let name=templates.has(assign.get(a.spec.id))?assign.get(a.spec.id):'Xbot',key=name+'|'+a.spec.color,r=rigs.get(a.spec.id);if(r&&r.key===key)return r.rig;if(r){group3d.remove(r.rig.wrap)}
+  let t=templates.get(name),rig;try{rig=lib.R.createRig(lib.SU.clone(t.object))}catch(e){say(a.spec.id+': '+e.message);assign.delete(a.spec.id);t=templates.get('Xbot');rig=lib.R.createRig(lib.SU.clone(t.object))}
   tint(rig,a.spec,t.kind);envIntensity(rig.wrap);group3d.add(rig.wrap);rigs.set(a.spec.id,{rig,key});return rig}
  // Xương 3D tương ứng với một khớp ams (để chọn, đặt vòng xoay, đánh dấu).
- function boneFor(rig,n){let b=rig.bones,m;if(!n)return null;if(rig.anime)return rig.native[n]||(/_toe/.test(n)?rig.native[n.slice(0,2)+'toe']:null);
+ function boneFor(rig,n){let b=rig.bones,m;if(!n)return null;
   if(n==='hips')return b.Hips;if(n==='spine')return b.Spine;if(n==='chest')return b.Spine1||b.Spine;if(n==='neck')return b.Neck;if(n==='head')return b.Head;
   if((m=/^([LR])_(\w+?)$/.exec(n))){let S=m[1]==='L'?'Left':'Right',j=m[2],f;
    if((f=/^finger(\d)_(\d)$/.exec(j)))return b[S+'Hand'+['Thumb','Index','Middle','Ring','Pinky'][+f[1]]+(+f[2]+1)]||b[S+'Hand'];
@@ -912,10 +910,10 @@ CAM_HINT.orbit+=' · bấm khớp để chỉnh';
   scene.updateMatrixWorld(true);
   let alive=new Set(),center=new T.Vector3(),n=0,hipsPts=[];
   const shownBlocks=[];
-  for(let a of actors){if(modelOf(a)===BLOCK){let r=rigs.get(a.spec.id);if(r){group3d.remove(r.rig.wrap);rigs.delete(a.spec.id)}buildBlocks(a);a.blockMat.color.set(a.spec.color||'#9aa4b2');let w=worldOf(a);alive.add(a.spec.id);center.add(_p.fromArray(w.pos.hips));hipsPts.push(w.pos.hips);n++;shownBlocks.push(...a.blocks);continue}
-   let rig=rigFor(a),w=worldOf(a);alive.add(a.spec.id);if(rig.anime)lib.AR.applyAnimePose(rig,w);else lib.R.applyPose(rig,w,nm=>{let g=a.joints[nm];return g?[g.rotation.x/rad,g.rotation.y/rad,g.rotation.z/rad]:null});center.add(_p.fromArray(w.pos.hips));hipsPts.push(w.pos.hips);n++}
+  for(let a of actors){if(assign.get(a.spec.id)===BLOCK){let r=rigs.get(a.spec.id);if(r){group3d.remove(r.rig.wrap);rigs.delete(a.spec.id)}buildBlocks(a);a.blockMat.color.set(a.spec.color||'#9aa4b2');let w=worldOf(a);alive.add(a.spec.id);center.add(_p.fromArray(w.pos.hips));hipsPts.push(w.pos.hips);n++;shownBlocks.push(...a.blocks);continue}
+   let rig=rigFor(a),w=worldOf(a);alive.add(a.spec.id);lib.R.applyPose(rig,w,nm=>{let g=a.joints[nm];return g?[g.rotation.x/rad,g.rotation.y/rad,g.rotation.z/rad]:null});center.add(_p.fromArray(w.pos.hips));hipsPts.push(w.pos.hips);n++}
   for(let [id,r] of rigs)if(!alive.has(id)){group3d.remove(r.rig.wrap);rigs.delete(id)}
-  let ak=actors.map(a=>a.spec.id+':'+modelOf(a)).join(',');if(ak!==charKey){charKey=ak;renderChars()}
+  let ak=[...alive].join(',');if(ak!==charKey){charKey=ak;renderChars()}
   for(let [id,r] of rigs)glow(r.rig,recording?0:selected?.actor===id?2:hover?.actor===id?1:0);
   let pk=JSON.stringify((project.objects||[]).map(o=>[o.name,o.desc,o.color,o.shape]));if(pk!==propKey){propKey=pk;stage.buildProps(project.objects);envIntensity(stage.propGroup)}
   stage.updateProps(props.map(o=>({pos:o.position.toArray(),q:o.quaternion.toArray(),size:o.scale.toArray()})));
@@ -1031,7 +1029,7 @@ CAM_HINT.orbit+=' · bấm khớp để chỉnh';
  function pick3D(e){let r=canvas.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top,best=null;
   const toScreen=v=>{let p=v.clone().project(camera);return {x:(p.x+1)/2*r.width,y:(1-p.y)/2*r.height,z:p.z}};
   for(let a of actors){let rr=rigs.get(a.spec.id);if(!rr)continue;let b=rr.rig.bones,sc=rr.rig.wrap.scale.x;
-   for(let [n,ka,kb] of (rr.rig.anime?RIG.filter(([n])=>rr.rig.native[n]).map(([n])=>[n,n,RIG.find(([c,p])=>p===n&&rr.rig.native[c])?.[0]]):PICK)){let A0=b[ka],B0=b[kb];if(!A0||!a.joints[n])continue;A0.getWorldPosition(sa);if(B0)B0.getWorldPosition(sb);else sb.copy(sa).add(new T.Vector3(0,.18,0));
+   for(let [n,ka,kb] of PICK){let A0=b[ka],B0=b[kb];if(!A0||!a.joints[n])continue;A0.getWorldPosition(sa);if(B0)B0.getWorldPosition(sb);else sb.copy(sa).add(new T.Vector3(0,.18,0));
     if(n==='head'&&!b.HeadTopEnd)sb.copy(sa).add(new T.Vector3(0,.18,0));
     let A=toScreen(sa),B=toScreen(sb);if(A.z>1||B.z>1)continue;
     let dx=B.x-A.x,dy=B.y-A.y,L=dx*dx+dy*dy,u=L?Math.max(0,Math.min(1,((mx-A.x)*dx+(my-A.y)*dy)/L)):0,px=A.x+u*dx,py=A.y+u*dy,d=Math.hypot(mx-px,my-py);
@@ -1045,7 +1043,7 @@ CAM_HINT.orbit+=' · bấm khớp để chỉnh';
    if(!jointPos3D(selected.actor,selected.name,this.worldPosition))return;
    this.eye.copy(this.cameraPosition).sub(this.worldPosition).normalize();T.Object3D.prototype.updateMatrixWorld.call(this,force)}}
  // Khi 3D đã sẵn sàng: chỉ chọn theo thân 3D hoặc vật thể; khung que ẩn không còn bắt chuột.
- {const basePick=pick;pick=function(e){if(on&&lib&&templates.has('Xbot')){let h=basePick(e);if(h?.actor&&modelOf(actors.find(a=>a.spec.id===h.actor))===BLOCK)return h;let s=pick3D(e);if(s)return s;return h?.kind==='object'?h:null}return basePick(e)}}
+ {const basePick=pick;pick=function(e){if(on&&lib&&templates.has('Xbot')){let h=basePick(e);if(h?.actor&&assign.get(h.actor)===BLOCK)return h;let s=pick3D(e);if(s)return s;return h?.kind==='object'?h:null}return basePick(e)}}
  // ---- bật / tắt ----
  init().then(()=>{renderChars();invalidate()}).catch(()=>{});
  // Động tác có sẵn của Xbot (idle, walk, run, agree, headShake + 2 tư thế), chuyển sẵn sang khớp ams.
@@ -1054,8 +1052,8 @@ CAM_HINT.orbit+=' · bấm khớp để chỉnh';
  envSel.onchange=()=>{envSel.blur();if(stage)setEnv(envSel.value)};
  addBtn.onclick=()=>file.click();
  file.onchange=async()=>{let f=file.files[0];file.value='';if(!f||!lib)return;let name=f.name.replace(/\.(glb|fbx)$/i,''),url=URL.createObjectURL(f);say('Đang nạp '+f.name+'…');
-  try{let obj=/\.fbx$/i.test(f.name)?await lib.fbx.loadAsync(url):(await lib.gltf.loadAsync(url)).scene;let native=false;obj.traverse(o=>{if(o.isBone&&o.name==='L_wrist')native=true});if(native)lib.AR.createAnimeRig(lib.SU.clone(obj));else lib.R.createRig(lib.SU.clone(obj));templates.set(name,{object:prep(obj),kind:native?'anime':'custom'});
-   let id=selected?.actor||actors[0]?.spec.id;if(id){let a=actors.find(a=>a.spec.id===id);if(a){a.spec.model=name;assign.set(id,name);autoSave()}}renderChars();invalidate();say(`Đã nạp "${name}" cho ${id}. Đổi ở ô chọn bên cạnh.`)}
+  try{let obj=/\.fbx$/i.test(f.name)?await lib.fbx.loadAsync(url):(await lib.gltf.loadAsync(url)).scene;lib.R.createRig(lib.SU.clone(obj));templates.set(name,{object:prep(obj),kind:'custom'});
+   let id=selected?.actor||actors[0]?.spec.id;if(id)assign.set(id,name);renderChars();invalidate();say(`Đã nạp "${name}" cho ${id}. Đổi ở ô chọn bên cạnh.`)}
   catch(e){say(f.name+': '+e.message)}finally{URL.revokeObjectURL(url)}};
  // ---- xuất video 3D theo từng frame (thay cho ghi màn hình khi đang bật 3D) ----
  let cancel=false;
@@ -1214,4 +1212,61 @@ CAM_HINT.orbit+=' · bấm khớp để chỉnh';
  new ResizeObserver(()=>{paintFrame=-1;paintLanes()}).observe(lanes);
  // Expose scoped editing to existing console automation without altering schema.
  Object.assign(window.ams,{selectJoint:pickJoint,seek,saveSelected:()=>commit('selected'),scopeFrames:()=>scopeFrames(project,scope()),saveChanged:()=>commit('changed')});
+}
+
+// v0.34 coordinated IK: the existing hinge solver remains authoritative for each limb.
+function solveCoordinatedIK(ik,target){
+ const a=ik.body,j=a.joints,w=Number($('ikStrength').value);
+ if(!w){solveIK(ik,target);return}
+ // Start from the drag baseline so repeated pointer events cannot accumulate torso drift.
+ const locked=n=>pins.has(a.spec.id+'|'+n);
+ if(!locked('hips'))a.root.position.copy(ik.originRoot);
+ for(const [g,r] of ik.bodyStart)if(!locked(jointNameOfGroup(g)))g.rotation.copy(r);
+ a.root.updateWorldMatrix(false,true);solveIK(ik,target);
+ if(!ik.leg){for(let i=0;i<3;i++){if(worldPos(ik.end).distanceTo(target)<.012)break;
+  for(const n of ['spine','chest',jointNameOfGroup(ik.upper).replace('shoulder','clavicle')]){let g=j[n];if(!g||locked(n))continue;let p=worldPos(g),from=worldPos(ik.end).sub(p),to=target.clone().sub(p);if(from.lengthSq()>1e-9&&to.lengthSq()>1e-9)rotateToward(g,from.normalize(),to.normalize(),w*.16)}solveIK(ik,target)}}
+ if(!locked('hips')&&worldPos(ik.end).distanceTo(target)>.008){let residual=target.clone().sub(worldPos(ik.end));let d=rootAssist(residual.toArray(),.22,w*.65);a.root.position.add(new T.Vector3(...d));a.root.updateWorldMatrix(false,true);solveIK(ik,target)}
+ if($('ikGround').checked){for(const s of ik.support){if(locked(s.side+'_ankle')||locked(s.side+'_hip')||locked(s.side+'_knee'))continue;let upper=j[s.side+'_hip'],mid=j[s.side+'_knee'],end=j[s.side+'_ankle'],dir=s.pos.clone().sub(worldPos(upper)).normalize(),bend=worldPos(mid).sub(worldPos(upper));bend.addScaledVector(dir,-bend.dot(dir));if(bend.lengthSq()<1e-8)bend.set(0,0,1).applyQuaternion(a.root.quaternion);solveIK({upper,mid,end,one:false,bend:bend.normalize(),initialDirection:dir},s.pos);end.quaternion.copy(end.parent.getWorldQuaternion(new T.Quaternion()).invert().multiply(s.q));clampJoint(end);end.updateWorldMatrix(false,true);[upper,mid,end].forEach(rememberNode)}}
+ if(!a.root.position.equals(ik.originRoot)||draft.has(a.root))rememberNode(a.root);for(const [g,r] of ik.bodyStart)if(!sameRot(g.rotation,r)||draft.has(g))rememberNode(g);
+}
+
+// Motion Lab: isolated scalar graph edits and a non-destructive, frame-sampled layer stack.
+{
+ const ga=$('graphActor'),gj=$('graphJoint'),gx=$('graphAxis'),gc=$('graphCanvas'),ctx=gc.getContext('2d'),gi=$('graphInfo'),ma=$('mixActor'),mm=$('mixMask'),mi=$('mixInfo');
+ let chosen=-1,dragKey=null,graphSig='',actorSig='',layers=[],bounds=null,previewRaf=0;
+ const option=(text,value)=>new Option(text,value), opts=(el,items,preferred=el.value)=>{el.replaceChildren(...items.map(([v,l])=>option(l,v)));if(items.some(([v])=>v===preferred))el.value=preferred};
+ opts(mm,Object.entries(MASKS));
+ function graphTrack(){return project?.tracks.find(t=>t.actor===ga.value&&t.joint===gj.value&&t.axis===gx.value)}
+ function graphAxes(){opts(gx,(gj.value==='$root'?['x','y','z','yaw']:['x','y','z']).map(a=>[a,a.toUpperCase()]));chosen=-1;graphSig='';keyFields();paintGraph(true)}
+ function graphJoints(want=gj.value){opts(gj,[['$root','Toàn thân'],...RIG.map(([n])=>[n,jointVN(n)])],want);graphAxes()}
+ function syncActors(){if(!project)return;let sig=project.characters.map(c=>c.id+'|'+c.name).join(';');if(sig===actorSig)return;actorSig=sig;let items=project.characters.map(c=>[c.id,c.id+(c.name?' · '+c.name:'')]);opts(ga,items,ga.value||selected?.actor);opts(ma,items,ma.value||selected?.actor);graphJoints();renderLayers()}
+ function selectedKey(){return graphTrack()?.keys[chosen]}
+ function keyFields(){let k=selectedKey();$('graphSet').disabled=$('graphDelete').disabled=!k||recording;$('graphAdd').disabled=!ga.value||recording;if(k){$('graphTime').value=+k[0].toFixed(5);$('graphValue').value=+k[1].toFixed(5);let e=k[2]||'smooth';if(!Array.from($('graphEase').options).some(o=>o.value===e))$('graphEase').append(option(e,e));$('graphEase').value=e}else{$('graphTime').value='';$('graphValue').value=''}}
+ function paintGraph(force=false){if(!project||!gc.clientWidth)return;let tr=graphTrack(),keys=dragKey?.preview||tr?.keys||[],sig=[revision,ga.value,gj.value,gx.value,chosen,time,gc.clientWidth,gc.clientHeight].join('|');if(!force&&sig===graphSig)return;graphSig=sig;let w=gc.clientWidth,h=gc.clientHeight,d=Math.min(2,devicePixelRatio||1);gc.width=Math.round(w*d);gc.height=Math.round(h*d);ctx.setTransform(d,0,0,d,0,0);ctx.fillStyle='#0e1722';ctx.fillRect(0,0,w,h);let left=44,right=w-10,top=13,bottom=h-25,lo=0,hi=0;for(let k of keys){lo=Math.min(lo,k[1]);hi=Math.max(hi,k[1])}if(dragKey)({lo,hi}=dragKey.bounds);else{let pad=Math.max((hi-lo)*.18,gj.value==='$root'&&gx.value!=='yaw'?.15:8);lo-=pad;hi+=pad}let dur=project.duration, X=t=>left+(right-left)*t/dur,Y=v=>bottom-(bottom-top)*(v-lo)/(hi-lo);bounds={left,right,top,bottom,lo,hi,dur,X,Y};ctx.font='10px system-ui';ctx.lineWidth=1;for(let i=0;i<=4;i++){let y=top+(bottom-top)*i/4,v=hi-(hi-lo)*i/4;ctx.strokeStyle='#28394b';ctx.beginPath();ctx.moveTo(left,y);ctx.lineTo(right,y);ctx.stroke();ctx.fillStyle='#98adc1';ctx.fillText(v.toFixed(1),3,y+3);let x=left+(right-left)*i/4;ctx.beginPath();ctx.moveTo(x,top);ctx.lineTo(x,bottom);ctx.stroke();ctx.fillText((dur*i/4).toFixed(1)+'s',x-10,h-7)}if(keys.length){ctx.strokeStyle='#62c7ff';ctx.lineWidth=1.8;ctx.beginPath();for(let i=0;i<=Math.max(120,w);i++){let t=dur*i/Math.max(120,w),y=Y(sample(keys,t));if(i)ctx.lineTo(X(t),y);else ctx.moveTo(X(t),y)}ctx.stroke();for(let i=0;i<keys.length;i++){let k=keys[i],x=X(k[0]),y=Y(k[1]);ctx.fillStyle=i===chosen?'#ffe178':'#80c9fb';ctx.beginPath();ctx.arc(x,y,i===chosen?5:3,0,Math.PI*2);ctx.fill()}}ctx.strokeStyle='#e47b8c';ctx.beginPath();ctx.moveTo(X(time),top);ctx.lineTo(X(time),bottom);ctx.stroke();gi.textContent=keys.length?`${keys.length} key · ${gj.value==='$root'&&gx.value!=='yaw'?'mét':'độ'} · kéo điểm hoặc nhập số · đỏ: playhead`:'Chưa có key trục này. Bấm + Key tại playhead để bắt đầu.'}
+ function editGuard(){if(!project||recording)return false;if(draft.size||camDraft){$('status').textContent='Lưu hoặc bỏ chỉnh sửa đang dở trước khi dùng Motion Lab';return false}playing=false;return true}
+ function changeGraph(t,v,e){if(!editGuard())return;let tr=graphTrack();if(!tr||!tr.keys[chosen])return;try{let copy=structuredClone(tr);editGraphKey(project,copy,chosen,t,v,e);snapshot();tr.keys=copy.keys;afterEdit('Đã sửa key '+ga.value+' / '+gj.value+' / '+gx.value);seek(tr.keys[chosen][0]);keyFields();paintGraph(true)}catch(err){gi.textContent=err.message}}
+ ga.onchange=()=>graphJoints();gj.onchange=graphAxes;gx.onchange=()=>{chosen=-1;keyFields();paintGraph(true)};
+ $('graphFollow').onclick=()=>{if(!selected?.actor)return;ga.value=selected.actor;graphJoints(selected.kind==='joint'?selected.name:'$root');keyFields()};
+ $('graphSet').onclick=()=>{if($('graphTime').value===''||$('graphValue').value==='')return;changeGraph(Number($('graphTime').value),Number($('graphValue').value),$('graphEase').value)};
+ $('graphAdd').onclick=()=>{if(!editGuard()||!ga.value)return;let l=evalLocal(project,ga.value,time),j=gj.value,a=gx.value,tr=graphTrack(),v=j==='$root'?(a==='yaw'?l.yaw:l.pos['xyz'.indexOf(a)]):(l.rot[j]?.['xyz'.indexOf(a)]||0),seed=[];if(!tr&&/^[LR]_finger/.test(j)){let p=project.tracks.find(t=>t.actor===ga.value&&t.joint===j[0]+'_hand'&&t.axis==='preset');if(p)seed=presetChannels(p)[j+'.'+a]||[]}snapshot();writeChannel(project,{actor:ga.value,joint:j,axis:a,value:v,time,ease:$('graphEase').value,base:v,seed});afterEdit('Đã thêm key trục '+a);chosen=graphTrack().keys.findIndex(k=>atFrame(k[0],time));keyFields();paintGraph(true)};
+ $('graphDelete').onclick=()=>{if(!editGuard()||!selectedKey())return;let tr=graphTrack();snapshot();tr.keys.splice(chosen,1);if(!tr.keys.length)project.tracks=project.tracks.filter(t=>t!==tr);chosen=-1;afterEdit('Đã xoá key riêng trục');keyFields();paintGraph(true)};
+ gc.onpointerdown=e=>{if(!editGuard()||!bounds)return;let r=gc.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top,keys=graphTrack()?.keys||[],best=-1,dist=11;for(let i=0;i<keys.length;i++){let k=keys[i],dd=Math.hypot(bounds.X(k[0])-x,bounds.Y(k[1])-y);if(dd<dist){dist=dd;best=i}}if(best<0){chosen=-1;seek(snapTime(project,(x-bounds.left)/(bounds.right-bounds.left)*bounds.dur));keyFields();paintGraph(true);return}chosen=best;keyFields();dragKey={bounds:{...bounds},preview:structuredClone(keys),startX:x,startY:y,moved:false};gc.setPointerCapture(e.pointerId);paintGraph(true)};
+ gc.onpointermove=e=>{if(!dragKey)return;let r=gc.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top,b=dragKey.bounds;if(Math.hypot(x-dragKey.startX,y-dragKey.startY)>3)dragKey.moved=true;if(!dragKey.moved)return;let tr={...graphTrack(),keys:dragKey.preview};try{editGraphKey(project,tr,chosen,(x-b.left)/(b.right-b.left)*b.dur,b.hi-(y-b.top)/(b.bottom-b.top)*(b.hi-b.lo),tr.keys[chosen][2]);paintGraph(true)}catch(err){gi.textContent=err.message}};
+ gc.onpointerup=()=>{if(!dragKey)return;let d=dragKey,k=d.preview[chosen];dragKey=null;if(d.moved)changeGraph(k[0],k[1],k[2]);else{seek(k[0]);keyFields();paintGraph(true)}};gc.onpointercancel=()=>{dragKey=null;paintGraph(true)};
+ function renderLayers(){let host=$('mixLayers');host.replaceChildren();for(let i=0;i<layers.length;i++){let l=layers[i],box=document.createElement('div');box.className='mixLayer';let row=document.createElement('div');row.className='row';let check=document.createElement('input');check.type='checkbox';check.checked=l.enabled;check.title='Bật / tắt layer';check.onchange=()=>l.enabled=check.checked;let name=document.createElement('input');name.type='text';name.value=l.name;name.style.flex='1';name.onchange=()=>l.name=name.value;row.append(check,name);for(let [text,fn] of [['↑',()=>{if(i){[layers[i-1],layers[i]]=[layers[i],layers[i-1]];renderLayers()}}],['↓',()=>{if(i<layers.length-1){[layers[i+1],layers[i]]=[layers[i],layers[i+1]];renderLayers()}}],['×',()=>{layers.splice(i,1);renderLayers()}]]){let b=document.createElement('button');b.textContent=text;b.onclick=fn;row.append(b)}box.append(row);let target=document.createElement('select');opts(target,project.characters.map(c=>[c.id,'Đích: '+c.id]),l.actor);target.onchange=()=>l.actor=target.value;let mask=document.createElement('select');opts(mask,Object.entries(MASKS),l.mask);mask.onchange=()=>l.mask=mask.value;let mode=document.createElement('select');opts(mode,[['override','Override'],['additive','Additive']],l.mode);mode.onchange=()=>l.mode=mode.value;let r=document.createElement('div');r.className='row';r.append(target,mask,mode);box.append(r);let controls=document.createElement('div');controls.className='row';for(let [label,k,min,max,step] of [['Bắt đầu','start',0,600,.1],['Weight','weight',0,1,.05],['Fade (s)','fade',0,60,.05]]){let lab=document.createElement('label'),inp=document.createElement('input');lab.className='field';lab.textContent=label;inp.type='number';inp.min=min;inp.max=max;inp.step=step;inp.value=l[k];inp.onchange=()=>{let v=Number(inp.value);if(Number.isFinite(v))l[k]=Math.max(min,Math.min(max,v));inp.value=l[k]};lab.append(inp);controls.append(lab)}box.append(controls);let small=document.createElement('small');small.textContent=l.duration.toFixed(2)+'s · '+l.tracks.length+' kênh';box.append(small);host.append(box)}mi.textContent=layers.length?`${layers.length} layer · thứ tự từ trên xuống · layer dưới ghi đè sau`:'Chưa có layer. Lấy đoạn chuyển động hoặc mở file layer JSON.';for(let id of ['mixPreview','mixApply','mixSave'])$(id).disabled=!layers.length}
+ function mixAction(fn){if(!editGuard())return;try{fn()}catch(e){mi.textContent=e.message}}
+ $('mixCapture').onclick=()=>mixAction(()=>{layers.push(captureLayer(project,ma.value,Number($('mixFrom').value),Number($('mixTo').value),mm.value));renderLayers()});
+ $('mixSave').onclick=()=>save(new Blob([JSON.stringify({format:'ams-layers-1',layers},null,2)],{type:'application/json'}),'motion-layers.json');
+ $('mixImport').onchange=async e=>{try{let data=JSON.parse(await e.target.files[0].text());if(data.format!=='ams-layers-1'||!Array.isArray(data.layers))throw Error('Không phải AMS layers');for(let l of data.layers)validateLayer(l,project);layers=data.layers;renderLayers()}catch(err){mi.textContent=err.message}finally{e.target.value=''}};
+ $('mixApply').onclick=()=>mixAction(()=>{let p=composeLayers(project,layers);let errors=validate(p).errors;if(errors.length)throw Error(errors[0]);snapshot();project.tracks=p.tracks;afterEdit('Đã bake layer vào timeline · Ctrl+Z hoàn tác');layers=[];renderLayers();seek(time)});
+ // Preview in a modal: temporary project used only for synchronous render, no save or changes to source.
+ const dlg=document.createElement('dialog');dlg.id='layerPreviewDialog';dlg.innerHTML='<div style="padding:12px;display:grid;gap:8px"><b>Preview Motion Layers · rig nhẹ</b><canvas id="layerPreviewCanvas" style="width:100%;max-height:60vh;object-fit:contain;background:#0e1722"></canvas><div class="row"><button id="layerPreviewPlay">Dừng / phát</button><input id="layerPreviewTime" type="range" min="0" step="0.033333" style="flex:1"><button id="layerPreviewClose">Đóng</button></div><small id="layerPreviewClock"></small></div>';document.body.append(dlg);
+ let preview=null,pt=0,run=false,last=0;
+ function previewFrame(now){if(!preview||!dlg.open)return;if(run&&last)pt=(pt+Math.min(.1,(now-last)/1000))%preview.duration;last=now;let base=project,old=time;try{project=preview;time=pt;evaluate(pt);let state=viewState();camera.position.fromArray(cameraPosition(state));camera.lookAt(state[3],state[4],state[5]);setLens(state[6]);camera.updateMatrixWorld(true);renderer.render(scene,camera);let c=$('layerPreviewCanvas'),src=renderer.domElement;if(c.width!==src.width||c.height!==src.height){c.width=src.width;c.height=src.height}c.getContext('2d').drawImage(src,0,0);$('layerPreviewTime').value=pt;$('layerPreviewClock').textContent=pt.toFixed(2)+' / '+preview.duration.toFixed(2)+'s'}catch(e){mi.textContent=e.message;dlg.close()}finally{project=base;time=old}if(dlg.open)previewRaf=requestAnimationFrame(previewFrame)}
+ $('mixPreview').onclick=()=>mixAction(()=>{preview=composeLayers(project,layers);pt=time;run=true;last=0;$('layerPreviewTime').max=preview.duration;dlg.showModal();previewRaf=requestAnimationFrame(previewFrame)});
+ $('layerPreviewTime').oninput=e=>{pt=Number(e.target.value);run=false};$('layerPreviewPlay').onclick=()=>run=!run;$('layerPreviewClose').onclick=()=>dlg.close();dlg.addEventListener('close',()=>{cancelAnimationFrame(previewRaf);preview=null;invalidate()});dlg.addEventListener('keydown',e=>{e.stopPropagation()});dlg.addEventListener('keyup',e=>e.stopPropagation());
+ const prevDraw=draw;draw=function(){prevDraw();if(!project||exporting)return;syncActors();if(gc.clientWidth){if(!dragKey&&chosen>=0&&!selectedKey()){chosen=-1;keyFields()}paintGraph()}};
+ const prevLoad=load;load=function(p){prevLoad(p);chosen=-1;dragKey=null;actorSig='';graphSig='';syncActors();keyFields();paintGraph(true)};
+ new ResizeObserver(()=>paintGraph(true)).observe(gc);if(project){syncActors();keyFields();renderLayers()}
+ Object.assign(window.ams,{captureLayer:(id,a,b,mask)=>captureLayer(project,id,a,b,mask),composeLayers:ls=>composeLayers(project,ls)});
 }

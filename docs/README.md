@@ -1,14 +1,6 @@
-# AI Motion Studio v0.33 — Anime Character
+# AI Motion Studio v0.34 — Motion Lab
 
-- Nhân vật A trong project mặc định dùng model GLB anime của anh. B vẫn là Xbot. Chọn `Anime Character` ở menu model để đổi nhân vật khác.
-- Model `3d/AnimeCharacter.glb` đã thêm skin 23 xương cơ thể, khớp tên AMS; file nguồn ban đầu không có xương. Giữ nguyên toàn bộ 961.299 vertex và 1.469.486 tam giác, UV, vật liệu; texture giảm từ 4096 xuống 2048 để tiết kiệm bộ nhớ.
-- Mở `anime-rig-test.json` qua nút Mở để thử các khớp cơ thể. Chuyển sang Rig nhẹ để chỉnh và quay lại 3D để xem. Model mặc định được ghi trong JSON trường `characters[].model`.
-- Đây là auto-rig/weight xấp xỉ theo hình học; chưa có rig ngón tay độc lập, rig mặt, vật lý váy/tóc. Pose mạnh có thể làm biến dạng quần áo. Tỷ lệ xương thật khác rig AMS nên vị trí tiếp xúc IK không bảo đảm khớp tuyệt đối. File GLB xuất cảnh bằng nút GLB vẫn là rig AMS gốc, không kèm mesh anime; model anime đã rig nằm riêng trong 3d/.
-- Chưa kiểm tra render WebGL trực tiếp trên trình duyệt hoặc hiệu năng M1. Asset vẫn nặng vì giữ toàn bộ mesh; không cam kết FPS.
-
-## Chức năng từ v0.32
-
-Bản nâng cấp từ meochano2. Giữ schema JSON v2, các cảnh, model Xbot, retarget, thư viện chuyển động và công cụ xuất của bản gốc.
+Bản nâng cấp từ meochano2 qua v0.32. Giữ schema JSON v2, các cảnh, model Xbot, retarget, thư viện chuyển động và công cụ xuất của bản gốc.
 
 ## Chạy
 
@@ -29,3 +21,21 @@ Giải nén thư mục. Từ thư mục chứa `index.html`, chạy `python3 -m 
 `node --experimental-default-type=module tests/scoped-edit.test.mjs`
 
 Đã kiểm tra 7 file project/scene JSON, lưu/xoá key cô lập A/B/camera, seed key ngón tay từ preset, snap frame và xuất AI brief/BVH/GLB/tối ưu JSON. Các file JS được kiểm tra cú pháp. Không chạy được kiểm thử WebGL/DOM đầu-cuối trong môi trường tạo bản nâng cấp vì CDN không truy cập được; hiệu năng M1 và thao tác UI cần kiểm tra trên thiết bị thật. Rig nhẹ là WebGL hiện tại, không phải WebGPU. Không thay thuật toán retarget/IK hay schema.
+
+## v0.34 — Motion Lab
+
+Bản này dựa trực tiếp trên v0.32, không chứa GLB anime v0.33. Các tính năng v0.32 vẫn giữ lại.
+
+- **IK phối hợp toàn thân (tab Chỉnh):** bấm 8, kéo cổ tay hoặc cổ chân. Bật hỗ trợ thân, chỉnh mức 0–1; thân trên hỗ trợ tay, root hỗ trợ tầm với tối đa 22 cm mỗi lần kéo so với vị trí đầu thao tác. Tuỳ chọn giữ chân trụ cố gắng đưa cổ chân đang gần mặt đất về vị trí/hướng ban đầu. Bộ giải hinge và giới hạn khớp cũ vẫn hoạt động; các pin thủ công tiếp tục được xử lý bởi bộ khoá cũ. Đây là IK hỗ trợ nhiều khớp, không phải solver vật lý toàn thân hoặc bảo đảm mọi mục tiêu đều tới được. Có thể tắt để quay về IK cũ.
+- **Graph Editor (tab Motion Lab):** chọn nhân vật, khớp và X/Y/Z (root có yaw). Đồ thị hiển thị giá trị nội suy theo thời gian thật của kênh, điểm key và playhead. Kéo điểm để sửa thời gian/giá trị, hoặc nhập số, đổi easing, thêm/xoá key. Thời gian bắt theo FPS, không cho vượt key liền kề, giá trị xoay giới hạn theo rig. Dùng nút “Lấy khớp đang chọn” để đồng bộ với viewport. Ctrl+Z hoàn tác.
+- **Animation Layers (tab Motion Lab):** chọn nguồn và đoạn thời gian, vùng cơ thể, rồi lấy chuyển động vào layer. Đổi nhân vật đích, thời điểm bắt đầu, weight, fade, override/additive, bật/tắt và thứ tự. Override nội suy từ base đến layer; additive cộng độ chênh so với key đầu của layer. Layer dưới áp dụng sau layer trên. Xem thử trong cửa sổ rig nhẹ mà không thay đổi project; Bake mới ghi vào timeline. Lưu file layer riêng trước khi bake nếu muốn dùng lại. Layer không chứa camera, vật thể, contact track; contact của base vẫn giữ nguyên và có thể ảnh hưởng tư thế sau bake. Chỉ có kênh trong vùng được capture mới xuất hiện trong layer.
+- Bake lấy mẫu theo FPS và ghi lại kênh chịu ảnh hưởng (các track khác giữ nguyên); có thể khác nội suy dưới frame giữa các mẫu, và file lớn hơn. Export vẫn dùng schema v2 và dữ liệu FK bình thường. Layer stack không phải NLA chỉnh trực tiếp trong timeline, không được lưu trong project JSON trừ sau khi bake; có nút lưu/mở JSON riêng. Preview là rig nhẹ, không dùng model Xbot.
+
+### Kiểm thử v0.34
+
+```
+node --experimental-default-type=module tests/scoped-edit.test.mjs
+node --experimental-default-type=module tests/motion-lab.test.mjs
+```
+
+Đã chạy cả hai bộ kiểm thử, kiểm tra cú pháp toàn bộ JS/MJS, không có ID HTML trùng. Các test mới kiểm tra capture/mask, blend override/additive, fade, mute, cô lập nhân vật/camera, dữ liệu nguồn không đổi, giới hạn graph, giới hạn root assist, xuất BVH/GLB sau bake. Chưa chạy kiểm thử giao diện WebGL hoặc đánh giá chất lượng IK thực tế do môi trường không phân giải được CDN Three.js; cần thử thao tác kéo tay/chân, preview và graph trên trình duyệt có mạng. Không bổ sung model anime, không chuyển sang WebGPU.

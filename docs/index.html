@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="vi">
 <meta charset="utf-8">
-<meta name="app-version" content="0.32">
+<meta name="app-version" content="0.34">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>AI Motion Studio</title>
 <style>
@@ -196,10 +196,11 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
 }
 /* v0.32 shared timeline lanes */
 .scopeControls{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:6px 0}.scopeControls select{max-width:180px}.scopeControls button{height:26px;font-size:12px}#scopeInfo{flex:1;min-width:110px;color:var(--muted);font-size:11px}#scopeLanes{max-height:144px;overflow:auto;border:1px solid var(--line);border-radius:6px;margin-bottom:5px}#scopeLanes[hidden]{display:none}.scopeRow{display:grid;grid-template-columns:minmax(100px,150px) minmax(0,1fr);align-items:center;gap:4px;padding:1px 4px;border-bottom:1px solid #223043}.scopeRow:last-child{border:0}.scopeRow button{height:21px;font-size:11px;text-align:left;overflow:hidden;text-overflow:ellipsis;border:0;background:transparent;padding:0 4px}.scopeRow.isSelected{background:#233d55}.scopeRow.isSelected button{color:#a9d9ff}.scopeRow canvas{width:100%;height:18px;cursor:crosshair}.topbar{gap:5px}.brand small{font-size:10px}.topbar #p3dBar{min-width:0;flex-shrink:1;overflow-x:auto;max-width:40vw}.topbar #p3dBar select{max-width:105px}.topbar #p3dBar button{flex-shrink:0}.scopeControls .keybtn{background:#762936} @media(max-width:1100px){.topbar #p3dBar{max-width:100%}.topbar{flex-wrap:wrap;height:auto;min-height:48px}.layout{height:calc(100vh - 90px)}}
+#graphCanvas{width:100%;height:200px;background:#0e1722;border:1px solid var(--line);border-radius:6px;touch-action:none;cursor:crosshair}.mixLayer{border:1px solid var(--line);border-radius:7px;padding:7px;display:grid;gap:5px}.mixLayer input[type=number]{width:80px}.mixLayer input[type=text]{width:100%;min-width:0}.mixLayer .row{flex-wrap:wrap}.mixLayer .row select{max-width:130px}.tabs button{min-width:0;padding-inline:5px}.mixLayer small{color:var(--muted)}
 </style>
 
 <header class="topbar">
- <div class="brand">AI Motion Studio<small>v0.33 · Anime Rig</small></div>
+ <div class="brand">AI Motion Studio<small>v0.34 · Motion Lab</small></div>
  <div class="grp">
   <label class="button" for="upload" title="Mở file project JSON">Mở</label>
   <input id="upload" type="file" accept=".json">
@@ -291,11 +292,12 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
  <aside class="panel">
   <div class="selhead"><div class="cap">Đang chọn</div><h3 id="selection">Camera</h3></div>
   <nav class="tabs" role="tablist">
-   <button data-tab="edit">Chỉnh</button><button data-tab="library">Thư viện</button><button data-tab="scene">Cảnh</button><button data-tab="export">Xuất</button>
+   <button data-tab="edit">Chỉnh</button><button data-tab="motionlab">Motion Lab</button><button data-tab="library">Thư viện</button><button data-tab="scene">Cảnh</button><button data-tab="export">Xuất</button>
   </nav>
   <div class="tabbody">
 
    <section class="tab" data-tab="edit">
+    <div class="card"><h4>IK phối hợp toàn thân</h4><div class="stack"><label class="toggle"><input id="fullIK" type="checkbox" checked> Hỗ trợ thân khi kéo tay/chân</label><label class="field">Mức hỗ trợ<input id="ikStrength" type="range" min="0" max="1" step="0.05" value="0.65"></label><label class="toggle"><input id="ikGround" type="checkbox" checked> Giữ chân trụ khi kéo tay</label><p class="hint">Phím 8, kéo cổ tay hoặc cổ chân. Thân hỗ trợ trong giới hạn; key tự lưu các khớp thay đổi. Khoá thủ công vẫn được ưu tiên.</p></div></div>
     <div class="card" id="pinCard"><h4>Khoá bộ phận <span class="tag" id="pinTag">O</span></h4>
      <div class="stack"><button id="pinSelBtn2" class="pinsel" disabled>📌 Khoá khớp đang chọn</button><div id="pinRows"></div>
       <button id="clearPins" disabled>Mở khoá tất cả</button>
@@ -367,6 +369,10 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
     </div>
    </section>
 
+   <section class="tab" data-tab="motionlab">
+    <div class="card"><h4>Graph Editor · F-curves</h4><div class="stack"><div class="row"><select id="graphActor" aria-label="Nhân vật"></select><select id="graphJoint" aria-label="Khớp"></select><select id="graphAxis" aria-label="Trục"></select></div><button id="graphFollow">Lấy khớp đang chọn</button><canvas id="graphCanvas" width="320" height="200" aria-label="Đồ thị keyframe"></canvas><div class="row"><label class="field">Giây<input id="graphTime" type="number" step="0.0333"></label><label class="field">Giá trị<input id="graphValue" type="number" step="0.1"></label></div><label class="field">Nội suy tới key<select id="graphEase"><option value="smooth">Smooth</option><option value="linear">Linear</option><option value="hold">Hold</option><option value="easeIn">Ease In</option><option value="easeOut">Ease Out</option><option value="easeInOut">Ease In-Out</option><option value="strike">Strike</option><option value="overshoot">Overshoot</option></select></label><div class="row"><button id="graphSet" class="primary">Cập nhật key</button><button id="graphAdd">+ Key tại playhead</button><button id="graphDelete" class="danger">Xoá</button></div><p class="hint" id="graphInfo">Chọn kênh. Kéo điểm để sửa thời gian và giá trị. Kéo ngang bị giới hạn giữa hai key liền kề.</p></div></div>
+    <div class="card"><h4>Animation Layers · Motion Mixer</h4><div class="stack"><label class="field">Nhân vật nguồn<select id="mixActor"></select></label><label class="field">Vùng cơ thể<select id="mixMask"></select></label><div class="row"><label class="field">Từ giây<input id="mixFrom" type="number" min="0" step="0.1" value="0"></label><label class="field">Đến giây<input id="mixTo" type="number" min="0" step="0.1" value="2"></label></div><button id="mixCapture" class="primary">+ Lấy chuyển động vào layer</button><div id="mixLayers"></div><div class="row"><button id="mixPreview">Xem thử (áp dụng tạm)</button><button id="mixApply" class="primary">Bake vào timeline</button></div><div class="row"><button id="mixSave">Lưu layer JSON</button><label class="button" for="mixImport">Mở layer JSON</label><input id="mixImport" type="file" accept=".json" hidden></div><p class="hint" id="mixInfo">Layer lưu độc lập; trộn theo thứ tự từ trên xuống. Override thay giá trị; Additive cộng phần chênh với frame đầu. Bake mới ghi vào project, có Undo.</p></div></div>
+   </section>
    <section class="tab" data-tab="library">
     <div class="card"><h4>Tư thế</h4>
      <div class="stack">
@@ -573,5 +579,5 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
 </dialog>
 
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
-<script type="module">import('./engine.js?v=0.33.1').catch(e=>{document.getElementById('status').textContent='Không khởi động được studio: '+e.message+' · mở qua localhost/HTTPS và kiểm tra mạng CDN';console.error(e)});</script>
+<script type="module">import('./engine.js?v=0.34').catch(e=>{document.getElementById('status').textContent='Không khởi động được studio: '+e.message+' · mở qua localhost/HTTPS và kiểm tra mạng CDN';console.error(e)});</script>
 </html>

@@ -69,10 +69,6 @@
           "desc": {
             "type": "string",
             "description": "Mô tả hình dung cho AI tạo video: ngoại hình, trang phục, vũ khí, tính cách."
-          },
-          "model": {
-            "type": "string",
-            "description": "Model hiển thị trong studio; Anime Character, Xbot, __block hoặc tên model tự nạp."
           }
         }
       }
