@@ -1,4 +1,12 @@
-# AI Motion Studio v0.32 — Scoped Editing
+# AI Motion Studio v0.33 — Anime Character
+
+- Nhân vật A trong project mặc định dùng model GLB anime của anh. B vẫn là Xbot. Chọn `Anime Character` ở menu model để đổi nhân vật khác.
+- Model `3d/AnimeCharacter.glb` đã thêm skin 23 xương cơ thể, khớp tên AMS; file nguồn ban đầu không có xương. Giữ nguyên toàn bộ 961.299 vertex và 1.469.486 tam giác, UV, vật liệu; texture giảm từ 4096 xuống 2048 để tiết kiệm bộ nhớ.
+- Mở `anime-rig-test.json` qua nút Mở để thử các khớp cơ thể. Chuyển sang Rig nhẹ để chỉnh và quay lại 3D để xem. Model mặc định được ghi trong JSON trường `characters[].model`.
+- Đây là auto-rig/weight xấp xỉ theo hình học; chưa có rig ngón tay độc lập, rig mặt, vật lý váy/tóc. Pose mạnh có thể làm biến dạng quần áo. Tỷ lệ xương thật khác rig AMS nên vị trí tiếp xúc IK không bảo đảm khớp tuyệt đối. File GLB xuất cảnh bằng nút GLB vẫn là rig AMS gốc, không kèm mesh anime; model anime đã rig nằm riêng trong 3d/.
+- Chưa kiểm tra render WebGL trực tiếp trên trình duyệt hoặc hiệu năng M1. Asset vẫn nặng vì giữ toàn bộ mesh; không cam kết FPS.
+
+## Chức năng từ v0.32
 
 Bản nâng cấp từ meochano2. Giữ schema JSON v2, các cảnh, model Xbot, retarget, thư viện chuyển động và công cụ xuất của bản gốc.
 
