@@ -217,3 +217,4 @@ Người dùng mở file trên web, bấm Space để xem, chỉnh bằng vòng 
 - Vật thể chưa gắn được vào tay (không có parenting), nên kiếm phải dựng bằng tay.
 - `reach` giải theo cổ tay/cổ chân, chưa theo đầu ngón.
 - `approach` lấy vị trí mục tiêu tại thời điểm bắt đầu đi. Mục tiêu đang di chuyển thì phải đo lại.
+\nRC6: xem RELEASE-1.0-RC6.md và touch.example.json.

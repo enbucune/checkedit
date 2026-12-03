@@ -1,6 +1,6 @@
 // Bối cảnh: ánh sáng, sàn, bầu trời, vật thể ams và hậu kỳ.
 import * as THREE from 'three';
-import {propModel,PROP_MODELS} from '../prop-models.js?v=1.0.0-rc.4';
+import {propModel,PROP_MODELS} from '../prop-models.js?v=1.0.0-rc.6';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { Sky } from 'three/addons/objects/Sky.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';

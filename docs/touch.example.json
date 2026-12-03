@@ -1,0 +1,1 @@
+{"project":{"schemaVersion":2,"fps":30,"duration":3,"characters":[{"id":"A","position":[0,0,0]},{"id":"B","position":[0,0,0.55],"yaw":180}],"objects":[],"tracks":[],"cameraKeys":[[0,0,15,4,"smooth",0,1,0]]},"commands":[{"op":"touch","actor":"A","hand":"right","targetActor":"B","landmark":"leftShoulder","approach":"auto","from":0.4,"to":2.6,"fade":0.2,"fullBody":true}]}

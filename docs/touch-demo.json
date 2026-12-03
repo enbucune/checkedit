@@ -1,0 +1,19 @@
+{
+  "$schema": "./motion-schema.json",
+  "schemaVersion": 2,
+  "app": "1.0.0-rc.6",
+  "fps": 30,
+  "duration": 3,
+  "characters": [
+    {"id":"A","position":[0,0,0]},
+    {"id":"B","position":[0,0,0.55],"yaw":180}
+  ],
+  "objects": [],
+  "tracks": [],
+  "cameraKeys": [
+    [0,0,15,4,"smooth",0,1,0]
+  ],
+  "livePins": [
+    {"actor":"A","joint":"R_wrist","from":0.4,"to":2.6,"target":[-0.2,1.515,0.47500000000000003],"fade":0.2,"rotation":[0,-6.123233995736766e-17,0,1],"fullBody":true,"reference":{"kind":"actor","actor":"B","joint":"L_shoulder","offset":[0,0.065,0.075],"rotation":[0,-1,0,0]}}
+  ]
+}

@@ -12,6 +12,7 @@ export function independentEdits(p,time,edits,ease='smooth'){
  // Protect the initial pose even if the first explicit key is later.
  if(!times.has(0))times.set(0,0);
  const markers=[...times].filter(([f])=>f!==frame).sort((a,b)=>a[0]-b[0]).map(([f,at])=>[at,f]);
+ if(edits.some(e=>(p.studio?.manualLocks||[]).some(l=>l.actor===e.actor&&l.frame===frame)))throw Error('Key đang được bảo vệ; mở bảo vệ trước khi chỉnh');
  const tracks=p.tracks.slice(),unique=new Map(edits.map(e=>[sig(e.actor,e.joint,e.axis),e]));let writes=0,guards=0;
  for(const [id,e] of unique){const {actor,joint,axis,value}=e;if(!Number.isFinite(value))throw Error('Giá trị key không hợp lệ');
   const i=index.get(id),tr=i===undefined?null:p.tracks[i];let old=tr?.keys;

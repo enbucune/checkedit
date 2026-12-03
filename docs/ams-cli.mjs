@@ -1,3 +1,4 @@
+import {metricScene} from './metric.js';
 // AI Motion Studio CLI for agents. Same JSON + same functions as the web UI.
 //   node ams-cli.mjs catalog                         → poses, motions, eases, commands, joints (JSON)
 //   node ams-cli.mjs build <commands.json> <out.json> → run commands (file: [..] or {"base":"project.json","commands":[..]})
@@ -18,6 +19,7 @@ import {makeGLB,makeBVH,makeFlowPack} from './exporters.js?v=0.25';
 const [cmd,a,b]=process.argv.slice(2),read=f=>JSON.parse(fs.readFileSync(f,'utf8'));
 const usage=()=>{console.log(fs.readFileSync(new URL(import.meta.url),'utf8').split('\n').slice(1,13).join('\n').replace(/^\/\/ ?/gm,''));process.exit(2)};
 switch(cmd){
+ case 'metric':{if(!a)usage();console.log(JSON.stringify(metricScene(migrate(read(a)),b===undefined?0:Number(b)),null,2));break}
  case 'catalog':console.log(JSON.stringify(catalog(),null,1));break;
  case 'build':{if(!a||!b)usage();let spec=read(a),cmds=Array.isArray(spec)?spec:spec.commands,base=spec.base?read(path.resolve(path.dirname(a),spec.base)):spec.project||null;
   let {project,results}=runCommands(base,cmds);for(let r of results)if(!r.ok)console.log(`✖ #${r.i} ${r.op}: ${r.error}`);fs.writeFileSync(b,stringifyProject(project));let rep=fullReport(project);

@@ -1,3 +1,7 @@
+# RC5 — Precision & Timeline
+
+Xem RELEASE-1.0-RC5.md và TEST-RESULTS-RC5.txt để sử dụng bản mới.
+
 # RC4 – Independent Keys
 
 Mặc định chỉnh IK/FK chỉ thay đổi key hiện tại. Các mốc chuyển động đã tồn tại được bảo toàn bằng key kênh bổ sung tại giá trị cũ. Khóa O chỉ dùng trong một frame chỉnh sửa; đổi frame hoặc phát sẽ mở. Trong tab Chỉnh khớp → Khoá bộ phận có Reset tay/chân, Reset tư thế và Tách khóa theo đoạn. Khóa liên tục trong Studio là chủ ý riêng, không tự bị xóa. Xem RELEASE-1.0-RC4.md.
@@ -136,3 +140,5 @@ Kiểm thử: `node --test tests/*.test.mjs`, kiểm tra dữ liệu 8 nhóm; ki
 6. Mở `contact-motion-demo.json` (nút Mở) để xem hai tay vươn đồng thời, hai chân trụ và fade vào/ra; `motion-polish-demo.json` vẫn minh họa pin động của v0.45. JSON schema v2 giữ nguyên, thêm tùy chọn `livePins[].fullBody`; xuất JSON bake/BVH/GLB để đọc trên công cụ cũ.
 
 **Kiểm thử:** `node --experimental-default-type=module tests/contact-motion.test.mjs` và các bộ test trong `tests/`. Xem `TEST-RESULTS.txt`. Cảnh hai cổ tay thử nghiệm: sai số cổ tay và chân trụ làm tròn 0.000 mm, root dịch 5.42 cm, sai số bake 0.01 mm. Đây là số đo cảnh thử tổng hợp, không đại diện mọi cảnh. Worker được kiểm tra qua Node worker_threads. Chromium trong môi trường thử bị chặn localhost; CDN không phân giải DNS. Chưa xác minh WebGL, thao tác UI đầu-cuối, Safari và FPS trên Mac M1.
+
+RC6: xem RELEASE-1.0-RC6.md.

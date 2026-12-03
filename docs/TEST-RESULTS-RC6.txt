@@ -1,0 +1,53 @@
+=== tests/active-ragdoll.test.mjs
+PASS ragdoll deterministic, ground projection, recovery, protected contacts, actor isolation, source intact
+=== tests/capture-motion.test.mjs
+PASS duration without fixed cap, event guard, synchronized stretch, waypoint endpoints & leg keys, landmark retarget, skipped frames and actor isolation
+=== tests/contact-motion.test.mjs
+PASS multi-effector root assist, support feet, deterministic pin order, fade, unreachable goals, export bake, gimbal crossing, range scan, active contact protection, held prop collision; wrists 0.000mm, foot drift 0.000mm, root 5.42cm, bake error 0.01mm
+=== tests/editorial.test.mjs
+PASS synchronized retime, frame-exact clip, attachment, camera, IK, boundary identity, ZIP and compatibility
+=== tests/independent-keys.test.mjs
+PASS isolated keyframes: first and middle IK edits, FK pose, other actors, camera, interpolated fingers, roundtrip, contact detach, atomic budget
+=== tests/motion-lab.test.mjs
+PASS layer capture, masks, actor/camera isolation, override, additive, fade, mute, source immutability, graph limits, assist cap, BVH, GLB
+=== tests/motion-polish.test.mjs
+PASS dynamic actor and moving object pins, cycle guard, export bake, torso assist, quaternion bridge, floor/OBB collision and bounded correction; max wrist error 0.000 mm
+=== tests/motion-worker.test.mjs
+PASS module worker message protocol, scan 21 samples, repair 11 frames, invalid task guard
+=== tests/precision.test.mjs
+PASS precision: per-key targets, FK preservation, roundtrip, stale targets, limits, locks, timeline transfer/collision, pose comparison, hit scan
+=== tests/production.test.mjs
+balance changed 61 skipped 0
+PASS production camera cuts, repeat bake, group key isolation, balance safety, contact events, storyboard timing and export
+=== tests/props.test.mjs
+PASS 17 models: finite geometry, normalized bounds, schema, add/duplicate, attach/release, GLB and AI Brief
+=== tests/quick-equip.test.mjs
+PASS quick equip: 17 props × both hands, grip alignment, attachment follows motion, occupied-hand prevention, release and schema
+=== tests/scoped-edit.test.mjs
+PASS scene project.json
+PASS scene don-phan.json
+PASS scene song-dau.json
+PASS scene kiem-roi.json
+PASS scene don-phan-v011.json
+PASS scene song-dau-v011.json
+PASS scene kiem-roi-v011.json
+PASS scoped editing, isolation, preset seeding, snap, camera isolation, JSON optimize, AI brief, BVH, GLB
+=== tests/semantic-motion.test.mjs
+PASS semantic direction selection, moving target, isolated interval, explicit direction, unreachable warning, CLI; palm error mm 4.440892098500626e-13
+=== tests/smart-motion.test.mjs
+PASS smart motion: two-hand IK measured palm error, occupied/released guards, isolation, mirrored range, smoothing, foot contacts, root path, GLB/BVH
+=== tests/studio-motion.test.mjs
+PASS impact and pin protection, ballistic flight, matching, insertion, script, local joint repair, terrain, grip, 600s scoped edit, camera sampling equivalence, source isolation
+=== tests/studio-production.test.mjs
+PASS 6 environments, A* route around obstacle, camera tracking/orbit, head aim, identity and episode roundtrip, continuity ZIP, multi-person landmark import, 3901-frame camera baking, isolation
+=== tests/studio-worker.test.mjs
+PASS module worker, match result, transferable ZIP, ragdoll and invalid action
+=== tests/target-motion.test.mjs
+PASS root warp target and isolation; live wrist error 0.000 mm; unreachable target diagnostics, resize/retime, baked clip, camera target and contact events
+=== tests/unlimited.test.mjs
+PASS 2-hour scene, scoped edits and original boundaries, adjustable budgets, rigid-body preflight and quaternion motor math, optional renderer disposal (not WASM or GPU integration)
+=== tests/viewport-wheel.test.mjs
+PASS viewport wheel: mouse, trackpad, line/page deltas, modifiers and zoom bounds
+=== tests/webgpu-preview.test.mjs
+PASS geometry transform, projection matrix, mesh filtering (not GPU hardware)
+PASS unsupported WebGPU fallback

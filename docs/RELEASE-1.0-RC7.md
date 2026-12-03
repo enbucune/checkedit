@@ -1,0 +1,3 @@
+# RC7 Metric Scene
+Internal coordinates remain metres. Metric API reports X width, Y height, Z depth in centimetres. Browser: Kích thước (cm) button, `ams.metricScene(t)`, `ams.setFloorCm([x,y,z])`, `ams.addObjectCm({name,positionCm,sizeCm})`. CLI: `node --experimental-default-type=module ams-cli.mjs metric project.json 0`.
+Default floor footprint 1200 × 1200 cm; nominal thickness 1 cm. Grid and floor effects follow footprint; floor physics still uses infinite y=0 plane. Mannequin dimensions are measured from existing fixed rig and conservative oriented bounding boxes, not exact mesh surface distances. No individual body resizing or automatic locomotion yet. Existing timeline tracks are unchanged. Browser rendering not tested.

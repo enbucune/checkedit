@@ -1,5 +1,5 @@
 // AI Motion Studio core: pure data logic (no DOM, no Three.js). Runs in browser and Node.
-export const APP_VERSION='1.0.0-rc.4';
+export const APP_VERSION='1.0.0-rc.7';
 export const SCHEMA_VERSION=2;
 export const EASES=['smooth','linear','easeIn','easeOut','easeInOut','hold','strike','overshoot'];
 // Also accepted: "cubic-bezier(x1,y1,x2,y2)" (CSS syntax). Unknown/missing ease = smooth (v0.11 behaviour).
@@ -85,6 +85,7 @@ export function validate(p){let errors=[],warnings=[],E=(m)=>errors.push(m),W=(m
  if(!p||typeof p!=='object')return {errors:['JSON không phải object'],warnings};
  if(!fin(p.fps)||p.fps<=0)E('fps phải là số > 0');else if(p.fps>120)W(`fps=${p.fps} quá cao (khuyên ≤ 60)`);
  if(!fin(p.duration)||p.duration<=0)E('duration phải là số giây > 0');else if(!Number.isSafeInteger(Math.round(p.duration*p.fps)))E('Thời lượng vượt độ chính xác frame');
+ if(p.floorSizeCm!==undefined&&(!vec3(p.floorSizeCm)||p.floorSizeCm.some(x=>x<=0)))E('floorSizeCm must contain three positive dimensions');
  if(!Array.isArray(p.characters))E('characters phải là mảng');
  if(!Array.isArray(p.tracks))E('tracks phải là mảng');
  if(p.objects!==undefined&&!Array.isArray(p.objects))E('objects phải là mảng');
@@ -117,6 +118,8 @@ export function validate(p){let errors=[],warnings=[],E=(m)=>errors.push(m),W=(m
  if(p.intendedContacts!==undefined&&(!Array.isArray(p.intendedContacts)||p.intendedContacts.some(c=>!fin(c?.from)||!fin(c?.to))))E('intendedContacts phải là [{from,to,actors?}]');
  if(p.livePins!==undefined){if(!Array.isArray(p.livePins)||p.livePins.length>100)E('livePins phải là mảng tối đa 100 khóa');else p.livePins.forEach((c,i)=>{if(!c||!ids.has(c.actor)||!['L_wrist','R_wrist','L_ankle','R_ankle'].includes(c.joint)||!fin(c.from)||!fin(c.to)||c.from<0||c.to<=c.from||c.to>dur+1e-8||!vec3(c.target)||!fin(c.fade)||c.fade<0||c.fade>600||(c.rotation!=null&&(!Array.isArray(c.rotation)||c.rotation.length!==4||!c.rotation.every(fin)||Math.abs(Math.hypot(...c.rotation)-1)>.001)))E('livePins['+i+']: dữ liệu khóa không hợp lệ')})}
  if(Array.isArray(p.livePins))for(let [i,c] of p.livePins.entries()){let r=c?.reference;if(r!=null&&(!vec3(r.offset)||!(r.rotation==null||(Array.isArray(r.rotation)&&r.rotation.length===4&&r.rotation.every(fin)&&Math.abs(Math.hypot(...r.rotation)-1)<.001))||!(r.kind==='actor'&&ids.has(r.actor)&&r.actor!==c.actor&&(r.joint==='$root'||JOINT_SET.has(r.joint))||r.kind==='object'&&Number.isInteger(r.index)&&!!p.objects?.[r.index])))E('livePins['+i+']: reference không hợp lệ');if(c?.assist!==undefined&&typeof c.assist!=='boolean')E('livePins['+i+']: assist không hợp lệ');if(c?.fullBody!==undefined&&typeof c.fullBody!=='boolean')E('livePins['+i+']: fullBody không hợp lệ')}
+ if(p.studio?.ikKeys!==undefined&&(!Array.isArray(p.studio.ikKeys)||p.studio.ikKeys.some(k=>!k||typeof k.actor!=='string'||!['L_wrist','R_wrist','L_ankle','R_ankle'].includes(k.joint)||!fin(k.t)||k.t<0||!vec3(k.target)||!vec3(k.pole)||Math.hypot(...k.pole)<1e-8||!Array.isArray(k.rotation)||k.rotation.length!==4||!k.rotation.every(fin)||Math.abs(Math.hypot(...k.rotation)-1)>1e-4||typeof k.pose!=='string')))E('studio.ikKeys không hợp lệ');
+ if(p.studio?.manualLocks!==undefined&&(!Array.isArray(p.studio.manualLocks)||p.studio.manualLocks.some(k=>!k||typeof k.actor!=='string'||!Number.isSafeInteger(k.frame)||k.frame<0)))E('studio.manualLocks không hợp lệ');
  if(p.library?.motions)for(let [k,m] of Object.entries(p.library.motions))if(!fin(m?.duration)||typeof m?.channels!=='object')E(`library.motions.${k}: cần {duration, channels}`);
  return {errors,warnings}}
 
