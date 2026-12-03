@@ -10,3 +10,6 @@ body[data-workspace=film] .tabs{grid-template-columns:repeat(3,minmax(0,1fr))}bo
 body[data-workspace=film] #rc5Expand,body[data-workspace=film] label:has(#rc5Expand){display:none!important}
 /* RC13: compact character-only anatomy editor. */
 #bodyPanel{border:1px solid #304256;border-radius:8px;padding:10px;margin:12px 0}#bodyPanel[hidden]{display:none!important}#bodyPanel summary{cursor:pointer;font-size:13px;font-weight:600}#bodyFields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 9px;margin:8px 0}#characterStudio #bodyFields label{margin:4px 0;font-size:11px;min-width:0}#bodyFields input{width:100%;min-width:0}#bodyReset{width:100%}
+
+/* RC17: no model editing in scene toolbars; lens belongs to Camera Studio. */
+body[data-workspace=character] #p3dBar,body:not([data-workspace=film]) #p3dLensBtn,body:not([data-workspace=film]) #p3dLens,body[data-workspace=character] #p3dLight{display:none!important} #libModelPanel{margin:12px 0}#libModelPanel select{width:100%}#libModelPanel button{width:100%}#sceneModelSummary{max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

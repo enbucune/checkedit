@@ -89,6 +89,8 @@
           "libraryId": {
             "type": "string"
           },
+          "modelId": {"type":"string", "description":"Xbot hoặc ID GLB trong kho trình duyệt"},
+          "modelName": {"type":"string"},
           "bodyScale": {
             "type": "number",
             "minimum": 0.05,

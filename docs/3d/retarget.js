@@ -158,11 +158,12 @@ export function createRig(model, opts = {}) {
   // ---- Tỉ lệ và độ cao ----
   const len = (a, b) => worldP(B(a)).distanceTo(worldP(B(b)));
   const legLen = (len('LeftUpLeg', 'LeftLeg') + len('LeftLeg', 'LeftFoot') + len('RightUpLeg', 'RightLeg') + len('RightLeg', 'RightFoot')) / 2;
-  const scale = AMS_LEG / legLen;
+  if (!Number.isFinite(legLen) || legLen < 1e-6) throw Error("Chiều dài chân model không hợp lệ");
+  const scale = AMS_LEG / legLen * (opts.bodyScale || 1);
   const box = new THREE.Box3().setFromObject(model, true);
   const floorY = Number.isFinite(box.min.y) ? box.min.y : 0;
   const ankleY = (worldP(B('LeftFoot')).y + worldP(B('RightFoot')).y) / 2 - floorY;
-  const lift = ankleY * scale - AMS_ANKLE;                      // bù độ cao cổ chân khác ams
+  const lift = ankleY * scale * (opts.bodyProportions?.foot ?? 1) - AMS_ANKLE * (opts.bodyScale || 1);                      // bù độ cao cổ chân khác ams
   const midUp = worldP(B('LeftUpLeg')).add(worldP(B('RightUpLeg'))).multiplyScalar(.5);
   const hipsOffset = worldP(B('Hips')).sub(midUp).multiplyScalar(scale);   // hông Mixamo so với khớp háng
   const height = (box.max.y - floorY) * scale;
@@ -197,6 +198,20 @@ export function createRig(model, opts = {}) {
     place(B('Head'), P.head);
     // 4) Tay: vai, khuỷu, cổ tay đúng ams (xương đòn giữ chỗ tự nhiên trên ngực).
     for (const [s, S] of sides) { place(B(S + 'Arm'), P[s + '_shoulder']); place(B(S + 'ForeArm'), P[s + '_elbow']); place(B(S + 'Hand'), P[s + '_wrist']); }
+    // Leaf dimensions: scale skinned head and hand/foot chains, without scaling the whole arm/leg.
+    const factors = opts.bodyProportions || {};
+    B('Head').scale.multiplyScalar(factors.head ?? 1);
+    for (const [, S] of sides) {
+      // Resize palm by changing the hand subtree; compensate finger length separately.
+      B(S + 'Hand').scale.multiplyScalar(factors.hand ?? 1);
+      for (const name of FN) for (let seg=2; seg<=4; seg++) {
+        const digit=B(`${S}Hand${name}${seg}`);
+        if(digit) digit.position.multiplyScalar((factors.fingers ?? 1)/(factors.hand ?? 1));
+      }
+      B(S + 'Foot').scale.multiplyScalar(factors.foot ?? 1);
+      if(B(S+'ToeBase')) B(S+'ToeBase').scale.multiplyScalar((factors.toes ?? 1)/(factors.foot ?? 1));
+    }
+    wrap.updateMatrixWorld(true);
     for (const b of allBones) rest.get(b).p.copy(b.position);
     hipsOffset.copy(worldP(B('Hips')).sub(P.hips));   // Hips so với khớp hông ams, theo khung nghỉ
     matched = true;

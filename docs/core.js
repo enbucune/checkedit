@@ -1,7 +1,7 @@
 import {ANIME_PRESETS,animeEase,isAnimeEase} from './anime-curves.js?v=1.0.0-rc.16';
 import {bodyOffset,validBody,bodyMargin} from './body-proportions.js';
 // AI Motion Studio core: pure data logic (no DOM, no Three.js). Runs in browser and Node.
-export const APP_VERSION='1.0.0-rc.16';
+export const APP_VERSION='1.0.0-rc.17';
 export const SCHEMA_VERSION=2;
 export const EASES=['smooth','linear','easeIn','easeOut','easeInOut','hold','strike','overshoot',...ANIME_PRESETS.map(([id])=>id)];
 // Also accepted: "cubic-bezier(x1,y1,x2,y2)" (CSS syntax). Unknown/missing ease = smooth (v0.11 behaviour).
@@ -95,7 +95,7 @@ export function validate(p){let errors=[],warnings=[],E=(m)=>errors.push(m),W=(m
  let ids=new Set(),dur=p.duration,frame=t=>Math.round(t*p.fps);
  p.characters.forEach((c,i)=>{let n=`characters[${i}]`;if(typeof c?.id!=='string'||!c.id)E(n+': thiếu id');else if(ids.has(c.id))E(n+`: trùng id "${c.id}"`);else ids.add(c.id);
   if(!vec3(c?.position))E(n+': position phải là [x,y,z]');else{if(Math.abs(c.position[0])>20||Math.abs(c.position[2])>20)W(n+': đứng quá xa tâm (>20m)');if(c.position[1]<-0.5||c.position[1]>10)W(n+': độ cao bất thường')}
-  if(!validBody(c?.bodyProportions))E(n+': bodyProportions phải từ 0.5 đến 1.5');if(c?.bodyScale!==undefined&&(!fin(c.bodyScale)||c.bodyScale<.05||c.bodyScale>20))E(n+': bodyScale phải từ 0.05 đến 20');if(c?.yaw!==undefined&&!fin(c.yaw))E(n+': yaw phải là số');if(c?.color!==undefined&&typeof c.color!=='string')W(n+': color nên là chuỗi #rrggbb');if(c?.name!==undefined&&typeof c.name!=='string')W(n+': name nên là chuỗi');if(c?.desc!==undefined&&typeof c.desc!=='string')W(n+': desc nên là chuỗi')});
+  if(c?.modelId!==undefined&&(typeof c.modelId!=='string'||!c.modelId.trim()))E(n+': modelId không hợp lệ');if(c?.modelName!==undefined&&typeof c.modelName!=='string')E(n+': modelName không hợp lệ');if(!validBody(c?.bodyProportions))E(n+': bodyProportions phải từ 0.5 đến 1.5');if(c?.bodyScale!==undefined&&(!fin(c.bodyScale)||c.bodyScale<.05||c.bodyScale>20))E(n+': bodyScale phải từ 0.05 đến 20');if(c?.yaw!==undefined&&!fin(c.yaw))E(n+': yaw phải là số');if(c?.color!==undefined&&typeof c.color!=='string')W(n+': color nên là chuỗi #rrggbb');if(c?.name!==undefined&&typeof c.name!=='string')W(n+': name nên là chuỗi');if(c?.desc!==undefined&&typeof c.desc!=='string')W(n+': desc nên là chuỗi')});
  {let seen=new Map();p.characters.forEach((c,i)=>{let k=typeof c?.name==='string'?c.name.trim().toLowerCase():'';if(!k)return;if(seen.has(k))W(`characters[${i}]: trùng tên "${c.name}" với characters[${seen.get(k)}]`);else seen.set(k,i)})}
  (p.objects||[]).forEach((o,i)=>{let n=`objects[${i}]`;if(!vec3(o?.position))E(n+': position phải là [x,y,z]');if(!vec3(o?.size))E(n+': size phải là [x,y,z]');else if(o.size.some(s=>s<=0))W(n+': size có cạnh ≤ 0');else if(o.size.some(s=>s>50))W(n+': kích thước > 50m');if(o?.name!==undefined&&(typeof o.name!=='string'||!o.name.trim()))W(n+': name nên là chuỗi khác rỗng');if(o?.desc!==undefined&&typeof o.desc!=='string')W(n+': desc nên là chuỗi')});
  {let seen=new Map();(p.objects||[]).forEach((o,i)=>{let k=typeof o?.name==='string'?o.name.trim().toLowerCase():'';if(!k)return;if(seen.has(k))W(`objects[${i}]: trùng tên "${o.name}" với objects[${seen.get(k)}] — AI sẽ khó phân biệt`);else seen.set(k,i)})}

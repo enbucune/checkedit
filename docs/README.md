@@ -1,3 +1,7 @@
+# RC17 — Shared 3D Characters
+
+Xem [RELEASE-1.0-RC17.md](RELEASE-1.0-RC17.md) để triển khai GitHub Pages, nhập GLB và biết giới hạn. Các hướng dẫn cũ bên dưới là lịch sử phiên bản.
+
 # RC5 — Precision & Timeline
 
 Xem RELEASE-1.0-RC5.md và TEST-RESULTS-RC5.txt để sử dụng bản mới.
