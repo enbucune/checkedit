@@ -1,7 +1,8 @@
-import {ANIME_PRESETS,animeEase,isAnimeEase} from './anime-curves.js?v=1.0.0-rc.16';
+import {XBOT_RIG,XBOT_ANKLE} from './xbot-anatomy.js';
+import {ANIME_PRESETS,animeEase,isAnimeEase} from './anime-curves.js?v=1.0.0-rc.20';
 import {bodyOffset,validBody,bodyMargin} from './body-proportions.js';
 // AI Motion Studio core: pure data logic (no DOM, no Three.js). Runs in browser and Node.
-export const APP_VERSION='1.0.0-rc.19';
+export const APP_VERSION='1.0.0-rc.20';
 export const SCHEMA_VERSION=2;
 export const EASES=['smooth','linear','easeIn','easeOut','easeInOut','hold','strike','overshoot',...ANIME_PRESETS.map(([id])=>id)];
 // Also accepted: "cubic-bezier(x1,y1,x2,y2)" (CSS syntax). Unknown/missing ease = smooth (v0.11 behaviour).
@@ -169,14 +170,10 @@ export function stringifyProject(p){let q={$schema:'./motion-schema.json',schema
 // ======================= v0.13: pure FK / IK / foot lock (mirrors engine.js rig) =======================
 const R=Math.PI/180;
 // Rig definition: identical to actor() in engine.js. [name, parent, offset]
-export const RIG=(()=>{let d=[['hips',null,[0,.94,0]],['spine','hips',[0,.2,0]],['chest','spine',[0,.23,0]],['neck','chest',[0,.19,0]],['head','neck',[0,.12,0]]];
- for(let s of ['L','R']){let k=s==='L'?1:-1;d.push([s+'_clavicle','chest',[k*.12,.08,0]],[s+'_shoulder',s+'_clavicle',[k*.08,0,0]],[s+'_elbow',s+'_shoulder',[0,-.29,0]],[s+'_forearm',s+'_elbow',[0,-.13,0]],[s+'_wrist',s+'_forearm',[0,-.13,0]]);
-  for(let f=0;f<5;f++){let p=s+'_wrist';for(let b=0;b<3;b++){let n=`${s}_finger${f}_${b}`;d.push([n,p,[b===0?(f-2)*.019:0,b===0?-.09:-.025,0]]);p=n}}
-  d.push([s+'_hip','hips',[k*.11,0,0]],[s+'_knee',s+'_hip',[0,-.44,0]],[s+'_ankle',s+'_knee',[0,-.44,0]]);
-  for(let f=0;f<5;f++){let p=s+'_ankle';for(let b=0;b<2;b++){let n=`${s}_toe${f}_${b}`;d.push([n,p,[b===0?(f-2)*.02:0,0,b===0?.16:.025]]);p=n}}}
- return d})();
+export const RIG=XBOT_RIG;
 export const BODY_JOINTS=JOINTS.filter(j=>!/_(finger|toe)\d/.test(j));
-export const ANKLE_HEIGHT=.06; // ankle above floor when standing; sole ≈ ankle-0.055
+export const ANKLE_HEIGHT=XBOT_ANKLE;
+export const ankleHeight=spec=>ANKLE_HEIGHT*(spec?.bodyScale||1)*(spec?.bodyProportions?.foot??1); // ankle above floor when standing; sole ≈ ankle-0.055
 // quaternion [x,y,z,w]
 export const Q={
  mul:(a,b)=>[a[3]*b[0]+a[0]*b[3]+a[1]*b[2]-a[2]*b[1],a[3]*b[1]-a[0]*b[2]+a[1]*b[3]+a[2]*b[0],a[3]*b[2]+a[0]*b[1]-a[1]*b[0]+a[2]*b[3],a[3]*b[3]-a[0]*b[0]-a[1]*b[1]-a[2]*b[2]],
@@ -224,7 +221,7 @@ export function solveHinge(w,local,upper,mid,end,target,endQ,pole,sign=1){let A=
 export function contactAt(keys,t){if(!keys?.length)return null;let on=keys[0][1]>=.5,mode=keys[0][1],start=0,release=-Infinity,prevStart=0;for(let k of keys){if(k[0]>t)break;let v=k[1]>=.5;mode=k[1];if(v&&!on){on=true;start=k[0]}else if(!v&&on){on=false;release=k[0];prevStart=start}}return on?{on,start,mode}:{on,release,start:prevStart,mode}}
 export const FOOT_BLEND=.15;
 // Foot lock: planted feet stay fixed in world while the body moves. Mutates local.rot, returns changed joints.
-export function footLock(p,id,t,local){let e=actorTracks(p,id),changed={},ankle=ANKLE_HEIGHT*(local.bodyScale||1);for(let s of ['L','R']){let tr=e.contacts[s];if(!tr)continue;let st=contactAt(tr.keys,t);if(!st)continue;let w=1;if(!st.on){let dt=t-st.release;if(!(dt<FOOT_BLEND))continue;let u=dt/FOOT_BLEND;w=1-u*u*(3-2*u)}
+export function footLock(p,id,t,local){let e=actorTracks(p,id),changed={},ankle=ankleHeight(local);for(let s of ['L','R']){let tr=e.contacts[s];if(!tr)continue;let st=contactAt(tr.keys,t);if(!st)continue;let w=1;if(!st.on){let dt=t-st.release;if(!(dt<FOOT_BLEND))continue;let u=dt/FOOT_BLEND;w=1-u*u*(3-2*u)}
   let lockLocal=evalLocal(p,id,st.start),lw=fk(lockLocal),lockPos=lw.pos[s+'_ankle'].slice(),lockQ=lw.q[s+'_ankle'];if(lockPos[1]<ankle+.02)lockPos[1]=ankle;
   let turn=Math.abs((((local.yaw+(local.rot.hips?.[1]||0))-(lockLocal.yaw+(lockLocal.rot.hips?.[1]||0)))%360+540)%360-180),ow=st.mode===2?0:Math.min(1,Math.max(0,1-(turn-15)/25));
   let cw=fk(local),cur=cw.pos[s+'_ankle'],target=V.lerp(cur,lockPos,w),fwd=Q.rot(cw.q.hips,[0,0,1]);
@@ -255,7 +252,7 @@ export function livePinLock(p,id,t,local,stack=new Set([id])){
  if(!goals.length)return {};
  const rootEnabled=goals.some(g=>g.fullBody),assist=goals.some(g=>g.assist),cap=.22*Math.max(...goals.filter(g=>g.fullBody).map(g=>g.u),0),contacts=actorTracks(p,id).contacts;
  // Preserve the already evaluated planted feet (including the normal contact release blend).
- for(const side of ['L','R']){let j=side+'_ankle';if(goals.some(g=>g.joint===j))continue;let st=contacts[side]?contactAt(contacts[side].keys,t):null;if(st&&(st.on||t-st.release<FOOT_BLEND)||rootEnabled&&base.pos[j][1]<=(ANKLE_HEIGHT+.025)*(local.bodyScale||1)){goals.push({joint:j,target:base.pos[j].slice(),q:st?.mode===2?null:base.q[j],weight:6,support:true});}}
+ for(const side of ['L','R']){let j=side+'_ankle';if(goals.some(g=>g.joint===j))continue;let st=contacts[side]?contactAt(contacts[side].keys,t):null;if(st&&(st.on||t-st.release<FOOT_BLEND)||rootEnabled&&base.pos[j][1]<=ankleHeight(local)+.025*(local.bodyScale||1)){goals.push({joint:j,target:base.pos[j].slice(),q:st?.mode===2?null:base.q[j],weight:6,support:true});}}
  for(const g of goals){let side=g.joint[0],arm=g.joint.endsWith('wrist');g.upper=side+(arm?'_shoulder':'_hip');g.mid=side+(arm?'_elbow':'_knee');g.arm=arm;g.pole=V.sub(base.pos[g.mid],base.pos[g.upper]);}
  const shared=['spine','chest',...['L','R'].filter(s=>goals.some(g=>g.assist&&g.joint===s+'_wrist')).map(s=>s+'_clavicle')];
  function solve(candidate){let l=copy(candidate);for(const g of goals){let w=fk(l),A=w.pos[g.upper],d=V.sub(g.target,A),len=V.len(d);if(len<1e-8)continue;let a=V.len(V.sub(w.pos[g.mid],A)),b=V.len(V.sub(w.pos[g.joint],w.pos[g.mid])),min=Math.sqrt(a*a+b*b+2*a*b*Math.cos(160*R));let target=len<min?V.add(A,V.mul(d,min/len)):g.target;

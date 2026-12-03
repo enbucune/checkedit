@@ -8,7 +8,7 @@ import {fitLimb,yTwist} from './limb-fit.js?v=19';
 
 const V3 = THREE.Vector3, QT = THREE.Quaternion;
 const AMS_LEG = 0.88;      // hông → cổ chân trong ams
-const AMS_ANKLE = 0.06;    // cổ chân cách sàn khi đứng
+const AMS_ANKLE = 0.08675877;    // cổ chân cách sàn khi đứng
 
 export const boneKey = n => n.replace(/^.*?mixamorig\d*[:_]?/i, '').replace(/[^A-Za-z0-9]/g, '');
 const qa = a => new QT(a[0], a[1], a[2], a[3]);
@@ -54,7 +54,14 @@ export function createRig(model, opts = {}) {
   const missing = need.filter(k => !bones[k]);
   if (missing.length) throw new Error('Không phải khung xương Mixamo, thiếu: ' + missing.join(', '));
   // Về đúng bind pose (thường là T-pose) trước khi đo.
-  model.traverse(o => { if (o.isSkinnedMesh) o.skeleton.pose(); });
+  // Skeleton.pose() treats a root bone's world transform as local even when its
+  // non-bone parent (Xbot Armature) has a scale of 0.01. Restore bind matrices
+  // relative to the real parent instead, without double-applying its scale.
+  wrap.updateMatrixWorld(true);
+  const bindMatrices=new Map();
+  model.traverse(o=>{if(o.isSkinnedMesh)o.skeleton.bones.forEach((b,i)=>{if(!bindMatrices.has(b))bindMatrices.set(b,o.skeleton.boneInverses[i].clone().invert())})});
+  const restoreBind=o=>{const bw=bindMatrices.get(o);if(bw){o.parent?.updateWorldMatrix(true,false);const local=o.parent?o.parent.matrixWorld.clone().invert().multiply(bw):bw.clone();local.decompose(o.position,o.quaternion,o.scale);o.updateMatrix();o.updateMatrixWorld(true)}for(const ch of o.children)restoreBind(ch)};
+  restoreBind(model);
   wrap.updateMatrixWorld(true);
 
   const B = k => bones[k];
@@ -164,7 +171,7 @@ export function createRig(model, opts = {}) {
   const box = new THREE.Box3().setFromObject(model, true);
   const floorY = Number.isFinite(box.min.y) ? box.min.y : 0;
   const ankleY = (worldP(B('LeftFoot')).y + worldP(B('RightFoot')).y) / 2 - floorY;
-  const lift = ankleY * scale * (opts.bodyProportions?.foot ?? 1) - AMS_ANKLE * (opts.bodyScale || 1);                      // bù độ cao cổ chân khác ams
+  let lift = ankleY * scale * (opts.bodyProportions?.foot ?? 1) - AMS_ANKLE * (opts.bodyScale || 1);                      // bù độ cao cổ chân khác ams
   const midUp = worldP(B('LeftUpLeg')).add(worldP(B('RightUpLeg'))).multiplyScalar(.5);
   const hipsOffset = worldP(B('Hips')).sub(midUp).multiplyScalar(scale);   // hông Mixamo so với khớp háng
   const height = (box.max.y - floorY) * scale;
@@ -173,7 +180,34 @@ export function createRig(model, opts = {}) {
 
   // ---- Khớp tỉ lệ ams: đặt mỗi khớp Mixamo đúng vị trí khớp ams ở tư thế nghỉ ----
   let matched = false;
-  if (opts.amsRig && opts.matchProportions !== false) {
+  const native=!!opts.nativeXbot;
+  if(native && opts.amsRig){
+    const P={};for(const [n,par,off] of opts.amsRig)P[n]=par?P[par].clone().add(va(off)):va(off);
+    const factors=opts.bodyProportions||{};
+    const changed=Object.values(factors).some(v=>Math.abs(v-1)>1e-8);
+    const place=(bone,pos)=>{if(!bone||!pos)return;bone.parent.updateWorldMatrix(true,false);bone.position.copy(bone.parent.worldToLocal(pos.clone()));bone.updateMatrixWorld(true)};
+    // Xbot is the authority: neutral dimensions remain untouched; only an
+    // explicit anatomy edit can move the corresponding skin bones.
+    if(changed){
+      const nat2=B('Spine2')?worldP(B('Spine2')):null, nat1=worldP(B('Spine1'));
+      place(B('Hips'),P.hips);place(B('Spine'),P.spine);place(B('Spine1'),P.chest);
+      if(nat2)place(B('Spine2'),P.chest.clone().add(nat2.sub(nat1).multiplyScalar(factors.torso??1)));
+      place(B('Neck'),P.neck);place(B('Head'),P.head);B('Head').scale.multiplyScalar(factors.head??1);
+      for(const [s,S] of sides){
+        for(const [n,k] of [['clavicle','Shoulder'],['shoulder','Arm'],['elbow','ForeArm'],['wrist','Hand'],['hip','UpLeg'],['knee','Leg'],['ankle','Foot']])place(B(S+k),P[s+'_'+n]);
+        B(S+'Hand').scale.multiplyScalar(factors.hand??1);B(S+'Foot').scale.multiplyScalar(factors.foot??1);wrap.updateMatrixWorld(true);
+        for(let f=0;f<FN.length;f++)for(let i=0;i<3;i++)place(B(S+'Hand'+FN[f]+(i+1)),P[`${s}_finger${f}_${i}`]);
+        if(B(S+'ToeBase')){place(B(S+'ToeBase'),P[s+'_toe2_0']);B(S+'ToeBase').scale.multiplyScalar((factors.toes??1)/(factors.foot??1));place(B(S+'Toe_End'),P[s+'_toe2_1'])}
+      }
+      wrap.updateMatrixWorld(true);
+      for(const b of allBones)rest.get(b).p.copy(b.position);
+    }
+    // Native hip is the actual Hips bone. No second floor offset/IK lift.
+    hipsOffset.set(0,0,0);lift=0;matched=true;
+    // Actual finger bones share the same neutral offsets as the AMS FK rig.
+    for(const f of fingers)mapped.push({ams:f.ams,bone:f.bone,key:f.bone.name,M:worldQ(f.bone)});
+    mapped.sort((a,b)=>order(a.bone)-order(b.bone));
+  } else if (opts.amsRig && opts.matchProportions !== false) {
     const P = {};
     for (const [n, par, off] of opts.amsRig) P[n] = par ? P[par].clone().add(va(off)) : va(off);
     // Đặt một xương tới vị trí thế giới mong muốn (giữ nguyên hướng).
@@ -224,7 +258,7 @@ export function createRig(model, opts = {}) {
   ]);
   const endMap = new Map(mapped.map(m => [m.bone, m]));
 
-  return { wrap, model, bones, skinned, mapped, fingers, rest, scale, lift, hipsOffset, height, limbs, endMap, matched };
+  return { wrap, model, bones, skinned, mapped, fingers, rest, scale, lift, hipsOffset, height, limbs, endMap, matched, native };
 }
 
 const _q = new QT(), _q2 = new QT(), _v = new V3();
@@ -274,10 +308,10 @@ export function applyPose(rig, w, fingerCurl = () => null, opts = {}) {
   for (const m of rig.mapped) {
     const q = w.q[m.ams]; if (!q) continue;
     const fa = /^([LR])_forearm$/.exec(m.ams);
-    if (fa) { setWorldQ(m.bone, forearmQ(w, fa[1], fingerCurl).multiply(m.M)); continue; }
+    if (fa && !rig.native) { setWorldQ(m.bone, forearmQ(w, fa[1], fingerCurl).multiply(m.M)); continue; }
     setWorldQ(m.bone, qa(q).multiply(m.M));
   }
-  for (const f of rig.fingers) {
+  for (const f of rig.native?[]:rig.fingers) {
     const r = fingerCurl(f.ams); if (!r) continue;
     const num = typeof r === 'number', curl = num ? r : r[0], tw = num ? 0 : r[1] || 0, z = num ? 0 : r[2] || 0, R = Math.PI / 180;
     if (f.oppAxis) { if (z) f.bone.quaternion.multiply(_q.setFromAxisAngle(f.oppAxis, Math.abs(z) * R)); }   // ngón cái: Z = áp vào lòng tay

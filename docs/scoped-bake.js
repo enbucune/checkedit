@@ -1,4 +1,4 @@
-import {evalLocal,sample,validate,isPresetTrack} from './core.js?v=1.0.0-rc.16';
+import {evalLocal,sample,validate,isPresetTrack} from './core.js?v=1.0.0-rc.20';
 import {checkBudget} from './work-budget.js';
 const clone=structuredClone,axes=['x','y','z'];
 const val=(l,j,ax)=>j==='$root'?(ax==='yaw'?l.yaw:l.pos[axes.indexOf(ax)]):l.rot[j]?.[axes.indexOf(ax)]||0;

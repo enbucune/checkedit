@@ -2,7 +2,7 @@ import {planTouch,LANDMARKS} from './semantic-motion.js';
 import {checkBudget,maxOf} from './work-budget.js';
 // AI Motion Studio library: poses, motion clips, timeline ops, notes, prompt, agent API.
 // Pure data functions on the project JSON. Used by the UI (engine.js), the CLI and AI agents alike.
-import {SEG,segDist,attachAt,propTransform,propLowest,isAttachTrack,objectName,characterName,ANKLE_HEIGHT as ANK,evalPose,solveTwoBone,solveHinge,jointLimit,cameraChannel,cameraLens,checkMotion,limbHit,Q as QT,APP_VERSION,SCHEMA_VERSION,JOINTS,BODY_JOINTS,HAND_PRESETS,presetAngles,fingerJoints,isPresetTrack,isContactTrack,sample,migrate,validate,optimize,fullReport,stringifyProject,evalLocal,fk,lowestPoint,contactAt,DEFAULT_CAMERA} from './core.js?v=1.0.0-rc.16';
+import {SEG,segDist,attachAt,propTransform,propLowest,isAttachTrack,objectName,characterName,ANKLE_HEIGHT as ANK,evalPose,solveTwoBone,solveHinge,jointLimit,cameraChannel,cameraLens,checkMotion,limbHit,Q as QT,APP_VERSION,SCHEMA_VERSION,JOINTS,BODY_JOINTS,OFFSET,HAND_PRESETS,presetAngles,fingerJoints,isPresetTrack,isContactTrack,sample,migrate,validate,optimize,fullReport,stringifyProject,evalLocal,fk,lowestPoint,contactAt,DEFAULT_CAMERA} from './core.js?v=1.0.0-rc.20';
 
 const R=Math.PI/180;
 const snap=(p,t)=>Math.round(t*p.fps)/p.fps;
@@ -86,14 +86,14 @@ const full=j=>merge(Object.fromEntries(BODY_JOINTS.map(j=>[j,[0,0,0]])),j);
 const legsSwing=(front,back,frontAng,backAng,frontKnee,backKnee)=>({[front+'_hip']:[-frontAng,0,0],[front+'_knee']:[frontKnee,0,0],[front+'_ankle']:[frontAng*.6-frontKnee,0,0],[back+'_hip']:[backAng,0,0],[back+'_knee']:[backKnee,0,0],[back+'_ankle']:[-backAng+backKnee*.2,0,0]});
 // Locomotion: steps with foot contacts so planted feet never slide.
 // Locomotion: feet placed geometrically (stride, clearance arc), hips height from reach, legs solved with 2-bone IK.
-function legAngles(hipFwd,H,footFwd,footY,pitch=0){let l1=.44,l2=.44,dx=footFwd-hipFwd,dy=H-footY,D=Math.min(Math.hypot(dx,dy),l1+l2-1e-4),a1=Math.atan2(dx,dy),al=Math.acos(Math.min(1,(l1*l1+D*D-l2*l2)/(2*l1*D))),kb=Math.PI-Math.acos(Math.max(-1,Math.min(1,(l1*l1+l2*l2-D*D)/(2*l1*l2))));let hip=-(a1+al)/R,knee=kb/R;return {hip:[+hip.toFixed(2),0,0],knee:[+knee.toFixed(2),0,0],ankle:[+(-(hip+knee)+pitch).toFixed(2),0,0]}}
+function legAngles(hipFwd,H,footFwd,footY,pitch=0){let l1=Math.abs(OFFSET.L_knee[1]),l2=Math.abs(OFFSET.L_ankle[1]),dx=footFwd-hipFwd,dy=H-footY,D=Math.min(Math.hypot(dx,dy),l1+l2-1e-4),a1=Math.atan2(dx,dy),al=Math.acos(Math.min(1,(l1*l1+D*D-l2*l2)/(2*l1*D))),kb=Math.PI-Math.acos(Math.max(-1,Math.min(1,(l1*l1+l2*l2-D*D)/(2*l1*l2))));let hip=-(a1+al)/R,knee=kb/R;return {hip:[+hip.toFixed(2),0,0],knee:[+knee.toFixed(2),0,0],ankle:[+(-(hip+knee)+pitch).toFixed(2),0,0]}}
 function locomotion({distance=2,run=false,speed},ctx={}){let dirSign=distance<0?-1:1,stepLen=run?1.0:.62,v=speed||(run?3.2:1.25);distance=Math.max(.2,Math.abs(distance));if(dirSign<0){stepLen=.45;v=speed||.9}
- let n=Math.max(2,Math.round(distance/stepLen)),s=dirSign*distance/n,T=Math.abs(s)/v,clear=run?.13:.075,Lr=.88*.985,Hmax=.94-.012,ph=[],feet={L:ctx.feet?.L??0,R:ctx.feet?.R??0},lat={L:ctx.lat?.L??0,R:ctx.lat?.R??0},side=(dirSign>0?feet.L<=feet.R:feet.L>=feet.R)?['L','R']:['R','L'];
+ let n=Math.max(2,Math.round(distance/stepLen)),s=dirSign*distance/n,T=Math.abs(s)/v,clear=run?.13:.075,Lr=(Math.abs(OFFSET.L_knee[1])+Math.abs(OFFSET.L_ankle[1]))*.985,Hmax=ANK+Math.abs(OFFSET.L_knee[1])+Math.abs(OFFSET.L_ankle[1])-.012,ph=[],feet={L:ctx.feet?.L??0,R:ctx.feet?.R??0},lat={L:ctx.lat?.L??0,R:ctx.lat?.R??0},side=(dirSign>0?feet.L<=feet.R:feet.L>=feet.R)?['L','R']:['R','L'];
  let arms=(f,amp)=>({[f+'_shoulder']:[amp,0,f==='L'?6:-6],[(f==='L'?'R':'L')+'_shoulder']:[-amp,0,f==='L'?-6:6],L_elbow:[run?-90:-18,0,0],R_elbow:[run?-90:-18,0,0]});
  let addStep=(t0,dur,f,from,to,rootFrom,rootTo,armAmp,last)=>{let b=f==='L'?'R':'L';ph.push({t:t0+.01,contact:{[f]:0}});
   for(let u of [.25,.5,.75,1]){let e=u*u*(3-2*u),fx=from+(to-from)*e,fy=ANK+(u<1?clear*Math.sin(Math.PI*u):0),r=rootFrom+(rootTo-rootFrom)*u,
     reach=(x,lt=0)=>Math.sqrt(Math.max(0,Lr*Lr-lt*lt-(x-r)*(x-r))),H=Math.min(Hmax,ANK+reach(feet[b],lat[b]),fy+reach(fx,lat[f]*(1-u))),Lf=legAngles(r,H,fx,fy,u<1?(u<.5?12:-4):0),Lb=legAngles(r,H,feet[b],ANK,0);
-   ph.push({t:+(t0+dur*u).toFixed(4),pose:merge({chest:[run?12:3,0,0]},{[f+'_hip']:Lf.hip,[f+'_knee']:Lf.knee,[f+'_ankle']:Lf.ankle,[b+'_hip']:Lb.hip,[b+'_knee']:Lb.knee,[b+'_ankle']:Lb.ankle},arms(u<.5?b:f,armAmp*Math.abs(Math.cos(Math.PI*u)))),root:{fwd:+r.toFixed(4),up:+(H-.94).toFixed(4)},rootEase:'linear',ease:'smooth'})}
+   ph.push({t:+(t0+dur*u).toFixed(4),pose:merge({chest:[run?12:3,0,0]},{[f+'_hip']:Lf.hip,[f+'_knee']:Lf.knee,[f+'_ankle']:Lf.ankle,[b+'_hip']:Lb.hip,[b+'_knee']:Lb.knee,[b+'_ankle']:Lb.ankle},arms(u<.5?b:f,armAmp*Math.abs(Math.cos(Math.PI*u)))),root:{fwd:+r.toFixed(4),up:+(H-ANK-Math.abs(OFFSET.L_knee[1])-Math.abs(OFFSET.L_ankle[1])).toFixed(4)},rootEase:'linear',ease:'smooth'})}
   ph.push({t:t0+dur,contact:{[f]:1}});feet[f]=to;lat[f]=0};
  ph.push({t:0,contact:{L:1,R:1}});let t=0,root=0;
  for(let i=0;i<n;i++){let f=side[i%2],b=side[1-i%2],to=(i+1)*s,newRoot=(to+feet[b])/2;addStep(t,T,f,feet[f],to,root,newRoot,run?45:20);t+=T;root=newRoot}
@@ -368,7 +368,7 @@ export function makeAiBrief(input,{level='detailed'}={}){const L=BRIEF_LEVELS[le
  const jointsOf=L.joints==='all'?JOINTS:BODY_JOINTS;
  const issues=checkMotion(p),rep=fullReport(p);
  // cast & props
- const cast=p.characters.map(c=>{let {l}=W(c.id,0);return {id:c.id,...(c.name?{name:c.name}:{}),...(c.desc?{desc:c.desc}:{}),color:c.color,heightM:1.88,start:{position:l.pos.map(r3),facingDeg:r1(l.yaw),facing:facingWords(p,c.id,0,l.yaw)}}});
+ const cast=p.characters.map(c=>{let {l}=W(c.id,0);return {id:c.id,...(c.name?{name:c.name}:{}),...(c.desc?{desc:c.desc}:{}),color:c.color,heightM:1.79198*(c.bodyScale||1),start:{position:l.pos.map(r3),facingDeg:r1(l.yaw),facing:facingWords(p,c.id,0,l.yaw)}}});
  const propTrack=(i,ax)=>p.tracks.find(t=>t.actor==='@object:'+i&&t.axis===ax);
  const props=(p.objects||[]).map((o,i)=>{let tr=p.tracks.filter(t=>t.actor==='@object:'+i&&t.keys.length>1&&!isAttachTrack(t)&&varies(t)),anim=null;if(tr.length){let ts=tr.flatMap(t=>t.keys.map(k=>k[0]));anim={from:r3(Math.min(...ts)),to:r3(Math.max(...ts)),changes:[...new Set(tr.map(t=>({p:'position',r:'rotation',s:'size'})[t.axis[0]]))]}}
   let holds=propHolds(p,i);return {index:i,name:objectName(o,i),...(o.desc?{desc:o.desc}:{}),...(holds.length?{holds:holds.map(h=>({from:h.from,to:h.to,by:h.by,part:h.joint}))}:{}),shape:o.shape||'box',...(()=>{let t0=propTransform(p,i,0);return {sizeM:t0.size.map(r3),position:t0.pos.map(r3),rotationDeg:t0.rotDeg.map(r1)}})(),color:o.color,...(anim?{animated:anim}:{})}});
@@ -408,7 +408,7 @@ export function makeAiBrief(input,{level='detailed'}={}){const L=BRIEF_LEVELS[le
  if(Object.keys(propTraj).length)traj.props=propTraj;
  const brief={format:'ai-motion-studio/ai-brief',version:1,app:APP_VERSION,detail:{level,description:L.label},
   howToRead:['Units: metres, seconds, degrees. World axes: +Y up, floor at y=0. A character with yaw 0° faces +Z; yaw +90° faces +X.',
-   'Characters are 1.88 m mannequins. "root" is the point between the feet on the floor; "hips" is ~0.94 m above it. Joint names: L_ = the character\'s own left.',
+   'Characters use a native Xbot rig (approximately 1.79 m at default scale). "root" is the point between the feet on the floor; "hips" is ~1.03 m above it. Joint names: L_ = the character\'s own left.',
    'cast/props: who and what is in the scene (name + desc = how it should look). Each prop has a shape and bounding box of sizeM at position (centre). props[].holds = time ranges when a character holds it (part = joint: R_wrist right hand, L_wrist left hand, chest back, hips hip); after a hold ends the prop is released (it falls / stays where trajectory.props says).',
    'beats: the action timeline. keyPoses give world positions of the main joints at start / peak (decisive moment) / end; result = hit | blocked | miss | dodged | evade | guard | knocked down. strikingLimb = the hand/foot delivering the attack; impact = what it touched first; alsoTouches = other parts touched at the same moment (within 3 cm); graze:true = only brushed the defender\'s arm while dodging.',
    'contacts: body parts touching between characters (intended = planned hit). feetOnGround: time ranges when each foot is planted (no sliding).',

@@ -1,9 +1,9 @@
 import {writeRows} from './scoped-bake.js';
 import {checkBudget} from './work-budget.js';
 // Smart animation tools. Offline, deterministic frame baking; schema v2 only.
-import {evalLocal,evalPose,fk,Q,V,solveHinge,attachAt,propTransform,jointLimit,RIG,ANKLE_HEIGHT,sample,presetAngles} from './core.js?v=1.0.0-rc.16';
-import {handOccupied,mirrorJoints,AUTO_GRIP_FRACTION} from './library.js?v=1.0.0-rc.16';
-import {maskIncludes,MASKS} from './animation-tools.js?v=1.0.0-rc.7';
+import {evalLocal,evalPose,fk,Q,V,solveHinge,attachAt,propTransform,jointLimit,RIG,ANKLE_HEIGHT,sample,presetAngles} from './core.js?v=1.0.0-rc.20';
+import {handOccupied,mirrorJoints,AUTO_GRIP_FRACTION} from './library.js?v=1.0.0-rc.20';
+import {maskIncludes,MASKS} from './animation-tools.js?v=1.0.0-rc.20';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),rad=Math.PI/180;
 const palm=[0,-.075,-.035];
 function range(p,id,start,end){if(!p.characters.some(c=>c.id===id))throw Error('Chọn nhân vật');if(![start,end].every(Number.isFinite)||start<0||end>p.duration||end<start)throw Error('Khoảng thời gian không hợp lệ');let n=Math.ceil(p.duration*p.fps-1e-9);checkBudget(p,'frames',Math.round(end*p.fps)-Math.round(start*p.fps)+1);return {a:Math.round(start*p.fps),b:Math.round(end*p.fps),n}}

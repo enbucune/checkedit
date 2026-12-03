@@ -152,3 +152,6 @@ Eight additional easing presets are available in the segment panel and key contr
 
 ## RC15 — GitHub Pages (no local install)
 Upload the contents of this folder to the existing Pages publishing directory (root or docs). Open the website; Anime.js 5.0.0 loads automatically from a pinned CDN. No npm, terminal or Pages settings changes are needed. If CDN fails, the existing fallback is used and the source label reports it. Optional developer-only npm setup remains for pre-baking tables.
+
+## RC20
+Xbot gốc là chuẩn xương mới. Xem `RELEASE-1.0-RC20.md`. Khi mở dự án cũ, giữ nguyên keyframe nhưng vị trí khớp có thể thay đổi; nên sao lưu JSON trước và đặt tỷ lệ nhân vật về 100% nếu muốn đúng kích thước Xbot gốc.
