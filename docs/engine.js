@@ -1,4 +1,4 @@
-import {ANIME_PRESETS,ANIME_SOURCE,isAnimeEase} from './anime-curves.js?v=1.0.0-rc.15';
+import {ANIME_PRESETS,ANIME_SOURCE,isAnimeEase} from './anime-curves.js?v=1.0.0-rc.16';
 import {bodyOffset,bodyShape} from './body-proportions.js';
 import {readAssets,syncAssets} from './asset-library.js';
 import {linkSceneCharacters,syncCharacters} from './character-library.js';
@@ -21,9 +21,9 @@ import {MASKS,captureLayer,composeLayers,validateLayer,editGraphKey,rootAssist} 
 import {scopeFrames,removeScopedFrame,writeChannel,snapTime} from './editing.js?v=1.0.0-rc.7';
 import * as T from 'three';
 import {TransformControls} from 'three/addons/controls/TransformControls.js';
-import {APP_VERSION,Q,HAND_PRESETS,presetAngles,presetChannels,isPresetTrack,fingerJoints,sample,migrate,validate,optimize,stringifyProject,actorTracks,footLock,livePinLock,fullReport,RIG,objectName,easeValue,attachAt,fk,evalPose,evalLocal,V,propTransform,jointLimit,cameraLens,sampleCamera,lensToFov,DEFAULT_LENS} from './core.js?v=1.0.0-rc.15';
-import {makeBVH,makeGLB,makeFlowPack,zipStore,poseKeypoints,drawOpenPose,cameraAt,frameTimes} from './exporters.js?v=1.0.0-rc.15';
-import {POSES,MOTIONS,listMotions,applyPose,mirrorPose,applyMotion,extractClip,moveKeys,scaleRange,deleteFrames,addNote,makePrompt,runCommands,catalog,inspect,bakeProject,addObject,removeObject,duplicateObject,makeAiBrief,stringifyBrief,grabObject,equipObject,addEquippedProp,AUTO_GRIP_FRACTION,handOccupied,releaseObject,dropObject,snapToHand,propHolds,HOLD_JOINTS,newLibrary,normLibrary,libPut,mergeLibrary,capturePose,useLibMotion,PROP_SHAPES} from './library.js?v=1.0.0-rc.15';
+import {APP_VERSION,Q,HAND_PRESETS,presetAngles,presetChannels,isPresetTrack,fingerJoints,sample,migrate,validate,optimize,stringifyProject,actorTracks,footLock,livePinLock,fullReport,RIG,objectName,easeValue,attachAt,fk,evalPose,evalLocal,V,propTransform,jointLimit,cameraLens,sampleCamera,lensToFov,DEFAULT_LENS} from './core.js?v=1.0.0-rc.16';
+import {makeBVH,makeGLB,makeFlowPack,zipStore,poseKeypoints,drawOpenPose,cameraAt,frameTimes} from './exporters.js?v=1.0.0-rc.16';
+import {POSES,MOTIONS,listMotions,applyPose,mirrorPose,applyMotion,extractClip,moveKeys,scaleRange,deleteFrames,addNote,makePrompt,runCommands,catalog,inspect,bakeProject,addObject,removeObject,duplicateObject,makeAiBrief,stringifyBrief,grabObject,equipObject,addEquippedProp,AUTO_GRIP_FRACTION,handOccupied,releaseObject,dropObject,snapToHand,propHolds,HOLD_JOINTS,newLibrary,normLibrary,libPut,mergeLibrary,capturePose,useLibMotion,PROP_SHAPES} from './library.js?v=1.0.0-rc.16';
 const $=id=>document.getElementById(id), rad=Math.PI/180;
 let gpuMode=null,gpuGeneration=0,sceneGPU=null,sceneGPUGeneration=0;
 const ecoPreview=()=>!recording&&!!document.getElementById('v1Eco')?.checked;
@@ -1547,3 +1547,21 @@ Object.assign(window.ams,{
  workspaceEnter:mode=>{if(!project)return;revision++;playing=false;held.clear();clearPins();ikDraftGoals.clear();selFrames.clear();selLayer=workspaceLayer();clipboard=null;$('pastePose').disabled=true;$('loopSel').checked=false;gizmo.detach();select(null);setTool('camera');setShotView(mode==='film');$('segScope').dataset.sig='';refreshMarkers();invalidate();},
  workspaceLinkExisting:library=>{if(!project)return library;const r=linkSceneCharacters(project,library,()=>crypto.randomUUID());if(r.changed){let t=time;load(r.project,{syncLibrary:false});seek(t);autoSave()}return r.library;}
 });
+// ======================= RC16: jump between keyframes of the selected scope (buttons ◀◆ ◆▶ + J/L) =======================
+// Scope = scope(): selected joint → that joint's keys (its lane), character → character, object → object, Camera Studio → camera; nothing selected → every key of the active layer.
+let navCache={k:null,frames:[],label:''};
+function navScope(){if(activeLayer()==='c')return {camera:true};if(selected?.kind==='object')return {actor:'@object:'+selected.index};if(selected?.actor)return {actor:selected.actor,joint:selected.kind==='joint'?selected.name:null};return null}
+function navFrames(){let sc=navScope(),key=[revision,JSON.stringify(sc),activeLayer(),project.tracks.length,project.cameraKeys.length,project.duration,project.fps].join('|');if(navCache.k===key)return navCache.frames;
+ let frames=sc?scopeFrames(project,sc):[],label='';
+ if(sc&&frames.length)label=sc.camera?' của camera':sc.joint?` của ${sc.actor} · ${jointVN(sc.joint)}`:String(sc.actor).startsWith('@object:')?' của vật thể':` của ${sc.actor}`;
+ else if(sc?.joint){let a=scopeFrames(project,{actor:sc.actor});if(a.length){frames=a;label=` của ${sc.actor}`}}
+ if(!frames.length){frames=[...new Set(keyTimes(activeLayer()).map(t=>frameOf(t)))].sort((a,b)=>a-b);label=''}
+ let N=Math.round(project.duration*project.fps);frames=frames.filter(f=>f>=0&&f<=N);navCache={k:key,frames,label};return frames}
+jumpKey=function(dir){if(!project||recording)return false;let fs=navFrames(),f=frameOf(time),t=dir<0?[...fs].reverse().find(k=>k<f):fs.find(k=>k>f);if(t===undefined){$('status').textContent=(dir<0?'Đang ở key đầu':'Đang ở key cuối')+navCache.label;return false}
+ seek(t/project.fps);$('status').textContent=`◆ Key ${fs.indexOf(t)+1}/${fs.length}${navCache.label} · ${(t/project.fps).toFixed(2)}s`;return true};
+function updateKeyPos(){let el=$('keyPos');if(!project||!el)return;let fs=navFrames(),f=frameOf(time),i=fs.indexOf(f),txt=i>=0?`◆ ${i+1}/${fs.length}`:(()=>{let n=fs.filter(k=>k<f).length;return n&&n<fs.length?`◇ ${n}–${n+1}/${fs.length}`:`◇ ${fs.length} key`})();if(el.textContent!==txt)el.textContent=txt;el.classList.toggle('on',i>=0);el.title='Key trong phạm vi'+(navCache.label||': toàn bộ')}
+{const _d=draw;draw=function(...a){let r=_d.apply(this,a);if(!exporting)try{updateKeyPos()}catch(e){}return r}}
+for(let [id,dir] of [['prevKey',-1],['nextKey',1]]){let b=$(id),timer=null;if(!b)continue;const stop=()=>{clearTimeout(timer);clearInterval(timer);timer=null};
+ b.addEventListener('pointerdown',e=>{if(e.button!==0)return;e.preventDefault();stop();playing=false;if(jumpKey(dir)===false)return;timer=setTimeout(()=>{timer=setInterval(()=>{if(jumpKey(dir)===false)stop()},140)},380)});
+ for(let ev of ['pointerup','pointerleave','pointercancel'])b.addEventListener(ev,stop);b.addEventListener('click',e=>{if(e.detail===0)jumpKey(dir)});b.addEventListener('keydown',e=>{if(e.key===' ')e.preventDefault()})}
+if(project)draw();

@@ -1,0 +1,55 @@
+/* RC16 · layout tuned for 1440×900 (MacBook Air M1): bigger viewport, core controls first. Loaded last, overrides only. */
+/* header: right-hand group never collapses; the 3D bar scrolls instead of covering it */
+header>.grp:last-child{flex-shrink:0}
+header #status{flex:1 1 0;min-width:40px}
+#p3dBar{scrollbar-width:none}
+#p3dBar::-webkit-scrollbar{display:none}
+#p3dBar select{max-width:118px}
+/* transport: one row */
+.transport{gap:5px;row-gap:5px}
+#clock{min-width:0!important}
+#exactSeek{width:58px!important}
+.keynav{padding:0 9px;display:inline-flex;align-items:center;gap:3px;height:30px}
+.keynav b{font-weight:400;font-size:12px;color:var(--text)}
+.keynav i{font-style:normal;font-size:10px;color:var(--key)}
+#keyPos{min-width:58px;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+#keyPos.on{color:var(--key)}
+/* duration controls live in the scope row (Animation Studio only) */
+.scopeControls{gap:5px;padding:4px 0}
+.scopeControls #scopeInfo{flex:1 1 60px;min-width:40px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rc16dur{display:inline-flex;align-items:center;gap:5px}
+.rc16dur>.rc16durLab{font-size:12px;color:var(--muted);white-space:nowrap}
+.rc16dur input{width:56px!important}
+/* legend row also carries "Timeline chi tiết" (saves a whole row) */
+.raillegend{margin:4px 2px 3px}
+.raillegend #rc5OpenTimeline{margin-left:auto;height:26px;padding:0 10px}
+/* drag handle between viewport and timeline */
+.rc16split{height:7px;margin:-8px -12px 3px;cursor:row-resize;position:relative;touch-action:none}
+.rc16split::after{content:"";position:absolute;left:50%;top:2px;width:44px;height:3px;margin-left:-22px;border-radius:2px;background:var(--line2);opacity:.7}
+.rc16split:hover::after,.rc16split.drag::after{background:var(--accent);opacity:1}
+.timeline{max-height:var(--rc16-tl,none);overflow-y:auto;scrollbar-width:thin}
+/* right panel: one row of tabs, tools drawer, more room for the edit groups */
+.tabs{display:flex!important;flex-wrap:nowrap!important;gap:2px;padding:4px 6px!important}
+.tabs button{flex:1 1 auto!important;min-width:0!important;height:30px!important;white-space:nowrap!important;overflow:hidden;text-overflow:ellipsis;font-size:12px;padding:0 4px!important}
+.rc16Drawer{border-bottom:1px solid var(--line)}
+.rc16Drawer>summary{cursor:pointer;padding:7px 12px;font-size:12px;color:var(--muted);list-style:none;user-select:none}
+.rc16Drawer>summary::-webkit-details-marker{display:none}
+.rc16Drawer>summary::before{content:"▸ ";color:var(--muted)}
+.rc16Drawer[open]>summary::before{content:"▾ "}
+.rc16Drawer:not([open])>summary:hover{color:var(--text)}
+/* metric button joins the viewport toolbar instead of floating over the panel */
+.toolbar .rc9Metric{position:static!important;height:26px;padding:0 9px;border:0;background:transparent;color:var(--muted);border-radius:5px}
+.toolbar .rc9Metric:hover{background:var(--panel3);color:var(--text)}
+/* the 3D/lighting/lens bar moves down to the studio row (lots of free room), so the top bar keeps the status readable */
+#rc8Nav{display:flex;align-items:center;gap:6px;min-width:0}
+#rc8Nav #p3dBar{max-width:none!important;flex:0 1 auto;margin-left:10px;overflow-x:auto}
+#rc8ModeHint{margin-left:auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* range tools share the legend row */
+.raillegend #timelineTools{margin:0 0 0 8px!important;flex:1 1 auto;flex-wrap:nowrap!important;justify-content:flex-end;min-width:0;gap:5px}
+.raillegend #timelineTools #selInfo{flex:1 1 40px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:right}
+.raillegend #rc5OpenTimeline{margin-left:6px!important}
+#rc8Nav{flex-wrap:nowrap!important;padding:6px 12px!important}
+#rc8Nav>button{height:32px!important}
+#rc8Nav #p3dBar button,#rc8Nav #p3dBar select{height:30px!important;padding:0 10px!important;font-weight:400!important;border-radius:6px!important}
+#rc8ModeHint{width:auto!important;flex:1 1 120px;text-align:right;margin:0 0 0 auto!important}
+.raillegend #selInfo.rc16hint{display:none}

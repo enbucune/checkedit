@@ -1,8 +1,8 @@
 import {checkBudget,maxOf} from './work-budget.js';
 // Production tools use the existing schema and export paths. All scenes remain editable.
-import {evalLocal,evalPose,fk,Q,V,validate,propTransform,objectName,stringifyProject,jointLimit} from './core.js?v=1.0.0-rc.15';
-import {addObject,makePrompt} from './library.js?v=1.0.0-rc.15';
-import {cameraAt,zipStore} from './exporters.js?v=1.0.0-rc.15';
+import {evalLocal,evalPose,fk,Q,V,validate,propTransform,objectName,stringifyProject,jointLimit} from './core.js?v=1.0.0-rc.16';
+import {addObject,makePrompt} from './library.js?v=1.0.0-rc.16';
+import {cameraAt,zipStore} from './exporters.js?v=1.0.0-rc.16';
 import {sceneState,clipRanges,extractScene} from './editorial.js?v=1.0.0-rc.7';
 import {importPoseFrames,walkWaypoints} from './capture-motion.js?v=1.0.0-rc.7';
 import {interval,writeRows} from './studio-motion.js?v=1.0.0-rc.7';
