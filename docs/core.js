@@ -190,13 +190,13 @@ export {V};
 const idxCache=new WeakMap();
 export function actorTracks(p,id){let c=idxCache.get(p.tracks);if(!c||c.len!==p.tracks.length){c={len:p.tracks.length,m:new Map()};for(let t of p.tracks){if(!c.m.has(t.actor))c.m.set(t.actor,{presets:[],tracks:[],contacts:{}});let e=c.m.get(t.actor);if(isPresetTrack(t))e.presets.push(t);else if(isContactTrack(t))e.contacts[t.joint[0]]=t;else e.tracks.push(t)}idxCache.set(p.tracks,c)}return c.m.get(id)||{presets:[],tracks:[],contacts:{}}}
 // Local pose of one character from tracks only (same order/maths as engine pose()). Degrees.
-export function evalLocal(p,id,t){let c=p.characters.find(c=>c.id===id);if(!c)return null;let out={pos:c.position.slice(),yaw:c.yaw||0,rot:{}},e=actorTracks(p,id);
+export function evalLocal(p,id,t){let c=p.characters.find(c=>c.id===id);if(!c)return null;let out={pos:c.position.slice(),yaw:c.yaw||0,bodyScale:c.bodyScale||1,rot:{}},e=actorTracks(p,id);
  for(let pt of e.presets){let ch=presetChannels(pt);for(let k in ch){let [j,ax]=k.split('.');(out.rot[j]||(out.rot[j]=[0,0,0]))['xyz'.indexOf(ax)]=sample(ch[k],t)}}
  for(let tr of e.tracks){if(tr.joint==='$root'){if(tr.axis==='yaw')out.yaw=sample(tr.keys,t);else if(tr.axis in {x:1,y:1,z:1})out.pos['xyz'.indexOf(tr.axis)]=sample(tr.keys,t)}else if(JOINT_SET.has(tr.joint)&&tr.axis in {x:1,y:1,z:1})(out.rot[tr.joint]||(out.rot[tr.joint]=[0,0,0]))['xyz'.indexOf(tr.axis)]=sample(tr.keys,t)}
  return out}
 // World positions/orientations of every joint.
 export function fk(local){let pos={},q={},rq=Q.euler(0,local.yaw*R,0);pos.$root=local.pos.slice();q.$root=rq;
- for(let [n,par,off] of RIG){let pp=par?pos[par]:local.pos,pq=par?q[par]:rq,r=local.rot[n]||[0,0,0];pos[n]=V.add(pp,Q.rot(pq,off));q[n]=Q.mul(pq,Q.euler(r[0]*R,r[1]*R,r[2]*R))}return {pos,q}}
+ for(let [n,par,off] of RIG){let pp=par?pos[par]:local.pos,pq=par?q[par]:rq,r=local.rot[n]||[0,0,0];pos[n]=V.add(pp,Q.rot(pq,V.mul(off,local.bodyScale||1)));q[n]=Q.mul(pq,Q.euler(r[0]*R,r[1]*R,r[2]*R))}return {pos,q}}
 export const OFFSET=Object.fromEntries(RIG.map(([n,,o])=>[n,o]));
 // Analytic 2-bone IK on (upper, mid, end). Returns new local rotations (deg) for upper, mid and optionally end orientation.
 export function solveTwoBone(w,local,upper,mid,end,target,endQ,poleHint){let A=w.pos[upper],B=w.pos[mid],C=w.pos[end],l1=V.len(V.sub(B,A)),l2=V.len(V.sub(C,B)),ta=V.sub(target,A),dist=V.len(ta);if(dist<1e-6)return null;let u=V.mul(ta,1/dist),d=Math.min(Math.max(dist,Math.abs(l1-l2)+1e-5),l1+l2-1e-5),along=(l1*l1-l2*l2+d*d)/(2*d),h=Math.sqrt(Math.max(0,l1*l1-along*along));

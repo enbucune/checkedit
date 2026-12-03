@@ -230,7 +230,7 @@ body{font-size:13px}.layout{grid-template-columns:minmax(0,1fr) var(--panel-widt
  </div>
 </header>
 
-<nav id="rc8Nav" aria-label="Quy trình studio"><button data-workspace="character">01 · Nhân vật</button><button data-workspace="animation">02 · Animation</button><button data-workspace="film">03 · Quay phim</button><span id="rc8ModeHint"></span></nav><main class="layout">
+<nav id="rc8Nav" aria-label="Quy trình studio"><button data-workspace="character">01 · Nhân vật</button><button data-workspace="animation">02 · Animation</button><button data-workspace="film">03 · Quay phim</button><span id="rc8ModeHint"></span></nav><section id="characterStudio" hidden><aside><h2>Kho nhân vật</h2><button id="libNew">＋ Tạo nhân vật</button><div id="libList"></div></aside><div class="charCenter"><h2 id="libTitle">Nhân vật</h2><div id="libView"></div><div class="row"><button id="libFront">Chính diện</button><button id="libBack">Sau lưng</button><button id="libHand">Bàn tay</button><button id="libFoot">Bàn chân</button><button id="libFit">Toàn thân</button></div><p class="hint">Kéo để xoay · cuộn để zoom · chọn từng nhân vật bên trái</p></div><aside><h2>Thông tin nhân vật</h2><label class="field">Tên<input id="libName"></label><label class="field">Màu<input id="libColor" type="color"></label><label class="field">Scale tổng thể<input id="libScale" type="number" min="0.05" max="20" step="0.05"></label><label class="field">Mô tả<textarea id="libDesc" rows="5"></textarea></label><button id="libSave" class="primary">Lưu thay đổi</button><p id="libStatus" role="status"></p></aside></section><main class="layout">
  <section class="stage">
   <div class="viewport">
    <div id="view"></div>
@@ -649,7 +649,7 @@ phản công, 1.2, 0</textarea></label><button id="v1ScriptApply" data-v1-work>B
 
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <dialog id="rc5Timeline"><div class="rc5Head"><strong>Timeline chi tiết</strong><button id="rc5CloseTimeline">Đóng ×</button></div><div class="rc5Toolbar"><button id="rc5Fit">Toàn cảnh</button><button id="rc5Prev">←</button><button id="rc5Next">→</button><label>Zoom <input type="range" id="rc5Zoom" min="1" max="256" step=".5" value="1"></label><label class="toggle"><input id="rc5Expand" type="checkbox" checked> Chi tiết tay/chân</label><span id="rc5Window"></span></div><div id="rc5Ruler" aria-label="Thước thời gian"></div><div id="rc5Rows"></div><div class="rc5Toolbar"><button id="rc5Copy">Copy key</button><button id="rc5Paste">Dán tại playhead</button><label>Dời frame <input id="rc5Delta" type="number" step="1" value="1"></label><button id="rc5Move">Dời</button><button id="rc5Compare">So sánh 2 key</button></div><p id="rc5TimelineInfo" class="hint">Shift chọn nhiều · kéo dời · Alt+kéo copy · cuộn zoom · Shift+cuộn pan · không ghi đè key đã có.</p></dialog>
-<script type="module" src="./workspace-ui.js?v=1.0.0-rc.8"></script>
+<script type="module" src="./workspace-ui.js?v=1.0.0-rc.9"></script>
 <script type="module" src="./workspaces.js"></script>
-<script type="module">import('./engine.js?v=1.0.0-rc.8').catch(e=>{document.getElementById('status').textContent='Không khởi động được studio: '+e.message+' · mở qua localhost/HTTPS và kiểm tra mạng CDN';console.error(e)});</script>
+<script type="module">import('./engine.js?v=1.0.0-rc.9').catch(e=>{document.getElementById('status').textContent='Không khởi động được studio: '+e.message+' · mở qua localhost/HTTPS và kiểm tra mạng CDN';console.error(e)});</script>
 </html>
