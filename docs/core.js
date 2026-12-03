@@ -1,7 +1,7 @@
 import {ANIME_PRESETS,animeEase,isAnimeEase} from './anime-curves.js?v=1.0.0-rc.16';
 import {bodyOffset,validBody,bodyMargin} from './body-proportions.js';
 // AI Motion Studio core: pure data logic (no DOM, no Three.js). Runs in browser and Node.
-export const APP_VERSION='1.0.0-rc.17';
+export const APP_VERSION='1.0.0-rc.19';
 export const SCHEMA_VERSION=2;
 export const EASES=['smooth','linear','easeIn','easeOut','easeInOut','hold','strike','overshoot',...ANIME_PRESETS.map(([id])=>id)];
 // Also accepted: "cubic-bezier(x1,y1,x2,y2)" (CSS syntax). Unknown/missing ease = smooth (v0.11 behaviour).

@@ -1,4 +1,4 @@
-import {loadModel,makeCharacterRig,disposeRig,rigKey} from './3d/character-models.js?v=17';
+import {loadModel,makeCharacterRig,disposeRig,rigKey} from './3d/character-models.js?v=19';
 import {modelId,modelName} from './character-model-id.js';
 import {ANIME_PRESETS,ANIME_SOURCE,isAnimeEase} from './anime-curves.js?v=1.0.0-rc.16';
 import {bodyOffset,bodyShape} from './body-proportions.js';
@@ -23,7 +23,7 @@ import {MASKS,captureLayer,composeLayers,validateLayer,editGraphKey,rootAssist} 
 import {scopeFrames,removeScopedFrame,writeChannel,snapTime} from './editing.js?v=1.0.0-rc.7';
 import * as T from 'three';
 import {TransformControls} from 'three/addons/controls/TransformControls.js';
-import {APP_VERSION,Q,HAND_PRESETS,presetAngles,presetChannels,isPresetTrack,fingerJoints,sample,migrate,validate,optimize,stringifyProject,actorTracks,footLock,livePinLock,fullReport,RIG,objectName,easeValue,attachAt,fk,evalPose,evalLocal,V,propTransform,jointLimit,cameraLens,sampleCamera,lensToFov,DEFAULT_LENS} from './core.js?v=1.0.0-rc.17';
+import {APP_VERSION,Q,HAND_PRESETS,presetAngles,presetChannels,isPresetTrack,fingerJoints,sample,migrate,validate,optimize,stringifyProject,actorTracks,footLock,livePinLock,fullReport,RIG,objectName,easeValue,attachAt,fk,evalPose,evalLocal,V,propTransform,jointLimit,cameraLens,sampleCamera,lensToFov,DEFAULT_LENS} from './core.js?v=1.0.0-rc.19';
 import {makeBVH,makeGLB,makeFlowPack,zipStore,poseKeypoints,drawOpenPose,cameraAt,frameTimes} from './exporters.js?v=1.0.0-rc.16';
 import {POSES,MOTIONS,listMotions,applyPose,mirrorPose,applyMotion,extractClip,moveKeys,scaleRange,deleteFrames,addNote,makePrompt,runCommands,catalog,inspect,bakeProject,addObject,removeObject,duplicateObject,makeAiBrief,stringifyBrief,grabObject,equipObject,addEquippedProp,AUTO_GRIP_FRACTION,handOccupied,releaseObject,dropObject,snapToHand,propHolds,HOLD_JOINTS,newLibrary,normLibrary,libPut,mergeLibrary,capturePose,useLibMotion,PROP_SHAPES} from './library.js?v=1.0.0-rc.16';
 const $=id=>document.getElementById(id), rad=Math.PI/180;
@@ -903,7 +903,7 @@ CAM_HINT.orbit+=' · bấm khớp để chỉnh';
  // Shared cache: Character Studio and scene use the same source, separate skeleton instances.
  function ensureModel(id){if(templates.has(id))return Promise.resolve(templates.get(id));if(pendingModels.has(id))return pendingModels.get(id);let p=loadModel(id).then(o=>{templates.set(id,o);failedModels.delete(id);invalidate();return o}).catch(e=>{failedModels.set(id,e.message);say('Model 3D: '+e.message);invalidate();throw e}).finally(()=>pendingModels.delete(id));pendingModels.set(id,p);return p}
  function init(){return loading||(loading=(async()=>{say('Đang nạp 3D…');
-  const [R,S,LM]=await Promise.all([import('./3d/retarget.js?v=17'),import('./3d/stage.js?v=4'),import('./3d/lens.js?v=1')]);
+  const [R,S,LM]=await Promise.all([import('./3d/retarget.js?v=19'),import('./3d/stage.js?v=4'),import('./3d/lens.js?v=1')]);
   lib={R,S};if(!stage){lens=new LM.LensFX(renderer);
   renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;
   stage=new S.Stage(renderer);group3d=new T.Group();group3d.visible=false;scene.add(group3d);group3d.add(stage.envGroup,stage.propGroup);
@@ -924,7 +924,7 @@ CAM_HINT.orbit+=' · bấm khớp để chỉnh';
    if(/^toe/.test(j))return b[S+'ToeBase']||b[S+'Foot'];
    return b[S+{clavicle:'Shoulder',shoulder:'Arm',elbow:'ForeArm',forearm:'ForeArm',wrist:'Hand',hip:'UpLeg',knee:'Leg',ankle:'Foot'}[j]]||null}
   return null}
- function jointPos3D(actorId,n,out=new T.Vector3()){let r=rigs.get(actorId),b=r&&boneFor(r.rig,n);if(b)return b.getWorldPosition(out);let g=actors.find(a=>a.spec.id===actorId)?.joints[n];return g?g.getWorldPosition(out):null}
+ function jointPos3D(actorId,n,out=new T.Vector3()){let r=rigs.get(actorId),b=r&&boneFor(r.rig,n);if(b){b.getWorldPosition(out);if(/^[LR]_forearm$/.test(n)){let hand=boneFor(r.rig,n[0]+'_wrist');if(hand)out.lerp(hand.getWorldPosition(new T.Vector3()),.5)}return out;}let g=actors.find(a=>a.spec.id===actorId)?.joints[n];return g?g.getWorldPosition(out):null}
  // Tô sáng nhẹ nhân vật đang chọn / đang trỏ chuột.
  function glow(rig,level){if(rig.glow===level)return;rig.glow=level;let c=level===2?0x16324a:level===1?0x0b1824:0;rig.model.traverse(o=>{if(o.isMesh)for(let m of [].concat(o.material))if(m.emissive)m.emissive.setHex(c)})}
  function worldOf(a){let pos={},q={};for(let [n,g] of Object.entries(a.joints)){g.matrixWorld.decompose(_p,_q,_s);pos[n]=_p.toArray();q[n]=_q.toArray()}return {pos,q}}
@@ -1036,12 +1036,12 @@ CAM_HINT.orbit+=' · bấm khớp để chỉnh';
  const thick=n=>{if(/finger/.test(n))return .013;for(let [re,v] of THICK)if(re.test(n))return v;return .03};
  const sa=new T.Vector3(),sb=new T.Vector3();
  const PICK=[['hips','Hips','Spine'],['spine','Spine','Spine1'],['chest','Spine1','Neck'],['neck','Neck','Head'],['head','Head','HeadTopEnd'],
-  ...['L','R'].flatMap(s=>{let S=s==='L'?'Left':'Right';return [[s+'_clavicle',S+'Shoulder',S+'Arm'],[s+'_shoulder',S+'Arm',S+'ForeArm'],[s+'_elbow',S+'ForeArm',S+'Hand'],[s+'_wrist',S+'Hand',S+'HandMiddle1'],[s+'_hip',S+'UpLeg',S+'Leg'],[s+'_knee',S+'Leg',S+'Foot'],[s+'_ankle',S+'Foot',S+'ToeBase'],
+  ...['L','R'].flatMap(s=>{let S=s==='L'?'Left':'Right';return [[s+'_clavicle',S+'Shoulder',S+'Arm'],[s+'_shoulder',S+'Arm',S+'ForeArm'],[s+'_elbow',S+'ForeArm',S+'Hand'],[s+'_forearm',S+'ForeArm',S+'Hand'],[s+'_wrist',S+'Hand',S+'HandMiddle1'],[s+'_hip',S+'UpLeg',S+'Leg'],[s+'_knee',S+'Leg',S+'Foot'],[s+'_ankle',S+'Foot',S+'ToeBase'],
    ...['Thumb','Index','Middle','Ring','Pinky'].flatMap((F,f)=>[0,1,2].map(k=>[`${s}_finger${f}_${k}`,S+'Hand'+F+(k+1),S+'Hand'+F+(k+2)]))]})];
  function pick3D(e){let r=canvas.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top,best=null;
   const toScreen=v=>{let p=v.clone().project(camera);return {x:(p.x+1)/2*r.width,y:(1-p.y)/2*r.height,z:p.z}};
   for(let a of actors){let rr=rigs.get(a.spec.id);if(!rr)continue;let b=rr.rig.bones,sc=rr.rig.wrap.scale.x;
-   for(let [n,ka,kb] of PICK){let A0=b[ka],B0=b[kb];if(!A0||!a.joints[n])continue;A0.getWorldPosition(sa);if(B0)B0.getWorldPosition(sb);else sb.copy(sa).add(new T.Vector3(0,.18,0));
+   for(let [n,ka,kb] of PICK){let A0=b[ka],B0=b[kb];if(!A0||!a.joints[n])continue;A0.getWorldPosition(sa);if(B0)B0.getWorldPosition(sb);else sb.copy(sa).add(new T.Vector3(0,.18,0));if(/_elbow$/.test(n))sb.lerp(sa,.5);else if(/_forearm$/.test(n))sa.lerp(sb,.5);
     if(n==='head'&&!b.HeadTopEnd)sb.copy(sa).add(new T.Vector3(0,.18,0));
     let A=toScreen(sa),B=toScreen(sb);if(A.z>1||B.z>1)continue;
     let dx=B.x-A.x,dy=B.y-A.y,L=dx*dx+dy*dy,u=L?Math.max(0,Math.min(1,((mx-A.x)*dx+(my-A.y)*dy)/L)):0,px=A.x+u*dx,py=A.y+u*dy,d=Math.hypot(mx-px,my-py);

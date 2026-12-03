@@ -1,4 +1,4 @@
-import {loadModel,makeRestPreview,disposeRig,importModel,listModels} from './3d/character-models.js?v=17';
+import {loadModel,makeRestPreview,disposeRig,importModel,listModels} from './3d/character-models.js?v=19';
 import {DEFAULT_MODEL,modelId,modelName} from './character-model-id.js';
 import {BODY_FIELDS,BODY_MIN,BODY_MAX,bodyValues} from './body-proportions.js';
 import * as T from 'three';

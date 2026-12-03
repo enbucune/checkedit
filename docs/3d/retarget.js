@@ -4,6 +4,7 @@
 // một lần (M), rồi mỗi frame: hướng thế giới xương = hướng ams × M. Sau đó IK hai đoạn cho chân/tay
 // để cổ chân, cổ tay rơi đúng toạ độ ams (giữ khoá chân và điểm chạm của đòn đánh).
 import * as THREE from 'three';
+import {fitLimb,yTwist} from './limb-fit.js?v=19';
 
 const V3 = THREE.Vector3, QT = THREE.Quaternion;
 const AMS_LEG = 0.88;      // hông → cổ chân trong ams
@@ -129,7 +130,7 @@ export function createRig(model, opts = {}) {
     for (let seg = 0; seg < 3; seg++) {
       const b = B(`${S}Hand${name}${seg + 1}`), c = B(`${S}Hand${name}${seg + 2}`);
       if (!b) continue;
-      const dir = c ? worldP(c).sub(worldP(b)).normalize() : DOWN.clone();
+      const dir = c ? worldP(c).sub(worldP(b)).normalize() : b.parent?.isBone ? worldP(b).sub(worldP(b.parent)).normalize() : DOWN.clone();
       let axisW;
       if (thumb && palmTarget) {
         const toPalm = palmTarget.clone().sub(worldP(b)).normalize();
@@ -218,8 +219,8 @@ export function createRig(model, opts = {}) {
   }
 
   const limbs = sides.flatMap(([s, S]) => [
-    { kind: 'leg', a: B(S + 'UpLeg'), b: B(S + 'Leg'), c: B(S + 'Foot'), end: s + '_ankle' },
-    { kind: 'arm', a: B(S + 'Arm'), b: B(S + 'ForeArm'), c: B(S + 'Hand'), end: s + '_wrist' },
+    { kind: 'leg', a: B(S + 'UpLeg'), b: B(S + 'Leg'), c: B(S + 'Foot'), upper: s + '_hip', mid: s + '_knee', end: s + '_ankle' },
+    { kind: 'arm', a: B(S + 'Arm'), b: B(S + 'ForeArm'), c: B(S + 'Hand'), upper: s + '_shoulder', mid: s + '_elbow', end: s + '_wrist' },
   ]);
   const endMap = new Map(mapped.map(m => [m.bone, m]));
 
@@ -227,25 +228,16 @@ export function createRig(model, opts = {}) {
 }
 
 const _q = new QT(), _q2 = new QT(), _v = new V3();
-function twoBone(a, b, c, target) {
-  const A = worldP(a), Bp = worldP(b), C = worldP(c);
-  const l1 = A.distanceTo(Bp), l2 = Bp.distanceTo(C);
-  const toT = target.clone().sub(A), dist = toT.length();
-  if (dist < 1e-6 || l1 < 1e-6 || l2 < 1e-6) return;
-  const u = toT.divideScalar(dist);
-  const d = THREE.MathUtils.clamp(dist, Math.abs(l1 - l2) + 1e-4, l1 + l2 - 1e-4);
-  const pole = Bp.clone().sub(A); pole.addScaledVector(u, -pole.dot(u));
-  if (pole.lengthSq() < 1e-10) return;
-  pole.normalize();
-  const along = (l1 * l1 - l2 * l2 + d * d) / (2 * d), h = Math.sqrt(Math.max(0, l1 * l1 - along * along));
-  const Bd = A.clone().addScaledVector(u, along).addScaledVector(pole, h), Cd = A.clone().addScaledVector(u, d);
-  const turn = (bone, from, to) => {
-    _q.setFromUnitVectors(from.normalize(), to.normalize());
-    setWorldQ(bone, _q2.copy(_q).multiply(worldQ(bone)));
-  };
-  turn(a, Bp.clone().sub(A), Bd.clone().sub(A));
-  const B2 = worldP(b), C2 = worldP(c);
-  turn(b, C2.sub(B2), Cd.sub(B2));
+function twoBone(a, b, c, target, middleHint, fallback) {
+  const A=worldP(a), Bp=worldP(b), C=worldP(c);
+  // Preserve an already aligned pose, including completely straight limbs.
+  if(C.distanceTo(target)<1e-7 && (!middleHint || Bp.distanceTo(middleHint)<1e-7))return;
+  const fit=fitLimb(A.toArray(),Bp.toArray(),C.toArray(),target.toArray(),middleHint?.toArray(),fallback?.toArray());
+  if(!fit)return;
+  const Bd=va(fit.middle), Cd=va(fit.end);
+  const turn=(bone,from,to)=>{if(from.lengthSq()<1e-14||to.lengthSq()<1e-14)return;_q.setFromUnitVectors(from.normalize(),to.normalize());setWorldQ(bone,_q2.copy(_q).multiply(worldQ(bone)))};
+  turn(a,Bp.clone().sub(A),Bd.clone().sub(A));
+  const B2=worldP(b),C2=worldP(c);turn(b,C2.sub(B2),Cd.sub(B2));
 }
 
 // Xương ForeArm của Mixamo bắt đầu ngay tại khuỷu. Nếu nó nhận cả độ xoắn (khuỷu Y + cẳng tay) thì nếp khuỷu
@@ -258,7 +250,7 @@ function forearmQ(w, s, local) {
   if (!sh || !Array.isArray(el)) return qa(fq);
   const crease = qa(sh).multiply(new QT().setFromEuler(_e.set(el[0] * Math.PI / 180, 0, 0)));
   const twist = crease.clone().invert().multiply(qa(fq));          // phần xoắn + nghiêng còn lại so với bản lề
-  return crease.multiply(new QT().slerp(twist, FOREARM_TWIST));
+  return crease.multiply(qa(yTwist(twist.toArray(), FOREARM_TWIST))); // chỉ xoắn, không làm lệch mặt phẳng gập
 }
 
 /**
@@ -267,7 +259,7 @@ function forearmQ(w, s, local) {
  * fingerCurl(tênKhớp) → [x, y, z] (độ) của khớp ngón tay ams, hoặc chỉ số gập X.
  * opts.ikLegs / opts.ikArms: kéo cổ chân / cổ tay về đúng toạ độ ams.
  */
-export function applyPose(rig, w, fingerCurl, opts = {}) {
+export function applyPose(rig, w, fingerCurl = () => null, opts = {}) {
   for (const [b, r] of rig.rest) { b.quaternion.copy(r.q); b.position.copy(r.p); }
   rig.wrap.updateMatrixWorld(true);
 
@@ -297,10 +289,15 @@ export function applyPose(rig, w, fingerCurl, opts = {}) {
 
   for (const L of rig.limbs) {
     if (L.kind === 'leg' ? opts.ikLegs === false : opts.ikArms === false) continue;
-    if (rig.matched && L.kind === 'leg') continue;   // đã khớp tỉ lệ: FK chân đã đúng, IK chỉ làm lệch gối
     const endM = rig.endMap.get(L.c);
-    const t = va(w.pos[L.end]); if (L.kind === 'leg' || !rig.matched) t.add(lift);
-    twoBone(L.a, L.b, L.c, t);
+    const t = va(w.pos[L.end]);
+    // Offset the visual ankle in its own orientation, not in the knee's orientation.
+    // This preserves the sole offset when the foot pitches. Unmatched models retain the old root lift.
+    if (L.kind === 'leg') t.add(lift.clone().applyQuaternion(qa(w.q[L.end])));
+    else if (!rig.matched) t.add(lift);
+    const mid=va(w.pos[L.mid]);if(!rig.matched)mid.add(lift);
+    const pole=new V3(0,0,L.kind==='leg'?1:-1).applyQuaternion(qa(w.q[L.upper]));
+    twoBone(L.a,L.b,L.c,t,mid,pole);
     if (endM) setWorldQ(L.c, qa(w.q[endM.ams]).multiply(endM.M));   // giữ hướng bàn chân/bàn tay
   }
 }
