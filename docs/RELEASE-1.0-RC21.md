@@ -68,3 +68,4 @@ AI không xem được video, nên đòn đánh giờ được dựng và kiểm
    - IK (`reach`) có thể chọn bộ góc Euler tương đương nhưng xa tư thế hiện tại, làm hông quay ~200° trong một frame khi đá tầm gần → nay luôn chọn bộ góc gần nhất (trong giới hạn khớp).
 6. `contact.js` thêm `gapBetween(p,t,a,b,{partsA,partsB})` và `partCenter(p,t,actor,part)`.
 7. Phiên bản module `?v=1.0.0-rc.21.2`.
+8. (sau cảnh thử 2) `expect` kiểu `touch` kiểm độ lún trên **mọi** bộ phận, không chỉ `partsA`/`partsB`: bắt được trường hợp nạn nhân lùi/ngã quá sớm làm tay vung vào nắm tay/bàn chân đang giữ. Hướng dẫn thêm bẫy này và bẫy hai người cùng `approach` một lúc.

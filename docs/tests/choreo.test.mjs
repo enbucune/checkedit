@@ -118,3 +118,15 @@ test('the fight example in agent-guide.md builds through the CLI with every hit,
   assert.match(log, /✔ evade: né/);
   assert.doesNotMatch(log, /✖/);
 });
+
+test('expect touch also fails when a reaction swings another part into the held strike', () => {
+  // A punches B's belly; B starts walking back right away, swinging an arm into A's held fist
+  const base = duel(2.4, [{ op: 'approach', actor: 'A', target: 'B', at: .2, distance: .7 }, { op: 'hit', actor: 'A', target: 'B', limb: 'R_hand', part: 'chest', at: 2.0 }], 'stand');
+  const ok = run(base), clean = runCommands(ok.project, [{ op: 'expect', a: 'A', b: 'B', from: 1.8, to: 2.4, contact: 'touch', partsA: ['R_hand', 'R_fingers'], partsB: ['chest'] }]).results[0];
+  assert.equal(clean.pass, true, clean.message);
+  assert.match(clean.message, /mọi bộ phận/);
+  // a part pair outside partsA/partsB that sinks too deep must fail the check
+  const deep = runCommands(ok.project, [{ op: 'expect', a: 'A', b: 'B', from: 1.8, to: 2.4, contact: 'touch', partsA: ['R_hand', 'R_fingers'], partsB: ['chest'], maxDepth: -1 }]).results[0];
+  assert.equal(deep.pass, false);
+  assert.match(deep.message, /LÚN QUÁ SÂU/);
+});

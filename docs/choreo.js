@@ -82,15 +82,17 @@ export function evade(p,c){const {actor}=c,from=c.from||c.attacker;if(!actor||!f
 
 // expect: assert what happens between a and b over [from,to] (or at one time `at`).
 //   contact:'none'  → pass if every part stays more than minGap (default 1 cm) apart, sub-frame included.
-//   contact:'touch' → pass if some real frame shows a touch (gap ≤ 1 cm) and nothing sinks deeper than maxDepth (5 mm).
-// partsA / partsB limit the check to some parts (e.g. ['R_foot'] vs ['belly','hips']).
+//   contact:'touch' → pass if some real frame shows a touch (gap ≤ 1 cm) between partsA/partsB and NO part of either
+//                     body sinks deeper than maxDepth (5 mm) — a reaction can swing an arm into the held fist.
+// partsA / partsB limit which parts must touch (e.g. ['R_foot'] vs ['belly','hips']).
 export function expect(p,c){const a=c.a||c.actor,b=c.b||c.target;if(!a||!b)throw Error('expect cần a và b (hai nhân vật)');
  const from=c.from??c.at,to=c.to??c.at;if(from==null)throw Error('expect cần from/to hoặc at');
  const kind=c.contact||'none',touch=c.touch??.01,opt={partsA:c.partsA,partsB:c.partsB},sub=scan(p,a,b,from,to,1/(p.fps*4),opt),fr=scanFrames(p,a,b,from,to,opt);let pass,message;
  const who=g=>`${a}.${label(g.partA)} ↔ ${b}.${label(g.partB)}`;
  if(kind==='none'){const lim=c.minGap??touch;pass=sub.gap>lim+1e-9;message=pass?`không chạm: khe nhỏ nhất ${cm(sub.gap)} lúc ${sub.t}s (${who(sub)})`:`CÓ CHẠM: ${who(sub)} khe ${cm(sub.gap)} lúc ${sub.t}s (yêu cầu > ${cm(lim)})`}
- else if(kind==='touch'){const maxDepth=c.maxDepth??.005,seen=fr.gap<=touch+1e-9,shallow=sub.gap>=-maxDepth-1e-9;pass=seen&&shallow;
-  message=!seen?`KHÔNG THẤY CHẠM ở frame nào: gần nhất ${cm(fr.gap)} lúc ${fr.t}s (${who(fr)})`+(sub.gap<=touch?` — chỉ chạm giữa hai frame lúc ${sub.t}s`:''):!shallow?`LÚN QUÁ SÂU: ${who(sub)} ${cm(-sub.gap)} lúc ${sub.t}s (tối đa ${cm(maxDepth)})`:`chạm ở frame ${fr.t}s: ${who(fr)} khe ${cm(fr.gap)} · lún sâu nhất ${cm(Math.max(0,-sub.gap))}`}
+ else if(kind==='touch'){const maxDepth=c.maxDepth??.005,all=c.partsA||c.partsB?scan(p,a,b,from,to,1/(p.fps*4)):sub,seen=fr.gap<=touch+1e-9,shallow=all.gap>=-maxDepth-1e-9;pass=seen&&shallow;
+  message=!seen?`KHÔNG THẤY CHẠM ở frame nào: gần nhất ${cm(fr.gap)} lúc ${fr.t}s (${who(fr)})`+(sub.gap<=touch?` — chỉ chạm giữa hai frame lúc ${sub.t}s`:''):!shallow?`LÚN QUÁ SÂU: ${who(all)} ${cm(-all.gap)} lúc ${all.t}s (tối đa ${cm(maxDepth)})`:`chạm ở frame ${fr.t}s: ${who(fr)} khe ${cm(fr.gap)} · lún sâu nhất ${cm(Math.max(0,-all.gap))} (mọi bộ phận)`;
+  return finish({pass,contact:kind,from,to,gap:all.gap,t:all.t,partA:all.partA,partB:all.partB,frameGap:fr.gap,frameT:fr.t,message})}
  else throw Error('contact phải là "none" hoặc "touch"');
- if(c.strict&&!pass)throw Error('expect: '+message);
- return {pass,contact:kind,from,to,gap:sub.gap,t:sub.t,partA:sub.partA,partB:sub.partB,frameGap:fr.gap,frameT:fr.t,message}}
+ return finish({pass,contact:kind,from,to,gap:sub.gap,t:sub.t,partA:sub.partA,partB:sub.partB,frameGap:fr.gap,frameT:fr.t,message});
+ function finish(r){if(c.strict&&!r.pass)throw Error('expect: '+r.message);return r}}

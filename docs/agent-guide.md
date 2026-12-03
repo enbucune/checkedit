@@ -214,7 +214,7 @@ Code: `exporters.js` (`makeGLB`, `makeBVH`, `makeFlowPack`, `poseKeypoints`, `de
    - "… chặn đường" → có bộ phận khác (thường là tay thủ thế) cản trước đích. Nếu muốn đòn bị đỡ thì đổi `part` sang bộ phận đó; nếu muốn bên kia né thì cứ để vậy rồi thêm `evade`.
 6. **Đòn sẽ bị né:** đặt `hit` của người đánh với `allow:false` (vì sẽ không có va chạm), rồi `evade` cho người né. `wouldHit: true` chứng minh nếu không né thì trúng; `gap` là khe hở thật sau khi né.
 7. **Phản ứng của nạn nhân đặt SAU `hit`.** Ví dụ ngã `fall` bắt đầu 0.04 s sau lúc trúng. Phản ứng có thể làm người bị đánh lao vào chân/tay đang giữ, nên luôn kiểm lại bằng `expect`.
-8. **Phủ kín dòng thời gian bằng `expect`:** các đoạn không được chạm dùng `contact:'none'`, quanh mỗi đòn trúng dùng `contact:'touch'` (giới hạn `partsA`/`partsB` vào đúng bộ phận). Mọi `expect` phải `pass: true`.
+8. **Phủ kín dòng thời gian bằng `expect`:** các đoạn không được chạm dùng `contact:'none'`, quanh mỗi đòn trúng dùng `contact:'touch'` (`partsA`/`partsB` = bộ phận phải chạm; độ lún thì luôn kiểm trên **mọi** bộ phận). Mọi `expect` phải `pass: true`. Sau cùng đối chiếu với `contactReport`: không được có lần chạm nào ngoài ý muốn.
 9. **Cuối cùng chạy `fullReport`:** phải 0 lỗi, 0 cảnh báo. Rồi mới thêm camera (`frame`) và ghi chú.
 
 ### 7.2 Ví dụ đầy đủ (dán vào bảng JSON hoặc `ams-cli build`)
@@ -253,12 +253,16 @@ Kết quả: đấm chạm cẳng tay đỡ ở frame 2.1 s (lún 0.4 cm); B ph�
 | Đấm thẳng | đầu người đứng thẳng | < 0.6 m | tay ~0.6 m, vai lùi khi thủ thế |
 | Đấm thẳng | người đang `guard` | — | tay thủ thế cản trước ngực/đầu: đánh vào `L_hand`/`R_forearm` (bị đỡ) hoặc cho đối phương né |
 | Đá ngang `R_foot` | bụng người đang `guard` | ≥ 1.05–1.1 m | gần hơn thì cẳng tay thủ thế cản (SDK báo "chặn đường") |
+| Đấm trái `L_hand` | bụng người đang `guard` (luồn dưới thế thủ) | ≈ 0.95 m | 0.8–0.9 m bắp tay thủ thế cản; 1.0 m thiếu ~5 cm |
+| Đá ngang `R_foot` | bụng người đang thủ thế, người né `evade` | 1.15 m | né trái 0.1 m sớm 0.1 s là đủ 2.5 cm |
 
 ### 7.4 Bẫy thường gặp
 
 - **Chạm giữa hai frame.** Cung tay đấm có thể quét xuyên tay đỡ ở giữa hai frame, trong khi frame nào cũng hở vài cm: tua sẽ thấy "không chạm" mà va chạm vẫn có. `hit`/`expect` đo cả frame thật lẫn 4 mẫu/frame nên bắt được; đừng tự đo chỉ tại một thời điểm.
 - **Đòn gốc lún sâu hơn IK.** Tư thế đòn gốc (vd. đá duỗi hết) đi xa hơn điểm IK; nếu thả IK quá sớm, chân lại lún vào người. `hit` tự tăng `hold` cho tới khi sạch.
 - **Lật góc Euler.** Mỗi góc xoay có hai bộ Euler XYZ; IK giờ tự chọn bộ gần tư thế hiện tại nên không còn khớp quay 200° trong một frame. Nếu vẫn thấy `ROTATION_FLIP` sau `reach`, báo lại.
+- **Phản ứng quét vào đòn đang giữ.** `hit` tính lúc nạn nhân còn đứng yên. Nếu nạn nhân lùi/ngã quá sớm, tay chân họ vung vào nắm tay/bàn chân đang giữ (đo được: lún 8–9 cm). Cách sửa đã kiểm chứng: cho nạn nhân khựng một nhịp rồi mới phản ứng — lùi sau cú đấm ≈ 0.25 s, ngã sau cú đá ≈ 0.2 s — rồi chạy lại `expect`.
+- **Hai người cùng `approach` một lúc thì chồng lên nhau** (`approach` nhắm vào vị trí đối thủ lúc bắt đầu đi). Cho người thứ hai tiến sau khi người thứ nhất dừng (`at` = `end` của lệnh trước).
 - **`runCommands` trả project mới:** luôn `p = r.project`.
 - **`allowContact` không phải để giấu lỗi:** chỉ khai báo quanh đòn trúng thật; `hit` đã tự khai báo.
 - **Góc camera đánh lừa mắt:** nhìn từ sau lưng, nắm tay cách đầu 20 cm trông như trúng. Tin số đo, không tin ảnh chụp.
