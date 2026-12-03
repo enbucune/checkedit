@@ -20,6 +20,14 @@ body[data-workspace=character] #p3dBar,body:not([data-workspace=film]) #p3dLensB
 #characterStudio .sliderRow input[type=number]{flex:none;width:64px}
 #bodyFields{grid-template-columns:1fr}
 .rc5Vector input.fsl{width:100%;min-width:0;margin:2px 0 0;accent-color:var(--accent)}
-#libIK[aria-pressed=true]{outline:2px solid #ffa63d}
+
 #characterStudio .charCenter .row{flex-wrap:wrap;overflow:visible}
 #characterStudio .charCenter .row>*{flex:1 0 auto}
+/* RC20.4: IK test-pose toolbar floats on the character view so it is always visible */
+#libStage{position:relative;flex:none;height:55vh;min-height:300px}
+#libStage #libView{height:100%;min-height:0}
+#libIKBar{position:absolute;top:10px;left:10px;display:flex;gap:6px;z-index:2}
+#libIKBar button{flex:none;padding:7px 12px;border-radius:8px;font-weight:600;background:rgba(16,25,35,.88);border:1px solid #ffa63d;color:#ffd29c;box-shadow:0 2px 8px rgba(0,0,0,.35)}
+#libIKBar button:hover{background:#2a2014}
+#libIKBar #libIK[aria-pressed=true]{background:#ffa63d;color:#1a1206;border-color:#ffa63d}
+#libIKBar #libRest{border-color:#4b6178;color:#d8e4f0}
