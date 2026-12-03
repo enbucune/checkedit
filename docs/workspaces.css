@@ -13,3 +13,13 @@ body[data-workspace=film] #rc5Expand,body[data-workspace=film] label:has(#rc5Exp
 
 /* RC17: no model editing in scene toolbars; lens belongs to Camera Studio. */
 body[data-workspace=character] #p3dBar,body:not([data-workspace=film]) #p3dLensBtn,body:not([data-workspace=film]) #p3dLens,body[data-workspace=character] #p3dLight{display:none!important} #libModelPanel{margin:12px 0}#libModelPanel select{width:100%}#libModelPanel button{width:100%}#sceneModelSummary{max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* RC20.3: slider + exact number box for bounded character values */
+#characterStudio .sliderRow{display:flex;align-items:center;gap:6px;min-width:0}
+#characterStudio .sliderRow input.fsl{flex:1;min-width:0;width:auto;margin:0;accent-color:var(--accent)}
+#characterStudio .sliderRow input[type=number]{flex:none;width:64px}
+#bodyFields{grid-template-columns:1fr}
+.rc5Vector input.fsl{width:100%;min-width:0;margin:2px 0 0;accent-color:var(--accent)}
+#libIK[aria-pressed=true]{outline:2px solid #ffa63d}
+#characterStudio .charCenter .row{flex-wrap:wrap;overflow:visible}
+#characterStudio .charCenter .row>*{flex:1 0 auto}
