@@ -1,0 +1,119 @@
+{
+  "schemaVersion": 2,
+  "app": "0.45",
+  "fps": 30,
+  "duration": 4,
+  "characters": [
+    {
+      "id": "A",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "color": "#3daeff"
+    },
+    {
+      "id": "B",
+      "position": [
+        0.35,
+        0,
+        0
+      ],
+      "color": "#e28a53"
+    }
+  ],
+  "objects": [],
+  "tracks": [
+    {
+      "actor": "A",
+      "joint": "R_elbow",
+      "axis": "x",
+      "keys": [
+        [
+          0,
+          -35,
+          "smooth"
+        ]
+      ]
+    },
+    {
+      "actor": "A",
+      "joint": "R_shoulder",
+      "axis": "x",
+      "keys": [
+        [
+          0,
+          -40,
+          "smooth"
+        ]
+      ]
+    },
+    {
+      "actor": "B",
+      "joint": "$root",
+      "axis": "z",
+      "keys": [
+        [
+          0,
+          0,
+          "smooth"
+        ],
+        [
+          4,
+          -0.12,
+          "smooth"
+        ]
+      ]
+    }
+  ],
+  "cameraKeys": [
+    [
+      0,
+      0,
+      15,
+      5,
+      "smooth",
+      0,
+      1,
+      0
+    ]
+  ],
+  "notes": [],
+  "livePins": [
+    {
+      "actor": "A",
+      "joint": "R_wrist",
+      "from": 0,
+      "to": 4,
+      "target": [
+        -0.2,
+        1.160554159768841,
+        0.4375491216442542
+      ],
+      "fade": 0,
+      "rotation": [
+        -0.6087614290087207,
+        0,
+        0,
+        0.7933533402912353
+      ],
+      "reference": {
+        "kind": "actor",
+        "actor": "B",
+        "joint": "R_wrist",
+        "offset": [
+          -0.35,
+          0.2605541597688411,
+          0.4375491216442542
+        ],
+        "rotation": [
+          -0.6087614290087207,
+          0,
+          0,
+          0.7933533402912353
+        ]
+      }
+    }
+  ]
+}

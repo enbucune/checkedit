@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+import {newProject,setKey} from '../library.js';
+import {validate,evalLocal,Q} from '../core.js';
+import {resizeTimeline} from '../capture-motion.js';
+import {mirrorRange} from '../smart-motion.js';
+import {blendBridge,scanCollisionRange} from '../motion-polish.js';
+import {ambientMotion,interval} from '../studio-motion.js';
+import {checkBudget} from '../work-budget.js';
+import {torqueError,rigidRagdoll} from '../rigid-ragdoll.js';
+import {SceneWebGPU} from '../full-webgpu.js';
+let p=newProject({duration:10,fps:30});p.characters=[{id:'A',position:[0,0,0]},{id:'B',position:[3,0,0]}];p=resizeTimeline(p,7200);setKey(p,'A','head','x',0,5,'linear');setKey(p,'A','head','x',7200,25,'linear');setKey(p,'A','L_elbow','x',3600,-40,'linear');setKey(p,'B','head','y',7000,20);let orig=JSON.stringify(p);
+let q=mirrorRange(p,'A',3600,3601,'all');assert.equal(q.duration,7200);assert.deepEqual(validate(q).errors,[]);assert(q.tracks.length>0);assert(q.tracks.filter(t=>t.actor==='A').every(t=>t.keys.length<50));assert(Math.abs(evalLocal(q,'A',2000).rot.head[0]-evalLocal(p,'A',2000).rot.head[0])<1e-8);assert(Math.abs(evalLocal(q,'A',5000).rot.head[0]-evalLocal(p,'A',5000).rot.head[0])<1e-8);assert.deepEqual(q.tracks.filter(t=>t.actor==='B'),p.tracks.filter(t=>t.actor==='B'));
+let b=blendBridge(p,'A',3600,3602,{mask:'head'});assert.deepEqual(validate(b).errors,[]);assert(b.tracks.filter(t=>t.actor==='A').every(t=>t.keys.length<70));let a=ambientMotion(p,'A',3600,3601);assert.deepEqual(validate(a).errors,[]);assert(a.tracks.filter(t=>t.actor==='A').every(t=>t.keys.length<50));assert.equal(JSON.stringify(p),orig);
+assert.equal(interval(p,'A',0,180).ts.length,5401);p.studio={workBudget:{frames:4,keys:100,actorFrames:100,clips:2}};assert.throws(()=>interval(p,'A',0,1),/ngân sách/);assert.throws(()=>checkBudget(p,'keys',101));assert.throws(()=>scanCollisionRange(p,'A',0,1),/ngân sách/);assert.deepEqual(torqueError([0,0,0,1],[0,0,0,1]),[0,0,0]);let v=torqueError([0,0,0,1],Q.euler(0,Math.PI/2,0));assert(Math.abs(v[1]-Math.PI/2)<1e-8);await assert.rejects(rigidRagdoll(p,'A',0,1),/ngân sách/);let renderer=new SceneWebGPU({hidden:false,remove(){}},()=>{});assert.equal(renderer.render({}, {},1,1,1,1),false);renderer.dispose();assert.equal(renderer.ready,false);
+console.log('PASS 2-hour scene, scoped edits and original boundaries, adjustable budgets, rigid-body preflight and quaternion motor math, optional renderer disposal (not WASM or GPU integration)');

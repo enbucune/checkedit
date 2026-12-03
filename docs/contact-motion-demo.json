@@ -1,0 +1,71 @@
+{
+  "schemaVersion": 2,
+  "app": "0.46",
+  "fps": 15,
+  "duration": 2,
+  "characters": [
+    {
+      "id": "A",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "color": "#3daeff"
+    }
+  ],
+  "objects": [],
+  "tracks": [],
+  "cameraKeys": [
+    [
+      0,
+      0,
+      15,
+      5,
+      "smooth",
+      0,
+      1,
+      0
+    ]
+  ],
+  "notes": [
+    {
+      "t": 0.2,
+      "text": "Hai cổ tay vươn tới mục tiêu, giữ hai chân trụ"
+    },
+    {
+      "t": 1.8,
+      "text": "Nhả khóa bằng fade"
+    }
+  ],
+  "livePins": [
+    {
+      "actor": "A",
+      "joint": "L_wrist",
+      "from": 0.2,
+      "to": 1.8,
+      "target": [
+        0.2,
+        1.1999999999999997,
+        0.55
+      ],
+      "fade": 0.2,
+      "rotation": null,
+      "fullBody": true
+    },
+    {
+      "actor": "A",
+      "joint": "R_wrist",
+      "from": 0.2,
+      "to": 1.8,
+      "target": [
+        -0.2,
+        1.1999999999999997,
+        0.55
+      ],
+      "fade": 0.2,
+      "rotation": null,
+      "fullBody": true
+    }
+  ]
+}

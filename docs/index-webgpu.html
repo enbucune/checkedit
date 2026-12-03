@@ -1,0 +1,652 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<meta name="app-version" content="1.0.0-rc.3">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI Motion Studio</title>
+<style>
+:root{--bg:#0d131b;--panel:#141d28;--panel2:#1a2532;--panel3:#223043;--line:#2a3a4e;--line2:#3a5069;--text:#e7edf4;--muted:#8da0b6;--accent:#4cb3ff;--accent2:#2470b3;--key:#ff4d5e;--warn:#ffd27a;--err:#ff8a93;--sel:#ffe06b}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:13px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden}
+button,select,input{font:inherit;color:var(--text);background:var(--panel3);border:1px solid var(--line);border-radius:6px;height:30px;padding:0 10px;margin:0}
+button{cursor:pointer;white-space:nowrap}
+button:hover:not(:disabled),select:hover{border-color:var(--line2);background:#29394f}
+button:disabled{opacity:.4;cursor:default}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+select{padding:0 6px}
+input[type=number]{padding:0 6px;width:100%}
+input[type=checkbox]{height:auto;width:auto;accent-color:var(--accent)}
+kbd{font:11px ui-monospace,Menlo,monospace;background:var(--panel2);border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 4px;color:var(--muted)}
+.primary{background:var(--accent2);border-color:var(--accent)}
+.primary:hover:not(:disabled){background:#2c82cc}
+.keybtn{background:#8b2532;border-color:var(--key)}
+.keybtn:hover:not(:disabled){background:#a12d3c}
+.quiet{background:transparent}
+.danger{background:#45232c;border-color:#8f4250;color:#ffc2c9}
+.danger:hover:not(:disabled){background:#5a2a35}
+.tag{font-size:11px;font-weight:500;color:var(--text);background:var(--panel3);border:1px solid var(--line);border-radius:4px;padding:0 5px;margin-left:4px;letter-spacing:0;text-transform:none}
+.charLabel{border-style:dashed}
+.icon{width:30px;padding:0;text-align:center}
+.wide{width:100%}
+.toggle{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;cursor:pointer;margin:0;user-select:none}
+.hint{font-size:12px;color:var(--muted);margin:0}
+.sep{width:1px;height:22px;background:var(--line);flex:none}
+
+/* top bar */
+.topbar{height:48px;display:flex;align-items:center;gap:8px;padding:0 12px;background:var(--panel);border-bottom:1px solid var(--line)}
+.brand{font-weight:700;white-space:nowrap;margin-right:4px}
+.brand small{color:var(--muted);font-weight:500;margin-left:4px}
+.grp{display:flex;gap:4px;align-items:center}
+#status{flex:1;min-width:0;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:0 6px}
+#upload{display:none}
+label.button{display:inline-flex;align-items:center;height:30px;padding:0 10px;border:1px solid var(--line);border-radius:6px;background:var(--panel3);cursor:pointer;white-space:nowrap}
+label.button:hover{border-color:var(--line2);background:#29394f}
+#record{color:#ffb3bb}
+
+/* layout */
+.layout{height:calc(100vh - 48px);display:grid;grid-template-columns:minmax(0,1fr) 330px}
+.stage{display:grid;grid-template-rows:minmax(0,1fr) auto;min-width:0;min-height:0}
+.viewport{position:relative;min-height:0;background:#0a1017;overflow:hidden}
+#view{position:absolute;inset:0}
+.pinrow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;align-items:center}.pinrow button{height:26px;padding:0 2px;font-size:11.5px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pinsel.on{background:#e5484d;border-color:#e5484d;color:#fff}.pinrow button.on{background:#e5484d;border-color:#e5484d;color:#fff}
+body.shotview #view::after{content:'';position:absolute;inset:0;border:2px solid #e5484d;pointer-events:none;z-index:5}
+body.shotview #view::before{content:'🎥 CAMERA QUAY · 0 để thoát';position:absolute;left:50%;top:8px;transform:translateX(-50%);background:#e5484d;color:#fff;font-size:11px;font-weight:600;padding:2px 8px;border-radius:4px;pointer-events:none;z-index:6}
+canvas{display:block;touch-action:none}
+.toolbar{position:absolute;top:10px;left:10px;right:10px;display:flex;gap:8px;flex-wrap:wrap;pointer-events:none;align-items:flex-start}
+.seg{display:flex;gap:2px;padding:3px;background:rgba(20,29,40,.92);border:1px solid var(--line);border-radius:8px;pointer-events:auto;backdrop-filter:blur(4px)}
+.seg button{height:26px;border:0;background:transparent;padding:0 9px;border-radius:5px;color:var(--muted)}
+.seg button:hover:not(:disabled){background:var(--panel3);color:var(--text)}
+.seg button.on{background:var(--accent2);color:#fff}
+.seg button kbd{margin-left:5px;background:transparent;border:0;padding:0;color:inherit;opacity:.6}
+.seg.dim{opacity:.45}
+.seg.dim:hover{opacity:1}
+textarea{font:inherit;color:var(--text);background:var(--panel3);border:1px solid var(--line);border-radius:6px;padding:6px;width:100%;resize:vertical;margin:0}
+#labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+#refLayer{position:absolute;inset:0;pointer-events:none;opacity:.45}
+#hoverTip{position:absolute;pointer-events:none;background:rgba(10,16,23,.88);border:1px solid var(--line2);color:var(--text);font-size:12px;padding:2px 7px;border-radius:5px;white-space:nowrap;transform:translate(14px,10px);z-index:3}
+#ticks{position:absolute;inset:0;pointer-events:none}
+#ticks i{position:absolute;top:0;bottom:0;width:1px;background:rgba(255,255,255,.07)}
+#ticks i.major{background:rgba(255,255,255,.16)}
+#ticks b{position:absolute;bottom:1px;font:9px/1 system-ui,sans-serif;color:var(--muted);transform:translateX(3px);font-weight:400;opacity:.8}
+.dot.dim{opacity:.28}
+.insp{cursor:ew-resize;user-select:none}
+.insp input{cursor:text}
+.insp.scrub{color:var(--accent)}
+#refLayer>video,#refLayer>img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:none}
+#refLayer.video>video,#refLayer.image>img{display:block}
+#refLayer.flip>video,#refLayer.flip>img{transform:scaleX(-1)}
+#refLayer.out{visibility:hidden}
+.viewport.drop::after{content:"Thả video / ảnh để làm tham chiếu · thả .json để mở cảnh";position:absolute;inset:8px;border:2px dashed var(--accent);border-radius:10px;display:grid;place-items:center;background:rgba(10,16,23,.6);color:var(--text);font-size:14px;pointer-events:none}
+#myLib{display:grid;gap:3px;max-height:220px;overflow:auto}
+#myLib .li{display:flex;align-items:center;gap:6px;padding:3px 4px;border-radius:5px;background:var(--panel3)}
+#myLib .li span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#myLib .li small{color:var(--muted);font-size:11px;font-variant-numeric:tabular-nums}
+#myLib .li button{height:22px;padding:0 7px;width:auto;flex:none}
+#myLib .li small{flex:none;white-space:nowrap}
+.objLabel{position:absolute;transform:translate(-50%,calc(-100% - 6px));font-size:11px;line-height:16px;white-space:nowrap;color:var(--text);background:rgba(10,16,23,.82);border:1px solid var(--line);border-left:3px solid var(--c,#8da0b6);padding:0 6px;border-radius:4px;max-width:220px;overflow:hidden;text-overflow:ellipsis}
+.objLabel.on{border-color:var(--sel);color:var(--sel)}
+.legendRow{cursor:pointer}.legendRow:hover{background:var(--panel2)}
+#navHint{position:absolute;left:12px;bottom:10px;margin:0;max-width:min(560px,70%);color:var(--muted);font-size:12px;background:rgba(10,16,23,.75);padding:4px 8px;border-radius:6px;pointer-events:none}
+
+/* timeline */
+.timeline{background:var(--panel);border-top:1px solid var(--line);padding:8px 12px 10px}
+.transport{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+#play{min-width:84px}
+#clock{font-variant-numeric:tabular-nums;min-width:9.5em;text-align:center;font-weight:600}
+.transport .spacer{flex:1}
+#speed{width:66px}
+#notes{position:relative;height:30px;margin:8px 2px 2px}
+#notes.empty{height:2px;margin-top:6px}
+.note{position:absolute;height:13px;min-width:6px;max-width:40%;padding:0 4px;font-size:11px;line-height:13px;background:#285f50;border-left:2px solid #84ed83;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;border-radius:2px}
+#rail{position:relative;height:48px;background-image:linear-gradient(transparent calc(50% - .5px),var(--line) calc(50% - .5px),var(--line) calc(50% + .5px),transparent calc(50% + .5px));background:var(--panel2);border:1px solid var(--line);border-radius:6px;cursor:crosshair}
+#dots{position:absolute;inset:0}
+.dot{position:absolute;top:8px;width:10px;height:10px;padding:0;margin:0;transform:translateX(-50%) rotate(45deg);background:var(--key);border:0;border-radius:1px;cursor:grab}
+.dot.own{width:11px;height:11px;top:7px}.dot.cam{top:31px;background:#4cb3ff}.dot.cam:hover{background:#4cb3ff;outline-color:#bfe4ff}.raillegend{display:flex;align-items:center;gap:6px;margin:6px 2px 4px}.raillegend .arrow{color:var(--muted);font-size:12px}.raillegend .step{height:24px;padding:0 10px;font-size:12px;opacity:.6}.raillegend .step.on{opacity:1;font-weight:600}.raillegend .step.m.on{background:#8b2532;border-color:var(--key)}.raillegend .step.c.on{background:#1d4f78;border-color:#4cb3ff}body.shotview .dot.motion,body:not(.shotview) .dot.cam{opacity:.4}#rail #ticks b{bottom:auto;top:19px}.keybtn.cam{background:#1d4f78;border-color:#4cb3ff}
+.dot:hover{outline:2px solid #ffe4a8;background:var(--key)}
+.dot.active{outline:2px solid #fff;outline-offset:2px}
+.dot.sel{outline:2px solid var(--sel);outline-offset:2px}
+#cursor{position:absolute;top:-3px;bottom:-3px;width:2px;background:#fff;pointer-events:none;border-radius:1px}
+#railSel{position:absolute;top:0;height:100%;background:#ffd84a33;border:1px solid #ffd84a;display:none;pointer-events:none}
+#time{width:100%;height:16px;margin:4px 0 0;padding:0;background:transparent;border:0;accent-color:var(--accent)}
+.rangebar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:4px}
+#selInfo{margin-right:auto;color:var(--muted);font-size:12px}
+#scaleFactor{width:62px}
+.rangebar .label{color:var(--muted);font-size:12px}
+
+/* side panel */
+.panel{background:var(--panel);border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0;min-width:0}
+.selhead{padding:10px 12px 8px;border-bottom:1px solid var(--line)}
+.selhead .cap{font-size:11px;letter-spacing:.6px;text-transform:uppercase;color:var(--muted)}
+#selection{margin:2px 0 0;font-size:15px;font-weight:600;overflow-wrap:anywhere}
+#selection.selected{color:var(--sel)}
+.tabs{display:flex;border-bottom:1px solid var(--line);padding:0 6px}
+.tabs button{flex:1;height:36px;border:0;border-radius:0;background:transparent;color:var(--muted);border-bottom:2px solid transparent;padding:0 4px}
+.tabs button:hover:not(:disabled){background:transparent;color:var(--text)}
+.tabs button.on{color:var(--text);border-bottom-color:var(--accent)}
+.tabbody{flex:1;min-height:0;overflow:auto;padding:2px 12px 16px}
+[hidden]{display:none!important}
+.tab{display:none}
+.tab.on{display:block}
+.card{margin-top:14px}
+.card>h4{margin:0 0 7px;font-size:11px;font-weight:600;letter-spacing:.6px;text-transform:uppercase;color:var(--muted)}
+.stack{display:grid;gap:6px}
+.row{display:flex;gap:6px;align-items:center}
+.row>*{flex:1;min-width:0}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#segCurve{width:100%;height:auto;aspect-ratio:240/150;border:1px solid var(--line);border-radius:6px;touch-action:none;cursor:crosshair}.segeases{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}.segeases button{height:26px;font-size:12px;padding:0 4px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.segeases button.on{background:var(--accent2);border-color:var(--accent);color:#fff}
+.proplabel{font-size:11px;color:var(--muted);margin:6px 0 4px;text-transform:uppercase;letter-spacing:.05em}.propgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}.propgrid button{height:28px;padding:0 4px;font-size:12px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.field{display:grid;gap:3px;font-size:12px;color:var(--muted);margin:0}
+.field input,.field select{color:var(--text);width:100%}
+.stack select,.stack button{width:100%}
+.field .row>button{flex:none;width:auto}
+#inspector{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+#inspector.sl{grid-template-columns:1fr;gap:4px}
+.slrow{display:grid;grid-template-columns:18px 1fr 64px;align-items:center;gap:6px;font-size:12px;color:var(--muted);margin:0}
+.slrow input[type=range]{width:100%;margin:0;accent-color:var(--accent);cursor:pointer}
+.slrow input[type=number]{width:100%}
+.slrow .lim{grid-column:2/4;display:flex;justify-content:space-between;font-size:10px;margin-top:-4px;opacity:.7}
+.slrow.wide{grid-template-columns:64px 1fr 64px}
+.field input.fsl{width:100%;margin:2px 0 0;accent-color:var(--accent)}
+.lensbar{display:flex;gap:3px;margin-top:4px}.lensbar button{flex:1;padding:3px 0;font-size:11px;min-width:0}.lensbar button.on{background:var(--accent);color:#000}
+.fine{display:flex;gap:4px;align-items:center;font-size:12px;color:var(--muted)}
+.fine select{width:auto}
+#inspector .inspTitle{grid-column:1/-1;font-size:12px;color:var(--muted);margin-top:2px}
+#inspector .insp{display:flex;align-items:center;gap:4px;font-size:12px;margin:0;color:var(--muted)}
+#inspector input{width:100%}
+#inspector:empty::before{content:"Chọn một khớp, nhân vật hoặc vật thể để chỉnh số chính xác.";grid-column:1/-1;font-size:12px;color:var(--muted)}
+#markers{width:100%;height:auto;padding:4px}
+#legend{display:grid;gap:3px;max-height:170px;overflow:auto}
+.legendRow{display:flex;align-items:center;gap:8px;padding:3px 6px;border:1px solid transparent;border-radius:5px;overflow-wrap:anywhere}
+.legendRow.chosen{border-color:var(--sel);color:var(--sel);background:#3a3524}
+.swatch{flex:none;width:11px;height:11px;border-radius:3px}
+#validation{max-height:260px;overflow:auto;margin-top:6px}
+.issue{font-size:12px;padding:3px 4px;border-bottom:1px solid var(--line);cursor:pointer}
+.issue.error{color:var(--err)}.issue.warning{color:var(--warn)}.issue.info{color:#9bd5ff}
+#validationBox>summary{cursor:pointer;color:var(--muted);font-size:12px}
+#info{font-size:12px;color:var(--muted);white-space:pre-wrap;margin:0}
+#backupStatus{margin-top:2px}
+
+/* JSON dialog */
+#jsonDlg{width:min(1000px,96vw)}
+.jsonbody{padding:10px 16px 14px;display:grid;gap:8px}
+.jsonbar{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.jsonbar .spacer{flex:1}
+#jsonInfo{max-width:62%}
+#jsonInfo.err{color:var(--err)}#jsonInfo.ok{color:#8fe3a8}
+#jsonText{height:min(58vh,560px);font:12px/1.45 ui-monospace,Menlo,Consolas,monospace;white-space:pre;overflow:auto;resize:vertical;tab-size:2}
+/* help dialog */
+dialog{background:var(--panel);color:var(--text);border:1px solid var(--line2);border-radius:10px;padding:0;width:min(720px,94vw);max-height:86vh}
+dialog::backdrop{background:rgba(0,0,0,.55)}
+.dlghead{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--line)}
+.dlghead h3{margin:0;font-size:15px}
+.dlgbody{padding:6px 16px 16px;overflow:auto;max-height:calc(86vh - 56px);display:grid;grid-template-columns:1fr 1fr;gap:4px 24px}
+.dlgbody h4{grid-column:1/-1;margin:12px 0 2px;font-size:11px;letter-spacing:.6px;text-transform:uppercase;color:var(--muted)}
+.sc{display:flex;justify-content:space-between;gap:10px;padding:3px 0;border-bottom:1px solid #1f2b3a}
+.sc span:last-child{white-space:nowrap}
+
+@media(max-width:960px){
+ body{overflow:auto}
+ .layout{height:auto;grid-template-columns:1fr}
+ .stage{grid-template-rows:62vh auto}
+ .panel{border-left:0;border-top:1px solid var(--line)}
+ .tabbody{overflow:visible}
+ .topbar{height:auto;flex-wrap:wrap;padding:8px 12px}
+ #status{flex-basis:100%;order:9;margin:0}
+}
+/* v0.32 shared timeline lanes */
+.scopeControls{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:6px 0}.scopeControls select{max-width:180px}.scopeControls button{height:26px;font-size:12px}#scopeInfo{flex:1;min-width:110px;color:var(--muted);font-size:11px}#scopeLanes{max-height:144px;overflow:auto;border:1px solid var(--line);border-radius:6px;margin-bottom:5px}#scopeLanes[hidden]{display:none}.scopeRow{display:grid;grid-template-columns:minmax(100px,150px) minmax(0,1fr);align-items:center;gap:4px;padding:1px 4px;border-bottom:1px solid #223043}.scopeRow:last-child{border:0}.scopeRow button{height:21px;font-size:11px;text-align:left;overflow:hidden;text-overflow:ellipsis;border:0;background:transparent;padding:0 4px}.scopeRow.isSelected{background:#233d55}.scopeRow.isSelected button{color:#a9d9ff}.scopeRow canvas{width:100%;height:18px;cursor:crosshair}.topbar{gap:5px}.brand small{font-size:10px}.topbar #p3dBar{min-width:0;flex-shrink:1;overflow-x:auto;max-width:40vw}.topbar #p3dBar select{max-width:105px}.topbar #p3dBar button{flex-shrink:0}.scopeControls .keybtn{background:#762936} @media(max-width:1100px){.topbar #p3dBar{max-width:100%}.topbar{flex-wrap:wrap;height:auto;min-height:48px}.layout{height:calc(100vh - 90px)}}
+#graphCanvas{width:100%;height:200px;background:#0e1722;border:1px solid var(--line);border-radius:6px;touch-action:none;cursor:crosshair}.mixLayer{border:1px solid var(--line);border-radius:7px;padding:7px;display:grid;gap:5px}.mixLayer input[type=number]{width:80px}.mixLayer input[type=text]{width:100%;min-width:0}.mixLayer .row{flex-wrap:wrap}.mixLayer .row select{max-width:130px}.tabs button{min-width:0;padding-inline:5px}.mixLayer small{color:var(--muted)}
+
+.tabs{flex-wrap:wrap}.tabs button{flex:1 0 auto}#prodViewTools{position:absolute;right:8px;bottom:38px;z-index:8;display:flex;gap:4px;flex-wrap:wrap;max-width:260px;justify-content:flex-end;pointer-events:none}#prodViewTools button{pointer-events:auto;height:25px;font-size:11px;padding:0 7px;background:#182b3bea}#prodCube{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;width:158px;pointer-events:auto}#prodCube button{padding:0 4px}#prodQuadGrid{position:absolute;inset:88px 8px 75px;z-index:7;background:#0d131b;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:3px}#prodQuadGrid[hidden]{display:none}#prodQuadGrid button{position:relative;min-height:0;height:auto;overflow:hidden;padding:0;border-radius:3px}#prodQuadGrid canvas{width:100%;height:100%;object-fit:contain;pointer-events:none}#prodQuadGrid span{position:absolute;left:7px;top:5px;font-size:11px;background:#14202ddd;padding:3px 7px}body.prodFull .layout{grid-template-columns:1fr}body.prodFull aside.panel{display:none}body.prodFull .stage{grid-template-rows:minmax(0,1fr)}body.prodFull .stage>.timeline{display:none}body.prodFull .stage>.viewport{grid-row:1/-1}.prodScroll{max-height:210px;overflow:auto;display:grid;gap:4px}.prodScroll button{white-space:normal;height:auto;min-height:27px;text-align:left}.prodScroll details{border:1px solid var(--line);padding:5px}.prodScroll summary{cursor:pointer}.prodScroll .row{display:flex;align-items:center;gap:4px}.prodScroll .row button:first-child{flex:1}.prodScroll small{color:var(--muted)}#prodJoints{height:142px;width:100%;padding:4px}#prodContactRail{position:relative;height:16px;margin:1px 0;border-bottom:1px solid var(--line);background:var(--panel2);overflow:hidden}#prodContactRail button{position:absolute;height:13px;padding:0;border:0;border-radius:2px;min-width:5px;top:1px}#prodContactRail .contact{width:5px;background:#fbbf24;z-index:2}#prodContactRail .shot{background:#326e9e;color:white;font-size:9px;overflow:hidden;white-space:nowrap}#prodMenu{position:fixed;z-index:50;background:var(--panel);border:1px solid var(--line2);padding:6px;display:grid;gap:4px;box-shadow:0 8px 24px #0008}#prodMenu[hidden]{display:none}
+
+/* RC2: compact, accessible, grouped workspace */
+:root{--bg:#11151d;--panel:#171d27;--panel2:#1c2430;--panel3:#253141;--line:#303c4e;--accent:#6bbcff;--accent2:#286da8;--muted:#a0adc0;--panel-width:370px}
+body{font-size:13px}.layout{grid-template-columns:minmax(0,1fr) var(--panel-width)}body.rc2Wide{--panel-width:475px}.panel{min-width:0}.tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:4px 8px;gap:3px}.tabs button{height:32px;border:1px solid transparent;border-radius:6px;white-space:normal}.tabs button.on{background:#233e56;border-color:#4279a1;color:#fff}.rc2Tools{padding:8px 10px;border-bottom:1px solid var(--line);display:grid;gap:5px}.rc2Search{display:flex;gap:4px}.rc2Search input{flex:1;min-width:0}.rc2Quick{display:flex;gap:4px}.rc2Quick button{flex:1;min-width:0;height:27px;padding:0 3px;font-size:11px}.rc2Tools #rc2GPUState{font-size:11px;overflow-wrap:anywhere}.rc2Group{border:1px solid var(--line);border-radius:8px;background:var(--panel2);margin:8px 0;overflow:hidden}.rc2Group>summary{cursor:pointer;padding:10px 9px;font-weight:600;color:var(--text);list-style-position:inside;font-size:12px;line-height:1.35;overflow-wrap:anywhere}.rc2Group[open]>summary{background:#253447;border-bottom:1px solid var(--line)}.rc2Group>.card{padding:9px;margin:0}.rc2Group>.card>h4{display:none}.rc2Group .row{flex-wrap:wrap}.rc2Group .row button{white-space:normal;height:auto;min-height:30px;line-height:1.2;padding:5px}.rc2Group .stack>button{white-space:normal;height:auto;min-height:32px;padding:5px}.rc2Group select{min-width:0;max-width:100%}.rc2Group .grid2>*{min-width:0}.rc2Group .hint{line-height:1.45}.rc2Group:focus-within{border-color:#527da0}.rc2Flash{outline:2px solid var(--accent);outline-offset:-2px}#rc2Results{display:grid;gap:3px;max-height:170px;overflow:auto}#rc2Results button{text-align:left;white-space:normal;height:auto;min-height:28px;padding:4px 6px;font-size:11px}.gpuPreview{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.gpuPreview[hidden]{display:none!important}.selhead{padding:8px 12px}button[aria-pressed=true]{border-color:var(--accent);background:var(--accent2)}.tabbody{padding:2px 9px 16px;scrollbar-width:thin}.topbar .brand small{font-size:10px}.topbar button,.topbar label.button{height:30px}.toolbar .seg{box-shadow:0 2px 8px #0003}.rc2Group summary:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}@media(max-width:960px){.layout{grid-template-columns:1fr;height:auto}.panel{max-height:none}.rc2Tools{position:sticky;top:0;z-index:12;background:var(--panel)}.tabs{grid-template-columns:repeat(3,minmax(0,1fr))}.tabbody{overflow:visible}}@media(min-width:961px) and (max-height:650px){.rc2Tools{gap:3px;padding:4px 8px}.selhead{padding:4px 10px}.rc2Quick button{height:23px}}
+
+.rc2Context{display:flex;align-items:center;gap:5px}.rc2Context span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rc2Context button{height:23px;padding:0 9px}.rc2Tools #rc2GPUState{max-height:34px;overflow:auto}@media(min-width:961px){body{display:flex;flex-direction:column}.topbar{flex:none}.layout{height:auto;min-height:0;flex:1}.tabbody{min-height:0}}
+</style>
+
+<header class="topbar">
+ <div class="brand">AI Motion Studio<small>v1.0 RC3 · Production Studio</small></div>
+ <div class="grp">
+  <label class="button" for="upload" title="Mở file project JSON">Mở</label>
+  <input id="upload" type="file" accept=".json">
+  <button id="download" title="Lưu project JSON (tự tối ưu, chuyển động giữ nguyên)">Lưu JSON</button>
+  <button id="jsonBtn" title="Bảng JSON: sao chép ra / dán vào">{ } JSON</button>
+ </div>
+ <span class="sep"></span>
+ <div class="grp">
+  <button id="undo" class="icon" title="Hoàn tác (Ctrl+Z)">↶</button>
+  <button id="redo" class="icon" title="Làm lại (Ctrl+Y)">↷</button>
+ </div>
+ <span class="sep"></span>
+ <label class="toggle" title="Chỉnh xong chỉ tự lưu keyframe của bộ phận đã thay đổi. Tắt thì bấm K để lưu."><input id="autoKey" type="checkbox" checked> Auto-key</label>
+ <p id="status" role="status"></p>
+ <div class="grp">
+  <button id="record" title="Ghi video xem trước theo thời gian thực (cài đặt ở tab Xuất)">● Ghi video</button>
+  <button id="helpBtn" class="icon" title="Phím tắt (?)">?</button>
+ </div>
+</header>
+
+<main class="layout">
+ <section class="stage">
+  <div class="viewport">
+   <div id="view"></div>
+   <div id="refLayer" hidden><video id="refVideo" muted playsinline preload="auto"></video><img id="refImg" alt=""></div>
+   <div class="toolbar">
+    <div class="seg" id="toolSeg" role="group" aria-label="Công cụ">
+     <button data-tool="camera">Camera<kbd>1</kbd></button>
+     <button data-tool="rotate">Xoay<kbd>2</kbd></button>
+     <button data-tool="move">Di chuyển<kbd>3</kbd></button>
+     <button data-tool="scale">Co giãn<kbd>4</kbd></button>
+     <button data-tool="ik">IK<kbd>8</kbd></button>
+    </div>
+    <div class="seg" id="axisSeg" role="group" aria-label="Trục">
+     <button data-axis="x">X</button><button data-axis="y">Y</button><button data-axis="z">Z</button>
+    </div>
+    <div class="seg" id="camSeg" role="group" aria-label="Chế độ camera">
+     <button data-cam="orbit">Xoay quanh<kbd>5</kbd></button>
+     <button data-cam="pan">Kéo<kbd>6</kbd></button>
+     <button data-cam="fly">Bay<kbd>7</kbd></button>
+     <button id="homeCamera" title="Góc nhìn mặc định (H)">⌂</button>
+     <button id="shotViewBtn" title="Nhìn qua camera quay để setup góc máy (0). Tắt: camera xem riêng, xoay thoải mái, phát/tua không bị kéo về, không ghi keyframe">🎥 Camera quay<kbd>0</kbd></button>
+    </div>
+    <div class="seg"><button id="refBtn" title="Video / ảnh tham chiếu (B) · kéo thả file vào khung 3D">🎞 Tham chiếu<kbd>B</kbd></button></div>
+    <div class="seg"><button id="addObj" title="Thêm vật thể mới tại điểm camera đang nhìn">＋ Vật thể</button></div>
+    <div class="seg"><button id="pinSelBtn" class="pinsel" title="Chọn một khớp rồi bấm để khoá / mở khoá (O)" disabled>📌 Khoá khớp<kbd>O</kbd></button></div>
+   </div>
+   <div id="prodViewTools"><button id="prodQuad">4 góc</button><button id="prodFull">Toàn màn hình</button><button id="prodContext">Thao tác</button><div id="prodCube" aria-label="Góc nhìn"><button data-pview="0,89.5">Trên</button><button data-pview="-90,0">Trái</button><button data-pview="0,0">Trước</button><button data-pview="90,0">Phải</button><button data-pview="180,0">Sau</button><button data-pview="0,-89.5">Dưới</button></div></div><div id="prodQuadGrid" hidden></div><div id="labels" aria-hidden="true"></div>
+   <div id="hoverTip" hidden></div>
+   <p id="navHint">Kéo trái để xoay quanh điểm nhìn · kéo phải hoặc Shift + kéo để dịch · lăn chuột để zoom · Shift+cuộn để dịch</p>
+   <div hidden>
+    <select id="tool"><option value="camera">Camera</option><option value="rotate">Xoay khớp / vật thể</option><option value="move">Di chuyển nhân vật / vật thể</option><option value="scale">Co giãn vật thể</option><option value="ik">IK · kéo tay, chân, thân, đầu</option></select>
+    <select id="cameraMode"><option value="orbit">Xoay quanh điểm</option><option value="pan">Kéo ngang / dọc</option><option value="fly">Góc nhìn tự do</option></select>
+    <select id="axis"><option value="x">Trục X</option><option value="y">Trục Y</option><option value="z">Trục Z</option></select>
+   </div>
+  </div>
+
+  <div class="timeline">
+   <div class="transport">
+    <button id="reset" class="icon" title="Về đầu (Home)">⏮</button>
+    <button id="play" class="primary" title="Phát / dừng (Space)">▶ Phát</button>
+    <span id="clock"></span><input id="exactSeek" type="number" min="0" step=".01" placeholder="Giây" title="Nhập thời gian chính xác, Enter để tới" style="width:82px" aria-label="Đến giây">
+    <label class="field" title="Độ dài toàn cảnh (giây)" style="min-width:78px">Timeline (s)<input id="quickDuration" type="number" min="0.01" step=".1" style="width:78px"></label>
+    <select id="durationMode" title="Cách đổi độ dài"><option value="keep">Giữ key</option><option value="stretch">Co giãn tất cả</option></select><button id="quickDurationSet">Đặt</button><button id="durationMore" title="Thêm 10 giây, không thay đổi key">+10s</button>
+    <select id="speed" title="Tốc độ phát xem trước"><option value="0.25">0,25×</option><option value="0.5">0,5×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
+    <label class="toggle" title="Phát lặp trong vùng keyframe đang chọn"><input id="loopSel" type="checkbox"> Lặp vùng</label>
+    <span class="spacer"></span>
+    <button id="copyPose" title="Sao chép toàn cảnh tại mốc này (C)">Sao chép</button>
+    <button id="pastePose" disabled title="Dán và lưu toàn cảnh (V)">Dán</button>
+    <button id="delKey" title="Xoá toàn bộ key lớp đang làm tại mốc này (Shift+Delete)">Xoá cả lớp</button>
+    <button id="allKey" class="keybtn" title="Lưu key chuyển động: nhân vật + vật thể/bối cảnh. Không đụng tới camera. (K lưu phần vừa chỉnh)">◆ Key toàn cảnh</button>
+    <button id="camKey" class="keybtn cam" title="Lưu key camera quay: góc máy, khoảng cách, tiêu cự. Không đụng tới nhân vật. (K lưu phần vừa chỉnh)">🎥 Key camera</button>
+   </div>
+   <div class="scopeControls"><select id="actorQuick" aria-label="Chọn nhân vật"></select><button id="scopeSave" class="keybtn" title="Lưu khớp hoặc nhân vật đang chọn, không sửa nhân vật khác">Key vùng chọn</button><button id="scopeDelete" class="quiet" title="Chỉ xoá key trong vùng chọn ở frame hiện tại">Xoá key chọn</button><span id="scopeInfo" role="status">Chưa chọn</span><button id="scopeToggle" class="quiet">Ẩn track</button></div>
+   <div id="scopeLanes" aria-label="Track theo nhân vật, vật thể và camera"></div>
+   <div id="prodContactRail" title="Điểm cầm / thả, khóa chân và shot"></div><div id="notes" aria-label="Ghi chú ý đồ chuyển động"></div>
+   <div class="raillegend"><button id="stepMotion" class="step m" title="Bước 1: tạo chuyển động nhân vật và bối cảnh · key nằm ở hàng trên (đỏ)">① Chuyển động nhân vật</button><span class="arrow">→</span><button id="stepCam" class="step c" title="Bước 2: dựng góc quay và chuyển động camera · nhìn qua camera quay · key nằm ở hàng dưới (xanh) · phím 0">② Góc quay &amp; camera</button></div>
+   <div id="rail" title="Hàng trên: key chuyển động (nhân vật + vật thể) · hàng dưới: key camera · kéo trên một hàng để chọn vùng của hàng đó · kéo dấu để dời · Alt+kéo để sao chép · chuột phải để xoá"><div id="ticks"></div><div id="railSel"></div><div id="dots"></div><div id="cursor"></div></div>
+   <input id="time" type="range" min="0" max="10" step=".0333" aria-label="Thanh thời gian">
+   <div class="rangebar" id="timelineTools">
+    <span id="selInfo"></span>
+    <button id="addNote" title="Thêm ghi chú ý đồ (N)">✎ Ghi chú</button>
+    <button id="pasteRange" disabled title="Sao chép vùng đang chọn tới mốc hiện tại">Sao chép vùng</button>
+    <span class="label">Co giãn ×</span><input id="scaleFactor" type="number" value="0.75" step="0.05" min="0.05" title="0.5 = nhanh gấp đôi · 2 = chậm gấp đôi"><button id="scaleRange" disabled>Áp dụng</button>
+    <button id="deleteRange" disabled>Xoá vùng</button>
+    <button id="saveClip" disabled title="Lưu vùng đang chọn của nhân vật thành chuyển động dùng lại">★ Lưu chuyển động</button>
+   </div>
+  </div>
+ </section>
+
+ <aside class="panel">
+  <div class="selhead"><div class="cap">Đang chọn</div><h3 id="selection">Camera</h3></div>
+  <nav class="tabs" role="tablist" aria-label="Không gian làm việc">
+   <button data-tab="edit">Chỉnh</button><button data-tab="motionlab">Motion Lab</button><button data-tab="library">Thư viện</button><button data-tab="scene">Cảnh</button><button data-tab="export">Xuất</button><button data-tab="production">Studio</button>
+  </nav>
+  <div class="rc2Tools"><div class="rc2Search"><input id="rc2Search" type="search" placeholder="Tìm công cụ…" aria-label="Tìm công cụ toàn studio"><button id="rc2SearchClear" title="Xóa tìm kiếm">×</button></div><div id="rc2Results" hidden></div><div class="rc2Quick"><button data-jump="rc2RagdollCard">Ragdoll</button><button data-jump="prodActor">Nhân vật</button><button data-jump="prodStart">Đầu / cuối</button><button data-jump="rc2GPU">GPU</button></div><div class="rc2Quick"><button id="rc2Expand">Mở tất cả</button><button id="rc2Collapse">Thu gọn</button><button id="rc2Wide" aria-pressed="false">Panel rộng</button></div><div class="rc2Context"><span id="rc2ContextText" class="hint">Chọn nhân vật và phạm vi</span><button id="rc2Cancel" disabled title="Hủy tác vụ đang xử lý">Hủy</button></div><div id="rc2GPUState" class="hint" aria-live="polite">WebGL · chỉnh sửa và xuất phim</div></div><div class="tabbody">
+
+   <section class="tab" data-tab="edit">
+    <div class="card"><h4>IK phối hợp toàn thân</h4><div class="stack"><label class="toggle"><input id="fullIK" type="checkbox" checked> Hỗ trợ thân khi kéo tay/chân</label><label class="field">Mức hỗ trợ<input id="ikStrength" type="range" min="0" max="1" step="0.05" value="0.65"></label><label class="toggle"><input id="ikGround" type="checkbox" checked> Giữ chân trụ khi kéo tay</label><p class="hint">Phím 8, kéo cổ tay hoặc cổ chân. Thân hỗ trợ trong giới hạn; key tự lưu các khớp thay đổi. Khoá thủ công vẫn được ưu tiên.</p></div></div>
+    <div class="card" id="pinCard"><h4>Khoá bộ phận <span class="tag" id="pinTag">O</span></h4>
+     <div class="stack"><button id="pinSelBtn2" class="pinsel" disabled>📌 Khoá khớp đang chọn</button><div id="pinRows"></div>
+      <button id="clearPins" disabled>Mở khoá tất cả</button>
+      <p class="hint">Khoá giữ khớp đứng yên đúng chỗ (cả vị trí lẫn hướng): tay, chân, khuỷu, gối, đầu, ngực, hông, hoặc chọn bất kỳ khớp nào (kể cả ngón) rồi bấm O. "Cả người" khoá mọi khớp. Khớp đã khoá là cố định: kéo người, xoay thân hay IK đều chỉ đi tới giới hạn mà khớp khoá cho phép (xoay thẳng khớp khoá chỉ đổi hướng của nó). Muốn dời khớp khoá thì mở khoá trước. Ví dụ: khoá chân trụ ở keyframe trước, tua sang frame sau, kéo cả người hoặc xoay hông / thân: chân đã khoá tự gập theo (IK), rồi bấm K để lưu. Chọn khớp rồi bấm O để khoá / mở nhanh, Shift+O mở hết. Chấm cam: với không tới, kéo người lại gần.</p>
+     </div>
+    </div>
+    <div class="card" id="charCard" hidden><h4>Nhân vật <span id="charId" class="tag"></span></h4>
+     <div class="stack">
+      <label class="field">Tên hiển thị<input id="charName" type="text" maxlength="60" placeholder="vd: Kiếm sĩ áo đen"></label>
+      <label class="field">Mô tả cho AI tạo video<textarea id="charDesc" rows="2" maxlength="400" placeholder="ngoại hình, trang phục, vũ khí… vd: nam, áo choàng đen, tóc buộc cao, cầm kiếm"></textarea></label>
+     </div>
+    </div>
+    <div class="card" id="objCard" hidden><h4>Vật thể</h4>
+     <div class="stack">
+      <label class="field">Tên<input id="objName" type="text" maxlength="60" placeholder="vd: Ghế gỗ, Cửa sắt, Thanh kiếm"></label>
+      <label class="field">Hình dáng<select id="objShape" aria-label="Hình dáng vật thể"></select></label>
+      <label class="field">Mô tả cho AI tạo video<textarea id="objDesc" rows="2" maxlength="300" placeholder="chất liệu, màu, kiểu dáng… vd: ghế gỗ sồi lưng cao, sơn nâu"></textarea></label>
+      <div class="row"><button id="dupObj" title="Tạo bản sao đứng cạnh">Nhân bản</button><button id="delObj" class="danger" title="Xoá vật thể này (Ctrl+Z để hoàn tác)">Xoá vật thể</button></div>
+     </div>
+    </div>
+    <div class="card" id="holdCard" hidden><h4>Cầm / thả</h4>
+     <div class="stack">
+      <p class="hint" id="holdState">Tự do</p>
+      <select id="holdWho" aria-label="Ai cầm, bằng đâu"></select>
+      <div class="row"><button id="grabBtn" class="primary" title="Tự đặt đạo cụ vào lòng bàn tay tại mốc này">✊ Cầm ngay</button><button id="releaseBtn" title="Thả tại mốc này: vật thể dừng đúng chỗ rời tay, anh tự keyframe đường rơi">Thả</button></div>
+      <button id="dropBtn" title="Thả và tự tạo đường rơi theo trọng lực xuống sàn (chỉnh lại keyframe sau)">⤓ Thả rơi xuống sàn</button>
+      <button id="snapGripBtn" title="Đặt vật thể nằm khít trong nắm tay (cạnh dài nằm ngang qua lòng bàn tay)">Đặt khít vào lòng bàn tay</button>
+      <label class="toggle"><input id="keepGripPose" type="checkbox"> Giữ vị trí hiện tại (cầm thủ công)</label><label class="toggle"><input id="autoHand" type="checkbox" checked> Tự nắm tay khi cầm, mở tay khi thả</label>
+      <div class="row"><button id="smartGripNow" class="primary">Cầm bằng 2 tay</button><button id="smartGripRange">Cầm theo đoạn…</button></div><p class="hint">Cầm 2 tay tại playhead hoặc dùng Motion Lab để bake theo đoạn. Cần gắn đạo cụ vào tay chính trước.</p><p class="hint">Khi đang cầm, kéo / xoay vật thể để chỉnh kiểu cầm (tự lưu).</p>
+     </div>
+    </div>
+    <div class="card"><h4 id="jointCardTitle">Khớp</h4>
+     <div class="stack"><select id="jointPick" aria-label="Chọn khớp nhanh"></select><div id="inspector"></div></div>
+    </div>
+    <div class="card" id="camCard"><h4>Camera <span class="tag" id="camTag">đang xem</span></h4>
+     <div class="stack"><div id="camInsp"></div>
+      <p class="hint">Kéo thanh hoặc gõ số. Bấm vào thanh rồi dùng phím ← → để nhích từng bước nhỏ (Shift: ×10). Thả tay là tự lưu keyframe camera. Tiêu cự: số nhỏ = góc rộng, số lớn = zoom xa (tele).</p>
+     </div>
+    </div>
+    <div class="card" id="segCard"><h4>Đoạn giữa 2 keyframe</h4>
+     <div class="stack">
+      <p class="hint" id="segInfo">—</p>
+      <select id="segScope" aria-label="Áp dụng cho"></select>
+      <canvas id="segCurve" width="240" height="150" title="Kéo 2 chấm đỏ để uốn đường cong. Dốc = nhanh, phẳng = chậm. Chấm vàng là từng frame: thưa = nhanh, dày = chậm"></canvas>
+      <div id="segEases" class="segeases"></div>
+      <div class="row"><label class="field" style="flex:1;min-width:0">Dài (giây)<input id="segDur" type="number" step="0.05" min="0.03"></label><button id="segFaster" title="Ngắn lại ×0.8, key phía sau dời theo">Nhanh hơn</button><button id="segSlower" title="Dài ra ×1.25, key phía sau dời theo">Chậm hơn</button></div>
+      <button id="segPlay">▶ Phát lặp đoạn này</button>
+      <p class="hint">Đứng ở giữa 2 keyframe trên timeline. Chọn kiểu hoặc kéo 2 chấm đỏ: dốc là nhanh, phẳng là chậm. Đổi thời lượng thì các keyframe phía sau tự dời theo.</p>
+     </div>
+    </div>
+    <div class="card"><h4>Keyframe mới</h4>
+     <div class="stack">
+      <label class="field">Nội suy
+       <select id="ease"><option value="smooth">Mượt</option><option value="linear">Đều (Linear)</option><option value="easeIn">Ease In · tăng tốc</option><option value="easeOut">Ease Out · giảm tốc</option><option value="easeInOut">Ease In-Out</option><option value="strike">Lực đánh · bung mạnh cuối</option><option value="overshoot">Nảy quá đà</option><option value="hold">Giữ / cắt</option><option value="cubic-bezier(0.9,0,0.9,0.15)">Khựng rồi lao</option><option value="cubic-bezier(0.05,0.8,0.1,1)">Lao rồi khựng</option><option value="bezier">Bezier tuỳ chỉnh…</option></select>
+      </label>
+      <input id="bezier" value="0.25,0.1,0.25,1" style="display:none" aria-label="cubic-bezier x1,y1,x2,y2">
+     </div>
+    </div>
+    <div class="card" id="handCard"><h4>Bàn tay</h4>
+     <div class="stack">
+      <div class="row"><select id="handPreset" aria-label="Preset bàn tay"></select><select id="handSide" aria-label="Tay áp dụng"><option value="auto">Theo khớp chọn</option><option value="L">Tay trái</option><option value="R">Tay phải</option><option value="both">Hai tay</option></select></div>
+      <button id="applyPreset">✋ Áp dụng tại mốc này</button>
+     </div>
+    </div>
+    <div class="card"><h4>Công cụ</h4>
+     <div class="stack">
+      <label class="toggle"><input id="gizmoOn" type="checkbox" checked> Vòng xoay XYZ trên khớp</label>
+     </div>
+    </div>
+   </section>
+
+   <section class="tab" data-tab="motionlab">
+    <div class="card"><h4>Smart Motion · chỉnh theo đoạn</h4><div class="stack">
+      <div class="row"><label class="field">Từ giây<input id="smartStart" type="number" min="0" step="0.033333" value="0"></label><label class="field">Đến giây<input id="smartEnd" type="number" min="0" step="0.033333" value="2"></label></div>
+      <div class="row"><button id="smartStartHere">Từ playhead</button><button id="smartEndHere">Đến playhead</button></div>
+      <label class="field">Nhân vật<select id="smartActor"></select></label><label class="field">Vùng cơ thể<select id="smartMask"></select></label>
+      <label class="field">Khoảng cách tay phụ (m)<input id="smartSpacing" type="number" min="-0.5" max="0.5" step="0.01" value="0.12"></label>
+      <button id="smartBakeGrip" class="primary">Bake cầm hai tay · đạo cụ đang chọn</button>
+      <button id="smartMirror">Lật tư thế cả đoạn</button>
+      <label class="field">Độ làm mượt<input id="smartStrength" type="range" min="0" max="1" step="0.05" value="0.5"></label><button id="smartSmooth">Làm mượt các key</button>
+      <button id="smartContacts">Tự phát hiện chân trụ · toàn cảnh</button>
+      <div class="row"><label class="field">Dịch X (m)<input id="smartX" type="number" step="0.1" value="0"></label><label class="field">Dịch Z (m)<input id="smartZ" type="number" step="0.1" value="1"></label><label class="field">Độ cong (m)<input id="smartArc" type="number" step="0.1" value="0"></label></div><button id="smartPath">Thêm đường di chuyển</button>
+      <p class="hint" id="smartInfo" role="status">Chọn khoảng và nhân vật. Bake tạo key tại mỗi frame; Ctrl+Z hoàn tác. Cầm hai tay theo đạo cụ đang chọn.</p>
+    </div></div>
+    <div class="card"><h4>Góc nhìn nhanh</h4><div class="stack"><div class="row"><button data-smart-view="0,0">Trước</button><button data-smart-view="180,0">Sau</button><button data-smart-view="90,0">Trái</button><button data-smart-view="-90,0">Phải</button></div><div class="row"><button data-smart-view="0,89">Trên</button><button data-smart-view="0,-89">Dưới</button><button id="smartFocus">Focus (F)</button></div><p class="hint">Chỉ đổi camera xem, không ghi key camera quay.</p></div></div>
+    <div class="card"><h4>Graph Editor · F-curves</h4><div class="stack"><div class="row"><select id="graphActor" aria-label="Nhân vật"></select><select id="graphJoint" aria-label="Khớp"></select><select id="graphAxis" aria-label="Trục"></select></div><button id="graphFollow">Lấy khớp đang chọn</button><canvas id="graphCanvas" width="320" height="200" aria-label="Đồ thị keyframe"></canvas><div class="row"><label class="field">Giây<input id="graphTime" type="number" step="0.0333"></label><label class="field">Giá trị<input id="graphValue" type="number" step="0.1"></label></div><label class="field">Nội suy tới key<select id="graphEase"><option value="smooth">Smooth</option><option value="linear">Linear</option><option value="hold">Hold</option><option value="easeIn">Ease In</option><option value="easeOut">Ease Out</option><option value="easeInOut">Ease In-Out</option><option value="strike">Strike</option><option value="overshoot">Overshoot</option></select></label><div class="row"><button id="graphSet" class="primary">Cập nhật key</button><button id="graphAdd">+ Key tại playhead</button><button id="graphDelete" class="danger">Xoá</button></div><p class="hint" id="graphInfo">Chọn kênh. Kéo điểm để sửa thời gian và giá trị. Kéo ngang bị giới hạn giữa hai key liền kề.</p></div></div>
+    <div class="card"><h4>Animation Layers · Motion Mixer</h4><div class="stack"><label class="field">Nhân vật nguồn<select id="mixActor"></select></label><label class="field">Vùng cơ thể<select id="mixMask"></select></label><div class="row"><label class="field">Từ giây<input id="mixFrom" type="number" min="0" step="0.1" value="0"></label><label class="field">Đến giây<input id="mixTo" type="number" min="0" step="0.1" value="2"></label></div><button id="mixCapture" class="primary">+ Lấy chuyển động vào layer</button><div id="mixLayers"></div><div class="row"><button id="mixPreview">Xem thử (áp dụng tạm)</button><button id="mixApply" class="primary">Bake vào timeline</button></div><div class="row"><button id="mixSave">Lưu layer JSON</button><label class="button" for="mixImport">Mở layer JSON</label><input id="mixImport" type="file" accept=".json" hidden></div><p class="hint" id="mixInfo">Layer lưu độc lập; trộn theo thứ tự từ trên xuống. Override thay giá trị; Additive cộng phần chênh với frame đầu. Bake mới ghi vào project, có Undo.</p></div></div>
+   </section>
+   <section class="tab" data-tab="library">
+    <div class="card"><h4>Tư thế</h4>
+     <div class="stack">
+      <select id="poseSel" aria-label="Tư thế"></select>
+      <div class="row"><button id="applyPose" class="primary">Áp dụng <kbd>P</kbd></button><button id="mirrorPose">Lật trái↔phải <kbd>M</kbd></button></div>
+      <label class="toggle"><input id="poseGround" type="checkbox" checked> Tự chạm sàn</label>
+      <button id="savePose" title="Lưu tư thế nhân vật đang chọn tại mốc này vào thư viện của anh">★ Lưu tư thế này</button>
+     </div>
+    </div>
+    <div class="card"><h4>Chuyển động</h4>
+     <div class="stack">
+      <select id="motionSel" aria-label="Chuyển động"></select>
+      <div class="grid2">
+       <label class="field">Tốc độ ×<input id="mSpeed" type="number" value="1" step="0.1" min="0.1"></label>
+       <label class="field">Độ dài động tác (s)<input id="mDuration" type="number" step="0.1" min="0.1" placeholder="tự động (nhập giây)"></label>
+       <label class="field" id="mDistanceL">Quãng đường (m)<input id="mDistance" type="number" value="2" step="0.1"></label>
+       <label class="field" id="mDirectionL">Hướng (°)<input id="mDirection" type="number" value="0" step="15"></label>
+       <label class="field" id="mHeightL">Độ cao (m)<input id="mHeight" type="number" value="0.4" step="0.05"></label>
+       <label class="field" id="mSideL">Bên<select id="mSide"><option value="R">Phải</option><option value="L">Trái</option></select></label>
+      </div>
+      <button id="addMotion" class="primary">＋ Thêm tại mốc này</button>
+      <p class="hint" id="motionHint">Chọn nhân vật trước. Chuyển động nối từ tư thế hiện tại, tự khoá chân và ghi chú.</p>
+     </div>
+    </div>
+    <div class="card"><h4>Đạo cụ</h4>
+     <div class="stack"><label for="propEquipWho">Thêm đạo cụ trực tiếp vào tay</label><select id="propEquipWho" aria-label="Nhân vật và tay cầm"><option value="floor">Đặt vào cảnh (không cầm)</option></select><div id="propLib"></div>
+      <p class="hint">Chọn nhân vật và tay, sau đó bấm một đạo cụ: tự đặt chuôi vào tay tại mốc hiện tại. Chọn “Đặt vào cảnh” để thêm tự do. Đồ vật chưa có điểm cầm tự động vẫn được đặt vào cảnh.</p>
+     </div>
+    </div>
+    <div class="card"><h4>Thư viện của anh</h4>
+     <div class="stack">
+      <div id="myLib"></div>
+      <p class="hint" id="myLibInfo">Chưa có gì. Lưu tư thế ở trên, hoặc chọn vùng trên timeline rồi bấm ★ Lưu chuyển động.</p>
+      <div class="row"><button id="myLibExport" title="Tải file my-library.json để giữ lâu / chuyển máy">Xuất file</button><label class="button" for="myLibFile" title="Nạp my-library.json (gộp vào thư viện hiện có)">Nạp file</label><input id="myLibFile" type="file" accept=".json,application/json" hidden></div>
+      <p class="hint">Lưu trong trình duyệt này, dùng được cho mọi cảnh. Khi dùng, đòn được chép vào JSON của cảnh để AI đọc được.</p>
+     </div>
+    </div>
+   </section>
+
+   <section class="tab" data-tab="scene">
+    <div class="card"><h4>Hỗ trợ animation</h4>
+     <div class="stack">
+      <label class="toggle"><input id="ghost" type="checkbox"> Ghost frame <kbd>G</kbd></label>
+      <label class="toggle"><input id="trail" type="checkbox"> Motion trail <kbd>T</kbd></label>
+      <label class="field">Khoảng ghost trước / sau<select id="ghostGap"><option value="0.1">0,1 giây</option><option value="0.25" selected>0,25 giây</option><option value="0.5">0,5 giây</option><option value="1">1 giây</option></select></label>
+     </div>
+    </div>
+    <div class="card"><h4>Video tham chiếu</h4>
+     <div class="stack">
+      <div class="row"><label class="button" for="refFile">Chọn video / ảnh</label><input id="refFile" type="file" accept="video/*,image/*" hidden><button id="refClear" disabled>Bỏ</button></div>
+      <p class="hint" id="refInfo">Chưa có. Kéo thả file vào khung 3D cũng được.</p>
+      <label class="toggle"><input id="refShow" type="checkbox" disabled> Hiện <kbd>B</kbd></label>
+      <label class="field">Độ đậm<input id="refOpacity" type="range" min="10" max="90" step="5" value="45"></label>
+      <div class="grid2">
+       <label class="field">Mốc 0s ứng với giây<input id="refOffset" type="number" step="0.0333" value="0" title="Giây của video hiện ở mốc 0s trên timeline"></label>
+       <label class="field">Tốc độ video ×<input id="refRate" type="number" step="0.05" min="0.1" value="1" title="0.5 = video quay chậm gấp đôi so với cảnh"></label>
+      </div>
+      <div class="row"><button data-refnudge="-1" title="Dời video sớm hơn 1 giây">−1s</button><button data-refnudge="-f" title="Dời video sớm hơn 1 frame">−1f</button><button data-refnudge="+f" title="Dời video muộn hơn 1 frame">+1f</button><button data-refnudge="+1" title="Dời video muộn hơn 1 giây">+1s</button></div>
+      <label class="toggle"><input id="refFlip" type="checkbox"> Lật ngang</label>
+      <p class="hint">Chỉ để nhìn khi chỉnh: không lưu vào JSON, không ghi vào video xuất. Xoay camera cho khớp góc quay của video.</p>
+     </div>
+    </div>
+    <div class="card"><h4>Hiển thị</h4>
+     <div class="stack">
+      <label class="toggle"><input id="shade" type="checkbox" checked> Tô khối sáng tối (toon)</label>
+      <label class="toggle"><input id="floorFx" type="checkbox" checked> Bóng dưới chân · nền sàn</label>
+      <label class="toggle"><input id="showOutlines" type="checkbox" checked> Viền phân biệt đối tượng</label>
+      <label class="toggle"><input id="showParts" type="checkbox" checked> Viền từng khớp, đốt ngón</label>
+      <label class="toggle"><input id="detailResolution" type="checkbox" checked> Tăng độ nét (tối đa 1,5×)</label>
+      <label class="toggle"><input id="showLabels" type="checkbox" checked> Hiện tên nhân vật, vật thể trên khung 3D</label>
+     </div>
+    </div>
+    <div class="card"><h4>Đối tượng trong cảnh</h4><div id="legend" aria-label="Danh sách đối tượng"></div><button id="addObj2" class="wide" style="margin-top:6px">＋ Thêm vật thể</button><p class="hint" style="margin-top:4px">Bấm để chọn · đặt tên, mô tả ở tab Chỉnh</p></div>
+    <div class="card"><h4>Thời gian</h4>
+     <div class="stack">
+      <div class="grid2">
+       <label class="field">Đến giây<span class="row"><input id="seek" type="number" min="0" step=".033"><button id="go">Đến</button></span></label>
+       <label class="field">Thời lượng (s)<span class="row"><input id="duration" type="number" min="0.01" step=".1"><button id="setDuration">Đặt</button></span></label>
+      </div>
+      <label class="field">Keyframe toàn cảnh<select id="markers" size="6"></select></label>
+     </div>
+    </div>
+   </section>
+
+   <section class="tab" data-tab="production">
+ <div class="card"><h4>Workspace · Scene Outliner</h4><div id="prodTree" class="prodScroll"></div><p class="hint">Bấm đối tượng để chọn. Chọn nhiều khớp trong danh sách phía dưới.</p></div>
+ <div class="card"><h4>Multi-select · chỉnh nhóm khớp</h4><div class="stack"><select id="prodActor"></select><select id="prodJoints" multiple size="7" aria-label="Chọn nhiều khớp"></select><div class="row"><button id="prodArms">Hai tay</button><button id="prodLegs">Hai chân</button><button id="prodClear">Bỏ chọn</button></div><div class="row"><select id="prodAxis"><option>x</option><option>y</option><option>z</option></select><input id="prodDelta" type="number" value="10" step="1"><button id="prodRotate">Xoay + key</button></div></div></div>
+ <div class="card"><h4>Auto Balance · hỗ trợ trọng tâm</h4><div class="stack"><div class="row"><input id="prodStart" type="number" min="0" step=".1" value="0" aria-label="Bắt đầu"><input id="prodEnd" type="number" min="0" step=".1" value="2" aria-label="Kết thúc"></div><div class="row"><button id="prodStartHere">Đầu = hiện tại</button><button id="prodEndHere">Cuối = hiện tại</button></div><label class="field">Mức hỗ trợ <input id="prodBalanceStrength" type="range" min="0" max="1" step=".05" value=".7"></label><button id="prodBalance">Bake cân bằng</button><p id="prodBalanceInfo" class="hint"></p><p class="hint">Ước lượng trọng tâm; bỏ qua frame trên không hoặc IK chân trụ không đạt. Không thay mô phỏng vật lý.</p></div></div>
+<div class="card" id="v1Panel"><h4>Production Studio 1.0 · Công cụ nâng cao</h4><div class="stack"><p class="hint">Chọn nhân vật ở Multi-select phía trên và Đầu → Cuối ở Auto Balance. Tác vụ chạy trong Worker; mọi thao tác có Undo. Không sửa project cho đến khi xử lý thành công.</p><div class="row"><button id="v1All">Toàn cảnh</button><button id="v1Cancel" disabled>Hủy tác vụ</button></div><div id="v1Status" class="hint" aria-live="polite">Sẵn sàng</div></div></div>
+<div class="card" id="rc2RagdollCard"><h4>Active Ragdoll · phản ứng lực</h4><div class="stack"><p class="hint">Chọn nhân vật và khoảng Đầu/Cuối trong Studio. Nhả khóa tay/chân trước khi bake. Chọn Active Ragdoll nhẹ hoặc Rapier rigid-body bên dưới.</p><label class="field">Điểm chịu lực<select id="rc2Hit"><option value="chest">Ngực</option><option value="head">Đầu</option><option value="hips">Hông</option><option value="L_shoulder">Vai trái</option><option value="R_shoulder">Vai phải</option></select></label><div class="grid2"><label class="field">Xung lực N·s<input id="rc2Impulse" type="number" min="0" step="10" value="140"></label><label class="field">Hướng °<input id="rc2Direction" type="number" min="-360" max="360" step="15" value="0"></label><label class="field">Lực lên/xuống (-1…1)<input id="rc2Vertical" type="number" min="-1" max="1" step=".1" value="0"></label><label class="field">Motor giữ dáng (0–1)<input id="rc2Drive" type="number" min="0" max="1" step=".05" value=".35"></label><label class="field">Giảm chấn<input id="rc2Damping" type="number" min="1" max="20" step="1" value="6"></label><label class="field">Phần hồi phục (0–1)<input id="rc2Recovery" type="number" min="0" max="1" step=".1" value=".4"></label></div><div class="row"><button type="button" data-ragdoll-preset="stumble">Loạng choạng</button><button type="button" data-ragdoll-preset="fall">Ngã</button><button type="button" data-ragdoll-preset="recover">Hồi phục</button></div><button id="rc2Ragdoll" class="primary" data-v1-work>Bake ragdoll vào timeline</button><div class="row"><label class="field">Physics Hz<input id="rigidHz" type="number" min="30" max="480" value="120"></label><label class="field">Solver iterations<input id="rigidIterations" type="number" min="1" max="64" value="8"></label></div><button id="rigidRagdoll" data-v1-work>Rigid-body · Rapier WASM</button><p class="hint">Mô phỏng rigid-body, joint và collider, có CCD. Cần tải thư viện qua mạng lần đầu. Bake về rig có thể sai khác do giới hạn khớp. Công cụ cũ vẫn hoạt động offline.</p><p class="hint">Tối đa 900 frame/lần. Hồi phục 0 giữ kết quả ở cuối vùng bake; key ngoài vùng vẫn giữ nguyên. Nối chuyển động nếu đoạn sau bị giật.</p></div></div><div class="card"><h4>Physics & Combat Lab</h4><div class="stack"><label class="field">Cường độ phản ứng (0–3)<input id="v1Force" type="number" value="1.5" min="0" max="3" step=".1"></label><label class="field">Hướng lực thế giới (°)<input id="v1Direction" type="number" value="180" step="15"></label><label class="field">Damping<input id="v1Damping" type="number" value="5" min="1" max="12" step=".5"></label><button id="v1Impact" data-v1-work>Phản ứng trúng đòn (spring)</button><div class="row"><label class="field">Vận tốc lên m/s<input id="v1Vertical" type="number" value="3" min="0" max="12" step=".5"></label><label class="field">Vận tốc ngang m/s<input id="v1Horizontal" type="number" value="1" min="0" max="8" step=".5"></label></div><button id="v1Ballistic" data-v1-work>Quỹ đạo bay theo trọng lực</button><label class="field">Sửa khớp tối đa °<input id="v1JointAngle" type="number" value="18" min="3" max="45" step="3"></label><button id="v1JointRepair" data-v1-work>Giảm xuyên tại từng khớp</button><p class="hint">Mô hình chuyển động giải tích, không phải rigid body/ragdoll. Sửa khớp tối đa 240 frame, bỏ qua contact/pin. Kết quả có thể còn lỗi.</p><label class="field">Kịch bản động tác (mỗi dòng ID | động tác | giây | hướng tương đối)<textarea id="v1Script" rows="4" placeholder="A | punch | 0.7 | 0&#10;B | dodge | 0.5 | 0">đấm, 0.8, 0
+né, 0.6, 0
+phản công, 1.2, 0</textarea></label><button id="v1ScriptApply" data-v1-work>Biên dịch kịch bản tại playhead</button><p class="hint">Hoặc nhập động tác, giây, hướng để dùng nhân vật đang chọn. Từ vựng: đi, chạy, đấm, đá, né, đỡ, nhảy, ngã, phản công, vung kiếm, rút kiếm, chờ. Lệnh chạy tuần tự, không phải LLM.</p></div></div>
+<div class="card"><h4>Motion Intelligence</h4><div class="stack"><label class="field">Nhóm động tác<select id="v1MatchGroup"><option value="any">Tất cả</option><option value="locomotion">Đi/chạy</option><option value="combat">Chiến đấu</option><option value="air">Bay/ngã</option></select></label><label class="field">Tốc độ mục tiêu m/s<input id="v1MatchSpeed" type="number" value="0" min="0" max="8" step=".25"></label><label class="field">Blend quán tính (s)<input id="v1Blend" type="number" value=".28" min=".05" max="1" step=".05"></label><div class="row"><button id="v1Match" data-v1-work>Top 5 clip</button><button id="v1Insert" data-v1-work>Chèn clip tốt nhất</button></div><div id="v1Matches" class="prodScroll"></div><label class="field">Cường độ thở / chồng chuyển động<input id="v1AmbientStrength" type="range" value=".6" min="0" max="1" step=".05"></label><button id="v1Ambient" data-v1-work>Thêm chuyển động nhẹ toàn đoạn</button><div class="row"><select id="v1Hand"><option value="R">Tay phải</option><option value="L">Tay trái</option></select><label class="field">Đường kính cán (m)<input id="v1Diameter" type="number" value=".035" min=".01" max=".16" step=".005"></label></div><button id="v1Grip" data-v1-work>Uốn ngón theo đường kính cán</button><p class="hint">Tìm trong clip dựng sẵn / thư viện dự án bằng pose + vận tốc. Không có cơ sở mocap lớn. Grip là xấp xỉ độ cong ngón tay.</p></div></div>
+<div class="card"><h4>World Builder & Navigation</h4><div class="stack"><select id="v1World"><option value="stairs">Cầu thang 6 bậc</option><option value="platform">Bục cao</option><option value="ramp">Dốc</option><option value="arena">Đấu trường</option><option value="alley">Hẻm phố</option><option value="forest">Rừng khối</option></select><div class="row"><label class="field">X<input id="v1WorldX" type="number" value="0" step=".25"></label><label class="field">Z<input id="v1WorldZ" type="number" value="2" step=".25"></label><label class="field">Scale<input id="v1WorldScale" type="number" value="1" step=".25"></label></div><button id="v1Build" data-v1-work>Thêm bộ cảnh</button><label class="field">Nâng chân tối đa (m)<input id="v1Lift" type="number" value=".35" min=".05" max=".8" step=".05"></label><button id="v1Terrain" data-v1-work>IK thích nghi địa hình</button><label class="field">Đích X,Z (m) cho tìm đường<input id="v1Dest" value="0, 4"></label><label class="field">Giây di chuyển<input id="v1RouteSeconds" type="number" value="6" min=".5" step=".5"></label><label><input id="v1Run" type="checkbox"> Chạy</label><button id="v1Route" data-v1-work>Tìm đường tránh vật cản</button><p class="hint">Cảnh khối chỉnh được như đạo cụ thường. Terrain IK chỉ với bề mặt đã đánh dấu, không có pin/contact cũ. Tìm đường A* xét vật cản tại thời điểm bắt đầu.</p></div></div>
+<div class="card"><h4>Camera Director</h4><div class="stack"><select id="v1CameraMode"><option value="group">Toàn bộ nhân vật</option><option value="wide">Toàn cảnh rộng</option><option value="medium">Trung cảnh nhân vật chọn</option><option value="close">Cận đầu</option></select><div class="row"><label class="field">Góc đầu °<input id="v1Azimuth" type="number" value="25" step="5"></label><label class="field">Orbit thêm °<input id="v1Orbit" type="number" value="45" step="5"></label></div><button id="v1Camera" data-v1-work>Auto framing + key camera</button><label class="field">Điểm nhìn X,Y,Z (m)<input id="v1LookXYZ" value="0, 1.6, 3"></label><button id="v1Look" data-v1-work>Tạo key quay đầu nhìn</button><p class="hint">Camera tự tính khung từ tọa độ khớp và ống kính. Chọn đoạn không có shot tĩnh; không tự tránh tường.</p></div></div>
+<div class="card"><h4>Identity & Episode Bible</h4><div class="stack"><label class="field">Tên nhân vật<input id="v1CharName"></label><label class="field">Ngoại hình / dấu nhận diện<textarea id="v1CharDesc" rows="2"></textarea></label><label class="field">Trang phục / bảng màu<textarea id="v1Wardrobe" rows="2"></textarea></label><label class="field">Tên hoặc đường dẫn ảnh tham chiếu<input id="v1Reference"></label><label class="field">Biểu cảm / khẩu hình (mô tả AI)<input id="v1Expression"></label><div class="row"><button id="v1ReadIdentity">Đọc nhân vật</button><button id="v1Identity" data-v1-work>Lưu thông tin</button></div><label class="field">Series<input id="v1Series"></label><div class="row"><label class="field">Tập<input id="v1Episode"></label><label class="field">Cảnh<input id="v1Scene"></label></div><label class="field">Phong cách<textarea id="v1Style" rows="2"></textarea></label><label class="field">Mô tả môi trường<textarea id="v1Environment" rows="2"></textarea></label><label class="field">Ánh sáng<select id="v1Lighting"><option value="studio">Studio</option><option value="day">Ban ngày</option><option value="dusk">Hoàng hôn</option><option value="night">Ban đêm</option><option value="dojo">Dojo</option></select></label><div class="row"><button id="v1ReadEpisode">Đọc cảnh</button><button id="v1EpisodeSave" data-v1-work>Lưu cảnh</button></div><label class="field">Giây / clip tối đa<input id="v1ClipSeconds" type="number" value="8" min="1" max="30"></label><button id="v1Package" class="primary" data-v1-work>Xuất Production ZIP + prompt nối clip</button><p class="hint">Bộ nhận diện lưu vào JSON; không phải chỉnh mặt bằng morph, không tự tải ảnh. Dùng Storyboard có sẵn để xuất RGB/Depth/OpenPose.</p></div></div>
+<div class="card"><h4>Multi-person Motion Capture · nhập dữ liệu</h4><div class="stack"><input id="v1MultiFile" type="file" accept=".json,application/json"><button id="v1Multi" data-v1-work>Áp mocap nhiều người tại playhead</button><p class="hint">JSON {actors:[{id,frames:[{t,worldLandmarks}]}]}. ID do hệ thống tracking ngoài cung cấp. Không tự nhận dạng nhiều người từ video.</p></div></div>
+<div class="card"><h4>Performance & Recovery</h4><div class="stack"><label><input id="v1Eco" type="checkbox"> Eco viewport · M1 / máy yếu</label><label class="field">Giới hạn FPS preview<select id="v1PreviewFPS"><option value="60">60</option><option value="30">30</option><option value="24">24</option><option value="15">15</option></select></label><label class="toggle"><input id="rc2GPU" type="checkbox"> WebGPU preview (Rig khi phát)</label><label class="toggle"><input id="fullGPU" type="checkbox"> WebGPU 3D (thử nghiệm)</label><a href="./index-webgpu.html">WebGPU 3D · thử nghiệm</a> <a href="./index.html">Về bản WebGL ổn định</a><p id="v1GPU" class="hint"></p><p class="hint">Khi bật, tự chuyển sang Rig nhẹ. Tự về WebGL khi dừng, chỉnh sửa, 3D hoặc xuất phim. Không dùng cho hiệu ứng/texture.</p><p id="v1Density" class="hint"></p><h5>Ngân sách tác vụ</h5><div class="row"><button id="budgetEco">Tiết kiệm RAM</button><button id="budgetMax">Maximum</button></div><div class="row"><label class="field">Mẫu frame<input id="budgetFrames" type="number" min="1" step="1" value="120000"></label><label class="field">Keyframe<input id="budgetKeys" type="number" min="1" step="1" value="3000000"></label></div><div class="row"><label class="field">Actor-frame<input id="budgetActors" type="number" min="1" step="1" value="24000"></label><label class="field">Số clip/gói<input id="budgetClips" type="number" min="1" step="1" value="120"></label></div><button id="budgetApply">Áp dụng ngân sách</button><p class="hint">Không khóa thời lượng. Tăng ngân sách nếu còn đủ RAM; tác vụ rất lớn vẫn có thể vượt bộ nhớ máy.</p><label class="field">Mốc phiên bản<input id="v1CheckpointName" placeholder="Ví dụ: trước khi chỉnh trận đánh"></label><button id="v1Checkpoint">Lưu checkpoint</button><div id="v1Checkpoints" class="prodScroll"></div><p class="hint">Checkpoint lưu local IndexedDB. Tải JSON để sao lưu ra ngoài. Eco bỏ post-process viền / lens trong preview; xuất vẫn dùng thiết lập đầy đủ. WebGPU 3D dùng renderer riêng khi phát; chỉnh sửa, hậu kỳ và xuất giữ WebGL.</p></div></div>
+ <div class="card"><h4>Camera Bank + Shot Manager</h4><div class="stack"><input id="prodCamName" placeholder="Tên camera"><button id="prodCamAdd">Lưu góc đang xem thành camera</button><select id="prodCameras"></select><div class="row"><button id="prodCamView">Xem camera</button><button id="prodCamReplace">Cập nhật góc</button><button id="prodCamDelete">Xóa</button></div><input id="prodShotName" placeholder="Tên shot"><button id="prodShotAdd">Thêm shot theo Đầu → Cuối</button><div id="prodShots" class="prodScroll"></div><button id="prodCompile" class="primary">Ghép shot vào camera timeline</button><button id="prodBaseReset">Lấy camera timeline hiện tại làm nền mới</button><p class="hint">Camera lưu góc tĩnh; cut tại ranh giới shot. Đoạn không có shot dùng camera gốc tại lần ghép đầu. Ghép sẽ thay camera keys; Ctrl+Z để hoàn tác.</p></div></div>
+ <div class="card"><h4>Contact Timeline + Motion Validator</h4><div id="prodEvents" class="prodScroll"></div><button id="prodValidate" class="wide">Quét lỗi chuyển động</button><div id="prodIssues" class="prodScroll"></div><button id="prodReport" class="wide">Xuất báo cáo JSON</button></div>
+ <div class="card"><h4>Storyboard + AI Control Pack</h4><div class="stack"><select id="prodFrames"><option value="shots">Shot: đầu / giữa / cuối</option><option value="fixed">Số ảnh cố định</option><option value="keys">Theo keyframe (tối đa 40)</option></select><label class="field">Số ảnh <input id="prodCount" type="number" min="2" max="24" value="5"></label><label class="toggle"><input type="checkbox" id="prodControl" checked> Kèm Depth + OpenPose</label><button id="prodExport" class="primary">Xuất ZIP storyboard + JSON</button><p class="hint">Phạm vi Đầu → Cuối. Ảnh 960×540, cùng camera và thời điểm. Dùng camera timeline đã ghép.</p></div></div>
+ <div class="card"><h4>Target Motion · Motion Warp &amp; Live IK</h4><div class="stack">
+ <p class="hint">Chọn nhân vật ở Multi-select và khoảng Đầu/Cuối trong Studio. Đích là tọa độ thế giới (m). Warp dịch root, giữ chuyển động khớp gốc.</p>
+ <label class="field">Đích XYZ (m)<span class="row"><input id="targetX" type="number" step=".05" value="0" aria-label="X"><input id="targetY" type="number" step=".05" value="0" aria-label="Y"><input id="targetZ" type="number" step=".05" value="2" aria-label="Z"></span></label>
+ <div class="row"><button id="targetSelected">Lấy vị trí đối tượng chọn</button><button id="targetTop">Đỉnh hộp vật thể</button></div>
+ <label class="field">Hướng đích (độ, bỏ trống = giữ hướng)<input id="targetYaw" type="number" step="5" placeholder="Tùy chọn"></label>
+ <label><input id="targetCarry" type="checkbox" checked> Giữ độ lệch cho phần sau (bỏ chọn có thể nhảy về vị trí cũ)</label>
+ <button id="targetWarp">Áp Motion Warp</button>
+ <hr><p class="hint">Live IK khóa vị trí cổ tay/cổ chân tại mọi frame; nếu không với tới, xem sai số. Không phải mô phỏng vật lý.</p>
+ <label class="field">Khớp khóa<select id="targetJoint"><option value="R_wrist">Cổ tay phải</option><option value="L_wrist">Cổ tay trái</option><option value="R_ankle">Cổ chân phải</option><option value="L_ankle">Cổ chân trái</option></select></label>
+ <div class="row"><button id="targetCurrent">Lấy vị trí khớp hiện tại</button><button id="targetPin">Thêm khóa điểm</button></div>
+ <label class="field">Fade khóa (s)<input id="targetFade" type="number" min="0" max="2" step=".05" value=".15"></label>
+ <label><input id="targetOrientation" type="checkbox"> Giữ cả hướng khớp tại đầu đoạn</label>
+ <label><input id="targetAssist" type="checkbox"> Hỗ trợ vươn tay bằng ngực / cột sống</label>
+ <label><input id="targetFullBody" type="checkbox"> IK phối hợp toàn thân (root tối đa 22 cm, bảo vệ chân trụ)</label>
+ <p class="hint">Đích động: chọn khớp nhân vật khác hoặc vật thể trong viewport.</p><label><input id="targetKeepOffset" type="checkbox"> Giữ độ lệch tại đầu đoạn</label><button id="targetDynamic" class="primary">Khóa theo đối tượng đang chọn</button>
+ <div class="row"><select id="targetPins" aria-label="Danh sách khóa điểm"></select><button id="targetRemove">Xóa khóa</button></div>
+ <button id="targetMeasure">Đo sai số ở playhead</button><div id="targetInfo" class="hint" aria-live="polite"></div>
+ <hr><label class="field">Camera bám<select id="targetCameraJoint"><option value="chest">Ngực</option><option value="head">Đầu</option><option value="hips">Hông</option><option value="$root">Root</option></select></label>
+ <button id="targetFollow">Tạo key camera bám nhân vật</button><p class="hint">Giữ khoảng cách, góc máy và lens; bake ở FPS cảnh. Tránh khoảng đang có shot.</p>
+ </div></div>
+ <div class="card"><h4>Motion Polish · Blend &amp; Collision</h4><div class="stack"><p class="hint">Dùng nhân vật và khoảng Đầu → Cuối ở Studio. Blend thay chuyển động giữa hai đầu đoạn (không đổi ngón tay). Khóa IK và contact vẫn được tính.</p><label class="field">Vùng blend<select id="polishMask"><option value="all">Toàn thân</option><option value="upper">Thân trên</option><option value="arms">Hai tay</option><option value="legs">Hai chân</option><option value="head">Đầu / cổ</option></select></label><label><input id="polishRoot" type="checkbox"> Blend cả đường đi root</label><button id="polishBlend">Nối hai tư thế mượt</button><hr><button id="polishScan">Kiểm tra va chạm tại playhead</button><label class="field">Mật độ quét<select id="polishDensity"><option value="1">Mỗi frame</option><option value="2">2 mẫu/frame</option><option value="4">4 mẫu/frame</option></select></label><button id="polishRange">Quét cả đoạn · bấm lỗi để nhảy tới</button><div id="polishEvents" class="stack" style="max-height:180px;overflow:auto"></div><label class="field">Dịch root tối đa (m)<input id="polishShift" type="number" min=".05" max=".5" step=".05" value=".2"></label><button id="polishAvoid">Giảm xuyên sàn / người / vật thể</button><button id="polishCancel" disabled>Hủy tác vụ quét / sửa</button><p class="hint">Xấp xỉ capsule và hộp xoay, không phải physics. Bảo vệ frame có khóa chân, pin hoặc tiếp xúc chủ đích. Tự xuyên chỉ cảnh báo, không tự sửa. Có thể còn va chạm. Undo để hoàn tác.</p><div id="polishInfo" class="hint" aria-live="polite"></div></div></div>
+ <div class="card"><h4>Timeline · thời lượng tùy chỉnh</h4><div class="stack"><div class="row"><button data-duration="10">10s</button><button data-duration="30">30s</button><button data-duration="60">60s</button><button data-duration="120">120s</button><button data-duration="1200">20 phút</button><button data-duration="3600">60 phút</button></div><button id="durationFit">Vừa tới sự kiện cuối</button><p class="hint">Chọn Giữ key để thêm thời gian trống, hoặc Co giãn tất cả để đổi thời lượng chuyển động, camera, contact và shot cùng lúc. Không giới hạn thời lượng cố định; tác vụ lớn dùng ngân sách xử lý.</p></div></div>
+ <div class="card"><h4>Auto Walk · bước chân theo đường đi</h4><div class="stack"><p class="hint">Chọn nhân vật trong Multi-select. Bắt đầu tại playhead. Mỗi dòng là một điểm X,Z trên sàn (mét), tọa độ tuyệt đối.</p><textarea id="walkPoints" rows="3" placeholder="0, 2&#10;2, 4"></textarea><div class="row"><label class="field">Thời lượng (s)<input id="walkSeconds" type="number" min=".5" step=".1" value="5"></label><select id="walkMode"><option value="walk">Đi bộ</option><option value="run">Chạy</option></select></div><button id="walkHere">Thêm điểm theo vị trí root hiện tại</button><button id="walkApply" class="primary">Tạo bước chân + keyframe</button><p class="hint">Quay và dừng ở từng waypoint; không phải chạy liên tục trên spline. Ghi đè chuyển động nhân vật trong đoạn, Ctrl+Z để hoàn tác.</p></div></div>
+ <div class="card"><h4>Motion Capture · video / landmark JSON (beta)</h4><div class="stack"><p class="hint">Chọn nhân vật trong Multi-select. Nhận diện một người toàn thân rõ, camera cố định. Xử lý trên máy, cần mạng để tải mô hình MediaPipe.</p><input id="mocapVideo" type="file" accept="video/*"><div class="row"><label class="field">Từ giây<input id="mocapFrom" type="number" min="0" step=".1" value="0"></label><label class="field">Số giây<input id="mocapSeconds" type="number" min=".1" value="10" step=".1"></label><label class="field">FPS<input id="mocapFps" type="number" min="5" max="30" value="15"></label></div><button id="mocapAnalyze">Phân tích video</button><button id="mocapCancel" disabled>Hủy</button><input id="mocapJson" type="file" accept=".json,application/json"><button id="mocapSave" disabled>Xuất landmark JSON</button><label class="field">Làm mượt<input id="mocapSmooth" type="range" min="0" max=".9" step=".05" value=".35"></label><button id="mocapApply" class="primary" disabled>Áp chuyển động tại playhead</button><p id="mocapInfo" class="hint">Chưa có dữ liệu. Không suy ra đường đi root, ngón tay, nét mặt hay độ xoắn cổ tay.</p></div></div>
+ <div class="card"><h4>Editorial · tốc độ và chia clip</h4><div class="stack"><label class="field">Tốc độ toàn cảnh (×)<input id="edSpeed" type="number" min=".1" max="4" step=".1" value="1"></label><div class="row"><button data-ed-speed="0.5">0.5×</button><button data-ed-speed="1.5">1.5×</button><button data-ed-speed="2">2×</button></div><p class="hint" id="edDuration"></p><button id="edRetime">Áp dụng tốc độ toàn cảnh + Undo</button><p class="hint">Đổi thời gian tất cả key, camera, shot, cầm/thả. Nhịp nhả khóa chân vẫn 0,15s.</p><label class="field">Độ dài clip tối đa (giây)<input id="edSeconds" type="number" min="1" max="30" step="1" value="8"></label><label class="toggle"><input id="edShot" type="checkbox" checked> Chia thêm tại ranh giới shot</label><button id="edPreview">Xem danh sách clip (Đầu → Cuối)</button><div id="edClips" class="prodScroll"></div><button id="edExtract">Xuất JSON đoạn Đầu → Cuối</button><button id="edPack" class="primary">Xuất ZIP clip + trạng thái nối</button><button id="edState">Xuất trạng thái cảnh tại playhead</button><p class="hint">Bake tư thế chân và ngón tay đúng theo frame nguồn. Gói chỉ gồm dữ liệu JSON, không gồm ảnh/video.</p></div></div>
+ <div class="card"><h4>Project Library · lưu dự án</h4><div class="stack"><input id="prodProjectName" placeholder="Tên tập / cảnh"><button id="prodProjectSave">Lưu cảnh vào thư viện</button><div id="prodLibrary" class="prodScroll"></div><p class="hint">Lưu trong IndexedDB của trình duyệt; xuất JSON để sao lưu ngoài máy.</p></div></div>
+ </section>
+   <section class="tab" data-tab="export">
+    <div class="card"><h4>Gửi cho AI</h4>
+     <div class="stack">
+      <button id="jsonBtn2">{ } Bảng JSON · sao chép / dán</button>
+      <label class="field">Mức chi tiết<select id="briefLevel"><option value="standard">Chuẩn · 0,1 s, 21 khớp</option><option value="detailed" selected>Chi tiết · mỗi frame, 21 khớp + góc xoay</option><option value="max">Tối đa · 71 khớp + góc xoay + project gốc</option></select></label>
+      <button id="briefBtn" class="primary">Xuất ai-brief.json</button>
+      <p class="hint">Cảnh viết cho AI đọc: diễn viên, đạo cụ, từng nhịp (trúng / đỡ / né), tư thế then chốt, điểm chạm, camera và quỹ đạo từng khớp theo thời gian.</p>
+     </div>
+    </div>
+    <div class="card"><h4>Dự án</h4>
+     <div class="stack">
+      <button id="restoreBackup" disabled>Khôi phục bản tự lưu</button>
+      <p id="backupStatus" class="hint">Tự lưu sau mỗi thay đổi keyframe đã chốt.</p>
+      <button id="bakeBtn">Xuất JSON chuẩn v0.11 (bake)</button>
+      <button id="agent">Xuất position.json tại mốc này</button>
+      <button id="optimizeBtn">Tối ưu JSON (chuyển động giữ nguyên)</button>
+     </div>
+    </div>
+    <div class="card"><h4>Video</h4>
+     <div class="stack">
+      <label class="field">Khung video<select id="videoSize"><option value="view">Theo khung xem</option><option value="1280x720" selected>16:9 · 1280×720</option><option value="1920x1080">16:9 · 1920×1080</option><option value="720x1280">9:16 · 720×1280</option><option value="1080x1080">1:1 · 1080×1080</option></select></label>
+      <label class="toggle"><input id="withPrompt" type="checkbox" checked> Xuất kèm prompt khi ghi video</label>
+      <button id="promptBtn">Xuất prompt video</button>
+     </div>
+    </div>
+    <div class="card"><h4>Video điều khiển · giữ đúng chuyển động</h4>
+     <div class="stack">
+      <div class="grid2">
+       <label class="field">Kiểu<select id="ctlMode"><option value="mannequin">Ma-nơ-canh</option><option value="pose">Khung xương OpenPose</option><option value="depth">Độ sâu (depth)</option><option value="all">Cả 3 (.zip)</option></select></label>
+       <label class="field">Phạm vi<select id="ctlRange"><option value="all">Cả cảnh</option><option value="sel">Vùng đang chọn</option></select></label>
+      </div>
+      <button id="ctlBtn" class="primary">⬇ Xuất video MP4</button>
+      <p class="hint">MP4 đúng từng khung, cỡ theo "Khung video" ở trên. Đưa vào công cụ video→video (Runway, Luma, Viggle, Wan Animate…) cùng ảnh nhân vật để AI giữ nguyên chuyển động.</p>
+     </div>
+    </div>
+    <div class="card"><h4>Gói cho Google Flow</h4>
+     <div class="stack">
+      <div class="grid2">
+       <label class="field">Mỗi đoạn<select id="flowSeg"><option value="1">1 giây</option><option value="2" selected>2 giây</option><option value="4">4 giây</option><option value="8">8 giây</option></select></label>
+       <label class="field">Phạm vi<select id="flowRange"><option value="all">Cả cảnh</option><option value="sel">Vùng đang chọn</option></select></label>
+      </div>
+      <button id="flowBtn">⬇ Tải gói Flow (.zip)</button>
+      <p class="hint">Ảnh khung đầu / cuối từng đoạn + prompt chữ (tiếng Anh, tả từng nhịp theo giây) + hướng dẫn. Đoạn càng ngắn càng sát JSON.</p>
+     </div>
+    </div>
+    <div class="card"><h4>Phần mềm 3D · Blender / Unreal</h4>
+     <div class="stack">
+      <div class="row"><button id="glbBtn">⬇ .glb cả cảnh</button><button id="bvhBtn">⬇ .bvh</button></div>
+      <p class="hint">.glb: nhân vật có xương + đạo cụ + camera, khớp 100% với JSON. .bvh: chỉ xương, mỗi nhân vật một file. Blender: File → Import → glTF 2.0 / Motion Capture (.bvh).</p>
+     </div>
+    </div>
+    <div class="card"><h4>Kiểm tra</h4>
+     <div class="stack">
+      <div class="row"><button id="validateBtn">Kiểm tra chuyển động</button><button id="reportBtn">Xuất báo cáo</button></div>
+      <details id="validationBox"><summary id="validationSummary">Kết quả kiểm tra</summary><div id="validation" class="hint"></div></details>
+     </div>
+    </div>
+    <div class="card"><h4>Thông tin</h4><pre id="info"></pre></div>
+   </section>
+
+  </div>
+ </aside>
+</main>
+
+<dialog id="jsonDlg" aria-label="Bảng JSON">
+ <div class="dlghead"><h3>Bảng JSON · sao chép ra hoặc dán vào</h3><button id="jsonClose" class="icon" title="Đóng (Esc)">✕</button></div>
+ <div class="jsonbody">
+  <div class="jsonbar">
+   <button id="jsonFill" title="Đưa JSON của cảnh hiện tại vào ô">Lấy project hiện tại</button>
+   <button id="jsonFillBrief" title="Đưa ai-brief (theo mức ở tab Xuất) vào ô">Lấy ai-brief</button>
+   <button id="jsonCopy" class="primary" title="Sao chép nội dung ô vào clipboard">⧉ Sao chép</button>
+   <button id="jsonPaste" title="Dán từ clipboard vào ô">Dán từ clipboard</button>
+   <button id="jsonClear" class="quiet" title="Xoá trắng ô">Xoá trắng</button>
+  </div>
+  <textarea id="jsonText" spellcheck="false" autocomplete="off" placeholder="Dán JSON vào đây rồi bấm Nạp vào cảnh:&#10;• project.json → thay toàn bộ cảnh&#10;• danh sách lệnh AI, vd [{&quot;op&quot;:&quot;motion&quot;,&quot;actor&quot;:&quot;A&quot;,&quot;name&quot;:&quot;punch&quot;,&quot;at&quot;:1}] → áp thêm vào cảnh hiện tại"></textarea>
+  <div class="jsonbar"><p id="jsonInfo" class="hint"></p><span class="spacer"></span><button id="jsonCheck">Kiểm tra</button><button id="jsonApply" class="primary">Nạp vào cảnh</button></div>
+ </div>
+</dialog>
+
+<dialog id="helpDlg">
+ <div class="dlghead"><h3>Phím tắt</h3><button id="helpClose" class="icon" title="Đóng (Esc)">✕</button></div>
+ <div class="dlgbody">
+  <h4>Công cụ</h4>
+  <div class="sc"><span>Camera / Xoay / Di chuyển / Co giãn</span><span><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>4</kbd></span></div>
+  <div class="sc"><span>IK kéo cổ tay, cổ chân, khuỷu, gối, hông (cả người), cột sống, cổ, đầu, vai</span><span><kbd>8</kbd></span></div>
+  <div class="sc"><span>Trục xoay / di chuyển</span><span><kbd>X</kbd> <kbd>Y</kbd> <kbd>Z</kbd></span></div>
+  <div class="sc"><span>Camera: xoay quanh / kéo / bay</span><span><kbd>5</kbd> <kbd>6</kbd> <kbd>7</kbd></span></div>
+  <div class="sc"><span>Bật / tắt nhìn qua camera quay (setup góc máy)</span><span><kbd>0</kbd></span></div>
+  <div class="sc"><span>Khoá / mở bàn chân · bàn tay của khớp đang chọn (Shift: mở hết)</span><span><kbd>O</kbd></span></div>
+  <h4>Chọn</h4>
+  <div class="sc"><span>Đổi nhân vật</span><span><kbd>Tab</kbd> <kbd>Shift+Tab</kbd></span></div>
+  <div class="sc"><span>Khớp cha / khớp con</span><span><kbd>[</kbd> <kbd>]</kbd></span></div>
+  <div class="sc"><span>Bỏ chọn</span><span><kbd>Esc</kbd></span></div>
+  <div class="sc"><span>Đưa khớp về 0°</span><span><kbd>R</kbd></span></div>
+  <h4>Chỉnh</h4>
+  <div class="sc"><span>Chỉnh nhỏ / lớn theo trục</span><span><kbd>←→↑↓</kbd> <kbd>Shift</kbd></span></div>
+  <div class="sc"><span>Ô số X/Y/Z</span><span>gõ số · cuộn chuột · kéo ngang chữ X/Y/Z</span></div>
+  <div class="sc"><span>Áp tư thế / lật trái↔phải</span><span><kbd>P</kbd> <kbd>M</kbd></span></div>
+  <div class="sc"><span>Sao chép / dán toàn cảnh</span><span><kbd>C</kbd> <kbd>V</kbd></span></div>
+  <div class="sc"><span>Hoàn tác / làm lại</span><span><kbd>Ctrl+Z</kbd> <kbd>Ctrl+Y</kbd></span></div>
+  <h4>Timeline</h4>
+  <div class="sc"><span>Phát / dừng</span><span><kbd>Space</kbd></span></div>
+  <div class="sc"><span>Lưu key phần chỉnh / xoá key vùng chọn</span><span><kbd>K</kbd> <kbd>Delete</kbd></span></div>
+  <div class="sc"><span>Xoá toàn bộ key lớp / vùng trên timeline cũ</span><span><kbd>Shift+Delete</kbd></span></div>
+  <div class="sc"><span>Keyframe trước / sau</span><span><kbd>J</kbd> <kbd>L</kbd></span></div>
+  <div class="sc"><span>Lùi / tiến 1 frame (Shift: 1 giây)</span><span><kbd>,</kbd> <kbd>.</kbd></span></div>
+  <div class="sc"><span>Lăn chuột trên viewport: zoom · Shift: dịch · Alt: xoay</span><span>cuộn</span></div>
+  <div class="sc"><span>Lăn chuột trên timeline: từng frame (Shift: 10 frame)</span><span>cuộn</span></div>
+  <div class="sc"><span>Về đầu / về cuối</span><span><kbd>Home</kbd> <kbd>End</kbd></span></div>
+  <div class="sc"><span>Ghi chú ý đồ</span><span><kbd>N</kbd></span></div>
+  <div class="sc"><span>Chọn vùng / dời / sao chép key</span><span>kéo nền · kéo dấu · <kbd>Alt</kbd>+kéo</span></div>
+  <div class="sc"><span>Chọn thêm từng mốc / xoá mốc</span><span><kbd>Shift</kbd>+bấm · chuột phải</span></div>
+  <h4>Camera &amp; hiển thị</h4>
+  <div class="sc"><span>Di chuyển camera</span><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> <kbd>Q</kbd><kbd>E</kbd></span></div>
+  <div class="sc"><span>Góc nhìn mặc định</span><span><kbd>H</kbd></span></div>
+  <div class="sc"><span>Camera nhìn vào chỗ đang chọn (không chọn: cả cảnh)</span><span><kbd>F</kbd></span></div>
+  <div class="sc"><span>Ghost / motion trail</span><span><kbd>G</kbd> <kbd>T</kbd></span></div>
+  <div class="sc"><span>Hiện / ẩn video tham chiếu</span><span><kbd>B</kbd></span></div>
+  <div class="sc"><span>Bảng phím tắt</span><span><kbd>?</kbd></span></div>
+ </div>
+</dialog>
+
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/webgpu":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.webgpu.js","three/tsl":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.tsl.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script>
+<script type="module" src="./workspace-ui.js?v=1.0.0-rc.3"></script>
+<script type="module">import('./engine.js?v=1.0.0-rc.3').catch(e=>{document.getElementById('status').textContent='Không khởi động được studio: '+e.message+' · mở qua localhost/HTTPS và kiểm tra mạng CDN';console.error(e)});</script>
+</html>

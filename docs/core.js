@@ -1,5 +1,5 @@
 // AI Motion Studio core: pure data logic (no DOM, no Three.js). Runs in browser and Node.
-export const APP_VERSION='0.38';
+export const APP_VERSION='1.0.0-rc.3';
 export const SCHEMA_VERSION=2;
 export const EASES=['smooth','linear','easeIn','easeOut','easeInOut','hold','strike','overshoot'];
 // Also accepted: "cubic-bezier(x1,y1,x2,y2)" (CSS syntax). Unknown/missing ease = smooth (v0.11 behaviour).
@@ -10,7 +10,7 @@ export const DEFAULT_CAMERA=[0,15,5,0,1,0];
 // Tiêu cự camera (mm, khung 35mm: cao 24mm) lưu ở cameraKeys[i][8]; thiếu thì = 31.26mm ≈ góc dọc 42° như cũ.
 export const DEFAULT_LENS=31.26;
 export function lensToFov(mm){return 2*Math.atan(12/(mm>0?mm:DEFAULT_LENS))*180/Math.PI}
-export function cameraLens(keys,t){return keys?.length?sample(keys.map(v=>[v[0],Number.isFinite(v[8])?v[8]:DEFAULT_LENS,v[4]]),t):DEFAULT_LENS}
+export function cameraLens(keys,t){return sampleCamera(keys,t,8)}
 // DEFAULT_CAMERA: [azimuth°, elevation°, distance, targetX, targetY, targetZ]
 
 // ---------- Skeleton (must mirror actor() in engine.js) ----------
@@ -62,6 +62,8 @@ export function sample(keys,t){let n=keys.length;if(!n)return 0;if(t<=keys[0][0]
 // Preset track -> numeric keys per finger joint/axis (cached per keys content).
 const presetCache=new WeakMap();
 export function presetChannels(track){let c=presetCache.get(track),sig=JSON.stringify(track.keys);if(c&&c.sig===sig)return c.ch;let side=track.joint[0],ch={};for(let j of fingerJoints(side))for(let ax of 'xyz')ch[j+'.'+ax]=[];for(let k of track.keys){let a=presetAngles(k[1],side)||presetAngles('open',side);for(let j in a)for(let ax of 'xyz'){let key=[k[0],a[j][ax]];if(k.length>2)key.push(k[2]);ch[j+'.'+ax].push(key)}}presetCache.set(track,{sig,ch});return ch}
+// Binary search directly in camera keys, avoiding per-frame allocation of dense channels.
+export function sampleCamera(keys,t,i){let fallback=i===8?DEFAULT_LENS:DEFAULT_CAMERA[[1,2,3,5,6,7].indexOf(i)],read=k=>i===8?(Number.isFinite(k[8])?k[8]:fallback):(k[i]??fallback);if(!keys?.length)return fallback;let n=keys.length;if(t<=keys[0][0])return read(keys[0]);if(t>keys[n-1][0])return read(keys[n-1]);let lo=1,hi=n-1;while(lo<hi){let m=(lo+hi)>>1;if(t<=keys[m][0])hi=m;else lo=m+1}let a=keys[lo-1],b=keys[lo],u=easeValue((t-a[0])/(b[0]-a[0]),b[4]);return read(a)+(read(b)-read(a))*u}
 export function cameraChannel(cameraKeys,i){let j=[1,2,3,5,6,7].indexOf(i);return cameraKeys.map(v=>[v[0],v[i]??DEFAULT_CAMERA[j],v[4]])}
 
 // ---------- Migration / backward compatibility ----------
@@ -82,7 +84,7 @@ const fin=Number.isFinite, vec3=v=>Array.isArray(v)&&v.length===3&&v.every(fin);
 export function validate(p){let errors=[],warnings=[],E=(m)=>errors.push(m),W=(m)=>warnings.push(m);
  if(!p||typeof p!=='object')return {errors:['JSON không phải object'],warnings};
  if(!fin(p.fps)||p.fps<=0)E('fps phải là số > 0');else if(p.fps>120)W(`fps=${p.fps} quá cao (khuyên ≤ 60)`);
- if(!fin(p.duration)||p.duration<=0)E('duration phải là số giây > 0');else if(p.duration>600)W('duration > 600s');
+ if(!fin(p.duration)||p.duration<=0)E('duration phải là số giây > 0');else if(!Number.isSafeInteger(Math.round(p.duration*p.fps)))E('Thời lượng vượt độ chính xác frame');
  if(!Array.isArray(p.characters))E('characters phải là mảng');
  if(!Array.isArray(p.tracks))E('tracks phải là mảng');
  if(p.objects!==undefined&&!Array.isArray(p.objects))E('objects phải là mảng');
@@ -113,6 +115,8 @@ export function validate(p){let errors=[],warnings=[],E=(m)=>errors.push(m),W=(m
  if(p.cameraKeys!==undefined){if(!Array.isArray(p.cameraKeys))E('cameraKeys phải là mảng');else{let prev=-Infinity;p.cameraKeys.forEach((k,j)=>{let n=`cameraKeys[${j}]`;if(!Array.isArray(k)||k.length<4||![0,1,2,3].every(i=>fin(k[i]))){E(n+': phải là [t, azimuth, elevation, distance, ease?, tx, ty, tz]');return}if(k[0]<0)E(n+': thời gian âm');if(k[0]>dur+1e-9)W(n+`: t=${k[0]}s vượt duration`);if(k[0]===prev)E(n+': trùng thời gian');prev=k[0];if(!isEase(k[4]))W(n+`: ease "${k[4]}" không hợp lệ`);if(Math.abs(k[2])>=90)W(n+': elevation phải trong (-90, 90)');if(k[3]<=0||k[3]>80)W(n+': distance nên trong (0, 80]');for(let i=5;i<8;i++)if(k[i]!==undefined&&(!fin(k[i])||Math.abs(k[i])>50))W(n+': target bất thường')})}}
  if(p.notes!==undefined){if(!Array.isArray(p.notes))E('notes phải là mảng');else p.notes.forEach((n,i)=>{if(!fin(n?.t)||typeof n?.text!=='string')E(`notes[${i}]: cần {t, text}`);else if(n.until!==undefined&&(!fin(n.until)||n.until<n.t))W(`notes[${i}]: until phải ≥ t`)})}
  if(p.intendedContacts!==undefined&&(!Array.isArray(p.intendedContacts)||p.intendedContacts.some(c=>!fin(c?.from)||!fin(c?.to))))E('intendedContacts phải là [{from,to,actors?}]');
+ if(p.livePins!==undefined){if(!Array.isArray(p.livePins)||p.livePins.length>100)E('livePins phải là mảng tối đa 100 khóa');else p.livePins.forEach((c,i)=>{if(!c||!ids.has(c.actor)||!['L_wrist','R_wrist','L_ankle','R_ankle'].includes(c.joint)||!fin(c.from)||!fin(c.to)||c.from<0||c.to<=c.from||c.to>dur+1e-8||!vec3(c.target)||!fin(c.fade)||c.fade<0||c.fade>600||(c.rotation!=null&&(!Array.isArray(c.rotation)||c.rotation.length!==4||!c.rotation.every(fin)||Math.abs(Math.hypot(...c.rotation)-1)>.001)))E('livePins['+i+']: dữ liệu khóa không hợp lệ')})}
+ if(Array.isArray(p.livePins))for(let [i,c] of p.livePins.entries()){let r=c?.reference;if(r!=null&&(!vec3(r.offset)||!(r.rotation==null||(Array.isArray(r.rotation)&&r.rotation.length===4&&r.rotation.every(fin)&&Math.abs(Math.hypot(...r.rotation)-1)<.001))||!(r.kind==='actor'&&ids.has(r.actor)&&r.actor!==c.actor&&(r.joint==='$root'||JOINT_SET.has(r.joint))||r.kind==='object'&&Number.isInteger(r.index)&&!!p.objects?.[r.index])))E('livePins['+i+']: reference không hợp lệ');if(c?.assist!==undefined&&typeof c.assist!=='boolean')E('livePins['+i+']: assist không hợp lệ');if(c?.fullBody!==undefined&&typeof c.fullBody!=='boolean')E('livePins['+i+']: fullBody không hợp lệ')}
  if(p.library?.motions)for(let [k,m] of Object.entries(p.library.motions))if(!fin(m?.duration)||typeof m?.channels!=='object')E(`library.motions.${k}: cần {duration, channels}`);
  return {errors,warnings}}
 
@@ -133,7 +137,7 @@ function probeTimes(keys,extra,dur,fps){let ts=new Set(extra);for(let i=0;i<=Mat
 const same=(a,b)=>Object.is(a,b)||a===b;
 function sameCurve(A,B,times){for(let t of times)if(!same(sample(A,t),sample(B,t)))return false;return true}
 // Returns {project, report}. Never changes the evaluated animation; verified by dense sampling.
-export function optimize(input,{preserveKeyTimes=true}={}){let p=migrate(input),dur=Math.max(p.duration,...(p.tracks||[]).flatMap(t=>t.keys.map(k=>k[0])),0),fps=p.fps||30;
+export function optimize(input,{preserveKeyTimes=true}={}){let p=migrate(input),dur=Math.max(p.duration,0),fps=p.fps||30;for(let tr of p.tracks||[])for(let k of tr.keys)dur=Math.max(dur,k[0]);
  let before=p.tracks.reduce((n,t)=>n+t.keys.length,0),tracksBefore=p.tracks.length,origTimes=new Set([...p.tracks.flatMap(t=>t.keys.map(k=>k[0])),...(p.cameraKeys||[]).map(k=>k[0])]);
  let presetHands=new Set(p.tracks.filter(isPresetTrack).map(t=>t.actor+'|'+t.joint[0]));
  let out=[],removed=[];
@@ -228,7 +232,44 @@ export function footLock(p,id,t,local){let e=actorTracks(p,id),changed={};for(le
  // Ground clamp (only for actors using contact tracks, so older projects render unchanged).
  let gw=null;if(e.contacts.L||e.contacts.R)for(let s of ['L','R']){gw=gw||fk(local);let a=gw.pos[s+'_ankle'];if(a[1]>=ANKLE_HEIGHT-1e-4)continue;let r=solveHinge(gw,local,s+'_hip',s+'_knee',s+'_ankle',[a[0],ANKLE_HEIGHT,a[2]],gw.q[s+'_ankle'],Q.rot(gw.q.hips,[0,0,1]),1);if(!r)continue;for(let j in r){local.rot[j]=r[j];changed[j]=r[j]}gw=null}
  return changed}
-export function evalPose(p,id,t){let l=evalLocal(p,id,t);if(l)footLock(p,id,t,l);return l}
+// Runtime world-space wrist/ankle constraints, evaluated identically by viewport and exporters.
+// Live reference targets. Cyclic references fall back to the stored world anchor.
+export function pinTarget(p,c,t,stack=new Set([c.actor])){let r=c.reference;if(!r)return {pos:c.target,q:c.rotation};let w;if(r.kind==='actor'){if(stack.has(r.actor)||!p.characters.some(x=>x.id===r.actor))return {pos:c.target,q:c.rotation};let f=fk(evalPose(p,r.actor,t,stack));w={pos:f.pos[r.joint],q:f.q[r.joint]}}else{if(!p.objects?.[r.index]||stack.has(attachAt(p,r.index,t)?.to))return {pos:c.target,q:c.rotation};w=propTransform(p,r.index,t,stack)}if(!w.pos||!w.q)return {pos:c.target,q:c.rotation};return {pos:V.add(w.pos,Q.rot(w.q,r.offset)),q:r.rotation?Q.mul(w.q,r.rotation):null}}
+function legacyPinLock(p,id,t,local,stack=new Set([id])){let changed={};for(let c of p.livePins||[]){if(c.actor!==id||t<c.from-1e-9||t>c.to+1e-9)continue;let j=c.joint,s=j[0],arm=j.endsWith('wrist'),upper=s+(arm?'_shoulder':'_hip'),mid=s+(arm?'_elbow':'_knee'),w=fk(local),weight=c.fade>0?Math.max(0,Math.min(1,(t-c.from)/c.fade,(c.to-t)/c.fade)):1;weight=weight*weight*(3-2*weight);if(weight<=0)continue;let goal=pinTarget(p,c,t,stack),target=V.lerp(w.pos[j],goal.pos,weight),pole=V.sub(w.pos[mid],w.pos[upper]);let orientation=goal.q?Q.slerp(w.q[j],goal.q,weight):null;
+ if(c.assist&&arm&&(p.livePins||[]).filter(x=>x.actor===id&&t>=x.from&&t<=x.to).length===1&&V.len(V.sub(target,w.pos[upper]))>.54){for(let n of ['spine','chest',s+'_clavicle']){let f=fk(local),a=V.norm(V.sub(f.pos[upper],f.pos[n])),b=V.norm(V.sub(target,f.pos[n]));if(V.len(a)<.5||V.len(b)<.5)continue;let turn=Q.slerp([0,0,0,1],Q.fromUnit(a,b),.18*weight),par=RIG.find(x=>x[0]===n)[1],v=Q.toEuler(Q.mul(Q.inv(f.q[par]),Q.mul(turn,f.q[n]))).map((x,i)=>{x/=R;let lim=jointLimit(n,'xyz'[i]);return lim?Math.max(lim[0],Math.min(lim[1],x)):x});if(v.every(Number.isFinite)){local.rot[n]=v;changed[n]=v}}w=fk(local)}
+ let r=solveHinge(w,local,upper,mid,j,target,orientation,pole,arm?-1:1);if(!r)continue;for(let k in r){if(r[k].every(Number.isFinite)){local.rot[k]=r[k];changed[k]=r[k]}}}return changed}
+// Multi-effector IK. Goals are sampled once from the unmodified pose, so pin order and
+// fade do not depend on solver iteration. Root motion is opt-in; support feet are protected.
+export function livePinLock(p,id,t,local,stack=new Set([id])){
+ const active=(p.livePins||[]).filter(c=>c.actor===id&&t>=c.from-1e-9&&t<=c.to+1e-9).sort((a,b)=>a.joint.localeCompare(b.joint));
+ if(!active.length)return {};
+ if(!active.some(c=>c.fullBody)&&active.length===1)return legacyPinLock(p,id,t,local,stack);
+ const base=fk(local),origin=local.pos.slice(),copy=l=>({pos:l.pos.slice(),yaw:l.yaw,rot:Object.fromEntries(Object.entries(l.rot).map(([j,v])=>[j,v.slice()]))});
+ const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),goals=[];
+ for(const c of active){let u=c.fade?clamp(Math.min(t-c.from,c.to-t)/c.fade,0,1):1;u=u*u*(3-2*u);if(u<=0)continue;let g=pinTarget(p,c,t,stack);goals.push({joint:c.joint,target:V.lerp(base.pos[c.joint],g.pos,u),q:g.q?Q.slerp(base.q[c.joint],g.q,u):null,weight:1,assist:c.assist||c.fullBody,fullBody:!!c.fullBody,u});}
+ if(!goals.length)return {};
+ const rootEnabled=goals.some(g=>g.fullBody),assist=goals.some(g=>g.assist),cap=.22*Math.max(...goals.filter(g=>g.fullBody).map(g=>g.u),0),contacts=actorTracks(p,id).contacts;
+ // Preserve the already evaluated planted feet (including the normal contact release blend).
+ for(const side of ['L','R']){let j=side+'_ankle';if(goals.some(g=>g.joint===j))continue;let st=contacts[side]?contactAt(contacts[side].keys,t):null;if(st&&(st.on||t-st.release<FOOT_BLEND)||rootEnabled&&base.pos[j][1]<=ANKLE_HEIGHT+.025){goals.push({joint:j,target:base.pos[j].slice(),q:st?.mode===2?null:base.q[j],weight:6,support:true});}}
+ for(const g of goals){let side=g.joint[0],arm=g.joint.endsWith('wrist');g.upper=side+(arm?'_shoulder':'_hip');g.mid=side+(arm?'_elbow':'_knee');g.arm=arm;g.pole=V.sub(base.pos[g.mid],base.pos[g.upper]);}
+ const shared=['spine','chest',...['L','R'].filter(s=>goals.some(g=>g.assist&&g.joint===s+'_wrist')).map(s=>s+'_clavicle')];
+ function solve(candidate){let l=copy(candidate);for(const g of goals){let w=fk(l),A=w.pos[g.upper],d=V.sub(g.target,A),len=V.len(d);if(len<1e-8)continue;let a=V.len(V.sub(w.pos[g.mid],A)),b=V.len(V.sub(w.pos[g.joint],w.pos[g.mid])),min=Math.sqrt(a*a+b*b+2*a*b*Math.cos(160*R));let target=len<min?V.add(A,V.mul(d,min/len)):g.target;
+   let r=solveHinge(w,l,g.upper,g.mid,g.joint,target,g.q,g.pole,g.arm?-1:1);if(r)for(let j in r)if(r[j].every(Number.isFinite))l.rot[j]=r[j];}
+  let w=fk(l),errors=goals.map(g=>V.len(V.sub(w.pos[g.joint],g.target))),score=errors.reduce((sum,e,i)=>sum+goals[i].weight*e*e,0)+.025*V.dot(V.sub(l.pos,origin),V.sub(l.pos,origin));
+  for(let j of shared)for(let i=0;i<3;i++){let v=(l.rot[j]?.[i]||0)-(local.rot[j]?.[i]||0);score+=.00000015*v*v;}return {l,w,errors,score};}
+ let params=copy(local),best=solve(params),initial=best.errors.slice();
+ function consider(candidate){let n=solve(candidate);if(n.errors.some((e,i)=>goals[i].support&&e>Math.max(.008,initial[i]+.003)))return false;if(n.score+1e-10<best.score){params=candidate;best=n;return true}return false;}
+ if(assist&&best.errors.some((e,i)=>!goals[i].support&&e>.0015)){
+  for(let step of [1,.5,.25]){
+   if(rootEnabled){let d=[0,0,0],n=0;for(let g of goals.filter(g=>g.fullBody)){d=V.add(d,V.sub(g.target,best.w.pos[g.joint]));n++}if(n){d=V.mul(d,step/n);for(const delta of [d,...[0,1,2].flatMap(i=>[-1,1].map(sign=>[0,1,2].map(k=>k===i?sign*.08*step:0)))]){let c=copy(params),offset=V.sub(V.add(c.pos,delta),origin),len=V.len(offset);if(len>cap)offset=V.mul(offset,cap/len);c.pos=V.add(origin,offset);consider(c);}}}
+   if(best.errors.every(e=>e<.0015))break;
+   for(const j of shared)for(let i of [0,2,1])for(let sign of [-1,1]){let c=copy(params),r=c.rot[j]||(c.rot[j]=[0,0,0]),lim=jointLimit(j,'xyz'[i]),rest=local.rot[j]?.[i]||0,range=22*Math.max(...goals.filter(g=>g.assist).map(g=>g.u||1));r[i]=clamp(r[i]+sign*10*step,Math.max(lim[0],rest-range),Math.min(lim[1],rest+range));consider(c);}
+   if(best.errors.every(e=>e<.0015))break;
+  }
+ }
+ const changed={};for(let [j,v] of Object.entries(best.l.rot)){let b=local.rot[j]||[0,0,0];if(v.some((x,i)=>Math.abs(x-b[i])>1e-10)){local.rot[j]=v;changed[j]=v;}}local.pos=best.l.pos;return changed;
+}
+export function evalPose(p,id,t,stack=new Set()){let l=evalLocal(p,id,t);if(l){footLock(p,id,t,l);if(!stack.has(id)){let next=new Set(stack);next.add(id);livePinLock(p,id,t,l,next)}}return l}
 // Lowest point of the body (sole/head/hands) for auto-grounding. Returns y of the lowest surface.
 const MARGIN={head:.09,L_ankle:.055,R_ankle:.055,L_toe2_1:.03,R_toe2_1:.03,hips:.06,spine:.06,chest:.12,L_wrist:.05,R_wrist:.05,L_knee:.04,R_knee:.04,L_elbow:.04,R_elbow:.04,L_shoulder:.05,R_shoulder:.05,neck:.04};
 export function lowestPoint(w){let m=Infinity;for(let j in MARGIN)m=Math.min(m,w.pos[j][1]-MARGIN[j]);return m}
@@ -267,9 +308,9 @@ export function fullReport(p){let v=validate(p),issues=v.errors.length?[]:checkM
 export const isAttachTrack=t=>t.axis==='attach'&&/^@object:\d+$/.test(t.actor);
 export function attachAt(p,i,t){let tr=p.tracks.find(x=>x.actor==='@object:'+i&&x.axis==='attach');if(!tr||!tr.keys.length||t<tr.keys[0][0]-1e-9)return null;let v=null,from=0;for(let k of tr.keys){if(k[0]>t+1e-9)break;v=k[1];from=k[0]}return v&&v.to?{...v,from}:null}
 // World transform of prop i at time t (attachments follow the holder's joint, including foot lock).
-export function propTransform(p,i,t){let o=p.objects[i],tr=ax=>p.tracks.find(x=>x.actor==='@object:'+i&&x.axis===ax),val=(ax,d)=>{let k=tr(ax);return k&&k.keys.length?sample(k.keys,t):d};
+export function propTransform(p,i,t,stack=new Set()){let o=p.objects[i],tr=ax=>p.tracks.find(x=>x.actor==='@object:'+i&&x.axis===ax),val=(ax,d)=>{let k=tr(ax);return k&&k.keys.length?sample(k.keys,t):d};
  let pos=[0,1,2].map(k=>val('p'+'xyz'[k],o.position[k])),rotDeg=[0,1,2].map(k=>val('r'+'xyz'[k],0)),size=[0,1,2].map(k=>val('s'+'xyz'[k],o.size[k])),q=Q.euler(...rotDeg.map(v=>v*R)),held=attachAt(p,i,t);
- if(held&&p.characters.some(c=>c.id===held.to)){let w=fk(evalPose(p,held.to,t)),jp=w.pos[held.joint],jq=w.q[held.joint];if(jp){pos=V.add(jp,Q.rot(jq,held.offset));q=Q.mul(jq,Q.euler(...held.rot.map(v=>v*R)));rotDeg=Q.toEuler(q).map(v=>v/R)}}
+ if(held&&p.characters.some(c=>c.id===held.to)){let w=fk(evalPose(p,held.to,t,stack)),jp=w.pos[held.joint],jq=w.q[held.joint];if(jp){pos=V.add(jp,Q.rot(jq,held.offset));q=Q.mul(jq,Q.euler(...held.rot.map(v=>v*R)));rotDeg=Q.toEuler(q).map(v=>v/R)}}
  return {pos,rotDeg,q,size,held}}
 // Lowest point of a (rotated) prop box
 export function propLowest(tf){let m=Infinity;for(let a of [-1,1])for(let b of [-1,1])for(let c of [-1,1]){let v=Q.rot(tf.q,[a*tf.size[0]/2,b*tf.size[1]/2,c*tf.size[2]/2]);m=Math.min(m,tf.pos[1]+v[1])}return m}

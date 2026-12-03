@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "ai-motion-studio/motion-schema.json",
-  "title": "AI Motion Studio project (schemaVersion 2, app 0.13)",
+  "title": "AI Motion Studio project (schemaVersion 2, app 1.0 RC1)",
   "description": "Units: meters, degrees, seconds. Character faces +Z when yaw=0. Each track animates ONE channel. Key = [time, value, ease?]; ease belongs to the segment ENDING at this key (smooth = smoothstep, linear, hold = jump at key). Before the first key the first value holds; after the last key the last value holds. A channel without a track stays at rest (joint rotation 0, root = character position/yaw). Joint sign convention: shoulder/hip forward = negative X, elbow flex = negative X, knee flex = positive X, finger curl = positive X. Files without schemaVersion are schema 1 (v0.11 and older) and load unchanged. v0.13: eases smooth|linear|easeIn|easeOut|easeInOut|hold|strike|overshoot|cubic-bezier(x1,y1,x2,y2). Foot contact tracks lock planted feet (no sliding); feet of actors with contact tracks never sink below the floor. Prefer the high-level commands (node ams-cli.mjs catalog / build) over writing joint angles by hand.",
   "type": "object",
   "required": [
@@ -34,7 +34,6 @@
     "duration": {
       "type": "number",
       "exclusiveMinimum": 0,
-      "maximum": 600,
       "description": "Seconds; all key times should be ≤ duration."
     },
     "characters": {
@@ -69,6 +68,23 @@
           "desc": {
             "type": "string",
             "description": "Mô tả hình dung cho AI tạo video: ngoại hình, trang phục, vũ khí, tính cách."
+          },
+          "identity": {
+            "type": "object",
+            "properties": {
+              "wardrobe": {
+                "type": "string",
+                "maxLength": 4000
+              },
+              "reference": {
+                "type": "string",
+                "maxLength": 4000
+              },
+              "expression": {
+                "type": "string",
+                "maxLength": 4000
+              }
+            }
           }
         }
       }
@@ -143,6 +159,10 @@
               "shovel"
             ],
             "description": "Hình dáng hiển thị 3D (tuỳ chọn; mặc định là hộp). Vật vẫn tính như hộp size; trục dài là X, chuôi / báng ở đầu -X."
+          },
+          "terrain": {
+            "type": "boolean",
+            "description": "Use the top face of this box as terrain for the optional terrain bake."
           }
         }
       }
@@ -442,6 +462,203 @@
             "type": "array",
             "items": {
               "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "livePins": {
+      "type": "array",
+      "maxItems": 100,
+      "description": "Optional v0.44 runtime world-space IK constraints. Older clients ignore these; export baked clips for compatibility.",
+      "items": {
+        "type": "object",
+        "required": [
+          "actor",
+          "joint",
+          "from",
+          "to",
+          "target",
+          "fade"
+        ],
+        "properties": {
+          "actor": {
+            "type": "string"
+          },
+          "joint": {
+            "enum": [
+              "L_wrist",
+              "R_wrist",
+              "L_ankle",
+              "R_ankle"
+            ]
+          },
+          "from": {
+            "type": "number",
+            "minimum": 0
+          },
+          "to": {
+            "type": "number",
+            "minimum": 0
+          },
+          "target": {
+            "type": "array",
+            "minItems": 3,
+            "maxItems": 3,
+            "items": {
+              "type": "number"
+            }
+          },
+          "fade": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 600
+          },
+          "rotation": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "array",
+                "minItems": 4,
+                "maxItems": 4,
+                "items": {
+                  "type": "number"
+                }
+              }
+            ]
+          },
+          "assist": {
+            "type": "boolean"
+          },
+          "reference": {
+            "type": "object",
+            "required": [
+              "kind",
+              "offset"
+            ],
+            "properties": {
+              "kind": {
+                "enum": [
+                  "actor",
+                  "object"
+                ]
+              },
+              "actor": {
+                "type": "string"
+              },
+              "joint": {
+                "type": "string"
+              },
+              "index": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "offset": {
+                "type": "array",
+                "minItems": 3,
+                "maxItems": 3,
+                "items": {
+                  "type": "number"
+                }
+              },
+              "rotation": {
+                "anyOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "type": "array",
+                    "minItems": 4,
+                    "maxItems": 4,
+                    "items": {
+                      "type": "number"
+                    }
+                  }
+                ]
+              }
+            },
+            "allOf": [
+              {
+                "if": {
+                  "properties": {
+                    "kind": {
+                      "const": "actor"
+                    }
+                  }
+                },
+                "then": {
+                  "required": [
+                    "actor",
+                    "joint"
+                  ]
+                },
+                "else": {
+                  "required": [
+                    "index"
+                  ]
+                }
+              }
+            ]
+          },
+          "fullBody": {
+            "type": "boolean",
+            "description": "Opt-in bounded whole-body root and torso assist with support preservation."
+          }
+        }
+      }
+    },
+    "studio": {
+      "type": "object",
+      "properties": {
+        "series": {
+          "type": "string",
+          "maxLength": 4000
+        },
+        "episode": {
+          "type": "string",
+          "maxLength": 4000
+        },
+        "scene": {
+          "type": "string",
+          "maxLength": 4000
+        },
+        "style": {
+          "type": "string",
+          "maxLength": 4000
+        },
+        "environment": {
+          "type": "string",
+          "maxLength": 4000
+        },
+        "lighting": {
+          "enum": [
+            "studio",
+            "day",
+            "dusk",
+            "night",
+            "dojo"
+          ]
+        },
+        "workBudget": {
+          "type": "object",
+          "properties": {
+            "frames": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "keys": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "actorFrames": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "clips": {
+              "type": "integer",
+              "minimum": 1
             }
           }
         }

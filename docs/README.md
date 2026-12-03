@@ -1,4 +1,10 @@
-# AI Motion Studio v0.38 — Smart Motion
+# AI Motion Studio v1.0 RC2
+
+Xem [RELEASE-1.0-RC2.md](RELEASE-1.0-RC2.md) cho Active Ragdoll, WebGPU preview và Workspace UI. Bản RC2 kế thừa các tính năng RC1, chưa phải Stable.
+
+# AI Motion Studio v1.0 RC1 — Production Studio
+
+Xem **[RELEASE-1.0-RC1.md](RELEASE-1.0-RC1.md)** để biết tính năng mới, hướng dẫn và giới hạn kiểm thử. Các mục theo phiên bản bên dưới là lịch sử nâng cấp.
 
 Bản nâng cấp từ meochano2 qua v0.32. Giữ schema JSON v2, các cảnh, model Xbot, retarget, thư viện chuyển động và công cụ xuất của bản gốc.
 
@@ -60,3 +66,69 @@ Lăn chuột lên/xuống hoặc cuộn dọc trackpad để zoom trong mọi ch
 - Góc nhìn nhanh: sáu hướng + Focus, chỉ tác động camera xem.
 - Bake theo FPS, tối đa 3600 frame/cảnh. Chỉ sửa kênh mục tiêu, giữ mẫu frame bên ngoài đoạn; nội suy dưới frame có thể đổi và file có thể lớn hơn. Không thêm schema, model anime, solver vật lý, multi-select hoặc Quad View.
 - Kiểm thử: chạy `node --experimental-default-type=module tests/smart-motion.test.mjs` và các test cũ. Tất cả sáu bộ test đạt, bao gồm bảy scene cũ và xuất GLB/BVH. Chưa chạy WebGL/DOM đầu-cuối vì CDN không phân giải được.
+
+## v0.41 — Production Studio
+
+Mở tab **Studio** mới. Bản này giữ mọi tính năng v0.38. Mở `production-demo.json` để xem ba shot đã ghép camera.
+
+- **Outliner / Multi-select:** mở cây nhân vật, chọn khớp. Danh sách nhiều lựa chọn dùng Ctrl/Cmd; nút Hai tay/Hai chân chọn nhanh. Chọn trục, số độ, bấm Xoay + key. Chỉ ghi kênh được chọn; không biến đổi cả nhóm bằng gizmo.
+- **Auto Balance:** chọn nhân vật, mốc Đầu/Cuối, mức hỗ trợ rồi bake. Mô hình trọng tâm gần đúng; không sửa frame không có chân trụ, và bỏ qua frame có sai số IK chân quá 3,5 cm. Chỉ chỉnh root X/Z và khớp chân. Không phải engine vật lý. Kiểm tra lại cảnh có contact, đạo cụ hai tay hoặc chuyển động mạnh.
+- **Workspace:** nút 4 góc mở preview rig nhẹ (camera quay, trước, bên, trên), bấm một ô để chuyển về viewport chỉnh sửa. Không chỉnh trực tiếp đồng thời bốn viewport. Nút Toàn màn hình ẩn timeline và panel; Esc hoặc nút đó để thoát. Các nút hướng là ViewCube dạng 6 nút phẳng. Alt + chuột phải hoặc nút Thao tác mở menu nhanh; chuột phải bình thường vẫn dành cho pan.
+- **Camera Bank:** lưu góc đang xem vào camera tĩnh, xem lại / cập nhật / xoá. Shot dùng khoảng Đầu-Cuối, không chồng nhau. Bấm Ghép shot để bake camera theo từng frame, cut bằng hold; phần ngoài shot dùng camera nền tại lần ghép đầu. Xóa toàn bộ shot rồi ghép lại sẽ phục hồi nền. Có nút lấy timeline hiện tại làm nền mới. Sau khi đổi thời lượng hoặc retime, cần chỉnh lại shot nếu không còn khớp; metadata shot không tự retime. Camera bank chưa có animation track độc lập cho từng camera.
+- **Contact Timeline:** hàng mỏng trên timeline đánh dấu các shot và sự kiện cầm/thả/khóa chân. Bấm để tua. Motion Validator dùng thuật toán kiểm tra hiện có, hiển thị lỗi bấm được và xuất báo cáo đầy đủ.
+- **Storyboard:** nhập Đầu/Cuối, chọn theo shot, số ảnh, hoặc key; giới hạn 40 mốc. ZIP gồm ảnh mannequin RGB 960×540, tùy chọn Depth + OpenPose, manifest camera/pose/prop từng mốc, ai-brief.json, project.json, contacts.json. Ảnh lấy từ camera timeline đã ghép, không phải render ngoại hình anime.
+- **Project Library:** lưu các cảnh theo tên vào IndexedDB cục bộ, mở, xuất JSON, hoặc xóa. Tự lưu và khôi phục một cảnh của v0.38 vẫn giữ nguyên. Dữ liệu không đồng bộ cloud và có thể mất khi xóa dữ liệu site.
+
+### Kiểm tra v0.41
+
+`node --test tests/*.test.mjs` (Node 22). Kiểm tra 7 nhóm test gồm các test cũ, cô lập kênh xoay nhóm, cân bằng rig/giữ chân trong cảnh mẫu, camera cut, khôi phục nền, timestamp storyboard, sự kiện đạo cụ, đọc lại metadata và xuất GLB/BVH. CDN không resolve được trong môi trường build: chưa kiểm thử UI, WebGL, tạo PNG thực tế, IndexedDB hoặc hiệu năng Safari/M1. Hai tay vẫn bake, motion path chưa tự tạo gait, chưa có vật lý toàn thân hoặc WebGPU.
+
+## v0.42 — Editorial Studio
+
+Trong tab **Studio**, tìm thẻ **Editorial · tốc độ và chia clip**.
+
+- **Đổi tốc độ toàn cảnh:** nhập 0,1–4× hoặc chọn nhanh 0,5× / 1,5× / 2×. Áp dụng đồng bộ track nhân vật, vật thể, cầm/thả, camera, camera nền, notes, intendedContacts và shot. Thời lượng làm tròn đến frame, giữ đường nội suy theo tỉ lệ thời gian. Không sửa thư viện motion; thời gian blend nhả khóa chân của engine vẫn cố định 0,15s. Undo/Redo như cũ.
+- **Chia clip:** dùng Đầu/Cuối ở thẻ Auto Balance, nhập độ dài tối đa (mặc định 8 giây), chọn thêm ranh giới shot nếu muốn. Xem danh sách trước, bấm clip để tua đến đầu. Mỗi lần xuất tối đa 24 clip.
+- **Xuất đoạn độc lập:** project mới bắt đầu từ 0s, giữ tư thế đã giải IK, ngón tay, vật thể đang cầm và camera theo frame nguồn. Contact chân và preset tay được bake thành góc khớp; không còn chỉnh contact/preset như bản gốc, và nội suy giữa frame có thể khác. Cảnh gốc không đổi.
+- **Gói ZIP clip:** mỗi clip có project.json, start-state.json và end-state.json; manifest giữ thứ tự và mốc gốc. Hai clip kề nhau dùng chung trạng thái nối gốc. Trạng thái chứa camera, vị trí các khớp trong không gian, góc xoay, vị trí và hướng của đạo cụ. Không gồm ảnh/video, không bảo đảm AI giữ nhất quán. Có thể mở từng project để xuất storyboard/ảnh và video bằng chức năng cũ.
+- **Xuất trạng thái hiện tại:** một JSON riêng cho playhead, phục vụ tham chiếu khi dựng cảnh kế tiếp.
+
+Kiểm thử: `node --test tests/*.test.mjs`, kiểm tra dữ liệu 8 nhóm; kiểm tra từng frame clip có khóa chân, chuyển camera, đạo cụ cầm/thả, trạng thái nối và export. Chưa kiểm thử trình duyệt/WebGL vì CDN không resolve.
+
+## v0.43 — Custom Duration + Auto Walk + Motion Capture (beta)
+
+- Ngay cạnh Play: nhập `Timeline (s)` → Đặt. `Giữ key` chỉ đổi chiều dài cảnh, không dời các key, từ chối nếu cắt mất dữ liệu (kể cả shot/camera/contact/ghi chú). `Co giãn tất cả` đổi thời gian các key và sự kiện theo cùng tỷ lệ. `+10s` mở rộng không dời key. Tối đa 600s, tối thiểu 1 frame. Studio có preset 10/30/60/120s và nút vừa tới sự kiện cuối. Các thao tác hỗ trợ Undo.
+- Từng động tác thư viện: nhập `Độ dài động tác (s)` trước khi thêm. Với walk/run có quay hướng, pha quay riêng khoảng 0.35s. Cảnh tự mở rộng nếu động tác vượt thời lượng hiện tại (tối đa 600s).
+- Studio → Multi-select chọn nhân vật → Auto Walk: nhập các waypoint X,Z tuyệt đối theo mét, mỗi điểm một dòng, ví dụ `0, 0` rồi `2, 0`. Đặt thời lượng và đi bộ/chạy, đặt playhead rồi tạo. Dùng bộ sinh bước chân hình học sẵn có, xoay và dừng ở từng waypoint. Chuyển động nhân vật trong đoạn bị thay, không đổi nhân vật khác/camera. Không phải spline liên tục, không tự tránh vật cản, không đảm bảo cầm vật bằng hai tay/đi trên địa hình. Mở `duration-walk-demo.json` để thử timeline 30s với đường đi 12–20s.
+- Studio → Motion Capture: chọn MP4/video trình duyệt hỗ trợ, chọn khoảng nguồn (tối đa 60s), FPS 5–30, bấm Phân tích. MediaPipe Tasks Vision tải CDN và model lần đầu; xử lý hình ảnh ngay trên máy, không upload video. Chọn nhân vật và playhead, bấm áp dụng. Có thể xuất/nhập JSON `{"format":"ams-mocap-1","fps":15,"frames":[{"t":0,"worldLandmarks":[...33 điểm x,y,z,visibility]}]}`. `mocap-synthetic-demo.json` chỉ là dữ liệu tổng hợp thử retarget, không phải kết quả video thật. Bộ giải khớp vai/khuỷu, hông/gối, hướng thân cơ bản; giữ vị trí root, không suy ra chuyển động toàn cảnh, bàn tay, biểu cảm, cổ tay hay ngón chân. Frame thiếu khớp bị bỏ, nội suy giữa mẫu hợp lệ. Camera cố định, một người toàn thân, hạn chế che khuất. Chỉnh lại bằng IK/Graph Editor khi cần.
+- Giữ schema v2. Bản 600s có thể nặng nếu nhiều key; giới hạn bake/export theo từng công cụ vẫn giữ nguyên (chọn đoạn ngắn để xử lý). Video mocap beta cần kiểm thử trình duyệt thật, chưa được xác nhận trên Safari/M1.
+
+## v0.44 — Target Motion
+- Studio → Target Motion. Chọn nhân vật trong Multi-select, đặt Đầu/Cuối của khoảng. Điền tọa độ XYZ theo mét hoặc chọn đối tượng rồi lấy vị trí/đỉnh hộp bao.
+- Motion Warp: hiệu chỉnh đường root để kết thúc đúng XYZ; tùy chọn yaw và giữ offset sau đoạn. Không tự điều chỉnh động tác chân theo địa hình; kiểm tra foot contact sau khi warp. Bỏ giữ offset có thể nhảy về vị trí gốc ở frame sau.
+- Live IK: chọn cổ tay/cổ chân và đích, đặt thời gian/fade, thêm khóa. Có thể giữ hướng khớp tại đầu đoạn. Khóa được giải theo frame trong viewport và trong bộ xuất dữ liệu; dữ liệu gốc không bị bake khi thêm khóa. Nút đo sai số báo khoảng cách đến đích, kể cả khi ngoài tầm với. Các điểm đích cố định trong hệ tọa độ thế giới, không bám đối tượng di chuyển; không có solver va chạm hay vật lý toàn thân. Có thể xóa khóa hoặc Undo. Khóa sống là metadata `livePins` trong schema v2; bản Studio cũ không thực thi metadata này, dùng xuất clip/bake nếu cần tương thích.
+- Camera follow: bake camera bám root/hông/ngực/đầu, giữ góc máy, khoảng cách, lens. Tối đa 3600 frame/cảnh cho thao tác này; không ghi đè khoảng đang có shot. Bật Camera quay để xem. Warp và camera follow giữ giá trị nguồn ngoài đoạn ở các frame của FPS dự án; nội suy subframe có thể khác.
+- Đổi thời lượng/co giãn toàn cảnh và Editorial retime đồng bộ khoảng khóa sống. Các thao tác dịch key đơn lẻ không tự dịch metadata khóa sống; xóa/tạo lại khóa nếu muốn đổi khoảng. Clip extraction bake khóa vào chuyển động.
+- Mở `target-motion-demo.json` (12s) để thử. Chạy `node tests/target-motion.test.mjs` hoặc các test trong thư mục `tests/`. Browser/WebGL chưa kiểm thử trực tiếp; chưa triển khai Motion Matching, Text-to-Motion, rigid body, ragdoll, WebGPU hoặc World Builder.
+
+## v0.45 — Motion Polish
+
+- Studio → Target Motion: chọn nhân vật chịu tác động trong Multi-select, chọn Đầu/Cuối, chọn cổ tay/cổ chân. Chọn khớp của nhân vật khác hoặc vật thể trong viewport (Rotate để chọn khớp, Move để chọn vật thể), sau đó bấm **Khóa theo đối tượng đang chọn**. Tùy chọn giữ offset tại đầu đoạn hoặc bám tâm đích. Fade 0 giữ suốt đoạn. Giữ hướng sẽ bám hướng tương đối với đích. Đo sai số ở playhead để phát hiện ngoài tầm với.
+- Hỗ trợ vươn tay: spine, chest và clavicle có thể phối hợp khi tay gần ngoài tầm; chỉ dùng khi có một pin cổ tay hoạt động. Không dịch root hoặc chân, không phải full-body IK đa mục tiêu. IK tương tác cũ vẫn giữ nguyên.
+- Studio → Motion Polish: chọn vùng khớp và **Nối hai tư thế mượt** để thay chuyển động giữa hai mốc bằng quaternion + smoothstep. Ngón tay không đổi; tùy chọn blend root. Bake theo FPS toàn cảnh cho các kênh liên quan; giá trị giữa các frame có thể thay đổi ngoài khoảng do lấy mẫu. Dùng Ctrl+Z nếu không đúng ý đồ.
+- **Kiểm tra va chạm tại playhead**: capsule giữa các nhân vật, sàn và hộp xoay đạo cụ tự do. **Giảm xuyên**: tìm dịch chuyển root có giới hạn để giảm độ xuyên, không tự sửa xương từng khớp. Bỏ qua khung có pin/contact hoặc tương tác chủ đích; bỏ qua đạo cụ đang cầm. Không mô phỏng vật lý, không bảo đảm hết va chạm, không dò liên tục giữa frame. Sửa tối đa 900 frame mỗi lần; cảnh tối đa 3600 frame cho các thao tác bake mới. Fade ở đầu/cuối 0.15s. Kiểm tra lại đường đi sau khi sửa.
+- Khóa động là trường tùy chọn `livePins[].reference`; có kiểm tra vòng phụ thuộc khi tạo khóa. Nếu sửa quan hệ cầm vật sau đó tạo vòng, solver dùng neo thế giới dự phòng cho nhánh lặp. Xóa vật thể sẽ xóa pin trỏ vào vật đó và cập nhật chỉ số còn lại. Để tương thích trình đọc cũ, xuất clip JSON đã bake hoặc BVH/GLB.
+- Mở `motion-polish-demo.json` để xem pin động bám theo một nhân vật đang di chuyển. Chạy `node tests/motion-polish.test.mjs`.
+- Chưa kiểm thử tương tác trên browser/Safari/WebGL thực tế. Chưa có rigid body, ragdoll, full-body IK đa mục tiêu, Motion Matching hay WebGPU.
+
+
+## v0.46 — Contact & Motion (bản này)
+
+1. **Studio → Target Motion.** Chọn nhân vật, Đầu/Cuối, cổ tay/cổ chân và vị trí hoặc đối tượng đích. Bật **IK phối hợp toàn thân** rồi thêm khóa. Lặp lại với tay/chân khác; tối đa bốn khớp đầu mút đồng thời trên một nhân vật. Solver chọn mục tiêu từ cùng một tư thế gốc, phối hợp cột sống/ngực/xương đòn và root tối đa 22 cm, ưu tiên giữ chân trụ. Khi tắt full-body, pin đơn giữ thuật toán cũ; pin đa điểm xử lý đồng thời theo thứ tự cố định. Khóa có fade; mục tiêu ngoài tầm vẫn báo sai số. Đây là solver hỗ trợ nhiều mục tiêu, không phải mô phỏng động lực học và không bảo đảm mọi mục tiêu đều tới được.
+2. **Studio → Motion Polish.** Quét va chạm tại playhead hoặc cả đoạn với 1, 2, 4 mẫu/frame. Danh sách lỗi cho phép nhảy tới mốc xuyên sâu nhất. Capsule/hộp xoay kiểm tra dọc đoạn xương; thêm cảnh báo tự xuyên chọn lọc và đạo cụ người khác đang cầm. Quét là lấy mẫu, không phải continuous collision detection. Tiếp xúc chủ đích vẫn được loại theo thiết lập; vùng bàn tay bám đích được miễn kiểm tra cặp tiếp xúc tương ứng.
+3. **Giảm xuyên** sửa root có giới hạn, thử nhiều hướng và làm trơn độ dịch nếu không tăng điểm lỗi hình học. Chỉ bảo vệ khóa chân đang hoạt động (kể cả fade nhả), pin hoặc tiếp xúc chủ đích. Sau bake, chạy lại đánh giá rig và báo số frame còn lỗi. Tự xuyên chỉ cảnh báo; không mô phỏng vật lý, không tự tạo động tác né/ngã, không bảo đảm hết va chạm. Giới hạn quét 3600 khoảng mẫu, sửa tối đa 900 frame/lần và cảnh tối đa 3600 frame cho bake. Cảnh dài hơn có thể quét từng đoạn hoặc tách cảnh trước khi sửa.
+4. **Blend quaternion** chọn nhánh Euler gần nhất để giảm lật góc qua ±90°/±180°. Giữ các thời điểm key cũ ngoài phạm vi và giá trị tư thế tại frame mẫu; đường cong dưới frame có thể đổi do bake. Dùng Undo nếu cần.
+5. Quét/sửa chạy bằng module Web Worker, có nút Hủy và kiểm tra revision để kết quả cũ không ghi đè chỉnh sửa mới. Cần mở qua localhost hoặc HTTPS. Không thay thư viện Three.js hay pipeline WebGL hiện tại.
+6. Mở `contact-motion-demo.json` (nút Mở) để xem hai tay vươn đồng thời, hai chân trụ và fade vào/ra; `motion-polish-demo.json` vẫn minh họa pin động của v0.45. JSON schema v2 giữ nguyên, thêm tùy chọn `livePins[].fullBody`; xuất JSON bake/BVH/GLB để đọc trên công cụ cũ.
+
+**Kiểm thử:** `node --experimental-default-type=module tests/contact-motion.test.mjs` và các bộ test trong `tests/`. Xem `TEST-RESULTS.txt`. Cảnh hai cổ tay thử nghiệm: sai số cổ tay và chân trụ làm tròn 0.000 mm, root dịch 5.42 cm, sai số bake 0.01 mm. Đây là số đo cảnh thử tổng hợp, không đại diện mọi cảnh. Worker được kiểm tra qua Node worker_threads. Chromium trong môi trường thử bị chặn localhost; CDN không phân giải DNS. Chưa xác minh WebGL, thao tác UI đầu-cuối, Safari và FPS trên Mac M1.

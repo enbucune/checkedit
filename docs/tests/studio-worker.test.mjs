@@ -1,0 +1,6 @@
+import assert from 'node:assert/strict';
+import {Worker} from 'node:worker_threads';
+import {newProject} from '../library.js';
+const url=new URL('../studio-worker.js',import.meta.url).href;
+const code=`import {parentPort} from 'node:worker_threads';globalThis.self={postMessage:(m,t)=>parentPort.postMessage(m,t)};await import(${JSON.stringify(url)});parentPort.on('message',data=>self.onmessage({data}));`;
+const w=new Worker(new URL('data:text/javascript,'+encodeURIComponent(code)),{type:'module'});let p=newProject({duration:2,fps:10});p.characters=[{id:'A',position:[0,0,0]}];const call=(kind,args)=>new Promise((resolve,reject)=>{w.once('message',resolve);w.once('error',reject);w.postMessage({kind,project:p,args})});try{let a=await call('ambient',['A',0,2]),b=await call('match',['A',0,{group:'locomotion'}]),c=await call('pack',[0,2,1]),d=await call('bad',[]),rag=await call('ragdoll',['A',0,2,{impulse:180,recovery:.4}]);assert(rag.ok&&rag.result.project.tracks.length&&rag.result.contacts>0);assert(a.ok&&a.result.tracks.length);assert(b.ok&&b.result.length&&!b.result[0].clip);assert(c.ok&&c.result.bytes instanceof Uint8Array&&c.result.bytes[0]===0x50);assert(!d.ok);assert.equal(p.tracks.length,0);console.log('PASS module worker, match result, transferable ZIP, ragdoll and invalid action')}finally{await w.terminate()}

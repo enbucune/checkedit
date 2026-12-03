@@ -1,6 +1,7 @@
+import {checkBudget,maxOf} from './work-budget.js';
 // AI Motion Studio library: poses, motion clips, timeline ops, notes, prompt, agent API.
 // Pure data functions on the project JSON. Used by the UI (engine.js), the CLI and AI agents alike.
-import {SEG,segDist,attachAt,propTransform,propLowest,isAttachTrack,objectName,characterName,ANKLE_HEIGHT as ANK,evalPose,solveTwoBone,solveHinge,jointLimit,cameraChannel,cameraLens,checkMotion,limbHit,Q as QT,APP_VERSION,SCHEMA_VERSION,JOINTS,BODY_JOINTS,HAND_PRESETS,presetAngles,fingerJoints,isPresetTrack,isContactTrack,sample,migrate,validate,optimize,fullReport,stringifyProject,evalLocal,fk,lowestPoint,contactAt,DEFAULT_CAMERA} from './core.js?v=0.38';
+import {SEG,segDist,attachAt,propTransform,propLowest,isAttachTrack,objectName,characterName,ANKLE_HEIGHT as ANK,evalPose,solveTwoBone,solveHinge,jointLimit,cameraChannel,cameraLens,checkMotion,limbHit,Q as QT,APP_VERSION,SCHEMA_VERSION,JOINTS,BODY_JOINTS,HAND_PRESETS,presetAngles,fingerJoints,isPresetTrack,isContactTrack,sample,migrate,validate,optimize,fullReport,stringifyProject,evalLocal,fk,lowestPoint,contactAt,DEFAULT_CAMERA} from './core.js?v=1.0.0-rc.3';
 
 const R=Math.PI/180;
 const snap=(p,t)=>Math.round(t*p.fps)/p.fps;
@@ -43,9 +44,9 @@ function restOf(p,actor,joint,axis){let c=p.characters.find(c=>c.id===actor);if(
 export function motionKeyTimes(p){return [...new Set(p.tracks.flatMap(t=>t.keys.map(k=>k[0])))].sort((a,b)=>a-b)}
 export function sceneKeyTimes(p){return [...new Set([...p.tracks.flatMap(t=>t.keys.map(k=>k[0])),...(p.cameraKeys||[]).map(k=>k[0])])].sort((a,b)=>a-b)}
 // Set one key; a new track created after t=0 holds the rest value until the previous scene key (same rule as the K button).
-export function setKey(p,actor,joint,axis,t,v,ease='smooth'){t=Math.min(Math.max(0,snap(p,t)),600);let tr=findTrack(p,actor,joint,axis);
+export function setKey(p,actor,joint,axis,t,v,ease='smooth'){t=Math.max(0,snap(p,t));let tr=findTrack(p,actor,joint,axis);
  if(!tr){tr={actor,joint,axis,keys:[]};p.tracks.push(tr);if(frameOf(p,t)>0&&axis!=='attach'){let base=restOf(p,actor,joint,axis),prior=motionKeyTimes(p).filter(k=>frameOf(p,k)<frameOf(p,t)).at(-1)||0;tr.keys.push([0,base,'hold']);if(frameOf(p,prior)>0)tr.keys.push([prior,base,'hold'])}}
- tr.keys=tr.keys.filter(k=>frameOf(p,k[0])!==frameOf(p,t));let key=[t,v];if(ease&&axis!=='contact'&&axis!=='attach')key.push(ease);tr.keys.push(key);tr.keys.sort((a,b)=>a[0]-b[0]);if(t>p.duration)p.duration=Math.min(600,Math.ceil(t));return tr}
+ tr.keys=tr.keys.filter(k=>frameOf(p,k[0])!==frameOf(p,t));let key=[t,v];if(ease&&axis!=='contact'&&axis!=='attach')key.push(ease);tr.keys.push(key);tr.keys.sort((a,b)=>a[0]-b[0]);if(t>p.duration)p.duration=Math.ceil(t);return tr}
 const stepAt=(keys,t,dflt)=>{if(!keys?.length)return dflt;let v=keys[0][1];for(let k of keys){if(k[0]>t)break;v=k[1]}return v};
 export function presetAt(p,actor,side,t){let tr=findTrack(p,actor,side+'_hand','preset');return tr?stepAt(tr.keys,t,'open'):null}
 export function contactValueAt(p,actor,side,t){let tr=findTrack(p,actor,side+'_foot','contact');return tr?stepAt(tr.keys,t,0):0}
@@ -162,7 +163,7 @@ export function applyClip(p,actor,t0,clip,{speed=1,direction=0,face=false}={}){t
   if(!had)tr.keys.push(axis==='contact'?[t0,anchor]:[t0,anchor,'smooth']);
   for(let k of keys){let t=T(k[0]);if(frameOf(p,t)<=f0)continue;tr.keys=tr.keys.filter(x=>frameOf(p,x[0])!==frameOf(p,t));tr.keys.push(axis==='contact'?[t,k[1]]:[t,k[1],k[2]||'smooth'])}
   tr.keys.sort((a,b)=>a[0]-b[0])}
- if(end>p.duration)p.duration=Math.min(600,Math.ceil(end));return {start:t0,end}}
+ if(end>p.duration)p.duration=Math.ceil(end);return {start:t0,end}}
 // Save a timeline range of one actor as a reusable clip (stored in project.library.motions → shared with AI).
 export function extractClip(p,actor,t1,t2,{name,label}={}){let st=evalLocal(p,actor,t1);if(!st)throw Error('Không có nhân vật: '+actor);let ch={},yaw=st.yaw*R,fs=Math.sin(yaw),fc=Math.cos(yaw),inR=k=>k[0]>t1+1e-9&&k[0]<=t2+1e-9;
  for(let tr of p.tracks){if(tr.actor!==actor)continue;let keys=tr.keys.filter(inR);if(!keys.length)continue;let rel=k=>+(k[0]-t1).toFixed(4);
@@ -178,13 +179,13 @@ function eachKeyList(p,fn,layer){if(layer!=='camera')for(let tr of p.tracks)tr.k
 // Move (or copy) every key whose frame is in `frames` by deltaSeconds. Collisions at the destination are overwritten.
 export function moveKeys(p,frames,delta,{copy=false,layer}={}){let F=new Set(frames),df=Math.round(delta*p.fps);if(!df)return 0;let n=0;
  eachKeyList(p,keys=>{let sel=keys.filter(k=>F.has(frameOf(p,k[0])));if(!sel.length)return keys;n+=sel.length;let moved=sel.map(k=>{let c=k.slice();c[0]=Math.max(0,(frameOf(p,k[0])+df)/p.fps);return c}),dest=new Set(moved.map(k=>frameOf(p,k[0])));let rest=(copy?keys:keys.filter(k=>!F.has(frameOf(p,k[0])))).filter(k=>!dest.has(frameOf(p,k[0])));let out=[...rest,...moved].sort((a,b)=>a[0]-b[0]);return out.filter((k,i)=>i===out.length-1||frameOf(p,k[0])!==frameOf(p,out[i+1][0]))},layer);
- let mx=Math.max(0,...sceneKeyTimes(p));if(mx>p.duration)p.duration=Math.min(600,Math.ceil(mx));return n}
+ let mx=maxOf(sceneKeyTimes(p));if(mx>p.duration)p.duration=Math.ceil(mx);return n}
 // Stretch keys in [t1,t2] by factor around t1; later keys ripple so the rest keeps its timing.
 export function scaleRange(p,t1,t2,factor,{layer}={}){if(!(factor>0))throw Error('Hệ số phải > 0');let f1=frameOf(p,t1),f2=frameOf(p,t2),shift=Math.round((f2-f1)*(factor-1));
  let map=f=>f<f1?f:f<=f2?f1+Math.round((f-f1)*factor):f+shift;
  eachKeyList(p,keys=>{let out=keys.map(k=>{let c=k.slice();c[0]=map(frameOf(p,k[0]))/p.fps;return c});return out.filter((k,i)=>i===out.length-1||frameOf(p,k[0])!==frameOf(p,out[i+1][0]))},layer);
  if(layer!=='camera')for(let n of p.notes||[]){n.t=map(frameOf(p,n.t))/p.fps;if(n.until!==undefined)n.until=map(frameOf(p,n.until))/p.fps}
- let mx=Math.max(0,...sceneKeyTimes(p));if(mx>p.duration)p.duration=Math.min(600,Math.ceil(mx));return {shift:shift/p.fps}}
+ let mx=maxOf(sceneKeyTimes(p));if(mx>p.duration)p.duration=Math.ceil(mx);return {shift:shift/p.fps}}
 export function deleteFrames(p,frames,{layer}={}){let F=new Set(frames);eachKeyList(p,keys=>keys.filter(k=>!F.has(frameOf(p,k[0]))),layer);p.tracks=p.tracks.filter(t=>t.keys.length)}
 
 // ---------------------------------------------------------------- notes & camera helpers
@@ -231,7 +232,7 @@ export const PROP_SHAPES={
 };
 export function addObject(p,{name,desc,position=[0,.25,0],size=[.5,.5,.5],color,shape}={}){p.objects=p.objects||[];let i=p.objects.length,o={name:uniqueObjectName(p,(name||'').trim()||`Vật thể ${i+1}`),...(desc?{desc}:{}),...(PROP_SHAPES[shape]?{shape}:{}),position:position.map(Number),size:size.map(Number),color:color||PROP_COLORS[i%PROP_COLORS.length]};p.objects.push(o);return i}
 // Remove prop i; tracks of later props are renumbered so their animation stays attached to the right box.
-export function removeObject(p,i){if(!p.objects?.[i])throw Error('Không có vật thể '+i);p.objects.splice(i,1);p.tracks=p.tracks.filter(t=>t.actor!=='@object:'+i).map(t=>{let m=/^@object:(\d+)$/.exec(t.actor);return m&&+m[1]>i?{...t,actor:'@object:'+(+m[1]-1)}:t});return p.objects.length}
+export function removeObject(p,i){if(!p.objects?.[i])throw Error('Không có vật thể '+i);p.objects.splice(i,1);if(p.livePins)p.livePins=p.livePins.filter(c=>c.reference?.kind!=='object'||c.reference.index!==i).map(c=>{if(c.reference?.kind==='object'&&c.reference.index>i)c.reference.index--;return c});p.tracks=p.tracks.filter(t=>t.actor!=='@object:'+i).map(t=>{let m=/^@object:(\d+)$/.exec(t.actor);return m&&+m[1]>i?{...t,actor:'@object:'+(+m[1]-1)}:t});return p.objects.length}
 // Duplicate prop i as a static copy at its pose at time t, shifted by `offset`.
 export function duplicateObject(p,i,t=0,offset=[.6,0,0]){let o=p.objects?.[i];if(!o)throw Error('Không có vật thể '+i);let tr=ax=>p.tracks.find(x=>x.actor==='@object:'+i&&x.axis===ax),val=(ax,d)=>{let k=tr(ax);return k?sample(k.keys,t):d};
  let pos=[0,1,2].map(k=>val('p'+'xyz'[k],o.position[k])+offset[k]),size=[0,1,2].map(k=>val('s'+'xyz'[k],o.size[k]));let j=addObject(p,{name:uniqueObjectName(p,objectName(o,i)),desc:o.desc,position:pos,size,color:o.color,shape:o.shape});
@@ -330,7 +331,7 @@ export function inspect(p,t,{joints=['hips','head','chest','L_wrist','R_wrist','
  let ids=Object.keys(ws);out.pairs=[];for(let a=0;a<ids.length;a++)for(let b=a+1;b<ids.length;b++){let h=limbHit(ws[ids[a]].pos,ws[ids[b]].pos),A=ws[ids[a]].pos.hips,B=ws[ids[b]].pos.hips;out.pairs.push({a:ids[a],b:ids[b],hipsDistance:+Math.hypot(A[0]-B[0],A[2]-B[2]).toFixed(3),clearance:+h.d.toFixed(3),closest:h.A+' ↔ '+h.B})}return out}
 // Bake: evaluate everything (contacts/foot lock, presets, any ease) per frame and simplify to linear keys → plain v0.11 JSON.
 function rdp(series,tols){let n=series[0].length,keep=new Uint8Array(n);keep[0]=keep[n-1]=1;let st=[[0,n-1]];while(st.length){let [a,b]=st.pop(),mx=-1,mi=-1;for(let i=a+1;i<b;i++){let d=0;for(let c=0;c<series.length;c++){let s=series[c],v=s[a]+(s[b]-s[a])*(i-a)/(b-a);d=Math.max(d,Math.abs(s[i]-v)/tols[c])}if(d>mx){mx=d;mi=i}}if(mx>1){keep[mi]=1;st.push([a,mi],[mi,b])}}let r=[];for(let i=0;i<n;i++)if(keep[i])r.push(i);return r}
-export function bakeProject(input,{tolDeg=.1,tolPos=.0005}={}){let p=migrate(input),fps=p.fps,F=Math.round(p.duration*fps),T=f=>+(f/fps).toFixed(5),tracks=[],unwrap=a=>{for(let i=1;i<a.length;i++)a[i]+=Math.round((a[i-1]-a[i])/360)*360;return a};
+export function bakeProject(input,{tolDeg=.1,tolPos=.0005}={}){let p=migrate(input),fps=p.fps,F=Math.round(p.duration*fps);checkBudget(p,'frames',F+1);checkBudget(p,'keys',(F+1)*Math.max(1,p.characters.length)*JOINTS.length*3);let T=f=>+(f/fps).toFixed(5),tracks=[],unwrap=a=>{for(let i=1;i<a.length;i++)a[i]+=Math.round((a[i-1]-a[i])/360)*360;return a};
  let poses={};for(let c of p.characters){let P=[];for(let f=0;f<=F;f++)P.push(evalPose(p,c.id,f/fps));poses[c.id]=P;
   let add=(joint,axis,vals,rest,tol)=>{if(vals.every(v=>Math.abs(v-rest)<1e-9))return;let idx=vals.every(v=>Math.abs(v-vals[0])<tol)?[0]:rdp([vals],[tol]);tracks.push({actor:c.id,joint,axis,keys:idx.map((i,k)=>k?[T(i),+vals[i].toFixed(4),'linear']:[T(i),+vals[i].toFixed(4)])})};
   ['x','y','z'].forEach((ax,k)=>add('$root',ax,P.map(l=>l.pos[k]),c.position[k],tolPos));add('$root','yaw',unwrap(P.map(l=>l.yaw)),c.yaw||0,tolDeg*.5);
@@ -451,7 +452,7 @@ export function dropObject(p,i,t,{bounce=true}={}){i=propIndex(p,i);t=snap(p,t);
  setKey(p,a,'$root','px',t1,+land[0].toFixed(4),'linear');setKey(p,a,'$root','pz',t1,+land[2].toFixed(4),'linear');setKey(p,a,'$root','py',t1,+rest.toFixed(4),GRAV);
  for(let k=0;k<3;k++){let tr=findTrack(p,a,'$root','r'+'xyz'[k]),c=sample(tr.keys,t),v=eEnd[k];v+=Math.round((c-v)/360)*360;setKey(p,a,'$root','r'+'xyz'[k],t1,+v.toFixed(2),'easeIn')}
  if(bounce&&h>.15){let up=Math.min(.06,h*.08);setKey(p,a,'$root','py',t1+.12,+(rest+up).toFixed(4),'easeOut');setKey(p,a,'$root','py',t1+.24,+rest.toFixed(4),'easeIn');let sx=vx*k*.08,sz=vz*k*.08;setKey(p,a,'$root','px',t1+.24,+(land[0]+sx).toFixed(4),'easeOut');setKey(p,a,'$root','pz',t1+.24,+(land[2]+sz).toFixed(4),'easeOut')}
- if(t1+.3>p.duration)p.duration=Math.min(600,Math.ceil(t1+.3));
+ if(t1+.3>p.duration)p.duration=Math.ceil(t1+.3);
  return {...rel,landAt:+(t1).toFixed(3),landing:[land[0],rest,land[2]].map(v=>+v.toFixed(3))}}
 // Hold intervals of prop i: [{from,to,by,joint}]
 export function propHolds(p,i){let tr=p.tracks.find(x=>x.actor==='@object:'+i&&x.axis==='attach');if(!tr)return [];let out=[],cur=null;for(let k of tr.keys){if(cur){cur.to=k[0];out.push(cur);cur=null}if(k[1]&&k[1].to)cur={from:k[0],by:k[1].to,joint:k[1].joint}}if(cur){cur.to=p.duration;out.push(cur)}return out.map(h=>({...h,from:+h.from.toFixed(3),to:+h.to.toFixed(3),part:HOLD_JOINTS[h.joint]||h.joint}))}

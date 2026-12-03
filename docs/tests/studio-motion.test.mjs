@@ -1,0 +1,19 @@
+import assert from 'node:assert/strict';
+import {newProject,setKey} from '../library.js';
+import {evalLocal,evalPose,fk,validate,V,sample,sampleCamera,cameraChannel,cameraLens} from '../core.js';
+import {addLivePin} from '../target-motion.js';
+import {collisionAt} from '../motion-polish.js';
+import * as M from '../studio-motion.js';
+import * as P from '../studio-production.js';
+let p=newProject({duration:4,fps:15});p.characters=[{id:'A',position:[0,0,0]},{id:'B',position:[2,0,0]}];setKey(p,'B','head','y',0,10);setKey(p,'B','head','y',4,40);let original=JSON.stringify(p);const valid=q=>assert.deepEqual(validate(q).errors,[]);const value=(q,j,t)=>evalLocal(q,'A',t).rot[j]?.[0]||0;
+let ambient=M.ambientMotion(p,'A',1,3);valid(ambient);assert.notEqual(value(ambient,'chest',2),0);assert.equal(value(ambient,'chest',.5),0);assert.equal(value(ambient,'chest',3.5),0);assert.deepEqual(ambient.tracks.filter(t=>t.actor==='B'),p.tracks);
+let r=M.impactMotion(p,'A',1,2);valid(r.project);assert.notEqual(value(r.project,'chest',1.2),0);assert.equal(value(r.project,'chest',2),0);let wrist=fk(evalPose(p,'A',0)).pos.L_wrist;let pinned=addLivePin(p,{actor:'A',joint:'L_wrist',from:0,to:3,target:wrist,fade:0});let rp=M.impactMotion(pinned,'A',1,2);assert.equal(rp.skipped,16);assert.equal(value(rp.project,'chest',1.2),0);assert.throws(()=>M.ballisticMotion(pinned,'A',0,2));
+let fly=M.ballisticMotion(p,'A',0,2,{vertical:3,horizontal:1,gravity:9.81});valid(fly.project);assert(Math.abs(fly.flight-6/9.81)<1e-8);assert(evalLocal(fly.project,'A',.3).pos[1]>.4);assert(Math.abs(evalLocal(fly.project,'A',1).pos[1])<1e-8);assert(Math.abs(evalLocal(fly.project,'A',1).pos[2]-fly.distance)<1e-8);
+let matches=M.matchMotion(p,'A',0,{group:'locomotion',speed:1});assert(matches.length>0);assert(matches.every((x,i)=>!i||matches[i-1].score<=x.score));assert(matches.every(x=>['walk','run'].includes(x.name)));let ins=M.insertMatched(p,'A',0,{group:'locomotion',speed:1});valid(ins.project);assert(ins.end>0);assert(Math.abs(value(ins.project,'L_hip',0)-value(p,'L_hip',0))<1e-6);
+let script=M.applyMotionScript(p,'A | đấm | 1 | 0\nB | né | 1 | 0\nA | chờ | 0.5 | 0','A',0);valid(script.project);assert.equal(script.count,3);assert(script.project.tracks.some(t=>t.actor==='A'));assert.throws(()=>M.applyMotionScript(p,'A | không rõ | 1 | 0','A',0));assert.throws(()=>M.applyMotionScript(p,'constructor, 1','A',0));
+let block=structuredClone(p);block.objects=[{name:'Block',position:[-.33,1.22,0],size:[.2,.45,.35]}];let fix=M.repairJoints(block,'A',0,.4);valid(fix.project);assert(fix.after<=fix.before+1e-7);assert.deepEqual(evalLocal(fix.project,'A',0).pos,evalLocal(block,'A',0).pos);
+let platform=P.buildWorld(p,'platform').project;assert(Math.abs(M.groundHeight(platform,0,0,0)-.3)<1e-9);let terrain=M.terrainMotion(platform,'A',0,1);valid(terrain.project);assert(terrain.changed>0);assert(evalLocal(terrain.project,'A',.5).pos[1]>.1);let grip=M.fitGrip(p,'A',0,2,{diameter:.035});valid(grip);assert(value(grip,'R_finger2_1',1)>30);assert.equal(value(grip,'L_finger2_1',1),0);
+// Long-scene edit doesn't require baking 600 s of unrelated body channels.
+let long=structuredClone(p);long.duration=600;long.fps=30;let short=M.ambientMotion(long,'A',300,301);valid(short);assert(short.tracks.filter(t=>t.actor==='A').every(t=>t.keys.length<40));assert.equal(value(short,'chest',500),0);
+let k=[[0,0,12,5,'linear',0,1,0],[1,90,20,4,'smooth',1,2,3,50],[2,180,10,3,'hold',2,1,0,35]];for(let t=0;t<2.2;t+=.073)for(let i of [1,2,3,5,6,7])assert.equal(sampleCamera(k,t,i),sample(cameraChannel(k,i),t));assert.equal(cameraLens(k,2),35);
+assert.equal(JSON.stringify(p),original);console.log('PASS impact and pin protection, ballistic flight, matching, insertion, script, local joint repair, terrain, grip, 600s scoped edit, camera sampling equivalence, source isolation');

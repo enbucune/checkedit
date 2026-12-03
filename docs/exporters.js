@@ -1,11 +1,12 @@
-import {propModel} from './prop-models.js?v=0.38';
+import {checkBudget,maxOf} from './work-budget.js';
+import {propModel} from './prop-models.js?v=1.0.0-rc.3';
 // AI Motion Studio — exporters: BVH, glTF (.glb), OpenPose keypoints, Google Flow pack, ZIP. Pure JS (browser + Node).
-import {APP_VERSION,RIG,OFFSET,Q,V,fk,evalPose,sample,cameraChannel,DEFAULT_CAMERA,cameraLens,lensToFov,propTransform,propLowest,attachAt,objectName,ANKLE_HEIGHT} from './core.js?v=0.38';
-import {camWords,propHolds} from './library.js?v=0.38';
+import {APP_VERSION,RIG,OFFSET,Q,V,fk,evalPose,sample,sampleCamera,cameraChannel,DEFAULT_CAMERA,cameraLens,lensToFov,propTransform,propLowest,attachAt,objectName,ANKLE_HEIGHT} from './core.js?v=1.0.0-rc.3';
+import {camWords,propHolds} from './library.js?v=1.0.0-rc.3';
 const R=Math.PI/180,num=v=>{let s=(+v).toFixed(5);s=s.replace(/0+$/,'').replace(/\.$/,'');return s==='-0'?'0':s};
 const CHILDREN=(()=>{let m={};for(let [n,par] of RIG)(m[par||'']||(m[par||'']=[])).push(n);return m})();
 const REST=(()=>{let pos={};for(let [n,par,off] of RIG)pos[n]=V.add(par?pos[par]:[0,0,0],off);return pos})();
-export function frameTimes(p,t0=0,t1=p.duration,fps=p.fps){let n=Math.max(1,Math.round((t1-t0)*fps)),out=[];for(let i=0;i<=n;i++)out.push(+(t0+i/fps).toFixed(6));if(out.at(-1)>t1+1e-9)out[out.length-1]=t1;return out}
+export function frameTimes(p,t0=0,t1=p.duration,fps=p.fps){let n=Math.max(1,Math.round((t1-t0)*fps)),out=[];checkBudget(p,'frames',n+1);for(let i=0;i<=n;i++)out.push(+(t0+i/fps).toFixed(6));if(out.at(-1)>t1+1e-9)out[out.length-1]=t1;return out}
 function needActor(p,id){if(!p.characters.some(c=>c.id===id))throw Error(`Không có nhân vật "${id}"`)}
 
 // ------------------------------------------------------------------ BVH (one file per character)
@@ -18,7 +19,7 @@ export function makeBVH(p,actor,{fps=p.fps,t0=0,t1=p.duration}={}){needActor(p,a
  return L.join('\n')+'\n'}
 
 // ------------------------------------------------------------------ camera (same maths as the editor)
-export function cameraAt(p,t){let k=p.cameraKeys||[],s=[1,2,3,5,6,7].map((i,j)=>k.length?sample(cameraChannel(k,i),t):DEFAULT_CAMERA[j]),a=s[0]*R,e=s[1]*R,back=[Math.sin(a)*Math.cos(e),Math.sin(e),Math.cos(a)*Math.cos(e)],right=[Math.cos(a),0,-Math.sin(a)],up=[-Math.sin(a)*Math.sin(e),Math.cos(e),-Math.cos(a)*Math.sin(e)],target=s.slice(3),pos=target.map((v,i)=>v+back[i]*s[2]);let lens=cameraLens(k,t);return {state:s,pos,target,back,right,up,lens,fov:lensToFov(lens),near:.05,far:100}}
+export function cameraAt(p,t){let k=p.cameraKeys||[],s=[1,2,3,5,6,7].map((i,j)=>sampleCamera(k,t,i)),a=s[0]*R,e=s[1]*R,back=[Math.sin(a)*Math.cos(e),Math.sin(e),Math.cos(a)*Math.cos(e)],right=[Math.cos(a),0,-Math.sin(a)],up=[-Math.sin(a)*Math.sin(e),Math.cos(e),-Math.cos(a)*Math.sin(e)],target=s.slice(3),pos=target.map((v,i)=>v+back[i]*s[2]);let lens=cameraLens(k,t);return {state:s,pos,target,back,right,up,lens,fov:lensToFov(lens),near:.05,far:100}}
 function quatFromBasis(x,y,z){let [m00,m10,m20]=x,[m01,m11,m21]=y,[m02,m12,m22]=z,tr=m00+m11+m22,q;if(tr>0){let s=.5/Math.sqrt(tr+1);q=[(m21-m12)*s,(m02-m20)*s,(m10-m01)*s,.25/s]}else if(m00>m11&&m00>m22){let s=2*Math.sqrt(1+m00-m11-m22);q=[.25*s,(m01+m10)/s,(m02+m20)/s,(m21-m12)/s]}else if(m11>m22){let s=2*Math.sqrt(1+m11-m00-m22);q=[(m01+m10)/s,.25*s,(m12+m21)/s,(m02-m20)/s]}else{let s=2*Math.sqrt(1+m22-m00-m11);q=[(m02+m20)/s,(m12+m21)/s,.25*s,(m10-m01)/s]}let l=Math.hypot(...q);return q.map(v=>v/l)}
 
 // ------------------------------------------------------------------ glTF binary (.glb): skinned mannequins + props + camera + one animation
