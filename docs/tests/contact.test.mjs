@@ -37,7 +37,7 @@ test('first touch time is bisected between samples, not rounded to the sample gr
 test('CLI: contacts command prints the rule, the pair summary and accepts a threshold in cm',()=>{let out=execFileSync(process.execPath,[fileURLToPath(new URL('../ams-cli.mjs',import.meta.url)),'contacts',fileURLToPath(new URL('../touch-demo.json',import.meta.url)),'1'],{encoding:'utf8'});assert.match(out,/gap ≤ 1 cm = chạm/);assert.match(out,/A–B: \d+ lần chạm/)});
 
 test('Animation Studio has a contact card; lens preview is light while editing and full when recording',()=>{const e=readFileSync(new URL('../engine.js',import.meta.url),'utf8'),h=readFileSync(new URL('../index.html',import.meta.url),'utf8'),w=readFileSync(new URL('../index-webgpu.html',import.meta.url),'utf8'),l=readFileSync(new URL('../3d/lens.js',import.meta.url),'utf8');
- for(const x of [h,w]){assert.match(x,/id="ctNow"/);assert.match(x,/"\.\/contact\.js":"\.\/contact\.js\?v=1\.0\.0-rc\.21\.1"/)}
+ for(const x of [h,w]){assert.match(x,/id="ctNow"/);assert.match(x,/"\.\/contact\.js":"\.\/contact\.js\?v=1\.0\.0-rc\.\d+(\.\d+)?"/);assert.match(x,/"\.\/choreo\.js":"\.\/choreo\.js\?v=/)}
  assert.match(e,/renderIKHandles\(\);updateContacts\(\);\}/);
  assert.match(e,/function lensQuick\(\)\{if\(recording\|\|exporting\|\|ZS\.preview==='full'\)return false;/);assert.match(e,/ecoPreview\(\)\|\|!lensActive\(\)\|\|lensQuick\(\)/);assert.match(e,/function blurActive\(\)\{return ZS\.mb&&ZS\.samples>1&&\(recording\|\|\(ZS\.preview==='full'&&/);
  assert.match(l,/xoá phông MỘT lần trên ảnh đã trộn/);assert.equal((l.match(/this\.quad\.material = this\.dofMat/g)||[]).length,1,'one DOF pass per frame')});

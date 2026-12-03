@@ -1,5 +1,6 @@
 import {planTouch,LANDMARKS} from './semantic-motion.js';
 import {checkBudget,maxOf} from './work-budget.js';
+import {hit,evade,expect} from './choreo.js';
 // AI Motion Studio library: poses, motion clips, timeline ops, notes, prompt, agent API.
 // Pure data functions on the project JSON. Used by the UI (engine.js), the CLI and AI agents alike.
 import {SEG,segDist,attachAt,propTransform,propLowest,isAttachTrack,objectName,characterName,ANKLE_HEIGHT as ANK,evalPose,solveTwoBone,solveHinge,jointLimit,cameraChannel,cameraLens,checkMotion,limbHit,Q as QT,APP_VERSION,SCHEMA_VERSION,JOINTS,BODY_JOINTS,OFFSET,HAND_PRESETS,presetAngles,fingerJoints,isPresetTrack,isContactTrack,sample,migrate,validate,optimize,fullReport,stringifyProject,evalLocal,fk,lowestPoint,contactAt,DEFAULT_CAMERA} from './core.js';
@@ -87,7 +88,7 @@ const legsSwing=(front,back,frontAng,backAng,frontKnee,backKnee)=>({[front+'_hip
 // Locomotion: steps with foot contacts so planted feet never slide.
 // Locomotion: feet placed geometrically (stride, clearance arc), hips height from reach, legs solved with 2-bone IK.
 function legAngles(hipFwd,H,footFwd,footY,pitch=0){let l1=Math.abs(OFFSET.L_knee[1]),l2=Math.abs(OFFSET.L_ankle[1]),dx=footFwd-hipFwd,dy=H-footY,D=Math.min(Math.hypot(dx,dy),l1+l2-1e-4),a1=Math.atan2(dx,dy),al=Math.acos(Math.min(1,(l1*l1+D*D-l2*l2)/(2*l1*D))),kb=Math.PI-Math.acos(Math.max(-1,Math.min(1,(l1*l1+l2*l2-D*D)/(2*l1*l2))));let hip=-(a1+al)/R,knee=kb/R;return {hip:[+hip.toFixed(2),0,0],knee:[+knee.toFixed(2),0,0],ankle:[+(-(hip+knee)+pitch).toFixed(2),0,0]}}
-function locomotion({distance=2,run=false,speed},ctx={}){let dirSign=distance<0?-1:1,stepLen=run?1.0:.62,v=speed||(run?3.2:1.25);distance=Math.max(.2,Math.abs(distance));if(dirSign<0){stepLen=.45;v=speed||.9}
+function locomotion({distance=2,run=false,speed},ctx={}){let dirSign=distance<0?-1:1,stepLen=run?1.0:.62,v=speed||(run?3.2:1.25);distance=Math.max(.04,Math.abs(distance));if(dirSign<0){stepLen=.45;v=speed||.9}
  let n=Math.max(2,Math.round(distance/stepLen)),s=dirSign*distance/n,T=Math.abs(s)/v,clear=run?.13:.075,Lr=(Math.abs(OFFSET.L_knee[1])+Math.abs(OFFSET.L_ankle[1]))*.985,Hmax=ANK+Math.abs(OFFSET.L_knee[1])+Math.abs(OFFSET.L_ankle[1])-.012,ph=[],feet={L:ctx.feet?.L??0,R:ctx.feet?.R??0},lat={L:ctx.lat?.L??0,R:ctx.lat?.R??0},side=(dirSign>0?feet.L<=feet.R:feet.L>=feet.R)?['L','R']:['R','L'];
  let arms=(f,amp)=>({[f+'_shoulder']:[amp,0,f==='L'?6:-6],[(f==='L'?'R':'L')+'_shoulder']:[-amp,0,f==='L'?-6:6],L_elbow:[run?-90:-18,0,0],R_elbow:[run?-90:-18,0,0]});
  let addStep=(t0,dur,f,from,to,rootFrom,rootTo,armAmp,last)=>{let b=f==='L'?'R':'L';ph.push({t:t0+.01,contact:{[f]:0}});
@@ -137,10 +138,12 @@ export function mirrorClip(c){let ch={};for(let k in c.channels){let [j,ax]=k.sp
 export function listMotions(p){return {...Object.fromEntries(Object.entries(MOTIONS).map(([k,m])=>[k,{label:m.label,params:m.params,builtIn:true}])),...Object.fromEntries(Object.entries(p?.library?.motions||{}).map(([k,m])=>[k,{label:m.label||k,params:['direction','side'],builtIn:false}]))}}
 // Insert a clip for one actor at t0. opts: speed (time ×), duration (s, overrides speed), direction (deg), side ('L'|'R' mirrors
 // a right-handed motion), distance/height (generators), note (string|false). Same JSON result as manual editing.
+// side: 'L'/'R' (also 'left'/'right', 'trái'/'phải'). punch/kick/spin: which limb; dodge: which way to lean (default L).
+export function normSide(s){if(s==null||s==='')return null;let k=String(s).trim().toLowerCase();if(k==='l'||k==='left'||k==='trái'||k==='trai')return 'L';if(k==='r'||k==='right'||k==='phải'||k==='phai')return 'R';throw Error(`side phải là L/R (hoặc left/right, trái/phải), không phải "${s}"`)}
 export function applyMotion(p,actor,name,t0,opts={}){if(!p.characters.some(c=>c.id===actor))throw Error(`Không có nhân vật "${actor}" (có: ${p.characters.map(c=>c.id).join(', ')||'chưa có ai'})`);let ctx={groundUp:pose=>{let l=evalLocal(p,actor,t0);let w=fk({...l,pos:[0,0,0],yaw:0,rot:pose});return -lowestPoint(w)-l.pos[1]}};
  {let l=evalPose(p,actor,snap(p,t0)),w=fk(l),dy=(l.yaw+(opts.direction||0))*R,d=[Math.sin(dy),Math.cos(dy)];ctx.feet={L:(w.pos.L_ankle[0]-l.pos[0])*d[0]+(w.pos.L_ankle[2]-l.pos[2])*d[1],R:(w.pos.R_ankle[0]-l.pos[0])*d[0]+(w.pos.R_ankle[2]-l.pos[2])*d[1]};let rt=[d[1],-d[0]];ctx.lat={L:(w.pos.L_ankle[0]-w.pos.L_hip[0])*rt[0]+(w.pos.L_ankle[2]-w.pos.L_hip[2])*rt[1],R:(w.pos.R_ankle[0]-w.pos.R_hip[0])*rt[0]+(w.pos.R_ankle[2]-w.pos.R_hip[2])*rt[1]}}
  let clip=MOTIONS[name]?MOTIONS[name].make(opts,ctx):p.library?.motions?.[name]?clone(p.library.motions[name]):null;if(!clip)throw Error('Chuyển động không có: '+name);
- let defaultSide=name==='dodge'?'L':'R',sided=!MOTIONS[name]||MOTIONS[name].params.includes('side');if(opts.mirror||(sided&&opts.side&&opts.side!==defaultSide))clip=mirrorClip(clip);
+ let defaultSide=name==='dodge'?'L':'R',sided=!MOTIONS[name]||MOTIONS[name].params.includes('side'),side=normSide(opts.side);if(opts.mirror||(sided&&side&&side!==defaultSide))clip=mirrorClip(clip);
  let speed=opts.duration?clip.duration/opts.duration:(opts.speed||1),label=MOTIONS[name]?.label||clip.label||name;
  let loco=['walk','run'].includes(name),turnFirst=loco&&Math.abs(opts.direction||0)>1;
  if(turnFirst){// turn in place on the balls of both feet, then walk straight ahead
@@ -263,7 +266,7 @@ export function makePrompt(p,{aspect='16:9',style=''}={}){let L=[],cam=p.cameraK
  L.push('','RENDER:',`- Replace mannequins with the final characters; keep exact poses, contact with the ground and timing.${style?' Style: '+style+'.':''}`,'- No extra cuts, no extra characters, no text overlays.');return L.join('\n')}
 
 // ---------------------------------------------------------------- agent API (same JSON as the UI)
-export const COMMANDS=['character','object','duration','fps','pose','joints','motion','hand','key','contact','camera','frame','note','mirror','saveMotion','retime','moveKeys','optimize','face','reach','approach','allowContact','removeObject','rename','grab','release','drop','snapToHand','touch'];
+export const COMMANDS=['character','object','duration','fps','pose','joints','motion','hand','key','contact','camera','frame','note','mirror','saveMotion','retime','moveKeys','optimize','face','reach','approach','allowContact','removeObject','rename','grab','release','drop','snapToHand','touch','hit','evade','expect'];
 export function newProject({fps=30,duration=10}={}){return {schemaVersion:SCHEMA_VERSION,app:APP_VERSION,fps,duration,characters:[],objects:[],tracks:[],cameraKeys:[[0,0,15,5,'smooth',0,1,0]],notes:[]}}
 // at: number | "end" | "end+0.2" | "end-0.1" (relative to the end of this actor's previous motion/command).
 export function runCommands(input,commands){let p=input?migrate(input):newProject(),ends={},results=[];let at=(c)=>{let a=c.at??0;if(typeof a==='string'){let m=/^end([+-][\d.]+)?$/.exec(a.trim());if(!m)throw Error('at không hợp lệ: '+a);a=(ends[c.actor]??0)+(m[1]?+m[1]:0)}return Math.max(0,+a)};
@@ -292,6 +295,8 @@ export function runCommands(input,commands){let p=input?migrate(input):newProjec
   case 'reach':t=at(c);r=reach(p,c.actor,c.limb,c.target,t,c);if(!r.reached&&c.strict)throw Error(`không với tới (thiếu ${r.error}m)`);break;
   case 'approach':t=at(c);r=approach(p,c.actor,c.target,t,c);ends[c.actor]=r.end;break;
   case 'allowContact':allowContact(p,c);break;
+  case 'hit':case 'evade':{let {project:q,...rest}=(c.op==='hit'?hit:evade)(p,{...c,at:at(c)});p=q;r=rest;if(rest.end!=null)ends[c.actor]=rest.end;break}
+  case 'expect':r=expect(p,c);break;
   case 'grab':t=at(c);r=grabObject(p,c.object,c.actor,c.joint||(c.hand==='L'?'L_wrist':'R_wrist'),t,c);break;
   case 'release':t=at(c);r=releaseObject(p,c.object,t,c);break;
   case 'drop':t=at(c);r=dropObject(p,c.object,t,c);break;
@@ -311,7 +316,12 @@ export function catalog(){return {app:APP_VERSION,schemaVersion:SCHEMA_VERSION,c
 // ================= v0.13 agent helpers: aim, reach (IK), approach, intended contacts, bake to v0.11 =================
 function wrapNear(v,ref){return v+Math.round((ref-v)/360)*360}
 // Write a joint rotation as keys, keeping Euler angles continuous with the current curve (no ±360° flips).
-export function writeRot(p,actor,joint,t,vec,ease='smooth'){let cur=evalLocal(p,actor,t).rot[joint]||[0,0,0];vec.forEach((v,k)=>setKey(p,actor,joint,'xyz'[k],t,+wrapNear(v,cur[k]).toFixed(3),ease))}
+// Euler XYZ has two triples for every rotation: (x,y,z) and (x+180, 180−y, z+180). IK may return either one;
+// keep the triple that moves least from the current pose (and stays inside the joint range), so the joint
+// never spins ~200° between two keys.
+export function nearEuler(vec,cur,joint){let opts=[vec,[vec[0]+180,180-vec[1],vec[2]+180]].map(v=>v.map((x,k)=>wrapNear(x,cur[k])));
+ let cost=v=>v.reduce((s,x,k)=>{let l=joint&&jointLimit(joint,'xyz'[k]),out=l?Math.max(0,l[0]-x,x-l[1]):0;return s+Math.abs(x-cur[k])+4*out},0);return cost(opts[1])<cost(opts[0])-1e-6?opts[1]:opts[0]}
+export function writeRot(p,actor,joint,t,vec,ease='smooth'){let cur=evalLocal(p,actor,t).rot[joint]||[0,0,0];nearEuler(vec,cur,joint).forEach((v,k)=>setKey(p,actor,joint,'xyz'[k],t,+v.toFixed(3),ease))}
 export const worldAt=(p,actor,t)=>fk(evalPose(p,actor,t));
 // target: [x,z] | [x,y,z] | "ActorId" (hips) | {actor, joint, offset:[x,y,z]}
 export function targetPoint(p,target,t){if(Array.isArray(target))return target.length===2?[target[0],1,target[1]]:target.slice();if(typeof target==='string')target={actor:target,joint:'hips'};let w=worldAt(p,target.actor,t);let q=w.pos[target.joint||'hips'];if(!q)throw Error('Không có khớp '+target.joint);return target.offset?q.map((v,i)=>v+target.offset[i]):q.slice()}
@@ -330,7 +340,7 @@ export function reach(p,actor,limb,target,t,{stop=0,ease='smooth',hold=0,lean=tr
  let got=worldAt(p,actor,t).pos[ch[2]],err=Math.hypot(...got.map((v,i)=>v-res.goal[i]));return {reached:err<.02,error:+err.toFixed(3),hipsLean:+leanZ.toFixed(2)}}
 const V3n=a=>{let l=Math.hypot(...a)||1;return a.map(v=>v/l)};
 // Walk (or run) so the actor ends `distance` m (hips to hips) from the target, then face it.
-export function approach(p,actor,target,t0,{distance=.9,run=false,speed,note}={}){let l=evalLocal(p,actor,t0),q=targetPoint(p,target,t0),w=worldAt(p,actor,t0).pos.hips,dx=q[0]-w[0],dz=q[2]-w[2],d=Math.hypot(dx,dz),travel=d-distance;if(travel<.15)return {start:t0,end:t0,travel:0,...faceTarget(p,actor,target,t0)};
+export function approach(p,actor,target,t0,{distance=.9,run=false,speed,note}={}){let l=evalLocal(p,actor,t0),q=targetPoint(p,target,t0),w=worldAt(p,actor,t0).pos.hips,dx=q[0]-w[0],dz=q[2]-w[2],d=Math.hypot(dx,dz),travel=d-distance;if(travel<.03)return {start:t0,end:t0,travel:0,...faceTarget(p,actor,target,t0)};
  let dir=((Math.atan2(dx,dz)/R-l.yaw)%360+540)%360-180,r=applyMotion(p,actor,run?'run':'walk',t0,{distance:+travel.toFixed(3),direction:+dir.toFixed(2),speed,note});let f=faceTarget(p,actor,target,r.end,{duration:.2});return {...r,travel:+travel.toFixed(3),end:f.end}}
 export function allowContact(p,{from,to,actors}){p.intendedContacts=p.intendedContacts||[];p.intendedContacts.push({from:snap(p,from),to:snap(p,to),...(actors?{actors}:{})})}
 // Snapshot for agents: world joint positions, facing, contacts and closest approach between characters at time t.
@@ -360,7 +370,7 @@ const PART={'hips→spine':'pelvis','spine→chest':'torso','chest→neck':'uppe
 const partName=seg=>{if(PART[seg])return PART[seg];if(/^[LR]_wrist→[LR]_finger$/.test(seg))return (seg[0]==='L'?'left':'right')+' hand';let m=/^([LR])_(\w+?)→[LR]_(\w+?)(?:\d_\d)?$/.exec(seg);if(!m)return seg;let s=m[1]==='L'?'left':'right',k=m[2]+'→'+m[3].replace(/\d.*$/,'');return `${s} ${({'shoulder→elbow':'upper arm','elbow→wrist':'forearm','hip→knee':'thigh','knee→ankle':'shin','ankle→toe':'foot'})[k]||k}`};
 const r3=v=>+v.toFixed(3),r1=v=>+v.toFixed(1),wrapDeg=a=>((a%360)+540)%360-180;
 // clip-time of the decisive moment of each library motion (scaled by the real beat length)
-const PEAK={punch:.38,kick:.5,swing_sword:.55,dodge:.26,block:.14,counter:1.06,spin:.55,draw_sword:.75,sheathe_sword:.7,sit_down:1,stand_up:1.05,fall:1.1,land:.18,jump:'apex'};
+export const PEAK={punch:.38,kick:.5,swing_sword:.55,dodge:.26,block:.14,counter:1.06,spin:.55,draw_sword:.75,sheathe_sword:.7,sit_down:1,stand_up:1.05,fall:1.1,land:.18,jump:'apex'};
 const ATTACK=new Set(['punch','kick','swing_sword','counter']),DEFENSE={dodge:'evade',block:'guard',counter:'evade then strike'};
 function facingWords(p,actor,t,yaw){let me=evalLocal(p,actor,t),out=[];for(let c of p.characters){if(c.id===actor)continue;let o=evalLocal(p,c.id,t),d=Math.atan2(o.pos[0]-me.pos[0],o.pos[2]-me.pos[2])*180/Math.PI,diff=Math.abs(wrapDeg(d-yaw));out.push(diff<30?`faces ${c.id}`:diff>150?`back to ${c.id}`:`${c.id} is on his ${wrapDeg(d-yaw)>0?'left':'right'} (${Math.round(diff)}°)`)}return out.join(', ')||`facing ${Math.round(yaw)}°`}
 export function makeAiBrief(input,{level='detailed'}={}){const L=BRIEF_LEVELS[level]||BRIEF_LEVELS.detailed,p=migrate(input),fps=p.fps,dt=L.dt||1/fps,N=Math.floor(p.duration/dt+1e-9),T=i=>r3(i*dt);

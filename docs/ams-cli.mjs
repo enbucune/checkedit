@@ -2,6 +2,7 @@ import {metricScene} from './metric.js';
 // AI Motion Studio CLI for agents. Same JSON + same functions as the web UI.
 //   node ams-cli.mjs catalog                         → poses, motions, eases, commands, joints (JSON)
 //   node ams-cli.mjs build <commands.json> <out.json> → run commands (file: [..] or {"base":"project.json","commands":[..]})
+//                                                    prints ✔/✖ for every hit / evade / expect; exit 1 if one fails
 //   node ams-cli.mjs check <project.json> [report.json] → validation + motion check (exit 1 on errors)
 //   node ams-cli.mjs validate <project.json>
 //   node ams-cli.mjs optimize <in.json> [out.json]   → lossless key reduction
@@ -25,7 +26,13 @@ switch(cmd){
  case 'catalog':console.log(JSON.stringify(catalog(),null,1));break;
  case 'build':{if(!a||!b)usage();let spec=read(a),cmds=Array.isArray(spec)?spec:spec.commands,base=spec.base?read(path.resolve(path.dirname(a),spec.base)):spec.project||null;
   let {project,results}=runCommands(base,cmds);for(let r of results)if(!r.ok)console.log(`✖ #${r.i} ${r.op}: ${r.error}`);fs.writeFileSync(b,stringifyProject(project));let rep=fullReport(project);
-  console.log(`${results.filter(r=>r.ok).length}/${results.length} lệnh OK → ${b} · ${project.duration}s · kiểm tra: ${rep.summary.errors} lỗi, ${rep.summary.warnings} cảnh báo`);for(let i of rep.motion.slice(0,15))console.log(`  ${i.severity==='error'?'✖':'⚠'} ${i.code} ${i.message} @${i.from}s → ${i.fix}`);process.exit(results.some(r=>!r.ok)||rep.summary.errors?1:0)}
+  console.log(`${results.filter(r=>r.ok).length}/${results.length} lệnh OK → ${b} · ${project.duration}s · kiểm tra: ${rep.summary.errors} lỗi, ${rep.summary.warnings} cảnh báo`);for(let r of results)if(!r.ok)console.log(`  ✖ lệnh #${r.i} ${r.op}: ${r.error}`);
+  // choreography: every hit / evade / expect says whether it worked and, if not, what to change
+  for(let r of results.filter(r=>r.ok)){if(r.op==='hit')console.log(`  ${r.landed?'✔':cmds[r.i]?.allow===false?'·':'✖'} hit @${+r.at.toFixed(3)}s${!r.landed&&cmds[r.i]?.allow===false?' (đòn sẽ bị né, allow:false)':''}: ${r.landed?`trúng, khe ${(r.gap*100).toFixed(1)} cm, lún tối đa ${(r.maxDepth*100).toFixed(1)} cm`:r.problem+' → '+r.suggest}`);
+   else if(r.op==='evade')console.log(`  ${r.evaded?'✔':'✖'} evade: ${r.evaded?(r.needed?`né ${r.side==='L'?'trái':'phải'} ${r.distance} m, sớm ${r.early}s, khe ${(r.gap*100).toFixed(1)} cm (đứng yên thì ${(r.gapIfStill*100).toFixed(1)} cm)`:r.suggest):r.problem+' → '+r.suggest}`);
+   else if(r.op==='expect')console.log(`  ${r.pass?'✔':'✖'} expect ${r.from}–${r.to}s: ${r.message}`)}
+  const bad=results.some(r=>!r.ok||(r.op==='hit'&&!r.landed&&cmds[r.i]?.allow!==false)||(r.op==='evade'&&!r.evaded)||(r.op==='expect'&&!r.pass));
+  for(let i of rep.motion.slice(0,15))console.log(`  ${i.severity==='error'?'✖':'⚠'} ${i.code} ${i.message} @${i.from}s → ${i.fix}`);process.exit(bad||rep.summary.errors?1:0)}
  case 'check':{if(!a)usage();let rep=fullReport(migrate(read(a)));if(b)fs.writeFileSync(b,JSON.stringify(rep,null,1));for(let m of rep.validation.errors)console.log('✖',m);for(let m of rep.validation.warnings)console.log('⚠',m);for(let i of rep.motion)console.log(`${i.severity==='error'?'✖':i.severity==='warning'?'⚠':'ℹ'} ${i.code} ${i.from}–${i.to}s ${i.message} → ${i.fix}`);console.log(`${rep.summary.errors} lỗi, ${rep.summary.warnings} cảnh báo`);process.exit(rep.summary.errors?1:0)}
  case 'validate':{if(!a)usage();let r=validate(migrate(read(a)));for(let m of r.errors)console.log('✖',m);for(let m of r.warnings)console.log('⚠',m);console.log(`${r.errors.length} lỗi, ${r.warnings.length} cảnh báo`);process.exit(r.errors.length?1:0)}
  case 'optimize':{if(!a)usage();let p=migrate(read(a)),r=validate(p);if(r.errors.length){console.log(r.errors.join('\n'));process.exit(1)}let {project,report}=optimize(p);fs.writeFileSync(b||a,stringifyProject(project));console.log(`Tối ưu: ${report.keysBefore} → ${report.keysAfter} key, ${report.tracksBefore} → ${report.tracksAfter} track → ${b||a}`);break}

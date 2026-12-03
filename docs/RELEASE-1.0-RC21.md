@@ -49,3 +49,22 @@
    - CLI cho AI: `node ams-cli.mjs contacts cảnh.json [ngưỡng_cm] [out.json]`.
    - Animation Studio → thẻ **Tiếp xúc giữa nhân vật**: ai đang chạm ai tại khung hiện tại, nút *Quét chạm cả cảnh* (bấm từng lần chạm để tua tới).
 4. Phiên bản module `?v=1.0.0-rc.21.1` để trình duyệt bỏ file cũ trong cache.
+
+## RC21.2 — Dàn đòn bằng code: `hit`, `evade`, `expect` cho AI
+
+AI không xem được video, nên đòn đánh giờ được dựng và kiểm chứng hoàn toàn bằng số (xem `agent-guide.md` mục 7).
+
+1. **`hit`** (đòn trúng có kiểm chứng): một lệnh thay cho `motion` + `face` + `reach` + `allowContact`.
+   - Đặt `punch`/`kick` sao cho đỉnh đòn rơi đúng frame `at`; đá ngang tự xoay hông ±90° về phía đối thủ.
+   - IK tay/chân vào bộ phận (`part`) của đối thủ, tự tìm điểm dừng để **không lún quá 4 mm ở bất kỳ thời điểm nào, kể cả giữa hai frame**, và chạm phải **thấy được ở frame trúng** (khe ≤ 1 cm).
+   - Tự tăng thời gian giữ để đòn gốc không kéo tay/chân lún vào người sau cú chạm.
+   - Không trúng thì nói rõ vì sao và sửa thế nào: *"không với tới đầu: còn thiếu 2.9 cm → cho B đứng gần thêm khoảng 0.06 m"*, *"nắm tay trái của A chặn đường … → đánh vào L_hand hoặc để A né"*.
+2. **`evade`** (né có kiểm chứng): thử hướng né, độ xa 0,1–0,4 m, né sớm 0–0,1 s; chọn cú né nhỏ nhất mà mọi bộ phận hai người cách nhau ≥ 2 cm. Trả `wouldHit` để chứng minh nếu đứng yên thì trúng.
+3. **`expect`** (kiểm tra): `none` = không chạm suốt đoạn; `touch` = có frame thật thấy chạm và không lún quá 5 mm. Báo riêng trường hợp chỉ chạm giữa hai frame.
+4. `ams-cli build` in ✔/✖ cho từng `hit`/`evade`/`expect` và thoát mã 1 nếu có cái không đạt.
+5. Sửa lỗi phát hiện khi dựng cảnh thử:
+   - `side:'left'`/`'right'` trước đây âm thầm bị hiểu là "lật" → né sai hướng. Giờ nhận `L/R`, `left/right`, `trái/phải`; ghi sai thì báo lỗi.
+   - `approach` bỏ qua quãng đi dưới 15 cm và `walk` không đi được dưới 20 cm → giờ nhích chính xác từ 3–4 cm.
+   - IK (`reach`) có thể chọn bộ góc Euler tương đương nhưng xa tư thế hiện tại, làm hông quay ~200° trong một frame khi đá tầm gần → nay luôn chọn bộ góc gần nhất (trong giới hạn khớp).
+6. `contact.js` thêm `gapBetween(p,t,a,b,{partsA,partsB})` và `partCenter(p,t,actor,part)`.
+7. Phiên bản module `?v=1.0.0-rc.21.2`.

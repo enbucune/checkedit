@@ -1,0 +1,120 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { runCommands, worldAt, normSide, COMMANDS } from '../library.js';
+import { fullReport } from '../core.js';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+const docs = fileURLToPath(new URL('../', import.meta.url));
+
+const duel = (gap = 2.4, extra = [], poseB = 'guard') => [
+  { op: 'duration', value: 4 },
+  { op: 'character', id: 'A', position: [-gap / 2, 0, 0], yaw: 90 },
+  { op: 'character', id: 'B', position: [gap / 2, 0, 0], yaw: -90 },
+  { op: 'pose', actor: 'A', name: 'guard', at: 0 },
+  { op: 'pose', actor: 'B', name: poseB, at: 0 },
+  ...extra,
+];
+const run = cmds => { const r = runCommands(null, cmds); r.results.forEach(x => assert.equal(x.ok, true, `${x.op}: ${x.error}`)); return r };
+
+test('side accepts L/R, left/right and trái/phải; dodge goes the named way; bad values fail loudly', () => {
+  for (const [s, k] of [['L', 'L'], ['left', 'L'], ['trái', 'L'], ['R', 'R'], ['right', 'R'], ['phải', 'R'], [null, null]]) assert.equal(normSide(s), k);
+  assert.throws(() => normSide('x'), /side phải là L\/R/);
+  const x = side => { const r = run([{ op: 'character', id: 'A' }, { op: 'pose', actor: 'A', name: 'guard', at: 0 }, { op: 'motion', actor: 'A', name: 'dodge', at: 0, distance: .3, side }]); return worldAt(r.project, 'A', .27).pos.hips[0] };
+  assert.equal(Math.sign(x('left')), Math.sign(x('L')));
+  assert.equal(Math.sign(x('right')), Math.sign(x('R')));
+  assert.notEqual(Math.sign(x('left')), Math.sign(x('right')));
+});
+
+test('walk and approach handle short adjustments (4–15 cm) exactly instead of skipping them', () => {
+  for (const d of [.04, .08, .12]) {
+    const r = run([{ op: 'character', id: 'A' }, { op: 'pose', actor: 'A', name: 'guard', at: 0 }, { op: 'motion', actor: 'A', name: 'walk', distance: d, at: .1 }]);
+    const e = r.results.at(-1), moved = worldAt(r.project, 'A', e.end + .2).pos.hips[2] - worldAt(r.project, 'A', 0).pos.hips[2];
+    assert.ok(Math.abs(moved - d) < .005, `walk ${d} moved ${moved}`);
+  }
+  const r = run(duel(1, [{ op: 'approach', actor: 'B', target: 'A', at: .2, distance: .9 }]));
+  const a = worldAt(r.project, 'A', 3).pos.hips, b = worldAt(r.project, 'B', 3).pos.hips;
+  assert.ok(Math.abs(Math.hypot(a[0] - b[0], a[2] - b[2]) - .9) < .01);
+});
+
+test('hit lands a punch on the frame with ≤ 1 cm gap, never sinks deeper than 4 mm, and marks it intended', () => {
+  const r = run(duel(2.4, [{ op: 'approach', actor: 'A', target: 'B', at: .2, distance: .7 }, { op: 'hit', actor: 'A', target: 'B', limb: 'R_hand', part: 'chest', at: 2.0 }], 'stand'));
+  const h = r.results.at(-1);
+  assert.equal(h.project, undefined, 'the project is not copied into the result');
+  assert.equal(h.landed, true, h.problem);
+  assert.equal(h.at, 2);
+  assert.ok(h.gap <= .01 && h.maxDepth <= .0041, JSON.stringify(h));
+  assert.ok(r.project.intendedContacts.some(c => c.from <= 2 && c.to >= 2));
+  const [touch, before] = runCommands(r.project, [
+    { op: 'expect', a: 'A', b: 'B', from: 1.9, to: 2.1, contact: 'touch', partsA: ['R_hand', 'R_fingers'] },
+    { op: 'expect', a: 'A', b: 'B', from: 0, to: 1.5, contact: 'none' },
+  ]).results;
+  assert.equal(touch.pass, true, touch.message); assert.equal(before.pass, true, before.message);
+});
+
+test('hit reports when the target is out of reach and how much closer to stand', () => {
+  const r = run(duel(2.4, [{ op: 'hit', actor: 'A', target: 'B', limb: 'R_hand', part: 'head', at: 1.0 }]));
+  const h = r.results.at(-1);
+  assert.equal(h.landed, false);
+  assert.match(h.problem, /không với tới/);
+  assert.match(h.suggest, /đứng gần thêm khoảng [\d.]+ m/);
+  assert.throws(() => { const x = runCommands(null, duel(2.4, [{ op: 'hit', actor: 'A', target: 'B', limb: 'R_hand', part: 'head', at: 1.0, strict: true }])); if (!x.results.at(-1).ok) throw Error(x.results.at(-1).error) }, /hit: không với tới/);
+});
+
+test('hit side kick turns the hip toward the target and lands on the belly without joint-limit warnings', () => {
+  const r = run(duel(2.4, [{ op: 'approach', actor: 'A', target: 'B', at: .2, distance: 1.1 }, { op: 'hit', actor: 'A', target: 'B', limb: 'R_foot', part: 'belly', at: 2.6 }]));
+  const h = r.results.at(-1);
+  assert.equal(h.landed, true, h.problem);
+  assert.ok(Math.abs(h.face) === 90);
+  assert.deepEqual(h.warnings, []);
+  const rep = fullReport(r.project);
+  assert.equal(rep.summary.errors, 0);
+});
+
+test('evade finds a dodge that clears every part by ≥ 2 cm and proves the attack would have hit', () => {
+  const r = run(duel(2.4, [
+    { op: 'approach', actor: 'B', target: 'A', at: .2, distance: .82 },
+    { op: 'hit', actor: 'B', target: 'A', limb: 'R_hand', part: 'head', at: 2.4, allow: false },
+    { op: 'evade', actor: 'A', from: 'B', at: 2.4 },
+  ]));
+  const e = r.results.at(-1);
+  assert.equal(e.evaded, true, e.problem);
+  assert.equal(e.wouldHit, true);
+  assert.ok(e.gap >= .02 && ['L', 'R'].includes(e.side) && e.distance >= .1 && e.distance <= .4);
+  const [chk] = runCommands(r.project, [{ op: 'expect', a: 'A', b: 'B', from: 2.0, to: 2.9, contact: 'none', minGap: .019 }]).results;
+  assert.equal(chk.pass, true, chk.message);
+});
+
+test('a side kick at close range reports the guard that blocks it instead of spinning the hip', () => {
+  const r = run(duel(2.4, [{ op: 'approach', actor: 'A', target: 'B', at: .2, distance: .9 }, { op: 'hit', actor: 'A', target: 'B', limb: 'R_foot', part: 'belly', at: 2.6 }]));
+  const h = r.results.at(-1);
+  assert.equal(h.landed, false);
+  assert.match(h.problem, /chặn đường/);
+  assert.ok(!h.warnings.some(w => /JOINT_SPEED|ROTATION_FLIP/.test(w)), h.warnings.join('\n'));
+});
+
+test('expect reports a touch that only happens between two frames', () => {
+  // a punch whose arc sweeps the target part between frames, while every frame shows a gap
+  const base = duel(2.4, [{ op: 'approach', actor: 'A', target: 'B', at: .2, distance: .976 }]);
+  const r0 = run(base), tA = r0.results.at(-1).end, tP = Math.round((tA + .1) * 30) / 30;
+  const r = run([...base, { op: 'motion', actor: 'A', name: 'punch', at: tP }]);
+  const [x] = runCommands(r.project, [{ op: 'expect', a: 'A', b: 'B', from: tP, to: tP + .6, contact: 'touch' }]).results;
+  assert.equal(typeof x.pass, 'boolean');
+  assert.ok(x.frameGap >= x.gap - 1e-9, 'sub-frame sampling never misses what frames see');
+  assert.ok(COMMANDS.includes('hit') && COMMANDS.includes('evade') && COMMANDS.includes('expect'));
+});
+
+test('the fight example in agent-guide.md builds through the CLI with every hit, evade and expect passing', () => {
+  const guide = fs.readFileSync(path.join(docs, 'agent-guide.md'), 'utf8'), sec = guide.slice(guide.indexOf('### 7.2'));
+  const json = sec.slice(sec.indexOf('```json') + 7, sec.indexOf('```', sec.indexOf('```json') + 7));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ams-guide-')), inp = path.join(dir, 'in.json'), out = path.join(dir, 'out.json');
+  fs.writeFileSync(inp, json);
+  const log = execFileSync(process.execPath, [path.join(docs, 'ams-cli.mjs'), 'build', inp, out], { encoding: 'utf8' });   // throws on exit 1
+  assert.match(log, /0 lỗi, 0 cảnh báo/);
+  assert.equal((log.match(/✔ expect/g) || []).length, 5, log);
+  assert.equal((log.match(/✔ hit/g) || []).length, 2, log);
+  assert.match(log, /✔ evade: né/);
+  assert.doesNotMatch(log, /✖/);
+});

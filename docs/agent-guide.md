@@ -1,4 +1,4 @@
-# AI Motion Studio v0.13: Hướng dẫn cho AI Agent
+# AI Motion Studio 1.0 RC21.2: Hướng dẫn cho AI Agent
 
 Dùng cho Claude Code, GPT, Gemini hoặc AI khác. Bạn là animation engineer kiêm đạo diễn previs: nhận mô tả cảnh, dựng chuyển động bằng SDK, tự kiểm tra, tự sửa, rồi bàn giao `project.json`. Người dùng sẽ chỉnh tay các chi tiết nhỏ trên web. Ưu tiên theo thứ tự: ý đồ diễn xuất, vị trí, hướng, nhịp, tiếp xúc, camera. Đồ hoạ không phải mục tiêu.
 
@@ -17,6 +17,7 @@ Dùng cho Claude Code, GPT, Gemini hoặc AI khác. Bạn là animation engineer
 4. **Không sửa mã nguồn website**, không thêm trường hay lệnh ngoài schema.
 5. **Khi sửa dự án có sẵn:** giữ nguyên ID nhân vật, màu, thứ tự vật thể và mọi mốc nằm ngoài đoạn cần sửa.
 6. **Báo cáo trung thực:** nêu rõ đã chạy những kiểm tra nào, chưa chạy kiểm tra nào. Chưa xem render thì không được nói đã kiểm tra hình ảnh.
+7. **AI không xem được video, nên mọi thứ phải dựng và kiểm bằng số.** Đừng chụp màn hình rồi đoán tư thế: vừa chậm vừa sai (góc camera làm hai vật cách nhau 20 cm trông như đang chạm). Đòn đánh dùng `hit`, né dùng `evade`, mọi khẳng định "chạm / không chạm" phải có `expect` đi kèm (mục 7).
 
 ## 2. Quy trình chuẩn
 
@@ -32,11 +33,14 @@ node ams-cli.mjs prompt project.json 16:9       # prompt cho Higgsfield / Google
 Khi cần tính toán (tìm khoảng cách, chọn chân đá…), viết script Node dùng SDK:
 
 ```js
-const L = await import('./library.js?v=0.23'), C = await import('./core.js?v=0.23');
+const L = await import('./library.js'), C = await import('./core.js'), K = await import('./contact.js');
+// Trong Node KHÔNG thêm ?v=… vào đường dẫn import: sẽ tạo hai bản module khác nhau.
 let {project:p, results} = L.runCommands(null, [ /* lệnh */ ]);   // results[i].ok / .error / .start / .end
 L.worldAt(p,'A',t).pos.R_wrist   // toạ độ thế giới của một khớp
 L.inspect(p,t)                   // ảnh chụp nhanh cho agent
 C.fullReport(p)                  // validator + kiểm tra chuyển động
+K.contactReport(p)               // ai chạm ai, bộ phận nào, lúc nào, lún bao sâu
+K.gapBetween(p,t,'A','B',{partsA:['R_hand']})   // khe nhỏ nhất giữa hai người tại t
 ```
 
 ⚠ `runCommands(p, cmds)` **trả về project mới** (`r.project`) và không sửa `p`. Luôn gán lại: `p = L.runCommands(p, cmds).project`. Nếu quên, lệnh sẽ âm thầm không có tác dụng. Các hàm trực tiếp như `L.reach`, `L.allowContact`, `L.setKey` thì sửa ngay trên `p`.
@@ -104,8 +108,11 @@ Trong trình duyệt có sẵn `window.ams.run([...])`, `ams.inspect(t)`, `ams.r
 | `rename` | actor (hoặc index của vật thể), name, desc | Đổi tên / mô tả nhân vật hoặc vật thể; id nhân vật giữ nguyên |
 | `removeObject` | index hoặc name | Xoá vật thể; track của các vật thể sau tự đánh số lại |
 | `pose` | actor, name, at, ease, ground=true | Đặt tư thế thư viện; tự hạ cho chạm sàn |
-| `motion` | actor, name, at, speed, duration, distance, direction, height, side, note | Chèn chuyển động; tự khoá chân và tự thêm ghi chú |
-| `approach` | actor, target, at, distance=0.9, run | Đi/chạy tới cách mục tiêu `distance` m (tính hông-hông), rồi quay mặt về mục tiêu |
+| `motion` | actor, name, at, speed, duration, distance, direction, height, side, note | Chèn chuyển động; tự khoá chân và tự thêm ghi chú. `side`: `L`/`R` (nhận cả `left`/`right`, `trái`/`phải`; ghi sai sẽ báo lỗi) |
+| `approach` | actor, target, at, distance=0.9, run | Đi/chạy tới cách mục tiêu `distance` m (tính hông-hông), rồi quay mặt về mục tiêu. Chỉnh được cả quãng ngắn từ 3 cm (bước nhích) |
+| **`hit`** | actor, target, limb, part, at, motion?, hold?, depth=0.004, allow=true, strict | **Đòn trúng có kiểm chứng.** Tự đặt động tác (`punch` cho tay, `kick` cho chân) để đỉnh đòn rơi đúng `at`, tự xoay hông nếu đá ngang, IK tay/chân vào bộ phận `part`, tự tìm điểm dừng để không lún quá 4 mm (kể cả giữa hai frame), tự `allowContact`. Trả `landed`, `gap`, `maxDepth`, `touched`, `problem`, `suggest`, `warnings` |
+| **`evade`** | actor, from, at, minGap=0.02, until=at+0.5, side?, distance?, early? | **Né có kiểm chứng.** Thử hướng né, độ xa 0.1–0.4 m, né sớm 0–0.1 s; chọn cú né nhỏ nhất mà mọi bộ phận hai người cách nhau ≥ minGap. Trả `evaded`, `side`, `distance`, `gap`, `gapIfStill`, `wouldHit` |
+| **`expect`** | a, b, from, to (hoặc at), contact `none`/`touch`, partsA, partsB, minGap, maxDepth | **Kiểm tra.** `none`: không chạm suốt đoạn. `touch`: có frame thật thấy chạm (≤ 1 cm) và không lún quá 5 mm. Trả `pass`, `message`. Không sửa cảnh |
 | `face` | actor, target, at, duration=0.3, offset | Quay đường ngắn nhất, xoay trên mũi chân. `offset` ±90 để chìa một bên người về phía mục tiêu (đá ngang) |
 | `reach` | actor, limb (L/R_hand, L/R_foot), target, at, stop, hold, ease | IK đặt cổ tay/cổ chân vào đích. `stop` = dừng cách đích bao nhiêu mét (chạm bề mặt). Hông tự nghiêng tối đa ±35° nếu khớp hông sắp quá giới hạn. Trả về `reached`, `error` |
 | `allowContact` | from, to, actors | Khai báo va chạm có chủ đích (đòn trúng) |
@@ -124,8 +131,9 @@ Trong trình duyệt có sẵn `window.ams.run([...])`, `ams.inspect(t)`, `ams.r
 - `walk`, `run`: distance, direction. Có direction thì nhân vật quay tại chỗ trước rồi mới đi. `walk` với distance âm là **lùi lại** mà vẫn nhìn về phía trước: dùng để giãn khoảng cách sau mỗi pha đánh.
 - `jump`: height, distance.
 - `land`.
-- `punch`, `kick`, `spin`: side.
-- `dodge`: side, distance 0.1–0.4.
+- `punch`, `kick`, `spin`: side (tay/chân nào ra đòn, mặc định R).
+- `dodge`: side (né về phía nào, mặc định L), distance 0.1–0.4.
+- Đỉnh đòn (giây tính từ lúc bắt đầu động tác): `punch` 0.38 · `kick` 0.5 · `swing_sword` 0.55 · `spin` 0.55 · `counter` 1.06 · `block` 0.14 · `dodge` 0.26 · `fall` 1.1.
 - `counter`, `block`.
 - `draw_sword`, `swing_sword`, `sheathe_sword`.
 - `sit_down`, `stand_up`, `fall`.
@@ -190,15 +198,70 @@ Code: `exporters.js` (`makeGLB`, `makeBVH`, `makeFlowPack`, `poseKeypoints`, `de
 | `LIMB_COLLISION`, `ACTOR_OVERLAP` | Hai nhân vật xuyên nhau | Đổi khoảng cách hoặc hướng, đo lại bằng `inspect`; là đòn trúng thì dùng `allowContact` |
 | Cảnh báo validator `ngoài giới hạn khớp` | Góc vượt giải phẫu | Đổi tư thế hoặc góc nhìn; với đá thì để `reach` tự nghiêng hông |
 
-## 7. Cách dựng tốt (đã kiểm chứng trên cảnh "Đòn phản")
+## 7. Dựng cảnh hành động có va chạm (quy trình chuẩn)
 
-1. **Chia nhịp trước:** ai, làm gì, khi nào, chân trụ, điểm chạm, camera.
-2. **Tiếp cận bằng `approach`, khoảng cách lấy từ phép đo.** Ví dụ: chia đôi khoảng cách sao cho tại `start+0.38` (lúc cú đấm vươn hết tay) cổ tay A dừng cách đầu B một khoảng mong muốn.
-3. **Né hay đỡ thì canh đỉnh động tác trùng đỉnh đòn đánh.** Đỉnh của `dodge` ở t=0.26 tính từ lúc bắt đầu. Sau đó đo khoảng hở bằng `inspect(...).pairs[0].clearance`. Nếu < 0.02m thì né sâu thêm hoặc đánh ngắn lại.
-4. **Đòn trúng:** chọn chân hoặc tay cần xoay ít nhất. Dùng `face` với offset ±90 để chìa bên đá, rồi `reach` (stop khoảng 0.2m) tại đúng frame chạm, cuối cùng `allowContact` quanh frame đó.
-5. **Đánh xong** thì `face` quay lại, hoặc cho nạn nhân `fall` khoảng 0.04s sau cú chạm.
-6. **Camera:** dùng `frame` cho từng nhịp. Khung kết nên đặt vuông góc với đường nối hai nhân vật.
-7. **Kiểm tra lại toàn cảnh** (không chỉ keyframe), sau đó `bake` nếu cần v0.11, rồi kiểm tra cả bản bake.
+Đã kiểm chứng trên cảnh "A đấu B" (`claude/canh-danh-nhau/build-v2.mjs`): 0 lỗi, 0 cảnh báo, mọi điểm chạm khớp tới mm.
+
+### 7.1 Các bước
+
+1. **Chia nhịp thành bảng:** giây · ai · làm gì · trúng bộ phận nào của ai · ai phản ứng ra sao. Thời điểm trúng nên là bội số của 1/fps (30 fps: 2.1, 4.0, 6.0667…). SDK tự làm tròn về frame.
+2. **Đặt vị trí bằng `approach`.** Khoảng cách là hông-hông. Tầm tham khảo bên dưới (7.3).
+3. **Nếu bên bị đánh có đỡ (`block`), đặt lệnh đỡ TRƯỚC `hit`.** `hit` nhắm vào vị trí bộ phận tại lúc trúng, theo những gì đã có trong cảnh.
+4. **Ra đòn bằng `hit`**, không tự ghép `motion` + `reach` + `allowContact`.
+5. **Đọc kết quả `hit`:**
+   - `landed: true` → xong.
+   - `landed: false` → đọc `problem` + `suggest`, sửa đúng một thông số (thường là khoảng cách `approach`) rồi chạy lại. Ví dụ: "không với tới đầu: còn thiếu 2.9 cm" → "cho B đứng gần thêm khoảng 0.06 m".
+   - "… chặn đường" → có bộ phận khác (thường là tay thủ thế) cản trước đích. Nếu muốn đòn bị đỡ thì đổi `part` sang bộ phận đó; nếu muốn bên kia né thì cứ để vậy rồi thêm `evade`.
+6. **Đòn sẽ bị né:** đặt `hit` của người đánh với `allow:false` (vì sẽ không có va chạm), rồi `evade` cho người né. `wouldHit: true` chứng minh nếu không né thì trúng; `gap` là khe hở thật sau khi né.
+7. **Phản ứng của nạn nhân đặt SAU `hit`.** Ví dụ ngã `fall` bắt đầu 0.04 s sau lúc trúng. Phản ứng có thể làm người bị đánh lao vào chân/tay đang giữ, nên luôn kiểm lại bằng `expect`.
+8. **Phủ kín dòng thời gian bằng `expect`:** các đoạn không được chạm dùng `contact:'none'`, quanh mỗi đòn trúng dùng `contact:'touch'` (giới hạn `partsA`/`partsB` vào đúng bộ phận). Mọi `expect` phải `pass: true`.
+9. **Cuối cùng chạy `fullReport`:** phải 0 lỗi, 0 cảnh báo. Rồi mới thêm camera (`frame`) và ghi chú.
+
+### 7.2 Ví dụ đầy đủ (dán vào bảng JSON hoặc `ams-cli build`)
+
+```json
+[
+ {"op":"duration","value":8},
+ {"op":"character","id":"A","name":"Võ sĩ A","position":[-1.6,0,0],"yaw":90},
+ {"op":"character","id":"B","name":"Võ sĩ B","position":[1.6,0,0],"yaw":-90},
+ {"op":"pose","actor":"A","name":"guard","at":0},{"op":"pose","actor":"B","name":"guard","at":0},
+ {"op":"approach","actor":"A","target":"B","at":0.3,"distance":0.9,"run":true},
+ {"op":"motion","actor":"B","name":"block","at":1.96},
+ {"op":"hit","actor":"A","target":"B","limb":"R_hand","part":"R_forearm","at":2.1},
+ {"op":"approach","actor":"B","target":"A","at":2.9,"distance":0.82},
+ {"op":"hit","actor":"B","target":"A","limb":"R_hand","part":"head","at":4.0,"allow":false},
+ {"op":"evade","actor":"A","from":"B","at":4.0,"until":4.55},
+ {"op":"motion","actor":"A","name":"walk","distance":-0.3,"at":4.55},
+ {"op":"hit","actor":"A","target":"B","limb":"R_foot","part":"belly","at":6.0667},
+ {"op":"motion","actor":"B","name":"fall","at":6.11},
+ {"op":"face","actor":"A","target":"B","at":6.77,"duration":0.4},
+ {"op":"expect","a":"A","b":"B","from":0,"to":2.0,"contact":"none"},
+ {"op":"expect","a":"A","b":"B","from":2.0,"to":2.25,"contact":"touch","partsA":["R_hand","R_fingers"]},
+ {"op":"expect","a":"A","b":"B","from":2.25,"to":5.95,"contact":"none"},
+ {"op":"expect","a":"A","b":"B","from":5.95,"to":6.3,"contact":"touch","partsA":["R_foot"],"partsB":["belly","hips"]},
+ {"op":"expect","a":"A","b":"B","from":6.3,"to":8,"contact":"none"}
+]
+```
+
+Kết quả: đấm chạm cẳng tay đỡ ở frame 2.1 s (lún 0.4 cm); B phản đòn, nếu A đứng yên thì trúng (tay thủ thế của A cản 3.7 cm), A né phải 0.15 m, sớm 0.1 s, chừa 3.5 cm; đá ngang trúng bụng ở frame 6.067 s (lún 0.4 cm); 5/5 `expect` đạt.
+
+### 7.3 Tầm đánh đã đo (hông-hông, nhân vật cao mặc định)
+
+| Đòn | Mục tiêu | Tầm trúng | Ghi chú |
+|---|---|---|---|
+| Đấm thẳng `R_hand` | ngực người đứng thẳng (`stand`) | 0.6–0.7 m | 0.8 m thiếu ~2 cm |
+| Đấm thẳng | đầu người đứng thẳng | < 0.6 m | tay ~0.6 m, vai lùi khi thủ thế |
+| Đấm thẳng | người đang `guard` | — | tay thủ thế cản trước ngực/đầu: đánh vào `L_hand`/`R_forearm` (bị đỡ) hoặc cho đối phương né |
+| Đá ngang `R_foot` | bụng người đang `guard` | ≥ 1.05–1.1 m | gần hơn thì cẳng tay thủ thế cản (SDK báo "chặn đường") |
+
+### 7.4 Bẫy thường gặp
+
+- **Chạm giữa hai frame.** Cung tay đấm có thể quét xuyên tay đỡ ở giữa hai frame, trong khi frame nào cũng hở vài cm: tua sẽ thấy "không chạm" mà va chạm vẫn có. `hit`/`expect` đo cả frame thật lẫn 4 mẫu/frame nên bắt được; đừng tự đo chỉ tại một thời điểm.
+- **Đòn gốc lún sâu hơn IK.** Tư thế đòn gốc (vd. đá duỗi hết) đi xa hơn điểm IK; nếu thả IK quá sớm, chân lại lún vào người. `hit` tự tăng `hold` cho tới khi sạch.
+- **Lật góc Euler.** Mỗi góc xoay có hai bộ Euler XYZ; IK giờ tự chọn bộ gần tư thế hiện tại nên không còn khớp quay 200° trong một frame. Nếu vẫn thấy `ROTATION_FLIP` sau `reach`, báo lại.
+- **`runCommands` trả project mới:** luôn `p = r.project`.
+- **`allowContact` không phải để giấu lỗi:** chỉ khai báo quanh đòn trúng thật; `hit` đã tự khai báo.
+- **Góc camera đánh lừa mắt:** nhìn từ sau lưng, nắm tay cách đầu 20 cm trông như trúng. Tin số đo, không tin ảnh chụp.
 
 ## 8. Bàn giao
 
@@ -215,6 +278,9 @@ Người dùng mở file trên web, bấm Space để xem, chỉnh bằng vòng 
 - Không có vật lý và va chạm mesh. Kiểm tra va chạm dùng hình trụ xấp xỉ.
 - `run` là chạy nhanh (jog), không có pha bay.
 - Vật thể chưa gắn được vào tay (không có parenting), nên kiếm phải dựng bằng tay.
-- `reach` giải theo cổ tay/cổ chân, chưa theo đầu ngón.
+- `reach` giải theo cổ tay/cổ chân, chưa theo đầu ngón. `hit` nhắm cổ tay/cổ chân vào tâm bộ phận rồi lùi lại bằng `stop`, nên đòn vào bộ phận rất nhỏ (ngón tay) có thể lệch vài cm.
+- `evade` hiện chỉ dùng `dodge` (né ngang). Chưa có né lùi/cúi tự động; muốn đỡ thì dùng `block` + `hit` vào tay đỡ.
+- Khung va chạm là các hình trụ bo tròn (capsule) quanh xương, không phải mesh: khe ±1 cm là đúng theo hình trụ.
 - `approach` lấy vị trí mục tiêu tại thời điểm bắt đầu đi. Mục tiêu đang di chuyển thì phải đo lại.
-\nRC6: xem RELEASE-1.0-RC6.md và touch.example.json.
+
+RC6: xem RELEASE-1.0-RC6.md và touch.example.json.

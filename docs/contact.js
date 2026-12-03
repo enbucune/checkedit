@@ -35,6 +35,13 @@ const at=(c,u)=>[c.p[0]+(c.q[0]-c.p[0])*u,c.p[1]+(c.q[1]-c.p[1])*u,c.p[2]+(c.q[2
 function pairGaps(A,B,fn){for(const ca of A)for(const cb of B){let k=closestSegments(ca.p,ca.q,cb.p,cb.q);fn(ca,cb,k,k.d-ca.r-cb.r)}}
 const r3=x=>Math.round(x*1000)/1000,r4=x=>Math.round(x*1e4)/1e4,v3=v=>v.map(r3);
 
+// Smallest surface gap between two characters at time t, optionally limited to some parts of each.
+export function gapBetween(p,t,a,b,{partsA,partsB}={}){let bodies=bodiesAt(p,t,[a,b]),A=bodies[a],B=bodies[b];if(!A||!B)throw Error('Không có nhân vật '+(!A?a:b));
+ if(partsA)A=A.filter(c=>partsA.includes(c.id));if(partsB)B=B.filter(c=>partsB.includes(c.id));let best={gap:Infinity};
+ pairGaps(A,B,(ca,cb,k,gap)=>{if(gap<best.gap)best={gap,partA:ca.id,partB:cb.id}});return {t:r3(t),gap:r4(best.gap),partA:best.partA,partB:best.partB}}
+// Centre of one body part (capsule midpoint) in world space.
+export function partCenter(p,t,actor,part){let c=bodiesAt(p,t,[actor])[actor]?.find(x=>x.id===part);if(!c)throw Error(`Không có bộ phận ${part} của ${actor}`);return at(c,.5)}
+
 // All touching part pairs at one moment, plus the nearest pair for each two characters.
 export function contactsAt(p,t,{touch=.01,actors}={}){let ids=actors||p.characters.map(c=>c.id),bodies=bodiesAt(p,t,ids),out=[];
  ids=ids.filter(id=>bodies[id]);
