@@ -2,7 +2,7 @@ import {planTouch,LANDMARKS} from './semantic-motion.js';
 import {checkBudget,maxOf} from './work-budget.js';
 // AI Motion Studio library: poses, motion clips, timeline ops, notes, prompt, agent API.
 // Pure data functions on the project JSON. Used by the UI (engine.js), the CLI and AI agents alike.
-import {SEG,segDist,attachAt,propTransform,propLowest,isAttachTrack,objectName,characterName,ANKLE_HEIGHT as ANK,evalPose,solveTwoBone,solveHinge,jointLimit,cameraChannel,cameraLens,checkMotion,limbHit,Q as QT,APP_VERSION,SCHEMA_VERSION,JOINTS,BODY_JOINTS,HAND_PRESETS,presetAngles,fingerJoints,isPresetTrack,isContactTrack,sample,migrate,validate,optimize,fullReport,stringifyProject,evalLocal,fk,lowestPoint,contactAt,DEFAULT_CAMERA} from './core.js?v=1.0.0-rc.7';
+import {SEG,segDist,attachAt,propTransform,propLowest,isAttachTrack,objectName,characterName,ANKLE_HEIGHT as ANK,evalPose,solveTwoBone,solveHinge,jointLimit,cameraChannel,cameraLens,checkMotion,limbHit,Q as QT,APP_VERSION,SCHEMA_VERSION,JOINTS,BODY_JOINTS,HAND_PRESETS,presetAngles,fingerJoints,isPresetTrack,isContactTrack,sample,migrate,validate,optimize,fullReport,stringifyProject,evalLocal,fk,lowestPoint,contactAt,DEFAULT_CAMERA} from './core.js?v=1.0.0-rc.14';
 
 const R=Math.PI/180;
 const snap=(p,t)=>Math.round(t*p.fps)/p.fps;
@@ -137,7 +137,7 @@ export function mirrorClip(c){let ch={};for(let k in c.channels){let [j,ax]=k.sp
 export function listMotions(p){return {...Object.fromEntries(Object.entries(MOTIONS).map(([k,m])=>[k,{label:m.label,params:m.params,builtIn:true}])),...Object.fromEntries(Object.entries(p?.library?.motions||{}).map(([k,m])=>[k,{label:m.label||k,params:['direction','side'],builtIn:false}]))}}
 // Insert a clip for one actor at t0. opts: speed (time ×), duration (s, overrides speed), direction (deg), side ('L'|'R' mirrors
 // a right-handed motion), distance/height (generators), note (string|false). Same JSON result as manual editing.
-export function applyMotion(p,actor,name,t0,opts={}){if(!p.characters.some(c=>c.id===actor))throw Error(`Không có nhân vật "${actor}" (có: ${p.characters.map(c=>c.id).join(', ')||'chưa có ai'})`);let ctx={groundUp:pose=>{let l=evalLocal(p,actor,t0);let w=fk({pos:[0,0,0],yaw:0,rot:pose});return -lowestPoint(w)-l.pos[1]}};
+export function applyMotion(p,actor,name,t0,opts={}){if(!p.characters.some(c=>c.id===actor))throw Error(`Không có nhân vật "${actor}" (có: ${p.characters.map(c=>c.id).join(', ')||'chưa có ai'})`);let ctx={groundUp:pose=>{let l=evalLocal(p,actor,t0);let w=fk({...l,pos:[0,0,0],yaw:0,rot:pose});return -lowestPoint(w)-l.pos[1]}};
  {let l=evalPose(p,actor,snap(p,t0)),w=fk(l),dy=(l.yaw+(opts.direction||0))*R,d=[Math.sin(dy),Math.cos(dy)];ctx.feet={L:(w.pos.L_ankle[0]-l.pos[0])*d[0]+(w.pos.L_ankle[2]-l.pos[2])*d[1],R:(w.pos.R_ankle[0]-l.pos[0])*d[0]+(w.pos.R_ankle[2]-l.pos[2])*d[1]};let rt=[d[1],-d[0]];ctx.lat={L:(w.pos.L_ankle[0]-w.pos.L_hip[0])*rt[0]+(w.pos.L_ankle[2]-w.pos.L_hip[2])*rt[1],R:(w.pos.R_ankle[0]-w.pos.R_hip[0])*rt[0]+(w.pos.R_ankle[2]-w.pos.R_hip[2])*rt[1]}}
  let clip=MOTIONS[name]?MOTIONS[name].make(opts,ctx):p.library?.motions?.[name]?clone(p.library.motions[name]):null;if(!clip)throw Error('Chuyển động không có: '+name);
  let defaultSide=name==='dodge'?'L':'R',sided=!MOTIONS[name]||MOTIONS[name].params.includes('side');if(opts.mirror||(sided&&opts.side&&opts.side!==defaultSide))clip=mirrorClip(clip);
@@ -229,6 +229,11 @@ export const PROP_SHAPES={
  phone:{label:'Điện thoại',group:'Đồ vật',size:[.075,.155,.009],color:'#1c1f24',desc:'điện thoại thông minh màn hình đen'},
  book:{label:'Sách',group:'Đồ vật',size:[.16,.23,.035],color:'#7a2e2e',desc:'quyển sách bìa cứng'},
  ball:{label:'Quả bóng',group:'Đồ vật',size:[.22,.22,.22],color:'#e8e2d6',desc:'quả bóng'},
+ box:{label:'Khối hộp',group:'Bối cảnh',size:[1,1,1],color:'#788577',desc:'khối hộp'},
+ floor:{label:'Sàn',group:'Bối cảnh',size:[12,.1,12],color:'#586676',desc:'mặt sàn phẳng'},
+ wall:{label:'Tường',group:'Bối cảnh',size:[4,3,.2],color:'#8994a0',desc:'tường phẳng'},
+ tree:{label:'Cây',group:'Bối cảnh',size:[1.5,3,1.5],color:'#54865b',desc:'cây xanh'},
+ house:{label:'Nhà',group:'Bối cảnh',size:[4,4,4],color:'#a39482',desc:'nhà mái dốc'},
  rock:{label:'Tảng đá',group:'Đồ vật',size:[.6,.4,.5],color:'#7d7a74',desc:'tảng đá xám'},
 };
 export function addObject(p,{name,desc,position=[0,.25,0],size=[.5,.5,.5],color,shape}={}){p.objects=p.objects||[];let i=p.objects.length,o={name:uniqueObjectName(p,(name||'').trim()||`Vật thể ${i+1}`),...(desc?{desc}:{}),...(PROP_SHAPES[shape]?{shape}:{}),position:position.map(Number),size:size.map(Number),color:color||PROP_COLORS[i%PROP_COLORS.length]};p.objects.push(o);return i}

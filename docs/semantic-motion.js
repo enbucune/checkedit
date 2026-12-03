@@ -1,5 +1,5 @@
 // Semantic contact planner. Approximate mannequin surface anchors, not mesh raycasts.
-import {evalPose,fk,V,Q,validate} from './core.js?v=1.0.0-rc.7';
+import {evalPose,fk,V,Q,validate} from './core.js?v=1.0.0-rc.14';
 import {addLivePin,pinErrors} from './target-motion.js?v=1.0.0-rc.7';
 import {collisionAt} from './motion-polish.js?v=1.0.0-rc.7';
 export const LANDMARKS=Object.freeze({leftShoulder:['L_shoulder',.075],rightShoulder:['R_shoulder',.075],chest:['chest',.13],upperBack:['chest',.13],leftHip:['L_hip',.09],rightHip:['R_hip',.09],head:['head',.12]});

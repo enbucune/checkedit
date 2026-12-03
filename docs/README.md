@@ -142,3 +142,6 @@ Kiểm thử: `node --test tests/*.test.mjs`, kiểm tra dữ liệu 8 nhóm; ki
 **Kiểm thử:** `node --experimental-default-type=module tests/contact-motion.test.mjs` và các bộ test trong `tests/`. Xem `TEST-RESULTS.txt`. Cảnh hai cổ tay thử nghiệm: sai số cổ tay và chân trụ làm tròn 0.000 mm, root dịch 5.42 cm, sai số bake 0.01 mm. Đây là số đo cảnh thử tổng hợp, không đại diện mọi cảnh. Worker được kiểm tra qua Node worker_threads. Chromium trong môi trường thử bị chặn localhost; CDN không phân giải DNS. Chưa xác minh WebGL, thao tác UI đầu-cuối, Safari và FPS trên Mac M1.
 
 RC6: xem RELEASE-1.0-RC6.md.
+
+## RC14 — Motion Curves / Anime.js
+Eight additional easing presets are available in the segment panel and key controls. Local fallback is ready without extra installation. To activate real Anime.js 5.0.0, run `npm install` then `npm run anime:setup`; see `RELEASE-1.0-RC14.md` for limitations and deployment. `npm test` runs regression tests.

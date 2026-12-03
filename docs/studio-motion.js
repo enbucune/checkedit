@@ -2,8 +2,8 @@ import {writeRows} from './scoped-bake.js';
 export {writeRows} from './scoped-bake.js';
 import {checkBudget} from './work-budget.js';
 // Production Studio: deterministic, editable animation tools. No external model or GPU required.
-import {evalLocal,evalPose,fk,Q,V,BODY_JOINTS,RIG,validate,jointLimit,contactAt,actorTracks,FOOT_BLEND,solveHinge,propTransform,lowestPoint,sample} from './core.js?v=1.0.0-rc.7';
-import {MOTIONS,applyMotion,applyClip,addNote,addObject,listMotions} from './library.js?v=1.0.0-rc.7';
+import {evalLocal,evalPose,fk,Q,V,BODY_JOINTS,RIG,validate,jointLimit,contactAt,actorTracks,FOOT_BLEND,solveHinge,propTransform,lowestPoint,sample} from './core.js?v=1.0.0-rc.14';
+import {MOTIONS,applyMotion,applyClip,addNote,addObject,listMotions} from './library.js?v=1.0.0-rc.14';
 import {collisionAt,collisionPose} from './motion-polish.js?v=1.0.0-rc.7';
 const clone=structuredClone,rad=Math.PI/180,axes=['x','y','z'],clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),smooth=u=>{u=clamp(u,0,1);return u*u*(3-2*u)},angle=(a,b)=>a+360*Math.round((b-a)/360);
 const finite=(v,a,b,msg)=>{if(!Number.isFinite(v)||v<a||v>b)throw Error(msg);return v};

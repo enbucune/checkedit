@@ -1,0 +1,13 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {newProject,setKey} from '../library.js';
+import {evalLocal,evalPose,fk,V,validate} from '../core.js';
+import {linkSceneCharacters,syncCharacters} from '../character-library.js';
+import {addLivePin,pinErrors} from '../target-motion.js';
+import {makeBVH,makeGLB} from '../exporters.js';
+import {metricScene} from '../metric.js';
+const fixture=()=>{let p=newProject({duration:2,fps:10});p.characters=[{id:'A',position:[0,0,0],color:'#66caff'},{id:'B',position:[2,0,0],color:'#ffffff'}];setKey(p,'A','head','y',1,35);return p};
+const close=(a,b,e=1e-5)=>assert(Math.abs(a-b)<e,`${a} != ${b}`);
+test('linked anatomy changes only its instances; keys and camera untouched',()=>{let p=fixture(),i=0,r=linkSceneCharacters(p,[],()=>String(++i)),q=r.project;let before=fk(evalLocal(q,'B',1));r.library[0].bodyProportions={thigh:1.3,shin:.8,upperArm:1.2,forearm:.75,shoulders:1.1};syncCharacters(q,r.library);let w=fk(evalLocal(q,'A',1));close(V.len(V.sub(w.pos.L_knee,w.pos.L_hip)),.44*1.3);close(V.len(V.sub(w.pos.L_wrist,w.pos.L_elbow)),.26*.75);close(w.pos.L_ankle[1],.06);assert.deepEqual(fk(evalLocal(q,'B',1)).pos,before.pos);assert.deepEqual(q.tracks,p.tracks);assert.deepEqual(q.cameraKeys,p.cameraKeys);assert.equal(q.duration,p.duration);assert.deepEqual(validate(q).errors,[]);q.characters[0].bodyProportions.shin=9;assert(validate(q).errors.length)});
+test('resized limb solves reachable world pin; contact uses actual limb lengths',()=>{let p=fixture();p.characters[0].bodyProportions={upperArm:1.25,forearm:1.2,thigh:1.2,shin:1.1};p.characters[0].bodyScale=1.1;let w=fk(evalLocal(p,'A',0));let goal=V.add(w.pos.L_shoulder,[.05,-.32,.24]);p=addLivePin(p,{actor:'A',joint:'L_wrist',from:0,to:2,target:goal,fade:0});assert(pinErrors(p,1)[0].error<.002);setKey(p,'A','L_foot','contact',0,1);setKey(p,'A','$root','x',0,0);setKey(p,'A','$root','x',2,.1);let f=fk(evalPose(p,'A',1));assert(f.pos.L_ankle.every(Number.isFinite));assert(Math.abs(f.pos.L_ankle[1]-.066)<.09);assert(pinErrors(p,1)[0].error<.002)});
+test('BVH GLB metric use same changed rest offsets',()=>{let p=fixture();p.characters[0].bodyScale=1.2;p.characters[0].bodyProportions={thigh:1.25,head:1.3};assert(makeBVH(p,'A').includes('OFFSET 0 -0.66 0'));let g=makeGLB(p),v=new DataView(g.buffer,g.byteOffset,g.byteLength),json=JSON.parse(new TextDecoder().decode(g.slice(20,20+v.getUint32(12,true))));close(json.nodes.find(n=>n.name==='A_L_knee').translation[1],-.66);close(metricScene(p).characters[0].joints.find(j=>j.name==='L_knee').segmentLengthCm,66)});

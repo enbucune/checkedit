@@ -1,0 +1,211 @@
+TAP version 13
+# PASS ragdoll deterministic, ground projection, recovery, protected contacts, actor isolation, source intact
+# Subtest: tests/active-ragdoll.test.mjs
+ok 1 - tests/active-ragdoll.test.mjs
+  ---
+  duration_ms: 324.552287
+  type: 'test'
+  ...
+# PASS asset library links, independent tracks, environment shape preservation, both HTML entrypoints and startup regression checks
+# Subtest: tests/asset-studios.test.mjs
+ok 2 - tests/asset-studios.test.mjs
+  ---
+  duration_ms: 77.956651
+  type: 'test'
+  ...
+# PASS duration without fixed cap, event guard, synchronized stretch, waypoint endpoints & leg keys, landmark retarget, skipped frames and actor isolation
+# Subtest: tests/capture-motion.test.mjs
+ok 3 - tests/capture-motion.test.mjs
+  ---
+  duration_ms: 138.422402
+  type: 'test'
+  ...
+# PASS multi-effector root assist, support feet, deterministic pin order, fade, unreachable goals, export bake, gimbal crossing, range scan, active contact protection, held prop collision; wrists 0.000mm, foot drift 0.000mm, root 5.42cm, bake error 0.01mm
+# Subtest: tests/contact-motion.test.mjs
+ok 4 - tests/contact-motion.test.mjs
+  ---
+  duration_ms: 1028.774551
+  type: 'test'
+  ...
+# PASS synchronized retime, frame-exact clip, attachment, camera, IK, boundary identity, ZIP and compatibility
+# Subtest: tests/editorial.test.mjs
+ok 5 - tests/editorial.test.mjs
+  ---
+  duration_ms: 632.681597
+  type: 'test'
+  ...
+# PASS isolated keyframes: first and middle IK edits, FK pose, other actors, camera, interpolated fingers, roundtrip, contact detach, atomic budget
+# Subtest: tests/independent-keys.test.mjs
+ok 6 - tests/independent-keys.test.mjs
+  ---
+  duration_ms: 352.503532
+  type: 'test'
+  ...
+# metric checks passed
+# Subtest: tests/metric.test.mjs
+ok 7 - tests/metric.test.mjs
+  ---
+  duration_ms: 64.630547
+  type: 'test'
+  ...
+# PASS layer capture, masks, actor/camera isolation, override, additive, fade, mute, source immutability, graph limits, assist cap, BVH, GLB
+# Subtest: tests/motion-lab.test.mjs
+ok 8 - tests/motion-lab.test.mjs
+  ---
+  duration_ms: 274.526031
+  type: 'test'
+  ...
+# PASS dynamic actor and moving object pins, cycle guard, export bake, torso assist, quaternion bridge, floor/OBB collision and bounded correction; max wrist error 0.000 mm
+# Subtest: tests/motion-polish.test.mjs
+ok 9 - tests/motion-polish.test.mjs
+  ---
+  duration_ms: 317.833767
+  type: 'test'
+  ...
+# PASS module worker message protocol, scan 21 samples, repair 11 frames, invalid task guard
+# Subtest: tests/motion-worker.test.mjs
+ok 10 - tests/motion-worker.test.mjs
+  ---
+  duration_ms: 227.139491
+  type: 'test'
+  ...
+# PASS precision: per-key targets, FK preservation, roundtrip, stale targets, limits, locks, timeline transfer/collision, pose comparison, hit scan
+# Subtest: tests/precision.test.mjs
+ok 11 - tests/precision.test.mjs
+  ---
+  duration_ms: 58.022693
+  type: 'test'
+  ...
+# balance changed 61 skipped 0
+# PASS production camera cuts, repeat bake, group key isolation, balance safety, contact events, storyboard timing and export
+# Subtest: tests/production.test.mjs
+ok 12 - tests/production.test.mjs
+  ---
+  duration_ms: 173.549754
+  type: 'test'
+  ...
+# PASS 20 models: finite geometry, normalized bounds, schema, add/duplicate, attach/release, GLB and AI Brief
+# Subtest: tests/props.test.mjs
+ok 13 - tests/props.test.mjs
+  ---
+  duration_ms: 296.057432
+  type: 'test'
+  ...
+# PASS quick equip: 17 props × both hands, grip alignment, attachment follows motion, occupied-hand prevention, release and schema
+# Subtest: tests/quick-equip.test.mjs
+ok 14 - tests/quick-equip.test.mjs
+  ---
+  duration_ms: 187.963938
+  type: 'test'
+  ...
+# PASS scene project.json
+# PASS scene don-phan.json
+# PASS scene song-dau.json
+# PASS scene kiem-roi.json
+# PASS scene don-phan-v011.json
+# PASS scene song-dau-v011.json
+# PASS scene kiem-roi-v011.json
+# PASS scoped editing, isolation, preset seeding, snap, camera isolation, JSON optimize, AI brief, BVH, GLB
+# Subtest: tests/scoped-edit.test.mjs
+ok 15 - tests/scoped-edit.test.mjs
+  ---
+  duration_ms: 459.779632
+  type: 'test'
+  ...
+# PASS semantic direction selection, moving target, isolated interval, explicit direction, unreachable warning, CLI; palm error mm 4.440892098500626e-13
+# Subtest: tests/semantic-motion.test.mjs
+ok 16 - tests/semantic-motion.test.mjs
+  ---
+  duration_ms: 6631.680741
+  type: 'test'
+  ...
+# PASS smart motion: two-hand IK measured palm error, occupied/released guards, isolation, mirrored range, smoothing, foot contacts, root path, GLB/BVH
+# Subtest: tests/smart-motion.test.mjs
+ok 17 - tests/smart-motion.test.mjs
+  ---
+  duration_ms: 324.435068
+  type: 'test'
+  ...
+# Subtest: link existing characters, preserve actor IDs, tracks and camera; body change propagates
+ok 18 - link existing characters, preserve actor IDs, tracks and camera; body change propagates
+  ---
+  duration_ms: 2.893299
+  type: 'test'
+  ...
+# Subtest: camera retime/delete cannot modify motion keys and vice versa
+ok 19 - camera retime/delete cannot modify motion keys and vice versa
+  ---
+  duration_ms: 0.660227
+  type: 'test'
+  ...
+# Subtest: shared scene duration keeps the independent tracks intact
+ok 20 - shared scene duration keeps the independent tracks intact
+  ---
+  duration_ms: 0.483941
+  type: 'test'
+  ...
+# Subtest: workspace wiring excludes other key lanes and forwards load options
+ok 21 - workspace wiring excludes other key lanes and forwards load options
+  ---
+  duration_ms: 1.828752
+  type: 'test'
+  ...
+# PASS impact and pin protection, ballistic flight, matching, insertion, script, local joint repair, terrain, grip, 600s scoped edit, camera sampling equivalence, source isolation
+# Subtest: tests/studio-motion.test.mjs
+ok 19 - tests/studio-motion.test.mjs
+  ---
+  duration_ms: 188.360969
+  type: 'test'
+  ...
+# PASS 6 environments, A* route around obstacle, camera tracking/orbit, head aim, identity and episode roundtrip, continuity ZIP, multi-person landmark import, 3901-frame camera baking, isolation
+# Subtest: tests/studio-production.test.mjs
+ok 20 - tests/studio-production.test.mjs
+  ---
+  duration_ms: 202.163436
+  type: 'test'
+  ...
+# PASS module worker, match result, transferable ZIP, ragdoll and invalid action
+# Subtest: tests/studio-worker.test.mjs
+ok 21 - tests/studio-worker.test.mjs
+  ---
+  duration_ms: 229.999359
+  type: 'test'
+  ...
+# PASS root warp target and isolation; live wrist error 0.000 mm; unreachable target diagnostics, resize/retime, baked clip, camera target and contact events
+# Subtest: tests/target-motion.test.mjs
+ok 22 - tests/target-motion.test.mjs
+  ---
+  duration_ms: 158.766931
+  type: 'test'
+  ...
+# PASS 2-hour scene, scoped edits and original boundaries, adjustable budgets, rigid-body preflight and quaternion motor math, optional renderer disposal (not WASM or GPU integration)
+# Subtest: tests/unlimited.test.mjs
+ok 23 - tests/unlimited.test.mjs
+  ---
+  duration_ms: 122.758939
+  type: 'test'
+  ...
+# PASS viewport wheel: mouse, trackpad, line/page deltas, modifiers and zoom bounds
+# Subtest: tests/viewport-wheel.test.mjs
+ok 24 - tests/viewport-wheel.test.mjs
+  ---
+  duration_ms: 29.286519
+  type: 'test'
+  ...
+# PASS geometry transform, projection matrix, mesh filtering (not GPU hardware)
+# PASS unsupported WebGPU fallback
+# Subtest: tests/webgpu-preview.test.mjs
+ok 25 - tests/webgpu-preview.test.mjs
+  ---
+  duration_ms: 46.138487
+  type: 'test'
+  ...
+1..28
+# tests 28
+# suites 0
+# pass 28
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 8085.416582

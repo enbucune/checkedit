@@ -85,6 +85,85 @@
                 "maxLength": 4000
               }
             }
+          },
+          "libraryId": {
+            "type": "string"
+          },
+          "bodyScale": {
+            "type": "number",
+            "minimum": 0.05,
+            "maximum": 20
+          },
+          "bodyProportions": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "torso": {
+                "type": "number",
+                "minimum": 0.5,
+                "maximum": 1.5
+              },
+              "shoulders": {
+                "type": "number",
+                "minimum": 0.5,
+                "maximum": 1.5
+              },
+              "pelvis": {
+                "type": "number",
+                "minimum": 0.5,
+                "maximum": 1.5
+              },
+              "neck": {
+                "type": "number",
+                "minimum": 0.5,
+                "maximum": 1.5
+              },
+              "head": {
+                "type": "number",
+                "minimum": 0.5,
+                "maximum": 1.5
+              },
+              "upperArm": {
+                "type": "number",
+                "minimum": 0.5,
+                "maximum": 1.5
+              },
+              "forearm": {
+                "type": "number",
+                "minimum": 0.5,
+                "maximum": 1.5
+              },
+              "hand": {
+                "type": "number",
+                "minimum": 0.5,
+                "maximum": 1.5
+              },
+              "fingers": {
+                "type": "number",
+                "minimum": 0.5,
+                "maximum": 1.5
+              },
+              "thigh": {
+                "type": "number",
+                "minimum": 0.5,
+                "maximum": 1.5
+              },
+              "shin": {
+                "type": "number",
+                "minimum": 0.5,
+                "maximum": 1.5
+              },
+              "foot": {
+                "type": "number",
+                "minimum": 0.5,
+                "maximum": 1.5
+              },
+              "toes": {
+                "type": "number",
+                "minimum": 0.5,
+                "maximum": 1.5
+              }
+            }
           }
         }
       }
@@ -156,13 +235,21 @@
               "wrench",
               "screwdriver",
               "flashlight",
-              "shovel"
+              "shovel",
+              "box",
+              "floor",
+              "wall",
+              "tree",
+              "house"
             ],
             "description": "Hình dáng hiển thị 3D (tuỳ chọn; mặc định là hộp). Vật vẫn tính như hộp size; trục dài là X, chuôi / báng ở đầu -X."
           },
           "terrain": {
             "type": "boolean",
             "description": "Use the top face of this box as terrain for the optional terrain bake."
+          },
+          "assetId": {
+            "type": "string"
           }
         }
       }
@@ -753,7 +840,15 @@
             "easeInOut",
             "hold",
             "strike",
-            "overshoot"
+            "overshoot",
+            "anime:inOutSine",
+            "anime:inQuad",
+            "anime:outQuad",
+            "anime:inOutQuart",
+            "anime:inOutExpo",
+            "anime:outBounce",
+            "anime:springSoft",
+            "anime:springFirm"
           ]
         },
         {
@@ -761,7 +856,7 @@
           "pattern": "^cubic-bezier\\(\\s*[0-9.]+\\s*,\\s*-?[0-9.]+\\s*,\\s*[0-9.]+\\s*,\\s*-?[0-9.]+\\s*\\)$"
         }
       ],
-      "description": "Ease of the segment ENDING at this key. strike = accelerates into the key (impacts); overshoot = passes the target then settles; hold = jump at key."
+      "description": "Ease of the segment ENDING at this key. strike = accelerates into the key (impacts); overshoot = passes the target then settles; hold = jump at key. RC14 supports eight anime:* curves; spring is normalized to the existing segment duration."
     },
     "handPreset": {
       "enum": [

@@ -1,8 +1,9 @@
+import {bodyOffset,bodyShape} from './body-proportions.js';
 import {checkBudget,maxOf} from './work-budget.js';
 import {propModel} from './prop-models.js?v=1.0.0-rc.7';
 // AI Motion Studio — exporters: BVH, glTF (.glb), OpenPose keypoints, Google Flow pack, ZIP. Pure JS (browser + Node).
-import {APP_VERSION,RIG,OFFSET,Q,V,fk,evalPose,sample,sampleCamera,cameraChannel,DEFAULT_CAMERA,cameraLens,lensToFov,propTransform,propLowest,attachAt,objectName,ANKLE_HEIGHT} from './core.js?v=1.0.0-rc.7';
-import {camWords,propHolds} from './library.js?v=1.0.0-rc.7';
+import {APP_VERSION,RIG,OFFSET,Q,V,fk,evalPose,sample,sampleCamera,cameraChannel,DEFAULT_CAMERA,cameraLens,lensToFov,propTransform,propLowest,attachAt,objectName,ANKLE_HEIGHT} from './core.js?v=1.0.0-rc.14';
+import {camWords,propHolds} from './library.js?v=1.0.0-rc.14';
 const R=Math.PI/180,num=v=>{let s=(+v).toFixed(5);s=s.replace(/0+$/,'').replace(/\.$/,'');return s==='-0'?'0':s};
 const CHILDREN=(()=>{let m={};for(let [n,par] of RIG)(m[par||'']||(m[par||'']=[])).push(n);return m})();
 const REST=(()=>{let pos={};for(let [n,par,off] of RIG)pos[n]=V.add(par?pos[par]:[0,0,0],off);return pos})();
@@ -12,8 +13,8 @@ function needActor(p,id){if(!p.characters.some(c=>c.id===id))throw Error(`Không
 // ------------------------------------------------------------------ BVH (one file per character)
 // Channels "Xrotation Yrotation Zrotation" = same Euler XYZ as the editor (R = Rx·Ry·Rz), so values are written unchanged.
 function endSite(n){return n==='head'?[0,.2,0]:/_finger\d_2$/.test(n)?[0,-.025,0]:/_toe\d_1$/.test(n)?[0,0,.025]:[0,.05,0]}
-export function makeBVH(p,actor,{fps=p.fps,t0=0,t1=p.duration}={}){needActor(p,actor);let L=['HIERARCHY','ROOT Root','{','\tOFFSET 0 0 0','\tCHANNELS 6 Xposition Yposition Zposition Xrotation Yrotation Zrotation'],order=[];
- const walk=(n,d)=>{let ind='\t'.repeat(d);order.push(n);L.push(`${ind}JOINT ${n}`,`${ind}{`,`${ind}\tOFFSET ${OFFSET[n].map(num).join(' ')}`,`${ind}\tCHANNELS 3 Xrotation Yrotation Zrotation`);let ch=CHILDREN[n]||[];if(ch.length)for(let c of ch)walk(c,d+1);else L.push(`${ind}\tEnd Site`,`${ind}\t{`,`${ind}\t\tOFFSET ${endSite(n).map(num).join(' ')}`,`${ind}\t}`);L.push(`${ind}}`)};
+export function makeBVH(p,actor,{fps=p.fps,t0=0,t1=p.duration}={}){needActor(p,actor);let spec=p.characters.find(c=>c.id===actor),L=['HIERARCHY','ROOT Root','{','\tOFFSET 0 0 0','\tCHANNELS 6 Xposition Yposition Zposition Xrotation Yrotation Zrotation'],order=[];
+ const walk=(n,d)=>{let ind='\t'.repeat(d);order.push(n);L.push(`${ind}JOINT ${n}`,`${ind}{`,`${ind}\tOFFSET ${V.mul(bodyOffset(n,OFFSET[n],spec.bodyProportions),spec.bodyScale||1).map(num).join(' ')}`,`${ind}\tCHANNELS 3 Xrotation Yrotation Zrotation`);let ch=CHILDREN[n]||[];if(ch.length)for(let c of ch)walk(c,d+1);else L.push(`${ind}\tEnd Site`,`${ind}\t{`,`${ind}\t\tOFFSET ${V.mul(bodyOffset(n,endSite(n),spec.bodyProportions),spec.bodyScale||1).map(num).join(' ')}`,`${ind}\t}`);L.push(`${ind}}`)};
  for(let c of CHILDREN[''])walk(c,1);L.push('}');let ts=frameTimes(p,t0,t1,fps);L.push('MOTION',`Frames: ${ts.length}`,`Frame Time: ${(1/fps).toFixed(6)}`);
  for(let t of ts){let l=evalPose(p,actor,t),row=[...l.pos,0,l.yaw,0];for(let n of order){let r=l.rot[n]||[0,0,0];row.push(r[0],r[1],r[2])}L.push(row.map(num).join(' '))}
  return L.join('\n')+'\n'}
@@ -31,10 +32,10 @@ function meshBuilder(){let P=[],N=[],J=[],I=[];const vert=(p,n,j)=>{P.push(...p)
   cylinder(a,b,r,j,seg=8){let ax=V.sub(b,a),l=V.len(ax);if(l<1e-6)return;let u=V.mul(ax,1/l),t=Math.abs(u[1])<.9?[0,1,0]:[1,0,0],e1=V.norm([u[1]*t[2]-u[2]*t[1],u[2]*t[0]-u[0]*t[2],u[0]*t[1]-u[1]*t[0]]),e2=[u[1]*e1[2]-u[2]*e1[1],u[2]*e1[0]-u[0]*e1[2],u[0]*e1[1]-u[1]*e1[0]],base=P.length/3;
    for(let i=0;i<=seg;i++){let ph=i/seg*2*Math.PI,n=V.add(V.mul(e1,Math.cos(ph)),V.mul(e2,Math.sin(ph)));vert(V.add(a,V.mul(n,r)),n,j);vert(V.add(b,V.mul(n,r)),n,j)}for(let i=0;i<seg;i++){let k=base+i*2;I.push(k,k+2,k+1,k+1,k+2,k+3)}},
   box(c,s,j){let h=s.map(v=>v/2);for(let [ax,sg] of [[0,1],[0,-1],[1,1],[1,-1],[2,1],[2,-1]]){let n=[0,0,0];n[ax]=sg;let u=(ax+1)%3,w=(ax+2)%3,base=P.length/3;for(let [du,dw] of [[-1,-1],[1,-1],[1,1],[-1,1]]){let p=c.slice();p[ax]+=sg*h[ax];p[u]+=du*h[u];p[w]+=dw*h[w];vert(p,n,j)}I.push(...(sg>0?[base,base+1,base+2,base,base+2,base+3]:[base,base+2,base+1,base,base+3,base+2]))}}}}
-function mannequin(jointIndex){let m=meshBuilder(),R0=REST;
- for(let [n,par,off] of RIG){let r=/_(finger|toe)\d/.test(n)?.009:.035;m.sphere(R0[n],[r,r,r],jointIndex[n],8,5);if(par&&!/_(finger|toe)\d+_0$/.test(n))m.cylinder(R0[par],R0[n],r*.7,jointIndex[par],8)}
- m.sphere(V.add(R0.head,[0,.06,0]),[.11,.14,.10],jointIndex.head,12,8);m.box(V.add(R0.chest,[0,-.08,0]),[.32,.25,.15],jointIndex.chest);
- for(let s of ['L','R']){m.box(V.add(R0[s+'_wrist'],[0,-.045,0]),[.09,.10,.035],jointIndex[s+'_wrist']);m.box(V.add(R0[s+'_ankle'],[0,-.025,.07]),[.11,.06,.19],jointIndex[s+'_ankle'])}return m}
+function mannequin(jointIndex,spec,R0){let m=meshBuilder(),scale=spec.bodyScale||1;const shape=(j,c,z)=>{let b=bodyShape(j,c,z,spec.bodyProportions);return [V.add(R0[j],V.mul(b.center,scale)),V.mul(b.size,scale),jointIndex[j]]};
+ for(let [n,par,off] of RIG){let r=(/_(finger|toe)\d/.test(n)?.009:.035)*scale;m.sphere(R0[n],[r,r,r],jointIndex[n],8,5);if(par&&!/_(finger|toe)\d+_0$/.test(n))m.cylinder(R0[par],R0[n],r*.7,jointIndex[par],8)}
+ m.sphere(...shape('head',[0,.06,0],[.11,.14,.10]),12,8);m.box(...shape('chest',[0,-.08,0],[.32,.25,.15]));
+ for(let s of ['L','R']){m.box(...shape(s+'_wrist',[0,-.045,0],[.09,.10,.035]));m.box(...shape(s+'_ankle',[0,-.025,.07],[.11,.06,.19]))}return m}
 export function makeGLB(p,{fps=p.fps,t0=0,t1=p.duration,aspect=16/9}={}){
  const ts=frameTimes(p,t0,t1,fps),T=ts.map(t=>+(t-t0).toFixed(6)),chunks=[];let byteLen=0;
  const g={asset:{version:'2.0',generator:'AI Motion Studio '+APP_VERSION},scene:0,scenes:[{name:'AI Motion Studio',nodes:[],extras:{fps,duration:+(t1-t0).toFixed(6),start:t0,source:'AI Motion Studio '+APP_VERSION}}],nodes:[],meshes:[],materials:[],skins:[],cameras:[],accessors:[],bufferViews:[],buffers:[],animations:[{name:'Scene',samplers:[],channels:[]}]};
@@ -50,10 +51,10 @@ export function makeGLB(p,{fps=p.fps,t0=0,t1=p.duration,aspect=16/9}={}){
  const isIdent=(path,v)=>path==='rotation'?Math.abs(v[0])<1e-7&&Math.abs(v[1])<1e-7&&Math.abs(v[2])<1e-7&&Math.abs(v[3]-1)<1e-7:path==='scale'?v.every(x=>Math.abs(x-1)<1e-7):v.every(x=>Math.abs(x)<1e-7);
  // characters
  for(let c of p.characters){let id=c.id,ji={},names=['$root',...RIG.map(r=>r[0])];names.forEach((n,i)=>ji[n]=i);
-  let nodeOf={};nodeOf.$root=node({name:id,extras:{character:id,name:c.name||'',desc:c.desc||''}});for(let [n,par,off] of RIG){nodeOf[n]=node({name:`${id}_${n}`,translation:off.slice()});let pi=nodeOf[par||'$root'];(g.nodes[pi].children||(g.nodes[pi].children=[])).push(nodeOf[n])}
-  let mesh=mannequin(ji),mat=material(id,c.color),pos=acc(new Float32Array(mesh.P),'VEC3',5126,34962,true),nor=acc(new Float32Array(mesh.N),'VEC3',5126,34962,false),jo=acc(new Uint8Array(mesh.J),'VEC4',5121,34962,false),wArr=new Float32Array(mesh.J.length);for(let i=0;i<wArr.length;i+=4)wArr[i]=1;let we=acc(wArr,'VEC4',5126,34962,false),idx=acc(new Uint32Array(mesh.I),'SCALAR',5125,34963,false);
+  let rest=fk({pos:[0,0,0],yaw:0,rot:{},bodyScale:c.bodyScale,bodyProportions:c.bodyProportions}).pos;let nodeOf={};nodeOf.$root=node({name:id,extras:{character:id,name:c.name||'',desc:c.desc||''}});for(let [n,par,off] of RIG){nodeOf[n]=node({name:`${id}_${n}`,translation:V.mul(bodyOffset(n,off,c.bodyProportions),c.bodyScale||1)});let pi=nodeOf[par||'$root'];(g.nodes[pi].children||(g.nodes[pi].children=[])).push(nodeOf[n])}
+  let mesh=mannequin(ji,c,rest),mat=material(id,c.color),pos=acc(new Float32Array(mesh.P),'VEC3',5126,34962,true),nor=acc(new Float32Array(mesh.N),'VEC3',5126,34962,false),jo=acc(new Uint8Array(mesh.J),'VEC4',5121,34962,false),wArr=new Float32Array(mesh.J.length);for(let i=0;i<wArr.length;i+=4)wArr[i]=1;let we=acc(wArr,'VEC4',5126,34962,false),idx=acc(new Uint32Array(mesh.I),'SCALAR',5125,34963,false);
   g.meshes.push({name:id+'_mannequin',primitives:[{attributes:{POSITION:pos,NORMAL:nor,JOINTS_0:jo,WEIGHTS_0:we},indices:idx,material:mat}]});
-  let ibm=new Float32Array(16*names.length);names.forEach((n,i)=>{let r=n==='$root'?[0,0,0]:REST[n];ibm.set([1,0,0,0,0,1,0,0,0,0,1,0,-r[0],-r[1],-r[2],1],i*16)});
+  let ibm=new Float32Array(16*names.length);names.forEach((n,i)=>{let r=n==='$root'?[0,0,0]:rest[n];ibm.set([1,0,0,0,0,1,0,0,0,0,1,0,-r[0],-r[1],-r[2],1],i*16)});
   g.skins.push({name:id,joints:names.map(n=>nodeOf[n]),skeleton:nodeOf.$root,inverseBindMatrices:acc(ibm,'MAT4',5126,null,false)});
   let body=node({name:id+'_body',mesh:g.meshes.length-1,skin:g.skins.length-1});g.scenes[0].nodes.push(nodeOf.$root,body);
   let F=ts.length,rootT=new Float32Array(F*3),rootR=new Float32Array(F*4),rot={};for(let [n] of RIG)rot[n]=new Float32Array(F*4);

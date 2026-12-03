@@ -1,5 +1,5 @@
 // Optional real rigid-body simulation using Rapier WASM. Scene-v2 keyframe conversion.
-import {RIG,BODY_JOINTS,Q,V,fk,evalLocal,evalPose,propTransform,jointLimit,lowestPoint,actorTracks,contactAt,FOOT_BLEND} from './core.js?v=1.0.0-rc.7';
+import {RIG,BODY_JOINTS,Q,V,fk,evalLocal,evalPose,propTransform,jointLimit,lowestPoint,actorTracks,contactAt,FOOT_BLEND} from './core.js?v=1.0.0-rc.14';
 import {interval,groundHeight,writeRows} from './studio-motion.js?v=1.0.0-rc.7';
 import {checkBudget} from './work-budget.js';
 const URL='https://cdn.jsdelivr.net/npm/@dimforge/rapier3d-compat@0.17.3/+esm',rad=Math.PI/180, axes=['x','y','z'];
