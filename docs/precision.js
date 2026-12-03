@@ -1,5 +1,5 @@
 // Key-local IK metadata and precise editing. Numeric FK remains the playback/export source.
-import {evalLocal,evalPose,fk,solveHinge,jointLimit,Q,V,RIG} from './core.js?v=1.0.0-rc.20.1';
+import {evalLocal,evalPose,fk,solveHinge,jointLimit,Q,V,RIG} from './core.js';
 import {independentEdits} from './independent-keys.js';
 import {frameIndex,snapTime} from './editing.js';
 import {checkBudget} from './work-budget.js';

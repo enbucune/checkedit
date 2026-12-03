@@ -31,3 +31,9 @@ body[data-workspace=character] #p3dBar,body:not([data-workspace=film]) #p3dLensB
 #libIKBar button:hover{background:#2a2014}
 #libIKBar #libIK[aria-pressed=true]{background:#ffa63d;color:#1a1206;border-color:#ffa63d}
 #libIKBar #libRest{border-color:#4b6178;color:#d8e4f0}
+/* RC21: live cm height badge + 1-click body proportion presets */
+#characterStudio .fieldHead{display:flex;align-items:center;justify-content:space-between;gap:6px}
+#libHeightBadge{font-size:11px;font-weight:600;color:#8fd8ff;background:#102233;border:1px solid #2b4e6b;border-radius:999px;padding:1px 8px;font-variant-numeric:tabular-nums}
+.presetRow{display:flex;flex-wrap:wrap;gap:4px;margin:8px 0 6px}
+.presetRow button{flex:1 1 auto;height:24px;padding:0 7px;font-size:11px;border-radius:6px;background:#13202e;border:1px solid #354a60;color:#c9daea}
+.presetRow button:hover{background:#223a52;border-color:#6caee0;color:#fff}

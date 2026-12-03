@@ -1,11 +1,11 @@
 import {checkBudget,maxOf} from './work-budget.js';
 // Production tools use the existing schema and export paths. All scenes remain editable.
-import {evalLocal,evalPose,fk,Q,V,validate,propTransform,objectName,stringifyProject,jointLimit} from './core.js?v=1.0.0-rc.20.1';
-import {addObject,makePrompt} from './library.js?v=1.0.0-rc.20.1';
-import {cameraAt,zipStore} from './exporters.js?v=1.0.0-rc.20.1';
-import {sceneState,clipRanges,extractScene} from './editorial.js?v=1.0.0-rc.20.1';
-import {importPoseFrames,walkWaypoints} from './capture-motion.js?v=1.0.0-rc.20.1';
-import {interval,writeRows} from './studio-motion.js?v=1.0.0-rc.20.1';
+import {evalLocal,evalPose,fk,Q,V,validate,propTransform,objectName,stringifyProject,jointLimit} from './core.js';
+import {addObject,makePrompt} from './library.js';
+import {cameraAt,zipStore} from './exporters.js';
+import {sceneState,clipRanges,extractScene} from './editorial.js';
+import {importPoseFrames,walkWaypoints} from './capture-motion.js';
+import {interval,writeRows} from './studio-motion.js';
 const clone=structuredClone,rad=Math.PI/180,clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),smooth=x=>{x=clamp(x,0,1);return x*x*(3-2*x)},finite=(v,a,b)=>Number.isFinite(v)&&v>=a&&v<=b;
 function check(q){let e=validate(q).errors;if(e.length)throw Error(e[0]);return q}
 // Automatic moving composition: world-space bounds, lens-derived field of view, smoothed tracking.

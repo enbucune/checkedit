@@ -4,6 +4,7 @@ import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { migrate, cameraChannel, sample, propTransform, RIG, evalPose, fk } from '@ams/core.js';
+import { bodyOffset, bodyValues } from '@ams/body-proportions.js';
 import { createRig, applyPose, missingMixamoBones } from './retarget.js';
 import { saveModel, listModels, deleteModel, loadAssignments, saveAssignments } from './modelStore.js';
 import { Stage, ENVIRONMENTS } from './stage.js';
@@ -164,11 +165,15 @@ function applyTint(actor) {
 
 function buildActor(spec) {
   const name = assignment.get(spec.id) || 'Xbot';
-  const tmpl = templates.get(name) || templates.get('Xbot');
+  const actualName = templates.has(name) ? name : 'Xbot';
+  const tmpl = templates.get(actualName);
+  const scale = spec.bodyScale || 1;
+  const props = bodyValues(spec.bodyProportions);
+  const amsRig = RIG.map(([n, par, off]) => [n, par, bodyOffset(n, off, props).map(v => v * scale)]);
   const clone = SkeletonUtils.clone(tmpl.object);
-  const rig = createRig(clone);
+  const rig = createRig(clone, { amsRig, bodyScale: scale, bodyProportions: props, nativeXbot: actualName === 'Xbot' });
   scene.add(rig.wrap);
-  const actor = { spec, rig, modelName: templates.has(name) ? name : 'Xbot', w: null };
+  const actor = { spec, rig, modelName: actualName, w: null };
   applyTint(actor);
   return actor;
 }
@@ -215,7 +220,7 @@ function loadProject(p, label, { keepTime = false, quiet = false } = {}) {
   if (!keepTime) { time = 0; playing = false; } else time = Math.min(time, project.duration);
   if (!keepTime && label !== view.key.slice('previs.viewCam:'.length)) loadView(label);
   // Giữ nguyên nhân vật đã dựng nếu danh sách nhân vật không đổi (khi sửa cảnh liên tục trong ams).
-  const sig = c => c.map(s => `${s.id}|${s.color}`).join(',');
+  const sig = c => c.map(s => `${s.id}|${s.color}|${s.bodyScale || 1}|${JSON.stringify(s.bodyProportions || {})}`).join(',');
   if (prev && sig(prev.characters) === sig(project.characters) && actors.length === project.characters.length) {
     actors.forEach((a, i) => { a.spec = project.characters[i]; });
     if (!quiet) renderCharPanel();

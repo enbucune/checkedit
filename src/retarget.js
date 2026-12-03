@@ -7,7 +7,29 @@ import * as THREE from 'three';
 
 const V3 = THREE.Vector3, QT = THREE.Quaternion;
 const AMS_LEG = 0.88;      // hông → cổ chân trong ams
-const AMS_ANKLE = 0.06;    // cổ chân cách sàn khi đứng
+const AMS_ANKLE = 0.08675877;    // cổ chân Xbot chuẩn RC20+ cách sàn khi đứng
+const geomBoundsCache = new WeakMap();
+
+function stretchAlong(dir, f) {
+  const d = dir.clone().normalize(), k = f - 1;
+  return new THREE.Matrix4().set(
+    1 + k * d.x * d.x, k * d.x * d.y, k * d.x * d.z, 0,
+    k * d.y * d.x, 1 + k * d.y * d.y, k * d.y * d.z, 0,
+    k * d.z * d.x, k * d.z * d.y, 1 + k * d.z * d.z, 0,
+    0, 0, 0, 1
+  );
+}
+function stretchSegments(model, stretch) {
+  if (!stretch.size) return;
+  model.traverse(o => {
+    if (!o.isSkinnedMesh) return;
+    const sk = o.skeleton;
+    sk.boneInverses = sk.boneInverses.map((m, i) => {
+      const s = stretch.get(sk.bones[i]);
+      return s ? s.clone().multiply(m) : m.clone();
+    });
+  });
+}
 
 export const boneKey = n => n.replace(/^.*?mixamorig\d*[:_]?/i, '').replace(/[^A-Za-z0-9]/g, '');
 const qa = a => new QT(a[0], a[1], a[2], a[3]).normalize();
@@ -64,8 +86,27 @@ export function createRig(model, opts = {}) {
   });
   const missing = NEED_BONES.filter(k => !bones[k]);
   if (missing.length) throw new Error('Không phải khung xương Mixamo, thiếu: ' + missing.join(', '));
-  // Về đúng bind pose (thường là T-pose) trước khi đo.
-  model.traverse(o => { if (o.isSkinnedMesh) o.skeleton.pose(); });
+  // Về đúng bind pose thông qua ma trận nghịch đảo bind (bảo toàn đúng scale 0.01 của Armature Xbot).
+  wrap.updateMatrixWorld(true);
+  const bindMatrices = new Map();
+  model.traverse(o => {
+    if (o.isSkinnedMesh) o.skeleton.bones.forEach((b, i) => {
+      if (!bindMatrices.has(b)) bindMatrices.set(b, o.skeleton.boneInverses[i].clone().invert());
+    });
+  });
+  const restoreBind = o => {
+    const bw = bindMatrices.get(o);
+    if (bw) {
+      o.parent?.updateWorldMatrix(true, false);
+      const local = o.parent ? o.parent.matrixWorld.clone().invert().multiply(bw) : bw.clone();
+      local.decompose(o.position, o.quaternion, o.scale);
+      o.updateMatrix();
+      o.updateMatrixWorld(true);
+    }
+    for (const ch of o.children) restoreBind(ch);
+  };
+  if (bindMatrices.size) restoreBind(model);
+  else model.traverse(o => { if (o.isSkinnedMesh) o.skeleton.pose(); });
   wrap.updateMatrixWorld(true);
 
   const B = k => bones[k];
@@ -171,20 +212,71 @@ export function createRig(model, opts = {}) {
   const len = (a, b) => worldP(B(a)).distanceTo(worldP(B(b)));
   const legLen = (len('LeftUpLeg', 'LeftLeg') + len('LeftLeg', 'LeftFoot') + len('RightUpLeg', 'RightLeg') + len('RightLeg', 'RightFoot')) / 2;
   if (!Number.isFinite(legLen) || legLen < 1e-6) throw new Error('Chiều dài chân của rig không hợp lệ');
-  const scale = AMS_LEG / legLen;
-  const box = new THREE.Box3().setFromObject(model, true);
-  const floorY = Number.isFinite(box.min.y) ? box.min.y : 0;
+  const bodyScale = opts.bodyScale || 1;
+  const baseScale = AMS_LEG / legLen;
+  const scale = baseScale * bodyScale;
+  const cacheKey = skinned?.geometry || null;
+  let bounds = cacheKey ? geomBoundsCache.get(cacheKey) : null;
+  if (!bounds) {
+    const box = new THREE.Box3().setFromObject(model, true);
+    bounds = { floorY: Number.isFinite(box.min.y) ? box.min.y : 0, maxY: Number.isFinite(box.max.y) ? box.max.y : 1.792 / baseScale };
+    if (cacheKey) geomBoundsCache.set(cacheKey, bounds);
+  }
+  const { floorY, maxY } = bounds;
   const ankleY = (worldP(B('LeftFoot')).y + worldP(B('RightFoot')).y) / 2 - floorY;
-  const lift = ankleY * scale - AMS_ANKLE;                      // bù độ cao cổ chân khác ams
+  let lift = ankleY * scale * (opts.bodyProportions?.foot ?? 1) - AMS_ANKLE * bodyScale;
   const midUp = worldP(B('LeftUpLeg')).add(worldP(B('RightUpLeg'))).multiplyScalar(.5);
-  const hipsOffset = worldP(B('Hips')).sub(midUp).multiplyScalar(scale);   // hông Mixamo so với khớp háng
-  const height = (box.max.y - floorY) * scale;
+  const hipsOffset = worldP(B('Hips')).sub(midUp).multiplyScalar(scale);
+  const height = (maxY - floorY) * scale;
   wrap.scale.setScalar(scale);
   wrap.updateMatrixWorld(true);
 
   // ---- Khớp tỉ lệ ams: đặt mỗi khớp Mixamo đúng vị trí khớp ams ở tư thế nghỉ ----
   let matched = false;
-  if (opts.amsRig && opts.matchProportions !== false) {
+  const native = !!opts.nativeXbot;
+  if (native && opts.amsRig) {
+    const P = {};
+    for (const [n, par, off] of opts.amsRig) P[n] = par ? P[par].clone().add(va(off)) : va(off);
+    const factors = opts.bodyProportions || {};
+    const changed = Object.values(factors).some(v => Math.abs(v - 1) > 1e-8);
+    const place = (bone, pos) => { if (!bone || !pos) return; bone.parent.updateWorldMatrix(true, false); bone.position.copy(bone.parent.worldToLocal(pos.clone())); bone.updateMatrixWorld(true); };
+    if (changed) {
+      const segs = [], lateral = [];
+      const seg = (a, b) => { if (B(a) && B(b) && B(b).parent === B(a)) segs.push({ bone: B(a), child: B(b), before: B(b).position.clone() }); };
+      const wide = (a, l, r) => { if (B(a) && B(l) && B(r) && B(l).parent === B(a) && B(r).parent === B(a)) lateral.push({ bone: B(a), l: B(l), r: B(r), before: B(l).position.clone().sub(B(r).position) }); };
+      seg('Hips', 'Spine'); seg('Spine', 'Spine1');
+      if (B('Spine2')) { seg('Spine1', 'Spine2'); seg('Spine2', 'Neck'); } else seg('Spine1', 'Neck');
+      seg('Neck', 'Head');
+      wide('Hips', 'LeftUpLeg', 'RightUpLeg');
+      wide(B('Spine2') ? 'Spine2' : 'Spine1', 'LeftShoulder', 'RightShoulder');
+      for (const [, S] of sides) {
+        seg(S + 'Shoulder', S + 'Arm'); seg(S + 'Arm', S + 'ForeArm'); seg(S + 'ForeArm', S + 'Hand');
+        seg(S + 'UpLeg', S + 'Leg'); seg(S + 'Leg', S + 'Foot');
+        for (const n of FN) for (let i = 1; i < 3; i++) seg(S + 'Hand' + n + i, S + 'Hand' + n + (i + 1));
+      }
+      const nat2 = B('Spine2') ? worldP(B('Spine2')) : null, nat1 = worldP(B('Spine1'));
+      place(B('Hips'), P.hips); place(B('Spine'), P.spine); place(B('Spine1'), P.chest);
+      if (nat2) place(B('Spine2'), P.chest.clone().add(nat2.sub(nat1).multiplyScalar(factors.torso ?? 1)));
+      place(B('Neck'), P.neck); place(B('Head'), P.head); B('Head').scale.multiplyScalar(factors.head ?? 1);
+      for (const [s, S] of sides) {
+        for (const [n, k] of [['clavicle', 'Shoulder'], ['shoulder', 'Arm'], ['elbow', 'ForeArm'], ['wrist', 'Hand'], ['hip', 'UpLeg'], ['knee', 'Leg'], ['ankle', 'Foot']]) place(B(S + k), P[s + '_' + n]);
+        B(S + 'Hand').scale.multiplyScalar(factors.hand ?? 1); B(S + 'Foot').scale.multiplyScalar(factors.foot ?? 1);
+        wrap.updateMatrixWorld(true);
+        for (let f = 0; f < FN.length; f++) for (let i = 0; i < 3; i++) place(B(S + 'Hand' + FN[f] + (i + 1)), P[`${s}_finger${f}_${i}`]);
+        if (B(S + 'ToeBase')) { place(B(S + 'ToeBase'), P[s + '_toe2_0']); B(S + 'ToeBase').scale.multiplyScalar((factors.toes ?? 1) / (factors.foot ?? 1)); place(B(S + 'Toe_End'), P[s + '_toe2_1']); }
+      }
+      wrap.updateMatrixWorld(true);
+      for (const b of allBones) rest.get(b).p.copy(b.position);
+      const stretch = new Map();
+      const add = (bone, dir, f) => { if (!(dir.lengthSq() > 1e-12) || !Number.isFinite(f) || Math.abs(f - 1) < 1e-6) return; const m = stretchAlong(dir, f); stretch.set(bone, stretch.has(bone) ? m.multiply(stretch.get(bone)) : m); };
+      for (const x of segs) add(x.bone, x.before, x.child.position.length() / x.before.length());
+      for (const x of lateral) add(x.bone, x.before, x.l.position.clone().sub(x.r.position).length() / x.before.length());
+      stretchSegments(model, stretch);
+    }
+    hipsOffset.set(0, 0, 0); lift = 0; matched = true;
+    for (const f of fingers) mapped.push({ ams: f.ams, bone: f.bone, key: f.bone.name, M: worldQ(f.bone) });
+    mapped.sort((a, b) => order(a.bone) - order(b.bone));
+  } else if (opts.amsRig && opts.matchProportions !== false) {
     const P = {};
     for (const [n, par, off] of opts.amsRig) P[n] = par ? P[par].clone().add(va(off)) : va(off);
     // Đặt một xương tới vị trí thế giới mong muốn (giữ nguyên hướng).
@@ -221,7 +313,7 @@ export function createRig(model, opts = {}) {
   ]);
   const endMap = new Map(mapped.map(m => [m.bone, m]));
 
-  return { wrap, model, bones, skinned, mapped, fingers, rest, scale, lift, hipsOffset, height, limbs, endMap, matched };
+  return { wrap, model, bones, skinned, mapped, fingers, rest, scale, lift, hipsOffset, height, limbs, endMap, matched, native };
 }
 
 const _q = new QT(), _q2 = new QT(), _v = new V3();
@@ -294,7 +386,7 @@ export function applyPose(rig, w, fingerCurl, opts = {}) {
     const q = w.q[m.ams]; if (!valid4(q)) continue;
     setWorldQ(m.bone, qa(q).multiply(m.M));
   }
-  for (const f of rig.fingers) {
+  for (const f of rig.native ? [] : rig.fingers) {
     const r = fingerCurl?.(f.ams); if (r == null) continue;
     const num = typeof r === 'number', curl = num ? r : r[0], tw = num ? 0 : r[1] || 0, z = num ? 0 : r[2] || 0, R = Math.PI / 180;
     if (![curl, tw, z].every(Number.isFinite)) continue;

@@ -2,8 +2,8 @@ import { defineConfig } from 'vite';
 import fs from 'node:fs';
 import path from 'node:path';
 
-// Thư mục AI Motion Studio. Đổi bằng biến môi trường AMS_DIR nếu bạn chuyển thư mục.
-const AMS_DIR = path.resolve(process.env.AMS_DIR || '/Users/meochan/Downloads/ai-motion-studio');
+// Thư mục AI Motion Studio: mặc định dùng trực tiếp ./docs trong cùng repo (có thể ghi đè qua AMS_DIR).
+const AMS_DIR = path.resolve(process.env.AMS_DIR || './docs');
 
 // Liệt kê và phục vụ các cảnh .json của ams (chỉ đọc, chỉ trong AMS_DIR).
 function amsScenes() {

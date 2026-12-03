@@ -2,11 +2,11 @@ import {checkGLB} from '../glb-check.js';
 import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {clone} from 'three/addons/utils/SkeletonUtils.js';
-import {createRig,applyPose} from './retarget.js?v=20.2';
-import {RIG,fk} from '../core.js?v=1.0.0-rc.20.1';
-import {bodyOffset,bodyValues} from '../body-proportions.js?v=1.0.0-rc.20.1';
+import {createRig,applyPose,scaleRig} from './retarget.js';
+import {RIG,fk} from '../core.js';
+import {bodyOffset,bodyValues} from '../body-proportions.js';
 import {DEFAULT_MODEL,modelId} from '../character-model-id.js';
-const loader=new GLTFLoader(),cache=new Map();
+const loader=new GLTFLoader(),cache=new Map(),WHITE=new T.Color('#ffffff');
 let dbPromise;
 function database(){return dbPromise??=(new Promise((resolve,reject)=>{let req=indexedDB.open('ams-character-models',1);req.onupgradeneeded=()=>req.result.createObjectStore('models',{keyPath:'id'});req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)}).catch(e=>{dbPromise=null;throw e}))}
 async function read(id){let db=await database();return new Promise((resolve,reject)=>{let req=db.transaction('models').objectStore('models').get(id);req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)})}
@@ -16,8 +16,11 @@ function prepare(obj){obj.traverse(o=>{if(o.isMesh){o.castShadow=o.receiveShadow
 
 export function loadModel(id=DEFAULT_MODEL){if(cache.has(id))return cache.get(id);let p=(async()=>{if(id===DEFAULT_MODEL)return prepare((await loader.loadAsync(new URL('./Xbot.glb',import.meta.url).href)).scene);let r=await read(id);if(!r)throw Error('Không tìm thấy model '+id+' trong trình duyệt này. Nhập lại GLB hoặc chọn Xbot.');let bytes=await r.blob.arrayBuffer();return prepare((await loader.parseAsync(bytes,'')).scene)})();cache.set(id,p);p.catch(()=>{if(cache.get(id)===p)cache.delete(id)});return p}
 export async function importModel(file){if(!/\.glb$/i.test(file.name))throw Error('Chọn file .glb có rig Mixamo');if(file.size>150*1024*1024)throw Error('Model vượt 150 MB');let bytes=await file.arrayBuffer();checkGLB(bytes);let obj=prepare((await loader.parseAsync(bytes,'')).scene);let probe=createRig(clone(obj));if(!probe.skinned)throw Error('Model không có SkinnedMesh');disposeRig(probe,{materials:false});let id='glb:'+crypto.randomUUID(),name=file.name.replace(/\.glb$/i,'');await write({id,name,blob:file});cache.set(id,Promise.resolve(obj));return {id,name}}
-export function rigKey(spec){return JSON.stringify([modelId(spec),spec.color,spec.bodyScale||1,bodyValues(spec.bodyProportions)])}
-export function makeCharacterRig(source,spec){let scale=spec.bodyScale||1,p=bodyValues(spec.bodyProportions);let amsRig=RIG.map(([n,par,off])=>[n,par,bodyOffset(n,off,p).map(v=>v*scale)]);let model=clone(source);let rig=createRig(model,{amsRig,bodyScale:scale,bodyProportions:p,nativeXbot:modelId(spec)===DEFAULT_MODEL});model.traverse(o=>{if(!o.isMesh)return;let m=[].concat(o.material).map(m=>{let c=m.clone();if(modelId(spec)===DEFAULT_MODEL&&c.color){let joint=/joint/i.test(c.name);c.color.set(joint?'#2a2e35':spec.color||'#cccccc');if(!joint)c.color.lerp(new T.Color('#ffffff'),.25);c.roughness=joint?.35:.5;c.metalness=joint?.7:.05}return c});o.material=Array.isArray(o.material)?m:m[0]});return rig}
+// Uniform bodyScale and Xbot color tint update in O(1) without rebuilding SkinnedMesh.
+export function rigKey(spec){return JSON.stringify([modelId(spec),bodyValues(spec.bodyProportions)])}
+export function tintRig(rig,spec){if(!rig||modelId(spec)!==DEFAULT_MODEL)return rig;let hex=spec.color||'#cccccc';if(rig._tintHex===hex)return rig;rig._tintHex=hex;rig.model.traverse(o=>{if(!o.isMesh)return;for(let c of [].concat(o.material)){if(!c?.color)continue;let joint=/joint/i.test(c.name);c.color.set(joint?'#2a2e35':hex);if(!joint)c.color.lerp(WHITE,.25);c.roughness=joint?.35:.5;c.metalness=joint?.7:.05}});return rig}
+export {scaleRig};
+export function makeCharacterRig(source,spec){let scale=spec.bodyScale||1,p=bodyValues(spec.bodyProportions);let amsRig=RIG.map(([n,par,off])=>[n,par,bodyOffset(n,off,p).map(v=>v*scale)]);let model=clone(source);let rig=createRig(model,{amsRig,bodyScale:scale,bodyProportions:p,nativeXbot:modelId(spec)===DEFAULT_MODEL});model.traverse(o=>{if(!o.isMesh)return;let m=[].concat(o.material).map(m=>m.clone());o.material=Array.isArray(o.material)?m:m[0]});tintRig(rig,spec);return rig}
 export function makeRestPreview(source,spec){let rig=makeCharacterRig(source,spec);applyPose(rig,fk({pos:[0,0,0],yaw:0,rot:{},bodyScale:spec.bodyScale||1,bodyProportions:spec.bodyProportions}),()=>null);rig.wrap.updateMatrixWorld(true);return rig}
 // Geometry and textures belong to cached templates; only cloned materials and skeleton textures are disposed.
 export function disposeRig(rig,{materials=true}={}){let mats=new Set(),skeletons=new Set();rig?.model.traverse(o=>{if(o.isMesh&&materials)for(let m of [].concat(o.material))mats.add(m);if(o.isSkinnedMesh)skeletons.add(o.skeleton)});mats.forEach(m=>m?.dispose());skeletons.forEach(s=>s.dispose());rig?.wrap.removeFromParent()}

@@ -4,11 +4,12 @@
 // một lần (M), rồi mỗi frame: hướng thế giới xương = hướng ams × M. Sau đó IK hai đoạn cho chân/tay
 // để cổ chân, cổ tay rơi đúng toạ độ ams (giữ khoá chân và điểm chạm của đòn đánh).
 import * as THREE from 'three';
-import {fitLimb,yTwist} from './limb-fit.js?v=19';
+import {fitLimb,yTwist} from './limb-fit.js';
 
 const V3 = THREE.Vector3, QT = THREE.Quaternion;
 const AMS_LEG = 0.88;      // hông → cổ chân trong ams
 const AMS_ANKLE = 0.08675877;    // cổ chân cách sàn khi đứng
+const geomBoundsCache = new WeakMap();
 
 export const boneKey = n => n.replace(/^.*?mixamorig\d*[:_]?/i, '').replace(/[^A-Za-z0-9]/g, '');
 const qa = a => new QT(a[0], a[1], a[2], a[3]);
@@ -170,18 +171,28 @@ export function createRig(model, opts = {}) {
     }
   });
 
-  // ---- Tỉ lệ và độ cao ----
+  // ---- Tỉ lệ và độ cao (cache biên CPU-skin theo geometry gốc để kéo tỷ lệ tức thì) ----
   const len = (a, b) => worldP(B(a)).distanceTo(worldP(B(b)));
   const legLen = (len('LeftUpLeg', 'LeftLeg') + len('LeftLeg', 'LeftFoot') + len('RightUpLeg', 'RightLeg') + len('RightLeg', 'RightFoot')) / 2;
   if (!Number.isFinite(legLen) || legLen < 1e-6) throw Error("Chiều dài chân model không hợp lệ");
-  const scale = AMS_LEG / legLen * (opts.bodyScale || 1);
-  const box = new THREE.Box3().setFromObject(model, true);
-  const floorY = Number.isFinite(box.min.y) ? box.min.y : 0;
+  const bodyScale = opts.bodyScale || 1;
+  const baseScale = AMS_LEG / legLen;
+  const scale = baseScale * bodyScale;
+  const cacheKey = skinned?.geometry || null;
+  let bounds = cacheKey ? geomBoundsCache.get(cacheKey) : null;
+  if (!bounds) {
+    const box = new THREE.Box3().setFromObject(model, true);
+    bounds = { floorY: Number.isFinite(box.min.y) ? box.min.y : 0, maxY: Number.isFinite(box.max.y) ? box.max.y : 1.792 / baseScale };
+    if (cacheKey) geomBoundsCache.set(cacheKey, bounds);
+  }
+  const { floorY, maxY } = bounds;
   const ankleY = (worldP(B('LeftFoot')).y + worldP(B('RightFoot')).y) / 2 - floorY;
-  let lift = ankleY * scale * (opts.bodyProportions?.foot ?? 1) - AMS_ANKLE * (opts.bodyScale || 1);                      // bù độ cao cổ chân khác ams
+  const baseLift = ankleY * baseScale * (opts.bodyProportions?.foot ?? 1) - AMS_ANKLE;
+  let lift = baseLift * bodyScale;                      // bù độ cao cổ chân khác ams
   const midUp = worldP(B('LeftUpLeg')).add(worldP(B('RightUpLeg'))).multiplyScalar(.5);
   const hipsOffset = worldP(B('Hips')).sub(midUp).multiplyScalar(scale);   // hông Mixamo so với khớp háng
-  const height = (box.max.y - floorY) * scale;
+  const baseHeight = (maxY - floorY) * baseScale;
+  const height = baseHeight * bodyScale;
   wrap.scale.setScalar(scale);
   wrap.updateMatrixWorld(true);
 
@@ -280,8 +291,24 @@ export function createRig(model, opts = {}) {
     { kind: 'arm', a: B(S + 'Arm'), b: B(S + 'ForeArm'), c: B(S + 'Hand'), upper: s + '_shoulder', mid: s + '_elbow', end: s + '_wrist' },
   ]);
   const endMap = new Map(mapped.map(m => [m.bone, m]));
+  const baseHipsOffset = hipsOffset.clone().divideScalar(bodyScale);
+  const effectiveBaseLift = lift / bodyScale;
 
-  return { wrap, model, bones, skinned, mapped, fingers, rest, scale, lift, hipsOffset, height, limbs, endMap, matched, native };
+  return { wrap, model, bones, skinned, mapped, fingers, rest, scale, baseScale, bodyScale, lift, baseLift: effectiveBaseLift, hipsOffset, baseHipsOffset, height, baseHeight, limbs, endMap, matched, native };
+}
+
+// O(1) uniform resize without cloning SkinnedMesh or recomputing inverse bind matrices.
+export function scaleRig(rig, bodyScale = 1) {
+  const s = Number.isFinite(bodyScale) && bodyScale > 0 ? bodyScale : 1;
+  if (!rig || Math.abs((rig.bodyScale || 1) - s) < 1e-9) return rig;
+  rig.bodyScale = s;
+  rig.scale = rig.baseScale * s;
+  rig.height = rig.baseHeight * s;
+  rig.lift = rig.baseLift * s;
+  rig.hipsOffset.copy(rig.baseHipsOffset).multiplyScalar(s);
+  rig.wrap.scale.setScalar(rig.scale);
+  rig.wrap.updateMatrixWorld(true);
+  return rig;
 }
 
 const _q = new QT(), _q2 = new QT(), _v = new V3();

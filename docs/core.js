@@ -1,8 +1,8 @@
 import {XBOT_RIG,XBOT_ANKLE} from './xbot-anatomy.js';
-import {ANIME_PRESETS,animeEase,isAnimeEase} from './anime-curves.js?v=1.0.0-rc.20.1';
-import {bodyOffset,validBody,bodyMargin} from './body-proportions.js?v=1.0.0-rc.20.1';
+import {ANIME_PRESETS,animeEase,isAnimeEase} from './anime-curves.js';
+import {bodyOffset,rigBodyOffsets,validBody,bodyMargin} from './body-proportions.js';
 // AI Motion Studio core: pure data logic (no DOM, no Three.js). Runs in browser and Node.
-export const APP_VERSION='1.0.0-rc.20';
+export const APP_VERSION='1.0.0-rc.21';
 export const SCHEMA_VERSION=2;
 export const EASES=['smooth','linear','easeIn','easeOut','easeInOut','hold','strike','overshoot',...ANIME_PRESETS.map(([id])=>id)];
 // Also accepted: "cubic-bezier(x1,y1,x2,y2)" (CSS syntax). Unknown/missing ease = smooth (v0.11 behaviour).
@@ -62,9 +62,15 @@ export function sample(keys,t){let n=keys.length;if(!n)return 0;if(t<=keys[0][0]
  // first index i with t<=keys[i][0] (same key the v0.11 linear scan picks)
  let lo=1,hi=n-1;while(lo<hi){let m=(lo+hi)>>1;if(t<=keys[m][0])hi=m;else lo=m+1}
  let a=keys[lo-1],b=keys[lo],u=(t-a[0])/(b[0]-a[0]);u=easeValue(u,b[2]);return a[1]+(b[1]-a[1])*u}
-// Preset track -> numeric keys per finger joint/axis (cached per keys content).
-const presetCache=new WeakMap();
-export function presetChannels(track){let c=presetCache.get(track),sig=JSON.stringify(track.keys);if(c&&c.sig===sig)return c.ch;let side=track.joint[0],ch={};for(let j of fingerJoints(side))for(let ax of 'xyz')ch[j+'.'+ax]=[];for(let k of track.keys){let a=presetAngles(k[1],side)||presetAngles('open',side);for(let j in a)for(let ax of 'xyz'){let key=[k[0],a[j][ax]];if(k.length>2)key.push(k[2]);ch[j+'.'+ax].push(key)}}presetCache.set(track,{sig,ch});return ch}
+// Preset track -> numeric keys per finger joint/axis (cached per keys content without per-frame JSON.stringify).
+const presetCache=new WeakMap(),AX_IDX={x:0,y:1,z:2};
+function samePresetSnap(keys,snap){if(!Array.isArray(keys)||keys.length*3!==snap.length)return false;for(let i=0,j=0;i<keys.length;i++,j+=3){let k=keys[i];if(!k||k[0]!==snap[j]||k[1]!==snap[j+1]||k[2]!==snap[j+2])return false}return true}
+export function presetChannels(track){let c=presetCache.get(track);if(c&&samePresetSnap(track.keys,c.snap))return c.ch;let side=track.joint[0],ch={},entries=[],snap=new Array(track.keys.length*3);
+ for(let i=0;i<track.keys.length;i++){let k=track.keys[i];snap[i*3]=k?.[0];snap[i*3+1]=k?.[1];snap[i*3+2]=k?.[2]}
+ for(let j of fingerJoints(side))for(let ax of 'xyz'){let arr=[];ch[j+'.'+ax]=arr;entries.push([j,AX_IDX[ax],arr])}
+ for(let k of track.keys){let a=presetAngles(k[1],side)||presetAngles('open',side);for(let j in a)for(let ax of 'xyz'){let key=k.length>2?[k[0],a[j][ax],k[2]]:[k[0],a[j][ax]];ch[j+'.'+ax].push(key)}}
+ presetCache.set(track,{snap,ch,entries});return ch}
+function presetEntries(track){presetChannels(track);return presetCache.get(track).entries}
 // Binary search directly in camera keys, avoiding per-frame allocation of dense channels.
 export function sampleCamera(keys,t,i){let fallback=i===8?DEFAULT_LENS:DEFAULT_CAMERA[[1,2,3,5,6,7].indexOf(i)],read=k=>i===8?(Number.isFinite(k[8])?k[8]:fallback):(k[i]??fallback);if(!keys?.length)return fallback;let n=keys.length;if(t<=keys[0][0])return read(keys[0]);if(t>keys[n-1][0])return read(keys[n-1]);let lo=1,hi=n-1;while(lo<hi){let m=(lo+hi)>>1;if(t<=keys[m][0])hi=m;else lo=m+1}let a=keys[lo-1],b=keys[lo],u=easeValue((t-a[0])/(b[0]-a[0]),b[4]);let v=read(a)+(read(b)-read(a))*u;if(isAnimeEase(b[4])){if(i===2)v=Math.max(-89.5,Math.min(89.5,v));if(i===3||i===8)v=Math.max(.01,v)}return v}
 export function cameraChannel(cameraKeys,i){let j=[1,2,3,5,6,7].indexOf(i);return cameraKeys.map(v=>[v[0],v[i]??DEFAULT_CAMERA[j],v[4]])}
@@ -181,27 +187,38 @@ export const Q={
  rot:(q,v)=>{let [x,y,z,w]=q,ix=w*v[0]+y*v[2]-z*v[1],iy=w*v[1]+z*v[0]-x*v[2],iz=w*v[2]+x*v[1]-y*v[0],iw=-x*v[0]-y*v[1]-z*v[2];return [ix*w+iw*-x+iy*-z-iz*-y,iy*w+iw*-y+iz*-x-ix*-z,iz*w+iw*-z+ix*-y-iy*-x]},
  euler:(x,y,z)=>{let c1=Math.cos(x/2),c2=Math.cos(y/2),c3=Math.cos(z/2),s1=Math.sin(x/2),s2=Math.sin(y/2),s3=Math.sin(z/2);return [s1*c2*c3+c1*s2*s3,c1*s2*c3-s1*c2*s3,c1*c2*s3+s1*s2*c3,c1*c2*c3-s1*s2*s3]},
  toEuler:q=>{let [x,y,z,w]=q,m11=1-2*(y*y+z*z),m12=2*(x*y-w*z),m13=2*(x*z+w*y),m22=1-2*(x*x+z*z),m23=2*(y*z-w*x),m32=2*(y*z+w*x),m33=1-2*(x*x+y*y),ey=Math.asin(Math.max(-1,Math.min(1,m13)));return Math.abs(m13)<.9999999?[Math.atan2(-m23,m33),ey,Math.atan2(-m12,m11)]:[Math.atan2(m32,m22),ey,0]},
- fromUnit:(a,b)=>{let r=a[0]*b[0]+a[1]*b[1]+a[2]*b[2]+1,q;if(r<1e-8){q=Math.abs(a[0])>Math.abs(a[2])?[-a[1],a[0],0,0]:[0,-a[2],a[1],0]}else q=[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0],r];let l=Math.hypot(...q);return q.map(v=>v/l)},
- slerp:(a,b,t)=>{let d=a[0]*b[0]+a[1]*b[1]+a[2]*b[2]+a[3]*b[3];if(d<0){b=b.map(v=>-v);d=-d}if(d>.9995){let q=a.map((v,i)=>v+(b[i]-v)*t),l=Math.hypot(...q);return q.map(v=>v/l)}let th=Math.acos(d),s=Math.sin(th);return a.map((v,i)=>(v*Math.sin((1-t)*th)+b[i]*Math.sin(t*th))/s)}};
+ fromUnit:(a,b)=>{let r=a[0]*b[0]+a[1]*b[1]+a[2]*b[2]+1,qx,qy,qz,qw;if(r<1e-8){if(Math.abs(a[0])>Math.abs(a[2])){qx=-a[1];qy=a[0];qz=0;qw=0}else{qx=0;qy=-a[2];qz=a[1];qw=0}}else{qx=a[1]*b[2]-a[2]*b[1];qy=a[2]*b[0]-a[0]*b[2];qz=a[0]*b[1]-a[1]*b[0];qw=r}let l=Math.hypot(qx,qy,qz,qw)||1;return [qx/l,qy/l,qz/l,qw/l]},
+ slerp:(a,b,t)=>{let bx=b[0],by=b[1],bz=b[2],bw=b[3],d=a[0]*bx+a[1]*by+a[2]*bz+a[3]*bw;if(d<0){bx=-bx;by=-by;bz=-bz;bw=-bw;d=-d}if(d>.9995){let qx=a[0]+(bx-a[0])*t,qy=a[1]+(by-a[1])*t,qz=a[2]+(bz-a[2])*t,qw=a[3]+(bw-a[3])*t,l=Math.hypot(qx,qy,qz,qw)||1;return [qx/l,qy/l,qz/l,qw/l]}let th=Math.acos(d),s=Math.sin(th),w0=Math.sin((1-t)*th)/s,w1=Math.sin(t*th)/s;return [a[0]*w0+bx*w1,a[1]*w0+by*w1,a[2]*w0+bz*w1,a[3]*w0+bw*w1]}};
 const V={sub:(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],add:(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]],mul:(a,s)=>[a[0]*s,a[1]*s,a[2]*s],dot:(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],len:a=>Math.hypot(a[0],a[1],a[2]),norm:a=>{let l=Math.hypot(a[0],a[1],a[2])||1;return [a[0]/l,a[1]/l,a[2]/l]},lerp:(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t]};
 export {V};
+const PARENT_OF=Object.fromEntries(RIG.map(([n,p])=>[n,p]));
 // Track index per actor (cached on the tracks array; key arrays are read live).
 const idxCache=new WeakMap();
 export function actorTracks(p,id){let c=idxCache.get(p.tracks);if(!c||c.len!==p.tracks.length){c={len:p.tracks.length,m:new Map()};for(let t of p.tracks){if(!c.m.has(t.actor))c.m.set(t.actor,{presets:[],tracks:[],contacts:{}});let e=c.m.get(t.actor);if(isPresetTrack(t))e.presets.push(t);else if(isContactTrack(t))e.contacts[t.joint[0]]=t;else e.tracks.push(t)}idxCache.set(p.tracks,c)}return c.m.get(id)||{presets:[],tracks:[],contacts:{}}}
 // Local pose of one character from tracks only (same order/maths as engine pose()). Degrees.
-export function evalLocal(p,id,t){let c=p.characters.find(c=>c.id===id);if(!c)return null;let out={pos:c.position.slice(),yaw:c.yaw||0,bodyScale:c.bodyScale||1,bodyProportions:c.bodyProportions,rot:{}},e=actorTracks(p,id);
- for(let pt of e.presets){let ch=presetChannels(pt);for(let k in ch){let [j,ax]=k.split('.');(out.rot[j]||(out.rot[j]=[0,0,0]))['xyz'.indexOf(ax)]=sample(ch[k],t)}}
- for(let tr of e.tracks){if(tr.joint==='$root'){if(tr.axis==='yaw')out.yaw=sample(tr.keys,t);else if(tr.axis in {x:1,y:1,z:1})out.pos['xyz'.indexOf(tr.axis)]=sample(tr.keys,t)}else if(JOINT_SET.has(tr.joint)&&tr.axis in {x:1,y:1,z:1})(out.rot[tr.joint]||(out.rot[tr.joint]=[0,0,0]))['xyz'.indexOf(tr.axis)]=sample(tr.keys,t)}
+export function evalLocal(p,id,t){let c=null,chars=p.characters;for(let i=0;i<chars.length;i++)if(chars[i].id===id){c=chars[i];break}if(!c)return null;
+ let out={pos:[c.position[0],c.position[1],c.position[2]],yaw:c.yaw||0,bodyScale:c.bodyScale||1,bodyProportions:c.bodyProportions,rot:{}},e=actorTracks(p,id);
+ for(let i=0;i<e.presets.length;i++){let entries=presetEntries(e.presets[i]);for(let k=0;k<entries.length;k++){let [j,ai,arr]=entries[k];if(arr.length)(out.rot[j]||(out.rot[j]=[0,0,0]))[ai]=sample(arr,t)}}
+ for(let i=0;i<e.tracks.length;i++){let tr=e.tracks[i];if(tr.joint==='$root'){if(tr.axis==='yaw')out.yaw=sample(tr.keys,t);else{let ai=AX_IDX[tr.axis];if(ai!==undefined)out.pos[ai]=sample(tr.keys,t)}}else if(JOINT_SET.has(tr.joint)){let ai=AX_IDX[tr.axis];if(ai!==undefined)(out.rot[tr.joint]||(out.rot[tr.joint]=[0,0,0]))[ai]=sample(tr.keys,t)}}
  return out}
 // World positions/orientations of every joint.
-export function fk(local){let pos={},q={},rq=Q.euler(0,local.yaw*R,0);pos.$root=local.pos.slice();q.$root=rq;
- for(let [n,par,off] of RIG){let pp=par?pos[par]:local.pos,pq=par?q[par]:rq,r=local.rot[n]||[0,0,0];pos[n]=V.add(pp,Q.rot(pq,V.mul(bodyOffset(n,off,local.bodyProportions),local.bodyScale||1)));q[n]=Q.mul(pq,Q.euler(r[0]*R,r[1]*R,r[2]*R))}return {pos,q,bodyScale:local.bodyScale||1,bodyProportions:local.bodyProportions}}
+export function fk(local){let pos={},q={},scale=local.bodyScale||1,offs=rigBodyOffsets(local.bodyProportions),rot=local.rot,hy=local.yaw*R*.5,rq=[0,Math.sin(hy),0,Math.cos(hy)];
+ pos.$root=[local.pos[0],local.pos[1],local.pos[2]];q.$root=rq;
+ for(let i=0;i<RIG.length;i++){let n=RIG[i][0],par=RIG[i][1],off=offs[i],pp=par?pos[par]:local.pos,pq=par?q[par]:rq;
+  let ox=off[0]*scale,oy=off[1]*scale,oz=off[2]*scale,qx=pq[0],qy=pq[1],qz=pq[2],qw=pq[3];
+  let ix=qw*ox+qy*oz-qz*oy,iy=qw*oy+qz*ox-qx*oz,iz=qw*oz+qx*oy-qy*ox,iw=-qx*ox-qy*oy-qz*oz;
+  pos[n]=[pp[0]+ix*qw+iw*-qx+iy*-qz-iz*-qy,pp[1]+iy*qw+iw*-qy+iz*-qx-ix*-qz,pp[2]+iz*qw+iw*-qz+ix*-qy-iy*-qx];
+  let r=rot[n];if(!r||(r[0]===0&&r[1]===0&&r[2]===0)){q[n]=[qx,qy,qz,qw]}else{
+   let rx=r[0]*R*.5,ry=r[1]*R*.5,rz=r[2]*R*.5,c1=Math.cos(rx),c2=Math.cos(ry),c3=Math.cos(rz),s1=Math.sin(rx),s2=Math.sin(ry),s3=Math.sin(rz);
+   let bx=s1*c2*c3+c1*s2*s3,by=c1*s2*c3-s1*c2*s3,bz=c1*c2*s3+s1*s2*c3,bw=c1*c2*c3-s1*s2*s3;
+   q[n]=[qw*bx+qx*bw+qy*bz-qz*by,qw*by-qx*bz+qy*bw+qz*bx,qw*bz+qx*by-qy*bx+qz*bw,qw*bw-qx*bx-qy*by-qz*bz]}}
+ return {pos,q,bodyScale:scale,bodyProportions:local.bodyProportions}}
 export const OFFSET=Object.fromEntries(RIG.map(([n,,o])=>[n,o]));
 // Analytic 2-bone IK on (upper, mid, end). Returns new local rotations (deg) for upper, mid and optionally end orientation.
 export function solveTwoBone(w,local,upper,mid,end,target,endQ,poleHint){let A=w.pos[upper],B=w.pos[mid],C=w.pos[end],l1=V.len(V.sub(B,A)),l2=V.len(V.sub(C,B)),ta=V.sub(target,A),dist=V.len(ta);if(dist<1e-6)return null;let u=V.mul(ta,1/dist),d=Math.min(Math.max(dist,Math.abs(l1-l2)+1e-5),l1+l2-1e-5),along=(l1*l1-l2*l2+d*d)/(2*d),h=Math.sqrt(Math.max(0,l1*l1-along*along));
  let pole;if(poleHint){pole=V.sub(poleHint,V.mul(u,V.dot(poleHint,u)))}else{let ac=V.norm(V.sub(C,A));pole=V.sub(B,A);pole=V.sub(pole,V.mul(ac,V.dot(pole,ac)));pole=V.sub(pole,V.mul(u,V.dot(pole,u)))}if(V.len(pole)<1e-4){pole=Q.rot(w.q.hips,[0,0,-1]);pole=V.sub(pole,V.mul(u,V.dot(pole,u)))}if(V.len(pole)<1e-6)pole=[0,1,0];pole=V.norm(pole);
  let B2=V.add(V.add(A,V.mul(u,along)),V.mul(pole,h)),C2=V.add(A,V.mul(u,d));
- let parQ=w.q[RIG.find(r=>r[0]===upper)[1]],upW=Q.mul(Q.fromUnit(V.norm(V.sub(B,A)),V.norm(V.sub(B2,A))),w.q[upper]);
+ let parQ=w.q[PARENT_OF[upper]],upW=Q.mul(Q.fromUnit(V.norm(V.sub(B,A)),V.norm(V.sub(B2,A))),w.q[upper]);
  let midLocal=Q.euler(...(local.rot[mid]||[0,0,0]).map(v=>v*R)),midW=Q.mul(upW,midLocal),cur=Q.rot(midW,OFFSET[end]),midW2=Q.mul(Q.fromUnit(V.norm(cur),V.norm(V.sub(C2,B2))),midW);
  let res={[upper]:Q.toEuler(Q.mul(Q.inv(parQ),upW)).map(v=>v/R),[mid]:Q.toEuler(Q.mul(Q.inv(upW),midW2)).map(v=>v/R)};
  if(endQ)res[end]=Q.toEuler(Q.mul(Q.inv(midW2),endQ)).map(v=>v/R);return res}
@@ -209,12 +226,12 @@ export function solveTwoBone(w,local,upper,mid,end,target,endQ,poleHint){let A=w
 // the upper joint aims the chain at the target and twists it so the middle joint points toward `pole`.
 export function solveHinge(w,local,upper,mid,end,target,endQ,pole,sign=1){let A=w.pos[upper],B=w.pos[mid],Cc=w.pos[end],l1=V.len(V.sub(B,A)),l2=V.len(V.sub(Cc,B)),ta=V.sub(target,A),dist=V.len(ta);if(dist<1e-6||l1<1e-6||l2<1e-6)return null;
  let d=Math.min(Math.max(dist,Math.abs(l1-l2)+1e-5),l1+l2-1e-5),bend=Math.PI-Math.acos(Math.max(-1,Math.min(1,(l1*l1+l2*l2-d*d)/(2*l1*l2)))),u=V.mul(ta,1/dist);
- let par=RIG.find(r=>r[0]===upper)[1],l2c={...local,rot:{...local.rot,[mid]:[sign*bend/R,0,0]}},w2=fk(l2c);
+ let par=PARENT_OF[upper],l2c={...local,rot:{...local.rot,[mid]:[sign*bend/R,0,0]}},w2=fk(l2c);
  let q1=Q.fromUnit(V.norm(V.sub(w2.pos[end],w2.pos[upper])),u),upW=Q.mul(q1,w2.q[upper]);
  let kneeDir=Q.rot(upW,OFFSET[mid]),kp=V.sub(kneeDir,V.mul(u,V.dot(kneeDir,u))),pp=pole?V.sub(pole,V.mul(u,V.dot(pole,u))):null;
  if(pp&&V.len(kp)>1e-6&&V.len(pp)>1e-6){kp=V.norm(kp);pp=V.norm(pp);let c=Math.max(-1,Math.min(1,V.dot(kp,pp))),cr=[kp[1]*pp[2]-kp[2]*pp[1],kp[2]*pp[0]-kp[0]*pp[2],kp[0]*pp[1]-kp[1]*pp[0]],ang=Math.atan2(V.dot(cr,u),c),h=ang/2,s=Math.sin(h);upW=Q.mul([u[0]*s,u[1]*s,u[2]*s,Math.cos(h)],upW)}
  let res={[upper]:Q.toEuler(Q.mul(Q.inv(w.q[par]),upW)).map(v=>v/R),[mid]:[sign*bend/R,0,0]};
- if(endQ){let midW=Q.mul(upW,Q.euler(sign*bend,0,0)),endPar=RIG.find(r=>r[0]===end)[1];let pw=midW;if(endPar!==mid){pw=Q.mul(midW,Q.euler(...(local.rot[endPar]||[0,0,0]).map(v=>v*R)))}res[end]=Q.toEuler(Q.mul(Q.inv(pw),endQ)).map(v=>v/R)}
+ if(endQ){let midW=Q.mul(upW,Q.euler(sign*bend,0,0)),endPar=PARENT_OF[end];let pw=midW;if(endPar!==mid){pw=Q.mul(midW,Q.euler(...(local.rot[endPar]||[0,0,0]).map(v=>v*R)))}res[end]=Q.toEuler(Q.mul(Q.inv(pw),endQ)).map(v=>v/R)}
  return res}
 // Contact track: [[t,1],[t,0]...] step function. Returns {on, start, release}.
 // Values: 0 lifted, 1 planted (position + orientation locked), 2 pivot (position locked, foot turns with the leg).
@@ -279,32 +296,46 @@ const MARGIN={head:.09,L_ankle:XBOT_ANKLE,R_ankle:XBOT_ANKLE,L_toe2_1:TOE_SOLE,R
 export function lowestPoint(w){let m=Infinity;for(let j in MARGIN)m=Math.min(m,w.pos[j][1]-bodyMargin(j,MARGIN[j],w));return m}
 
 // ======================= v0.13: automatic motion check (report for AI self-repair) =======================
+const ZERO3=[0,0,0];
 export function checkMotion(p,{step}={}){let issues=[],fps=p.fps,dt=step||1/fps,n=Math.floor(p.duration/dt+1e-9),add=(sev,code,o)=>issues.push({severity:sev,code,...o});
  let runs=new Map(),open=(key,t,o)=>{let r=runs.get(key);if(r&&Math.abs(r.to-(t-dt))<1e-6){r.to=t;r.peak=Math.max(r.peak,o.peak??0);return}if(r)flush(key);runs.set(key,{from:t,to:t,peak:o.peak??0,...o})},flush=key=>{let r=runs.get(key);runs.delete(key);if(!r)return;let {sev,code,from,to,peak,min,...rest}=r;if(to-from+dt<(min||0))return;add(sev,code,{from:+from.toFixed(3),to:+to.toFixed(3),peak:+peak.toFixed(3),...rest})};
- let prev=new Map();
- for(let i=0;i<=n;i++){let t=i*dt,ws={};for(let c of p.characters){let l=evalPose(p,c.id,t);if(!l)continue;let w=fk(l);ws[c.id]=w;let e=actorTracks(p,c.id),pv=prev.get(c.id);
+ let prev=new Map(),lockCache=new Map();
+ const lockedAnklePos=(cid,start,side)=>{let k=cid+'|'+start,w=lockCache.get(k);if(!w){w=fk(evalLocal(p,cid,start));lockCache.set(k,w)}return w.pos[side+'_ankle']};
+ for(let i=0;i<=n;i++){let t=i*dt,ws={};for(let c of p.characters){let l=evalPose(p,c.id,t);if(!l)continue;let w=fk(l);ws[c.id]=w;let e=actorTracks(p,c.id),pv=prev.get(c.id),sc=l.bodyScale||1,ah=ankleHeight(l);
   let low=Infinity,lowJ='';for(let j of BODY_JOINTS){let y=w.pos[j][1]-bodyMargin(j,MARGIN[j]??.03,w);if(y<low){low=y;lowJ=j}}
-  if(low<-.03)open(c.id+'|pen',t,{sev:'error',code:'GROUND_PENETRATION',actor:c.id,joint:lowJ,peak:-low,message:`${c.id}: ${lowJ} xuyên sàn`,fix:'Nâng track $root y, hoặc giảm gập hông/gối; dùng pose có ground=true'});else flush(c.id+'|pen');
-  for(let s of ['L','R']){let a=w.pos[s+'_ankle'],st=e.contacts[s]?contactAt(e.contacts[s].keys,t):null,locked=st&&(st.on||t-st.release<FOOT_BLEND);
-   if(pv&&!e.contacts[s]&&a[1]<ANKLE_HEIGHT+.02&&pv.pos[s+'_ankle'][1]<ANKLE_HEIGHT+.02){let sp=Math.hypot(a[0]-pv.pos[s+'_ankle'][0],a[2]-pv.pos[s+'_ankle'][2])/dt;if(sp>.3)open(c.id+'|slide'+s,t,{sev:'warning',code:'FOOT_SLIDE',actor:c.id,joint:s+'_foot',peak:sp,min:.15,message:`${c.id}: chân ${s} trượt trên sàn`,fix:`Thêm contact {"actor":"${c.id}","joint":"${s}_foot","axis":"contact"} = 1 khi chân chạm đất, 0 khi nhấc`});else flush(c.id+'|slide'+s)}else flush(c.id+'|slide'+s)
-   if(st&&st.on){let lk=fk(evalLocal(p,c.id,st.start)).pos[s+'_ankle'],gy=a[1]-Math.max(lk[1]<ANKLE_HEIGHT+.02?ANKLE_HEIGHT:lk[1],ANKLE_HEIGHT),gap=Math.max(Math.hypot(lk[0]-a[0],lk[2]-a[2]),gy>.085?gy-.085:0,gy<-.01?-gy:0);if(gap>.03)open(c.id+'|reach'+s,t,{sev:'warning',code:'FOOT_LOCK_STRETCH',actor:c.id,joint:s+'_foot',peak:gap,message:`${c.id}: chân ${s} đang khoá nhưng không với tới (thân đi quá xa)`,fix:'Giảm quãng di chuyển $root trong lúc chân khoá, hoặc đặt contact=0 sớm hơn'});else flush(c.id+'|reach'+s)}else flush(c.id+'|reach'+s)}
-  let feetY=Math.min(w.pos.L_ankle[1],w.pos.R_ankle[1]);if(feetY>ANKLE_HEIGHT+.15)open(c.id+'|air',t,{sev:'info',code:'AIRBORNE',actor:c.id,peak:feetY-ANKLE_HEIGHT,min:.9,message:`${c.id}: lơ lửng trên không lâu`,fix:'Nếu không phải bay/nhảy, hạ $root y'});else flush(c.id+'|air');
-  if(pv)for(let j of BODY_JOINTS){let a=l.rot[j]||[0,0,0],b=pv.rot[j]||[0,0,0];for(let k=0;k<3;k++){let sp=Math.abs(a[k]-b[k])/dt;if(sp>2800)open(c.id+'|spd|'+j+k,t,{sev:'warning',code:'JOINT_SPEED',actor:c.id,joint:j,axis:'xyz'[k],peak:sp,message:`${c.id}: ${j}.${'xyz'[k]} quay quá nhanh (${Math.round(sp)}°/s) – giật hoặc lật góc`,fix:'Thêm key trung gian, tránh nhảy >180° giữa 2 key (dùng góc liên tục, ví dụ 190 thay vì -170)'});else flush(c.id+'|spd|'+j+k)}}
-  for(let s of ['L','R']){let k=l.rot[s+'_knee']||[0,0,0],el=l.rot[s+'_elbow']||[0,0,0];if(k[0]<-12)open(c.id+'|hyper'+s,t,{sev:'warning',code:'KNEE_HYPEREXTENSION',actor:c.id,joint:s+'_knee',peak:-k[0],message:`${c.id}: gối ${s} gập ngược ${Math.round(k[0])}°`,fix:'Gối chỉ gập dương (x>0): sửa key gối hoặc giảm quãng di chuyển khi chân khoá'});else flush(c.id+'|hyper'+s);if(el[0]>15)open(c.id+'|elb'+s,t,{sev:'warning',code:'ELBOW_HYPEREXTENSION',actor:c.id,joint:s+'_elbow',peak:el[0],message:`${c.id}: khuỷu ${s} gập ngược`,fix:'Khuỷu chỉ gập âm (x<0)'});else flush(c.id+'|elb'+s)
-   let ct=e.contacts[s]?contactAt(e.contacts[s].keys,t):null;if(pv&&ct&&!ct.on&&t-ct.release>FOOT_BLEND){let a=w.pos[s+'_ankle'],b=pv.pos[s+'_ankle'],sp=Math.hypot(a[0]-b[0],a[2]-b[2])/dt;if(a[1]<ANKLE_HEIGHT+.02&&sp>.5)open(c.id+'|scuff'+s,t,{sev:'warning',code:'FOOT_SCUFF',actor:c.id,joint:s+'_foot',peak:sp,min:.1,message:`${c.id}: chân ${s} đang nhấc nhưng cạ sát sàn`,fix:'Gập gối/háng chân bước nhiều hơn giữa bước, hoặc đặt contact=1 nếu chân thật sự chạm đất'});else flush(c.id+'|scuff'+s)}else flush(c.id+'|scuff'+s)}
+  if(low<-.03*sc)open(c.id+'|pen',t,{sev:'error',code:'GROUND_PENETRATION',actor:c.id,joint:lowJ,peak:-low,message:`${c.id}: ${lowJ} xuyên sàn`,fix:'Nâng track $root y, hoặc giảm gập hông/gối; dùng pose có ground=true'});else flush(c.id+'|pen');
+  for(let s of ['L','R']){let a=w.pos[s+'_ankle'],st=e.contacts[s]?contactAt(e.contacts[s].keys,t):null;
+   if(pv&&!e.contacts[s]&&a[1]<ah+.02*sc&&pv.pos[s+'_ankle'][1]<ah+.02*sc){let sp=Math.hypot(a[0]-pv.pos[s+'_ankle'][0],a[2]-pv.pos[s+'_ankle'][2])/dt;if(sp>.3*Math.min(1,sc))open(c.id+'|slide'+s,t,{sev:'warning',code:'FOOT_SLIDE',actor:c.id,joint:s+'_foot',peak:sp,min:.15,message:`${c.id}: chân ${s} trượt trên sàn`,fix:`Thêm contact {"actor":"${c.id}","joint":"${s}_foot","axis":"contact"} = 1 khi chân chạm đất, 0 khi nhấc`});else flush(c.id+'|slide'+s)}else flush(c.id+'|slide'+s)
+   if(st&&st.on){let lk=lockedAnklePos(c.id,st.start,s),gy=a[1]-Math.max(lk[1]<ah+.02*sc?ah:lk[1],ah),gap=Math.max(Math.hypot(lk[0]-a[0],lk[2]-a[2]),gy>.085*sc?gy-.085*sc:0,gy<-.01*sc?-gy:0);if(gap>.03*sc)open(c.id+'|reach'+s,t,{sev:'warning',code:'FOOT_LOCK_STRETCH',actor:c.id,joint:s+'_foot',peak:gap,message:`${c.id}: chân ${s} đang khoá nhưng không với tới (thân đi quá xa)`,fix:'Giảm quãng di chuyển $root trong lúc chân khoá, hoặc đặt contact=0 sớm hơn'});else flush(c.id+'|reach'+s)}else flush(c.id+'|reach'+s)}
+  let feetY=Math.min(w.pos.L_ankle[1],w.pos.R_ankle[1]);if(feetY>ah+.15*sc)open(c.id+'|air',t,{sev:'info',code:'AIRBORNE',actor:c.id,peak:feetY-ah,min:.9,message:`${c.id}: lơ lửng trên không lâu`,fix:'Nếu không phải bay/nhảy, hạ $root y'});else flush(c.id+'|air');
+  if(pv)for(let j of BODY_JOINTS){let a=l.rot[j]||ZERO3,b=pv.rot[j]||ZERO3;for(let k=0;k<3;k++){let sp=Math.abs(a[k]-b[k])/dt;if(sp>2800)open(c.id+'|spd|'+j+k,t,{sev:'warning',code:'JOINT_SPEED',actor:c.id,joint:j,axis:'xyz'[k],peak:sp,message:`${c.id}: ${j}.${'xyz'[k]} quay quá nhanh (${Math.round(sp)}°/s) – giật hoặc lật góc`,fix:'Thêm key trung gian, tránh nhảy >180° giữa 2 key (dùng góc liên tục, ví dụ 190 thay vì -170)'});else flush(c.id+'|spd|'+j+k)}}
+  for(let s of ['L','R']){let k=l.rot[s+'_knee']||ZERO3,el=l.rot[s+'_elbow']||ZERO3;if(k[0]<-12)open(c.id+'|hyper'+s,t,{sev:'warning',code:'KNEE_HYPEREXTENSION',actor:c.id,joint:s+'_knee',peak:-k[0],message:`${c.id}: gối ${s} gập ngược ${Math.round(k[0])}°`,fix:'Gối chỉ gập dương (x>0): sửa key gối hoặc giảm quãng di chuyển khi chân khoá'});else flush(c.id+'|hyper'+s);if(el[0]>15)open(c.id+'|elb'+s,t,{sev:'warning',code:'ELBOW_HYPEREXTENSION',actor:c.id,joint:s+'_elbow',peak:el[0],message:`${c.id}: khuỷu ${s} gập ngược`,fix:'Khuỷu chỉ gập âm (x<0)'});else flush(c.id+'|elb'+s)
+   let ct=e.contacts[s]?contactAt(e.contacts[s].keys,t):null;if(pv&&ct&&!ct.on&&t-ct.release>FOOT_BLEND){let a=w.pos[s+'_ankle'],b=pv.pos[s+'_ankle'],sp=Math.hypot(a[0]-b[0],a[2]-b[2])/dt;if(a[1]<ah+.02*sc&&sp>.5*Math.min(1,sc))open(c.id+'|scuff'+s,t,{sev:'warning',code:'FOOT_SCUFF',actor:c.id,joint:s+'_foot',peak:sp,min:.1,message:`${c.id}: chân ${s} đang nhấc nhưng cạ sát sàn`,fix:'Gập gối/háng chân bước nhiều hơn giữa bước, hoặc đặt contact=1 nếu chân thật sự chạm đất'});else flush(c.id+'|scuff'+s)}else flush(c.id+'|scuff'+s)}
   prev.set(c.id,{pos:w.pos,rot:l.rot})}
-  let ids=Object.keys(ws);for(let a=0;a<ids.length;a++)for(let b=a+1;b<ids.length;b++){let hit=limbHit(ws[ids[a]].pos,ws[ids[b]].pos,ws[ids[a]].bodyScale||1,ws[ids[b]].bodyScale||1),key=ids[a]+'|'+ids[b]+'|limb',ok=(p.intendedContacts||[]).some(ic=>t>=ic.from-1e-9&&t<=ic.to+1e-9&&(!ic.actors||(ic.actors.includes(ids[a])&&ic.actors.includes(ids[b]))));
-   if(hit.d<-.01)open(key,t,{sev:ok?'info':'warning',code:ok?'INTENDED_CONTACT':'LIMB_COLLISION',actor:ids[a],other:ids[b],joint:hit.A+' ↔ '+hit.B,peak:-hit.d,message:ok?`${ids[a]}–${ids[b]}: chạm theo ý đồ (${hit.A} ↔ ${hit.B})`:`${ids[a]} xuyên ${ids[b]}: ${hit.A} ↔ ${hit.B}`,fix:ok?'—':'Giãn khoảng cách/đổi hướng; nếu là đòn trúng có chủ đích thì thêm intendedContacts {from,to,actors}'});else flush(key);let A=ws[ids[a]].pos.hips,B=ws[ids[b]].pos.hips,d=Math.hypot(A[0]-B[0],A[2]-B[2]);let k2=ids[a]+'|'+ids[b]+'|ov';if(d<.32)open(k2,t,{sev:'warning',code:'ACTOR_OVERLAP',actor:ids[a],other:ids[b],peak:.32-d,message:`${ids[a]} và ${ids[b]} chồng lên nhau`,fix:'Giãn khoảng cách $root x/z ≥ 0.4m'});else flush(k2)}}
+  let ids=Object.keys(ws);for(let a=0;a<ids.length;a++)for(let b=a+1;b<ids.length;b++){let sa=ws[ids[a]].bodyScale||1,sb=ws[ids[b]].bodyScale||1,hit=limbHit(ws[ids[a]].pos,ws[ids[b]].pos,sa,sb),key=ids[a]+'|'+ids[b]+'|limb',ok=(p.intendedContacts||[]).some(ic=>t>=ic.from-1e-9&&t<=ic.to+1e-9&&(!ic.actors||(ic.actors.includes(ids[a])&&ic.actors.includes(ids[b]))));
+   if(hit.d<-.01)open(key,t,{sev:ok?'info':'warning',code:ok?'INTENDED_CONTACT':'LIMB_COLLISION',actor:ids[a],other:ids[b],joint:hit.A+' ↔ '+hit.B,peak:-hit.d,message:ok?`${ids[a]}–${ids[b]}: chạm theo ý đồ (${hit.A} ↔ ${hit.B})`:`${ids[a]} xuyên ${ids[b]}: ${hit.A} ↔ ${hit.B}`,fix:ok?'—':'Giãn khoảng cách/đổi hướng; nếu là đòn trúng có chủ đích thì thêm intendedContacts {from,to,actors}'});else flush(key);let A=ws[ids[a]].pos.hips,B=ws[ids[b]].pos.hips,d=Math.hypot(A[0]-B[0],A[2]-B[2]),minDist=.16*(sa+sb);let k2=ids[a]+'|'+ids[b]+'|ov';if(d<minDist)open(k2,t,{sev:'warning',code:'ACTOR_OVERLAP',actor:ids[a],other:ids[b],peak:minDist-d,message:`${ids[a]} và ${ids[b]} chồng lên nhau`,fix:`Giãn khoảng cách $root x/z ≥ ${(minDist*1.25).toFixed(2)}m`});else flush(k2)}}
  for(let k of [...runs.keys()])flush(k);
  (p.objects||[]).forEach((o,i)=>{let moving=p.tracks.some(t=>t.actor==='@object:'+i&&(t.axis==='attach'||t.keys.length>1));if(!moving)return;let run=null,flushP=()=>{if(run){add('warning','PROP_UNDER_FLOOR',{actor:'@object:'+i,joint:objectName(o,i),from:+run.from.toFixed(3),to:+run.to.toFixed(3),peak:+run.peak.toFixed(3),message:`"${objectName(o,i)}" xuyên xuống sàn`,fix:'Nâng py (tâm khối = độ cao + nửa kích thước) hoặc xoay khối nằm trên sàn'});run=null}};
   for(let k=0;k<=n;k++){let t=k*dt,low=propLowest(propTransform(p,i,t));if(low<-.02){if(run&&Math.abs(run.to-(t-dt))<1e-6){run.to=t;run.peak=Math.max(run.peak,-low)}else{flushP();run={from:t,to:t,peak:-low}}}else flushP()}flushP()});
  for(let t of p.tracks){if(isPresetTrack(t)||isContactTrack(t)||t.joint==='$root'||!Array.isArray(t.keys))continue;for(let i=1;i<t.keys.length;i++){let d=Math.abs(t.keys[i][1]-t.keys[i-1][1]);if(d>200)add('warning','ROTATION_FLIP',{actor:t.actor,joint:t.joint,axis:t.axis,from:t.keys[i-1][0],to:t.keys[i][0],peak:d,message:`${t.actor}: ${t.joint}.${t.axis} đổi ${Math.round(d)}° giữa 2 key`,fix:'Kiểm tra lật góc ±360°; chia nhỏ chuyển động'})}}
  issues.sort((a,b)=>(a.from??0)-(b.from??0));return issues}
 export const SEG=[['hips','spine',.13],['spine','chest',.13],['chest','neck',.12],['neck','head',.05],['head','head',.12],...['L','R'].flatMap(s=>[[s+'_shoulder',s+'_elbow',.045],[s+'_elbow',s+'_wrist',.04],[s+'_hip',s+'_knee',.06],[s+'_knee',s+'_ankle',.05],[s+'_ankle',s+'_toe2_0',.045]])];
-export function segDist(p1,q1,p2,q2){let d1=V.sub(q1,p1),d2=V.sub(q2,p2),r=V.sub(p1,p2),a=V.dot(d1,d1),e=V.dot(d2,d2),f=V.dot(d2,r),s=0,t=0;if(a<1e-9&&e<1e-9)return V.len(r);if(a<1e-9)t=Math.min(1,Math.max(0,f/e));else{let c=V.dot(d1,r);if(e<1e-9)s=Math.min(1,Math.max(0,-c/a));else{let b=V.dot(d1,d2),den=a*e-b*b;s=den>1e-12?Math.min(1,Math.max(0,(b*f-c*e)/den)):0;t=(b*s+f)/e;if(t<0){t=0;s=Math.min(1,Math.max(0,-c/a))}else if(t>1){t=1;s=Math.min(1,Math.max(0,(b-c)/a))}}}return V.len(V.sub(V.add(p1,V.mul(d1,s)),V.add(p2,V.mul(d2,t))))}
+const SEG_LABELS=SEG.map(([p,q])=>p+'→'+q);
+export function segDist(p1,q1,p2,q2){
+ let d1x=q1[0]-p1[0],d1y=q1[1]-p1[1],d1z=q1[2]-p1[2],d2x=q2[0]-p2[0],d2y=q2[1]-p2[1],d2z=q2[2]-p2[2],rx=p1[0]-p2[0],ry=p1[1]-p2[1],rz=p1[2]-p2[2];
+ let a=d1x*d1x+d1y*d1y+d1z*d1z,e=d2x*d2x+d2y*d2y+d2z*d2z,f=d2x*rx+d2y*ry+d2z*rz,s=0,t=0;
+ if(a<1e-9&&e<1e-9)return Math.hypot(rx,ry,rz);
+ if(a<1e-9)t=Math.min(1,Math.max(0,f/e));
+ else{let c=d1x*rx+d1y*ry+d1z*rz;if(e<1e-9)s=Math.min(1,Math.max(0,-c/a));else{let b=d1x*d2x+d1y*d2y+d1z*d2z,den=a*e-b*b;s=den>1e-12?Math.min(1,Math.max(0,(b*f-c*e)/den)):0;t=(b*s+f)/e;if(t<0){t=0;s=Math.min(1,Math.max(0,-c/a))}else if(t>1){t=1;s=Math.min(1,Math.max(0,(b-c)/a))}}}
+ return Math.hypot((p1[0]+d1x*s)-(p2[0]+d2x*t),(p1[1]+d1y*s)-(p2[1]+d2y*t),(p1[2]+d1z*s)-(p2[2]+d2z*t))}
 // Closest approach between two bodies (capsule model). d<0 = interpenetration depth.
 // sa/sb = bodyScale of each body: capsule radii are authored for scale 1.
-export function limbHit(A,B,sa=1,sb=1){let best={d:9};for(let [p1,q1,r1] of SEG)for(let [p2,q2,r2] of SEG){let d=segDist(A[p1],A[q1],B[p2],B[q2])-r1*sa-r2*sb;if(d<best.d)best={d,A:p1+'→'+q1,B:p2+'→'+q2}}return best}
+const _ap=new Array(SEG.length),_aq=new Array(SEG.length),_ar=new Float64Array(SEG.length),_bp=new Array(SEG.length),_bq=new Array(SEG.length),_br=new Float64Array(SEG.length);
+export function limbHit(A,B,sa=1,sb=1){
+ let n=SEG.length;for(let i=0;i<n;i++){let s=SEG[i];_ap[i]=A[s[0]];_aq[i]=A[s[1]];_ar[i]=s[2]*sa;_bp[i]=B[s[0]];_bq[i]=B[s[1]];_br[i]=s[2]*sb}
+ let bestD=9,bestA='',bestB='';
+ for(let i=0;i<n;i++){let p1=_ap[i],q1=_aq[i],r1=_ar[i];for(let j=0;j<n;j++){let d=segDist(p1,q1,_bp[j],_bq[j])-r1-_br[j];if(d<bestD){bestD=d;bestA=SEG_LABELS[i];bestB=SEG_LABELS[j]}}}
+ return bestA?{d:bestD,A:bestA,B:bestB}:{d:9}}
 export function fullReport(p){let v=validate(p),issues=v.errors.length?[]:checkMotion(p);return {schemaVersion:SCHEMA_VERSION,app:APP_VERSION,summary:{errors:v.errors.length+issues.filter(i=>i.severity==='error').length,warnings:v.warnings.length+issues.filter(i=>i.severity==='warning').length,info:issues.filter(i=>i.severity==='info').length},validation:v,motion:issues,howToFix:'Sửa JSON theo trường fix của từng mục, rồi chạy lại: node ams-cli.mjs check project.json'}}
 
 // ======================= v0.19: props held by characters =======================

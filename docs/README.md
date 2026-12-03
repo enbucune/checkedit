@@ -155,3 +155,6 @@ Upload the contents of this folder to the existing Pages publishing directory (r
 
 ## RC20
 Xbot gốc là chuẩn xương mới. Xem `RELEASE-1.0-RC20.md`. Khi mở dự án cũ, giữ nguyên keyframe nhưng vị trí khớp có thể thay đổi; nên sao lưu JSON trước và đặt tỷ lệ nhân vật về 100% nếu muốn đúng kích thước Xbot gốc.
+
+## RC21 — Performance, Multi-Scale Rigging & Live IK Polish
+Xem [RELEASE-1.0-RC21.md](RELEASE-1.0-RC21.md). Tối ưu lõi FK/IK/va chạm nhanh hơn ~2.2–3.2×, co giãn & đổi màu nhân vật `O(1)` không dựng lại SkinnedMesh, chuẩn hoá kiểm tra chuyển động & auto-contact cho mọi tỷ lệ cơ thể, thêm xem trước trực tiếp cho thanh trượt IK chính xác, thêm huy hiệu chiều cao `cm` + 5 preset tỷ lệ cơ thể + kéo thử khuỷu/gối/đầu/ngực trong Character Studio, và gom toàn bộ 47 module vào `importmap` đồng bộ Three.js `0.180.0`.

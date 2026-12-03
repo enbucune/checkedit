@@ -1,6 +1,6 @@
 // Isolated manual pose edits on the shared sparse schema-v2 timeline.
 // Protect every existing motion marker before modifying a numeric channel.
-import {sample,presetChannels,isPresetTrack,evalLocal,RIG} from './core.js?v=1.0.0-rc.20.1';
+import {sample,presetChannels,isPresetTrack,evalLocal,RIG} from './core.js';
 import {snapTime,frameIndex} from './editing.js';
 import {checkBudget} from './work-budget.js';
 const sig=(a,j,x)=>`${a}|${j}|${x}`;
@@ -45,7 +45,7 @@ export function poseEdits(p,actor,time,desired,ease='smooth'){
 // at all existing motion markers, then remove only that actor's range locks.
 // No changes to camera, other actors, or object tracks. Inter-marker curves are
 // re-interpolated; this is intentionally a separate command, not auto-key.
-import {evalPose,isContactTrack} from './core.js?v=1.0.0-rc.20.1';
+import {evalPose,isContactTrack} from './core.js';
 export function detachActorConstraints(p,id,ease='smooth'){
  const c=p.characters.find(x=>x.id===id);if(!c)throw Error('Không tìm thấy nhân vật');
  const range=p.tracks.some(tr=>tr.actor===id&&isContactTrack(tr))||(p.livePins||[]).some(x=>x.actor===id);if(!range)return null;

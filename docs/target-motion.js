@@ -1,7 +1,7 @@
 import {checkBudget,maxOf} from './work-budget.js';
 // v0.44: target-driven root warping and camera following. All edits are deterministic.
-import {evalLocal,evalPose,fk,V,Q,validate,pinTarget,propTransform,attachAt} from './core.js?v=1.0.0-rc.20.1';
-import {cameraAt} from './exporters.js?v=1.0.0-rc.20.1';
+import {evalLocal,evalPose,fk,V,Q,validate,pinTarget,propTransform,attachAt} from './core.js';
+import {cameraAt} from './exporters.js';
 const clone=structuredClone,eps=1e-8,clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 const point=v=>Array.isArray(v)&&v.length===3&&v.every(x=>Number.isFinite(x)&&Math.abs(x)<=100);
 function bounds(p,a,b){if(![a,b].every(Number.isFinite)||a<0||b>p.duration+eps||b<=a)throw Error('Chọn khoảng đầu/cuối hợp lệ');let s=Math.round(a*p.fps)/p.fps,e=Math.min(p.duration,Math.round(b*p.fps)/p.fps);if(e<=s)throw Error('Khoảng quá ngắn hoặc cảnh quá lớn');return [s,e]}
