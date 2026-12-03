@@ -1,4 +1,4 @@
-import {sample,evalLocal,presetChannels,jointLimit,RIG} from './core.js?v=1.0.0-rc.20';
+import {sample,evalLocal,presetChannels,jointLimit,RIG} from './core.js?v=1.0.0-rc.20.1';
 export const MASKS={all:'Toàn thân',upper:'Thân trên + tay',torso:'Thân + đầu',arms:'Hai tay',leftArm:'Tay trái',rightArm:'Tay phải',legs:'Hai chân',leftLeg:'Chân trái',rightLeg:'Chân phải',head:'Đầu + cổ',root:'Di chuyển toàn thân'};
 export function maskIncludes(mask,j){const arm=/^[LR]_(clavicle|shoulder|elbow|forearm|wrist|finger)/.test(j),leg=/^[LR]_(hip|knee|ankle|toe)/.test(j),torso=/^(hips|spine|chest|neck|head)$/.test(j);switch(mask){case 'all':return true;case 'upper':return arm||torso;case 'torso':return torso;case 'arms':return arm;case 'leftArm':return arm&&j.startsWith('L_');case 'rightArm':return arm&&j.startsWith('R_');case 'legs':return leg;case 'leftLeg':return leg&&j.startsWith('L_');case 'rightLeg':return leg&&j.startsWith('R_');case 'head':return /^(neck|head)$/.test(j);case 'root':return j==='$root';default:return false}}
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));

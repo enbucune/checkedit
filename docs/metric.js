@@ -1,6 +1,6 @@
-import {bodyOffset,bodyShape} from './body-proportions.js';
+import {bodyOffset,bodyShape} from './body-proportions.js?v=1.0.0-rc.20.1';
 // Metric inspection of the existing mannequin geometry; dimensions in centimetres.
-import {RIG,fk,evalPose,Q,V,propTransform} from './core.js';
+import {RIG,fk,evalPose,Q,V,propTransform} from './core.js?v=1.0.0-rc.20.1';
 export const toCm=v=>v.map(x=>x*100);
 export function toMeters(v){if(!Array.isArray(v)||v.length!==3||!v.every(Number.isFinite))throw Error('Expected three finite centimetre values');return v.map(x=>x/100)}
 export const DEFAULT_FLOOR_CM=[1200,1,1200];

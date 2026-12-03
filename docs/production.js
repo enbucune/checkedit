@@ -1,7 +1,7 @@
 import {checkBudget,maxOf} from './work-budget.js';
 // Studio production utilities: pure data edits, no browser or Three.js dependency.
-import {evalLocal,evalPose,fk,RIG,ANKLE_HEIGHT,ankleHeight,solveHinge,Q,V,jointLimit,attachAt,contactAt,actorTracks,sample} from './core.js?v=1.0.0-rc.20';
-import {cameraAt} from './exporters.js?v=1.0.0-rc.20';
+import {evalLocal,evalPose,fk,RIG,ANKLE_HEIGHT,ankleHeight,solveHinge,Q,V,jointLimit,attachAt,contactAt,actorTracks,sample} from './core.js?v=1.0.0-rc.20.1';
+import {cameraAt} from './exporters.js?v=1.0.0-rc.20.1';
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const clone=x=>structuredClone(x);
 const axes=['x','y','z'];

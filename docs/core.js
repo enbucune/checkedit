@@ -1,6 +1,6 @@
 import {XBOT_RIG,XBOT_ANKLE} from './xbot-anatomy.js';
-import {ANIME_PRESETS,animeEase,isAnimeEase} from './anime-curves.js?v=1.0.0-rc.20';
-import {bodyOffset,validBody,bodyMargin} from './body-proportions.js';
+import {ANIME_PRESETS,animeEase,isAnimeEase} from './anime-curves.js?v=1.0.0-rc.20.1';
+import {bodyOffset,validBody,bodyMargin} from './body-proportions.js?v=1.0.0-rc.20.1';
 // AI Motion Studio core: pure data logic (no DOM, no Three.js). Runs in browser and Node.
 export const APP_VERSION='1.0.0-rc.20';
 export const SCHEMA_VERSION=2;
@@ -273,7 +273,9 @@ export function livePinLock(p,id,t,local,stack=new Set([id])){
 }
 export function evalPose(p,id,t,stack=new Set()){let l=evalLocal(p,id,t);if(l){footLock(p,id,t,l);if(!stack.has(id)){let next=new Set(stack);next.add(id);livePinLock(p,id,t,l,next)}}return l}
 // Lowest point of the body (sole/head/hands) for auto-grounding. Returns y of the lowest surface.
-const MARGIN={head:.09,L_ankle:.055,R_ankle:.055,L_toe2_1:.03,R_toe2_1:.03,hips:.06,spine:.06,chest:.12,L_wrist:.05,R_wrist:.05,L_knee:.04,R_knee:.04,L_elbow:.04,R_elbow:.04,L_shoulder:.05,R_shoulder:.05,neck:.04};
+// RC20 Xbot: heel sole is XBOT_ANKLE below the ankle; toe bones sit on the sole itself.
+const TOE_SOLE=Math.max(0,XBOT_ANKLE+XBOT_RIG.find(r=>r[0]==='L_toe2_0')[2][1]);
+const MARGIN={head:.09,L_ankle:XBOT_ANKLE,R_ankle:XBOT_ANKLE,L_toe2_1:TOE_SOLE,R_toe2_1:TOE_SOLE,hips:.06,spine:.06,chest:.12,L_wrist:.05,R_wrist:.05,L_knee:.04,R_knee:.04,L_elbow:.04,R_elbow:.04,L_shoulder:.05,R_shoulder:.05,neck:.04};
 export function lowestPoint(w){let m=Infinity;for(let j in MARGIN)m=Math.min(m,w.pos[j][1]-bodyMargin(j,MARGIN[j],w));return m}
 
 // ======================= v0.13: automatic motion check (report for AI self-repair) =======================
@@ -291,7 +293,7 @@ export function checkMotion(p,{step}={}){let issues=[],fps=p.fps,dt=step||1/fps,
   for(let s of ['L','R']){let k=l.rot[s+'_knee']||[0,0,0],el=l.rot[s+'_elbow']||[0,0,0];if(k[0]<-12)open(c.id+'|hyper'+s,t,{sev:'warning',code:'KNEE_HYPEREXTENSION',actor:c.id,joint:s+'_knee',peak:-k[0],message:`${c.id}: gối ${s} gập ngược ${Math.round(k[0])}°`,fix:'Gối chỉ gập dương (x>0): sửa key gối hoặc giảm quãng di chuyển khi chân khoá'});else flush(c.id+'|hyper'+s);if(el[0]>15)open(c.id+'|elb'+s,t,{sev:'warning',code:'ELBOW_HYPEREXTENSION',actor:c.id,joint:s+'_elbow',peak:el[0],message:`${c.id}: khuỷu ${s} gập ngược`,fix:'Khuỷu chỉ gập âm (x<0)'});else flush(c.id+'|elb'+s)
    let ct=e.contacts[s]?contactAt(e.contacts[s].keys,t):null;if(pv&&ct&&!ct.on&&t-ct.release>FOOT_BLEND){let a=w.pos[s+'_ankle'],b=pv.pos[s+'_ankle'],sp=Math.hypot(a[0]-b[0],a[2]-b[2])/dt;if(a[1]<ANKLE_HEIGHT+.02&&sp>.5)open(c.id+'|scuff'+s,t,{sev:'warning',code:'FOOT_SCUFF',actor:c.id,joint:s+'_foot',peak:sp,min:.1,message:`${c.id}: chân ${s} đang nhấc nhưng cạ sát sàn`,fix:'Gập gối/háng chân bước nhiều hơn giữa bước, hoặc đặt contact=1 nếu chân thật sự chạm đất'});else flush(c.id+'|scuff'+s)}else flush(c.id+'|scuff'+s)}
   prev.set(c.id,{pos:w.pos,rot:l.rot})}
-  let ids=Object.keys(ws);for(let a=0;a<ids.length;a++)for(let b=a+1;b<ids.length;b++){let hit=limbHit(ws[ids[a]].pos,ws[ids[b]].pos),key=ids[a]+'|'+ids[b]+'|limb',ok=(p.intendedContacts||[]).some(ic=>t>=ic.from-1e-9&&t<=ic.to+1e-9&&(!ic.actors||(ic.actors.includes(ids[a])&&ic.actors.includes(ids[b]))));
+  let ids=Object.keys(ws);for(let a=0;a<ids.length;a++)for(let b=a+1;b<ids.length;b++){let hit=limbHit(ws[ids[a]].pos,ws[ids[b]].pos,ws[ids[a]].bodyScale||1,ws[ids[b]].bodyScale||1),key=ids[a]+'|'+ids[b]+'|limb',ok=(p.intendedContacts||[]).some(ic=>t>=ic.from-1e-9&&t<=ic.to+1e-9&&(!ic.actors||(ic.actors.includes(ids[a])&&ic.actors.includes(ids[b]))));
    if(hit.d<-.01)open(key,t,{sev:ok?'info':'warning',code:ok?'INTENDED_CONTACT':'LIMB_COLLISION',actor:ids[a],other:ids[b],joint:hit.A+' ↔ '+hit.B,peak:-hit.d,message:ok?`${ids[a]}–${ids[b]}: chạm theo ý đồ (${hit.A} ↔ ${hit.B})`:`${ids[a]} xuyên ${ids[b]}: ${hit.A} ↔ ${hit.B}`,fix:ok?'—':'Giãn khoảng cách/đổi hướng; nếu là đòn trúng có chủ đích thì thêm intendedContacts {from,to,actors}'});else flush(key);let A=ws[ids[a]].pos.hips,B=ws[ids[b]].pos.hips,d=Math.hypot(A[0]-B[0],A[2]-B[2]);let k2=ids[a]+'|'+ids[b]+'|ov';if(d<.32)open(k2,t,{sev:'warning',code:'ACTOR_OVERLAP',actor:ids[a],other:ids[b],peak:.32-d,message:`${ids[a]} và ${ids[b]} chồng lên nhau`,fix:'Giãn khoảng cách $root x/z ≥ 0.4m'});else flush(k2)}}
  for(let k of [...runs.keys()])flush(k);
  (p.objects||[]).forEach((o,i)=>{let moving=p.tracks.some(t=>t.actor==='@object:'+i&&(t.axis==='attach'||t.keys.length>1));if(!moving)return;let run=null,flushP=()=>{if(run){add('warning','PROP_UNDER_FLOOR',{actor:'@object:'+i,joint:objectName(o,i),from:+run.from.toFixed(3),to:+run.to.toFixed(3),peak:+run.peak.toFixed(3),message:`"${objectName(o,i)}" xuyên xuống sàn`,fix:'Nâng py (tâm khối = độ cao + nửa kích thước) hoặc xoay khối nằm trên sàn'});run=null}};
@@ -301,7 +303,8 @@ export function checkMotion(p,{step}={}){let issues=[],fps=p.fps,dt=step||1/fps,
 export const SEG=[['hips','spine',.13],['spine','chest',.13],['chest','neck',.12],['neck','head',.05],['head','head',.12],...['L','R'].flatMap(s=>[[s+'_shoulder',s+'_elbow',.045],[s+'_elbow',s+'_wrist',.04],[s+'_hip',s+'_knee',.06],[s+'_knee',s+'_ankle',.05],[s+'_ankle',s+'_toe2_0',.045]])];
 export function segDist(p1,q1,p2,q2){let d1=V.sub(q1,p1),d2=V.sub(q2,p2),r=V.sub(p1,p2),a=V.dot(d1,d1),e=V.dot(d2,d2),f=V.dot(d2,r),s=0,t=0;if(a<1e-9&&e<1e-9)return V.len(r);if(a<1e-9)t=Math.min(1,Math.max(0,f/e));else{let c=V.dot(d1,r);if(e<1e-9)s=Math.min(1,Math.max(0,-c/a));else{let b=V.dot(d1,d2),den=a*e-b*b;s=den>1e-12?Math.min(1,Math.max(0,(b*f-c*e)/den)):0;t=(b*s+f)/e;if(t<0){t=0;s=Math.min(1,Math.max(0,-c/a))}else if(t>1){t=1;s=Math.min(1,Math.max(0,(b-c)/a))}}}return V.len(V.sub(V.add(p1,V.mul(d1,s)),V.add(p2,V.mul(d2,t))))}
 // Closest approach between two bodies (capsule model). d<0 = interpenetration depth.
-export function limbHit(A,B){let best={d:9};for(let [p1,q1,r1] of SEG)for(let [p2,q2,r2] of SEG){let d=segDist(A[p1],A[q1],B[p2],B[q2])-r1-r2;if(d<best.d)best={d,A:p1+'→'+q1,B:p2+'→'+q2}}return best}
+// sa/sb = bodyScale of each body: capsule radii are authored for scale 1.
+export function limbHit(A,B,sa=1,sb=1){let best={d:9};for(let [p1,q1,r1] of SEG)for(let [p2,q2,r2] of SEG){let d=segDist(A[p1],A[q1],B[p2],B[q2])-r1*sa-r2*sb;if(d<best.d)best={d,A:p1+'→'+q1,B:p2+'→'+q2}}return best}
 export function fullReport(p){let v=validate(p),issues=v.errors.length?[]:checkMotion(p);return {schemaVersion:SCHEMA_VERSION,app:APP_VERSION,summary:{errors:v.errors.length+issues.filter(i=>i.severity==='error').length,warnings:v.warnings.length+issues.filter(i=>i.severity==='warning').length,info:issues.filter(i=>i.severity==='info').length},validation:v,motion:issues,howToFix:'Sửa JSON theo trường fix của từng mục, rồi chạy lại: node ams-cli.mjs check project.json'}}
 
 // ======================= v0.19: props held by characters =======================

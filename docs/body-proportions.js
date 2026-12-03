@@ -14,4 +14,4 @@ export function bodyOffset(n,off,p){if(!p)return off.slice();const f=k=>p[k]??1;
  else if(/_finger\d_0$/.test(n)){x*=f('hand');y*=f('hand');z*=f('hand')}else if(/_finger\d_\d$/.test(n)){x*=f('fingers');y*=f('fingers');z*=f('fingers')}
  else if(/_toe\d_0$/.test(n)){x*=f('foot');y*=f('foot');z*=f('foot')}else if(/_toe\d_\d$/.test(n)){x*=f('toes');y*=f('toes');z*=f('toes')}return [x,y,z]}
 export function bodyShape(j,center,size,p){let f=k=>p?.[k]??1,scale=j==='head'?[f('head'),f('head'),f('head')]:j==='chest'?[f('shoulders'),f('torso'),1]:j.endsWith('_wrist')?[f('hand'),f('hand'),f('hand')]:j.endsWith('_ankle')?[f('foot'),1,f('foot')]:[1,1,1];return {center:center.map((v,i)=>v*scale[i]),size:size.map((v,i)=>v*scale[i])}}
-export function bodyMargin(j,value,spec){let p=spec?.bodyProportions;return value*(spec?.bodyScale||1)*(j==='head'?(p?.head??1):j.endsWith('_wrist')?(p?.hand??1):1)}
+export function bodyMargin(j,value,spec){let p=spec?.bodyProportions;return value*(spec?.bodyScale||1)*(j==='head'?(p?.head??1):j.endsWith('_wrist')?(p?.hand??1):/_(ankle|toe\d_\d)$/.test(j)?(p?.foot??1):1)}
