@@ -2,9 +2,9 @@ import {writeRows} from './scoped-bake.js';
 export {writeRows} from './scoped-bake.js';
 import {checkBudget} from './work-budget.js';
 // Production Studio: deterministic, editable animation tools. No external model or GPU required.
-import {evalLocal,evalPose,fk,Q,V,BODY_JOINTS,RIG,validate,jointLimit,contactAt,actorTracks,FOOT_BLEND,solveHinge,propTransform,lowestPoint,sample} from './core.js?v=1.0.0-rc.3';
-import {MOTIONS,applyMotion,applyClip,addNote,addObject,listMotions} from './library.js?v=1.0.0-rc.3';
-import {collisionAt,collisionPose} from './motion-polish.js?v=1.0.0-rc.3';
+import {evalLocal,evalPose,fk,Q,V,BODY_JOINTS,RIG,validate,jointLimit,contactAt,actorTracks,FOOT_BLEND,solveHinge,propTransform,lowestPoint,sample} from './core.js?v=1.0.0-rc.4';
+import {MOTIONS,applyMotion,applyClip,addNote,addObject,listMotions} from './library.js?v=1.0.0-rc.4';
+import {collisionAt,collisionPose} from './motion-polish.js?v=1.0.0-rc.4';
 const clone=structuredClone,rad=Math.PI/180,axes=['x','y','z'],clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),smooth=u=>{u=clamp(u,0,1);return u*u*(3-2*u)},angle=(a,b)=>a+360*Math.round((b-a)/360);
 const finite=(v,a,b,msg)=>{if(!Number.isFinite(v)||v<a||v>b)throw Error(msg);return v};
 export function interval(p,id,a,b){if(!p.characters.some(c=>c.id===id))throw Error('Chọn nhân vật');if(![a,b,p.fps,p.duration].every(Number.isFinite)||a<0||b>p.duration+1e-7||b<=a)throw Error('Khoảng thời gian không hợp lệ');a=Math.round(a*p.fps)/p.fps;b=Math.min(p.duration,Math.round(b*p.fps)/p.fps);let n=Math.ceil((b-a)*p.fps-1e-8);if(n<1)throw Error('Chọn ít nhất 1 frame');checkBudget(p,'frames',n+1);return {a,b,ts:Array.from({length:n+1},(_,i)=>i===n?b:a+i/p.fps)}}

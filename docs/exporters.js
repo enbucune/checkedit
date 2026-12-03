@@ -1,8 +1,8 @@
 import {checkBudget,maxOf} from './work-budget.js';
-import {propModel} from './prop-models.js?v=1.0.0-rc.3';
+import {propModel} from './prop-models.js?v=1.0.0-rc.4';
 // AI Motion Studio — exporters: BVH, glTF (.glb), OpenPose keypoints, Google Flow pack, ZIP. Pure JS (browser + Node).
-import {APP_VERSION,RIG,OFFSET,Q,V,fk,evalPose,sample,sampleCamera,cameraChannel,DEFAULT_CAMERA,cameraLens,lensToFov,propTransform,propLowest,attachAt,objectName,ANKLE_HEIGHT} from './core.js?v=1.0.0-rc.3';
-import {camWords,propHolds} from './library.js?v=1.0.0-rc.3';
+import {APP_VERSION,RIG,OFFSET,Q,V,fk,evalPose,sample,sampleCamera,cameraChannel,DEFAULT_CAMERA,cameraLens,lensToFov,propTransform,propLowest,attachAt,objectName,ANKLE_HEIGHT} from './core.js?v=1.0.0-rc.4';
+import {camWords,propHolds} from './library.js?v=1.0.0-rc.4';
 const R=Math.PI/180,num=v=>{let s=(+v).toFixed(5);s=s.replace(/0+$/,'').replace(/\.$/,'');return s==='-0'?'0':s};
 const CHILDREN=(()=>{let m={};for(let [n,par] of RIG)(m[par||'']||(m[par||'']=[])).push(n);return m})();
 const REST=(()=>{let pos={};for(let [n,par,off] of RIG)pos[n]=V.add(par?pos[par]:[0,0,0],off);return pos})();

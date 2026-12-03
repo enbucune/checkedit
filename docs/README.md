@@ -1,3 +1,7 @@
+# RC4 – Independent Keys
+
+Mặc định chỉnh IK/FK chỉ thay đổi key hiện tại. Các mốc chuyển động đã tồn tại được bảo toàn bằng key kênh bổ sung tại giá trị cũ. Khóa O chỉ dùng trong một frame chỉnh sửa; đổi frame hoặc phát sẽ mở. Trong tab Chỉnh khớp → Khoá bộ phận có Reset tay/chân, Reset tư thế và Tách khóa theo đoạn. Khóa liên tục trong Studio là chủ ý riêng, không tự bị xóa. Xem RELEASE-1.0-RC4.md.
+
 # AI Motion Studio v1.0 RC2
 
 Xem [RELEASE-1.0-RC2.md](RELEASE-1.0-RC2.md) cho Active Ragdoll, WebGPU preview và Workspace UI. Bản RC2 kế thừa các tính năng RC1, chưa phải Stable.

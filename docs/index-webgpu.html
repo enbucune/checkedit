@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="vi">
 <meta charset="utf-8">
-<meta name="app-version" content="1.0.0-rc.3">
+<meta name="app-version" content="1.0.0-rc.4">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>AI Motion Studio</title>
 <style>
@@ -208,7 +208,7 @@ body{font-size:13px}.layout{grid-template-columns:minmax(0,1fr) var(--panel-widt
 </style>
 
 <header class="topbar">
- <div class="brand">AI Motion Studio<small>v1.0 RC3 · Production Studio</small></div>
+ <div class="brand">AI Motion Studio<small>v1.0 RC4 · Independent Keys</small></div>
  <div class="grp">
   <label class="button" for="upload" title="Mở file project JSON">Mở</label>
   <input id="upload" type="file" accept=".json">
@@ -221,7 +221,7 @@ body{font-size:13px}.layout{grid-template-columns:minmax(0,1fr) var(--panel-widt
   <button id="redo" class="icon" title="Làm lại (Ctrl+Y)">↷</button>
  </div>
  <span class="sep"></span>
- <label class="toggle" title="Chỉnh xong chỉ tự lưu keyframe của bộ phận đã thay đổi. Tắt thì bấm K để lưu."><input id="autoKey" type="checkbox" checked> Auto-key</label>
+ <label class="toggle" title="Chỉ ghi key hiện tại; bảo toàn tư thế tại các key khác. Tắt thì bấm K để lưu."><input id="autoKey" type="checkbox" checked> Auto-key độc lập</label>
  <p id="status" role="status"></p>
  <div class="grp">
   <button id="record" title="Ghi video xem trước theo thời gian thực (cài đặt ở tab Xuất)">● Ghi video</button>
@@ -310,8 +310,8 @@ body{font-size:13px}.layout{grid-template-columns:minmax(0,1fr) var(--panel-widt
     <div class="card"><h4>IK phối hợp toàn thân</h4><div class="stack"><label class="toggle"><input id="fullIK" type="checkbox" checked> Hỗ trợ thân khi kéo tay/chân</label><label class="field">Mức hỗ trợ<input id="ikStrength" type="range" min="0" max="1" step="0.05" value="0.65"></label><label class="toggle"><input id="ikGround" type="checkbox" checked> Giữ chân trụ khi kéo tay</label><p class="hint">Phím 8, kéo cổ tay hoặc cổ chân. Thân hỗ trợ trong giới hạn; key tự lưu các khớp thay đổi. Khoá thủ công vẫn được ưu tiên.</p></div></div>
     <div class="card" id="pinCard"><h4>Khoá bộ phận <span class="tag" id="pinTag">O</span></h4>
      <div class="stack"><button id="pinSelBtn2" class="pinsel" disabled>📌 Khoá khớp đang chọn</button><div id="pinRows"></div>
-      <button id="clearPins" disabled>Mở khoá tất cả</button>
-      <p class="hint">Khoá giữ khớp đứng yên đúng chỗ (cả vị trí lẫn hướng): tay, chân, khuỷu, gối, đầu, ngực, hông, hoặc chọn bất kỳ khớp nào (kể cả ngón) rồi bấm O. "Cả người" khoá mọi khớp. Khớp đã khoá là cố định: kéo người, xoay thân hay IK đều chỉ đi tới giới hạn mà khớp khoá cho phép (xoay thẳng khớp khoá chỉ đổi hướng của nó). Muốn dời khớp khoá thì mở khoá trước. Ví dụ: khoá chân trụ ở keyframe trước, tua sang frame sau, kéo cả người hoặc xoay hông / thân: chân đã khoá tự gập theo (IK), rồi bấm K để lưu. Chọn khớp rồi bấm O để khoá / mở nhanh, Shift+O mở hết. Chấm cam: với không tới, kéo người lại gần.</p>
+      <button id="clearPins" disabled>Mở khoá tất cả</button><div class="row"><button id="independentResetLimb" title="Chọn một khớp tay/chân trước">Reset tay/chân</button><button id="independentResetPose" title="Giữ vị trí root; đưa các khớp nhân vật về tư thế gốc">Reset tư thế</button></div><p class="hint">Key độc lập: chỉnh IK/FK không ghi đè tư thế các mốc key khác. Key mới lấy tư thế đang xem; dùng Reset tư thế nếu muốn bắt đầu từ dáng gốc. Các khóa tiếp xúc theo đoạn trong Studio vẫn là công cụ riêng và có thể ảnh hưởng tư thế hiển thị. Nếu muốn chỉnh độc lập hoàn toàn, chọn nhân vật rồi bấm Tách khóa theo đoạn.</p><button id="independentDetach" title="Bake tư thế tại các key hiện có, bỏ khóa theo đoạn của nhân vật được chọn">Tách khóa theo đoạn → Key độc lập</button>
+      <p class="hint">Khoá giữ khớp đứng yên đúng chỗ (cả vị trí lẫn hướng): tay, chân, khuỷu, gối, đầu, ngực, hông, hoặc chọn bất kỳ khớp nào (kể cả ngón) rồi bấm O. "Cả người" khoá mọi khớp. Khớp đã khoá là cố định: kéo người, xoay thân hay IK đều chỉ đi tới giới hạn mà khớp khoá cho phép (xoay thẳng khớp khoá chỉ đổi hướng của nó). Muốn dời khớp khoá thì mở khoá trước. Khóa O chỉ có hiệu lực ở key hiện tại và tự mở khi chuyển key hoặc phát. Bấm K để lưu tư thế đã giải IK. Muốn khóa liên tục phải dùng Live IK trong Studio. Chọn khớp rồi bấm O để khoá / mở nhanh, Shift+O mở hết. Chấm cam: với không tới, kéo người lại gần.</p>
      </div>
     </div>
     <div class="card" id="charCard" hidden><h4>Nhân vật <span id="charId" class="tag"></span></h4>
@@ -647,6 +647,6 @@ phản công, 1.2, 0</textarea></label><button id="v1ScriptApply" data-v1-work>B
 </dialog>
 
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/webgpu":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.webgpu.js","three/tsl":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.tsl.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script>
-<script type="module" src="./workspace-ui.js?v=1.0.0-rc.3"></script>
-<script type="module">import('./engine.js?v=1.0.0-rc.3').catch(e=>{document.getElementById('status').textContent='Không khởi động được studio: '+e.message+' · mở qua localhost/HTTPS và kiểm tra mạng CDN';console.error(e)});</script>
+<script type="module" src="./workspace-ui.js?v=1.0.0-rc.4"></script>
+<script type="module">import('./engine.js?v=1.0.0-rc.4').catch(e=>{document.getElementById('status').textContent='Không khởi động được studio: '+e.message+' · mở qua localhost/HTTPS và kiểm tra mạng CDN';console.error(e)});</script>
 </html>
