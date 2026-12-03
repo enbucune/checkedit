@@ -12,12 +12,14 @@ import {metricScene} from './metric.js';
 //   node ams-cli.mjs glb <in.json> <out.glb>        → glTF binary: skinned mannequins + props + camera + animation (Blender / Unreal / Unity)
 //   node ams-cli.mjs bvh <in.json> <actor> <out.bvh> → BVH motion capture of one character
 //   node ams-cli.mjs flow <in.json> [seconds]        → Google Flow prompts (text-only, per segment)
+//   node ams-cli.mjs contacts <in.json> [touchCm] [out.json] → who touches whom: part ↔ part, first-touch time, gap/depth (cm), impact m/s
 import fs from 'fs';import path from 'path';
 import {migrate,validate,optimize,stringifyProject,fullReport} from './core.js';
 import {runCommands,makePrompt,catalog,inspect,bakeProject,makeAiBrief,stringifyBrief} from './library.js';
 import {makeGLB,makeBVH,makeFlowPack} from './exporters.js';
+import {contactReport} from './contact.js';
 const [cmd,a,b]=process.argv.slice(2),read=f=>JSON.parse(fs.readFileSync(f,'utf8'));
-const usage=()=>{console.log(fs.readFileSync(new URL(import.meta.url),'utf8').split('\n').slice(1,13).join('\n').replace(/^\/\/ ?/gm,''));process.exit(2)};
+const usage=()=>{console.log(fs.readFileSync(new URL(import.meta.url),'utf8').split('\n').slice(1,15).join('\n').replace(/^\/\/ ?/gm,''));process.exit(2)};
 switch(cmd){
  case 'metric':{if(!a)usage();console.log(JSON.stringify(metricScene(migrate(read(a)),b===undefined?0:Number(b)),null,2));break}
  case 'catalog':console.log(JSON.stringify(catalog(),null,1));break;
@@ -33,5 +35,6 @@ switch(cmd){
  case 'brief':{if(!a||!b)usage();let lv=process.argv[5]||'detailed',p=migrate(read(a)),v=validate(p);if(v.errors.length){console.log(v.errors.join('\n'));process.exit(1)}let br=makeAiBrief(p,{level:lv}),txt=stringifyBrief(br);fs.writeFileSync(b,txt);console.log(`ai-brief (${lv}) → ${b}: ${(txt.length/1024).toFixed(0)} KB · ${br.beats.length} nhịp · ${br.trajectory.samples} mẫu × ${br.trajectory.joints.length} khớp`);for(let x of br.beats.filter(x=>x.result))console.log(`  ${x.from}s ${x.actor} ${x.action||''} → ${x.target||''}: ${x.result}${x.impact?` (${x.impact.with} → ${x.impact.on})`:''}`);break}
  case 'glb':{if(!a||!b)usage();let p=migrate(read(a)),v=validate(p);if(v.errors.length){console.log(v.errors.join('\n'));process.exit(1)}let g=makeGLB(p);fs.writeFileSync(b,g);console.log(`→ ${b} · ${(g.length/1024).toFixed(0)} KB · ${p.characters.length} nhân vật, ${(p.objects||[]).length} vật thể, camera, ${p.duration}s @ ${p.fps} fps`);break}
  case 'bvh':{let out=process.argv[5];if(!a||!b||!out)usage();let p=migrate(read(a));fs.writeFileSync(out,makeBVH(p,b));console.log(`→ ${out} · ${b} · ${Math.round(p.duration*p.fps)+1} frame`);break}
+ case 'contacts':{if(!a)usage();let touch=b===undefined?1:Number(b);if(!(touch>=0))usage();let r=contactReport(migrate(read(a)),{touch:touch/100}),out=process.argv[5];if(out)fs.writeFileSync(out,JSON.stringify(r,null,1));console.log(r.rule);for(let P of r.pairs)console.log(`${P.a}–${P.b}: ${P.touched?r.hits.filter(h=>h.a===P.a&&h.b===P.b).length+' lần chạm':'không chạm'} · gần nhất ${(P.nearest.gap*100).toFixed(1)} cm lúc ${P.nearest.t}s (${P.a}.${P.nearest.partA} ↔ ${P.b}.${P.nearest.partB})`);for(let h of r.hits)console.log('  ',h.text);if(out)console.log('→',out);break}
  case 'flow':{if(!a)usage();let fp=makeFlowPack(migrate(read(a)),{seg:+b||2});console.log(fp.text);break}
  default:usage()}

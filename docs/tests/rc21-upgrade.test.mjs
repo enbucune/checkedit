@@ -108,10 +108,14 @@ test('RC21: unified ES module graph has zero duplicate query specifiers and comp
     const m = /<script type="importmap">([\s\S]*?)<\/script>/.exec(html);
     assert(m, `Missing importmap in ${entry}`);
     const map = JSON.parse(m[1]).imports;
+    // one release string for every module (bumped together on each deploy so browsers drop cached files)
+    const ver = map['./core.js'].split('?v=')[1];
+    assert.match(ver, /^1\.0\.0-rc\.21(\.\d+)?$/);
+    assert(html.includes(`./workspaces.js?v=${ver}`) && html.includes(`./engine.js?v=${ver}`), `${entry} entry scripts use ${ver}`);
     assert.match(map.three, /three@0\.180\.0/);
     assert.match(map['three/addons/'], /three@0\.180\.0/);
     for (const rel of jsFiles) {
-      assert.equal(map[rel], `${rel}?v=1.0.0-rc.21`, `${entry} importmap missing ${rel}`);
+      assert.equal(map[rel], `${rel}?v=${ver}`, `${entry} importmap missing ${rel}`);
     }
   }
 });

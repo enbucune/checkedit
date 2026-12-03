@@ -31,3 +31,21 @@
    - Tập trung toàn bộ 47 module vào `<script type="importmap">` với phiên bản `1.0.0-rc.21`, xoá sạch đuôi `?v=` phân mảnh trong từng file `.js` (không còn tình trạng tải đúp `library.js` hay lệch instance giữa các module).
    - Đồng bộ `three@0.180.0` giữa `index.html` và `index-webgpu.html`.
    - Nâng cấp `Previs Studio` ở thư mục gốc (`v0.3.0`): mặc định đọc thẳng `./docs`, đồng bộ chuẩn xương Xbot RC20+, `bodyScale`, `bodyProportions` và `stretchSegments`.
+
+## RC21.1 — Camera Studio mượt, đổi Studio không bị kẹt, đo chạm giữa nhân vật
+
+1. **Đổi Studio không còn "bấm không ăn"**: khi còn góc máy / tư thế chưa lưu key, bấm tab Studio khác sẽ hiện hộp hỏi *Lưu key rồi chuyển · Bỏ chỉnh sửa rồi chuyển · Ở lại* (trước đây bị chặn và lời nhắc nằm ở Studio đang ẩn). Lỗi chuyển Studio cũng hiện trên thanh trạng thái phía trên.
+2. **Ống kính nhẹ khi chỉnh, đủ khi ghi** (bảng 🎞 Ống kính → *Xem trước*):
+   - *Nhẹ · chi tiết khi dừng tay* (mặc định): đang kéo/tua/phát vẽ cảnh thường; dừng tay 0,25 s mới vẽ xoá phông.
+   - *Chỉ khi ghi / xuất video* · *Luôn đầy đủ (nặng)*.
+   - Mờ chuyển động (n lần dựng cảnh) chỉ vẽ khi ghi/xuất video hoặc chọn *Luôn đầy đủ*.
+   - Xoá phông chạy **một lượt** trên ảnh đã trộn thay vì lặp cho từng mẫu mờ chuyển động.
+   - Thêm hàng nút **Tiêu cự 14–135 mm** ngay trong bảng ống kính; ống góc rộng (<40 mm) có ghi chú vì sao gần như không xoá phông.
+   - Đo trên M1, Camera Studio đang nhìn qua camera quay: tua timeline 56 ms/khung → 17 ms/khung.
+3. **Đo chạm giữa nhân vật (`contact.js`)**:
+   - Mỗi thân gồm các khối: đầu (tới đỉnh), cổ, ngực, bụng, hông, bắp tay, cẳng tay, **nắm tay**, ngón tay, đùi, cẳng chân, bàn chân. Các khối co giãn theo `bodyScale`, đầu theo tỷ lệ đầu.
+   - `gap` = khoảng cách bề mặt (m). `gap ≤ 1 cm` = **chạm** (0.00 và 0.01 đều tính), `gap < 0` = xuyên (độ sâu). Ngưỡng chỉnh được.
+   - `contactsAt(p,t)`, `partGap(p,t,'A','R_hand','B','head')`, `contactReport(p)` → sự kiện từng cặp bộ phận (thời điểm chạm đầu tiên được chia đôi tới ~1 ms, tốc độ va chạm m/s, có nằm trong `intendedContacts` không) + `hits` gộp theo lần chạm.
+   - CLI cho AI: `node ams-cli.mjs contacts cảnh.json [ngưỡng_cm] [out.json]`.
+   - Animation Studio → thẻ **Tiếp xúc giữa nhân vật**: ai đang chạm ai tại khung hiện tại, nút *Quét chạm cả cảnh* (bấm từng lần chạm để tua tới).
+4. Phiên bản module `?v=1.0.0-rc.21.1` để trình duyệt bỏ file cũ trong cache.
