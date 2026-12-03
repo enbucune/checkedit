@@ -1,6 +1,6 @@
 // Deterministic articulated active ragdoll approximation. Semi-implicit angular motors,
 // fixed substeps, gravity torque and contact projection. All output is editable schema-v2 keys.
-import {RIG,Q,V,evalLocal,fk,actorTracks,contactAt,FOOT_BLEND,jointLimit,lowestPoint} from './core.js?v=1.0.0-rc.14';
+import {RIG,Q,V,evalLocal,fk,actorTracks,contactAt,FOOT_BLEND,jointLimit,lowestPoint} from './core.js?v=1.0.0-rc.15';
 import {interval,writeRows,groundHeight} from './studio-motion.js?v=1.0.0-rc.7';
 const RAD=Math.PI/180,AX=['x','y','z'],clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
 const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];

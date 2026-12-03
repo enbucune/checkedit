@@ -1,8 +1,8 @@
 import {writeRows} from './scoped-bake.js';
 import {checkBudget} from './work-budget.js';
 // Smart animation tools. Offline, deterministic frame baking; schema v2 only.
-import {evalLocal,evalPose,fk,Q,V,solveHinge,attachAt,propTransform,jointLimit,RIG,ANKLE_HEIGHT,sample,presetAngles} from './core.js?v=1.0.0-rc.14';
-import {handOccupied,mirrorJoints,AUTO_GRIP_FRACTION} from './library.js?v=1.0.0-rc.14';
+import {evalLocal,evalPose,fk,Q,V,solveHinge,attachAt,propTransform,jointLimit,RIG,ANKLE_HEIGHT,sample,presetAngles} from './core.js?v=1.0.0-rc.15';
+import {handOccupied,mirrorJoints,AUTO_GRIP_FRACTION} from './library.js?v=1.0.0-rc.15';
 import {maskIncludes,MASKS} from './animation-tools.js?v=1.0.0-rc.7';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),rad=Math.PI/180;
 const palm=[0,-.075,-.035];

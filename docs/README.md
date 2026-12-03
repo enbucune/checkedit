@@ -145,3 +145,6 @@ RC6: xem RELEASE-1.0-RC6.md.
 
 ## RC14 — Motion Curves / Anime.js
 Eight additional easing presets are available in the segment panel and key controls. Local fallback is ready without extra installation. To activate real Anime.js 5.0.0, run `npm install` then `npm run anime:setup`; see `RELEASE-1.0-RC14.md` for limitations and deployment. `npm test` runs regression tests.
+
+## RC15 — GitHub Pages (no local install)
+Upload the contents of this folder to the existing Pages publishing directory (root or docs). Open the website; Anime.js 5.0.0 loads automatically from a pinned CDN. No npm, terminal or Pages settings changes are needed. If CDN fails, the existing fallback is used and the source label reports it. Optional developer-only npm setup remains for pre-baking tables.

@@ -1,6 +1,6 @@
 import {writeRows} from './scoped-bake.js';
 import {checkBudget} from './work-budget.js';
-import {evalLocal,evalPose,fk,Q,V,SEG,lowestPoint,propTransform,validate,BODY_JOINTS,actorTracks,contactAt,FOOT_BLEND,segDist} from './core.js?v=1.0.0-rc.14';
+import {evalLocal,evalPose,fk,Q,V,SEG,lowestPoint,propTransform,validate,BODY_JOINTS,actorTracks,contactAt,FOOT_BLEND,segDist} from './core.js?v=1.0.0-rc.15';
 import {maskIncludes,MASKS} from './animation-tools.js?v=1.0.0-rc.7';
 const rad=Math.PI/180,clamp=x=>Math.max(0,Math.min(1,x)),smooth=x=>x*x*(3-2*x),near=(v,r)=>v+360*Math.round((r-v)/360);
 function range(p,id,a,b,{bake=true}={}){if(!p.characters.some(c=>c.id===id)||![a,b].every(Number.isFinite)||a<0||b>p.duration||b<=a)throw Error('Chọn nhân vật và đoạn hợp lệ');let n=Math.ceil(p.duration*p.fps-1e-8);a=Math.round(a*p.fps)/p.fps;b=Math.abs(b-p.duration)<1e-8?p.duration:Math.min(p.duration,Math.round(b*p.fps)/p.fps);if(b<=a)throw Error('Đoạn quá ngắn');if(bake)checkBudget(p,'frames',Math.ceil((b-a)*p.fps)+1);return {a,b,n}}

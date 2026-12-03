@@ -1,8 +1,8 @@
 import {checkBudget,maxOf} from './work-budget.js';
 // Editorial utilities: preserve synchronized scene timing; export frame-exact, standalone clips.
-import {evalPose,fk,RIG,sample,attachAt,propTransform,objectName,validate} from './core.js?v=1.0.0-rc.14';
-import {cameraAt,zipStore} from './exporters.js?v=1.0.0-rc.14';
-import {stringifyProject} from './core.js?v=1.0.0-rc.14';
+import {evalPose,fk,RIG,sample,attachAt,propTransform,objectName,validate} from './core.js?v=1.0.0-rc.15';
+import {cameraAt,zipStore} from './exporters.js?v=1.0.0-rc.15';
+import {stringifyProject} from './core.js?v=1.0.0-rc.15';
 const clone=structuredClone, eps=1e-8;
 function checked(p){let v=validate(p);if(v.errors.length)throw Error(v.errors[0]);return p}
 function snap(p,t){return Math.min(p.duration,Math.round(t*p.fps)/p.fps)}

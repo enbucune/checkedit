@@ -1,4 +1,4 @@
-import {ANIME_PRESETS,ANIME_SOURCE,isAnimeEase} from './anime-curves.js?v=1.0.0-rc.14';
+import {ANIME_PRESETS,ANIME_SOURCE,isAnimeEase} from './anime-curves.js?v=1.0.0-rc.15';
 import {bodyOffset,bodyShape} from './body-proportions.js';
 import {readAssets,syncAssets} from './asset-library.js';
 import {linkSceneCharacters,syncCharacters} from './character-library.js';
@@ -21,9 +21,9 @@ import {MASKS,captureLayer,composeLayers,validateLayer,editGraphKey,rootAssist} 
 import {scopeFrames,removeScopedFrame,writeChannel,snapTime} from './editing.js?v=1.0.0-rc.7';
 import * as T from 'three';
 import {TransformControls} from 'three/addons/controls/TransformControls.js';
-import {APP_VERSION,Q,HAND_PRESETS,presetAngles,presetChannels,isPresetTrack,fingerJoints,sample,migrate,validate,optimize,stringifyProject,actorTracks,footLock,livePinLock,fullReport,RIG,objectName,easeValue,attachAt,fk,evalPose,evalLocal,V,propTransform,jointLimit,cameraLens,sampleCamera,lensToFov,DEFAULT_LENS} from './core.js?v=1.0.0-rc.14';
-import {makeBVH,makeGLB,makeFlowPack,zipStore,poseKeypoints,drawOpenPose,cameraAt,frameTimes} from './exporters.js?v=1.0.0-rc.14';
-import {POSES,MOTIONS,listMotions,applyPose,mirrorPose,applyMotion,extractClip,moveKeys,scaleRange,deleteFrames,addNote,makePrompt,runCommands,catalog,inspect,bakeProject,addObject,removeObject,duplicateObject,makeAiBrief,stringifyBrief,grabObject,equipObject,addEquippedProp,AUTO_GRIP_FRACTION,handOccupied,releaseObject,dropObject,snapToHand,propHolds,HOLD_JOINTS,newLibrary,normLibrary,libPut,mergeLibrary,capturePose,useLibMotion,PROP_SHAPES} from './library.js?v=1.0.0-rc.14';
+import {APP_VERSION,Q,HAND_PRESETS,presetAngles,presetChannels,isPresetTrack,fingerJoints,sample,migrate,validate,optimize,stringifyProject,actorTracks,footLock,livePinLock,fullReport,RIG,objectName,easeValue,attachAt,fk,evalPose,evalLocal,V,propTransform,jointLimit,cameraLens,sampleCamera,lensToFov,DEFAULT_LENS} from './core.js?v=1.0.0-rc.15';
+import {makeBVH,makeGLB,makeFlowPack,zipStore,poseKeypoints,drawOpenPose,cameraAt,frameTimes} from './exporters.js?v=1.0.0-rc.15';
+import {POSES,MOTIONS,listMotions,applyPose,mirrorPose,applyMotion,extractClip,moveKeys,scaleRange,deleteFrames,addNote,makePrompt,runCommands,catalog,inspect,bakeProject,addObject,removeObject,duplicateObject,makeAiBrief,stringifyBrief,grabObject,equipObject,addEquippedProp,AUTO_GRIP_FRACTION,handOccupied,releaseObject,dropObject,snapToHand,propHolds,HOLD_JOINTS,newLibrary,normLibrary,libPut,mergeLibrary,capturePose,useLibMotion,PROP_SHAPES} from './library.js?v=1.0.0-rc.15';
 const $=id=>document.getElementById(id), rad=Math.PI/180;
 let gpuMode=null,gpuGeneration=0,sceneGPU=null,sceneGPUGeneration=0;
 const ecoPreview=()=>!recording&&!!document.getElementById('v1Eco')?.checked;
@@ -1169,7 +1169,7 @@ CAM_HINT.orbit+=' · bấm khớp để chỉnh';
 // ---- Đoạn giữa 2 keyframe: chỉnh độ mượt (đường cong nhanh / chậm) và thời lượng ----
 // Ease của một đoạn nằm ở key đích (key tại t1) của từng track, nên đổi đoạn = đổi ease của các key tại t1.
 {
- $('animeSource').textContent=ANIME_SOURCE==='native fallback (Anime.js not installed)'?'Nội suy dự phòng · chưa cài Anime.js (xem RELEASE-1.0-RC14.md)':'Nguồn: '+ANIME_SOURCE;
+ $('animeSource').textContent=ANIME_SOURCE.startsWith('native fallback')?'Nội suy dự phòng · không tải được Anime.js từ CDN; tải lại trang để thử lại':'Nguồn: '+ANIME_SOURCE;
  const EASE_UI=[['smooth','Mượt'],['linear','Đều'],['easeIn','Tăng tốc'],['easeOut','Giảm tốc'],['easeInOut','Chậm–nhanh–chậm'],['strike','Lực đánh'],['overshoot','Nảy quá đà'],['hold','Giữ / cắt'],['cubic-bezier(0.9,0,0.9,0.15)','Khựng rồi lao'],['cubic-bezier(0.05,0.8,0.1,1)','Lao rồi khựng'],...ANIME_PRESETS];
  const BEZ_OF={smooth:[.4,0,.6,1],linear:[.33,.33,.67,.67],easeIn:[.55,0,.9,.35],easeOut:[.1,.65,.45,1],easeInOut:[.65,0,.35,1],strike:[.6,0,.95,.55],overshoot:[.34,1.56,.64,1],hold:[1,0,1,0]};
  const cv=$('segCurve'),ctx=cv.getContext('2d'),W=cv.width,H=cv.height,YMIN=-.35,YMAX=1.35,PAD=10;

@@ -1,7 +1,7 @@
 import {checkBudget,maxOf} from './work-budget.js';
 // v0.43: timeline length, waypoint locomotion and single-person landmark retargeting.
-import {Q,V,fk,evalLocal,solveHinge,jointLimit,validate} from './core.js?v=1.0.0-rc.14';
-import {applyMotion,addNote,setKey} from './library.js?v=1.0.0-rc.14';
+import {Q,V,fk,evalLocal,solveHinge,jointLimit,validate} from './core.js?v=1.0.0-rc.15';
+import {applyMotion,addNote,setKey} from './library.js?v=1.0.0-rc.15';
 const rad=Math.PI/180,clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),clone=structuredClone;
 export function lastEvent(p){let max=0;const take=t=>{if(Number.isFinite(t))max=Math.max(max,t)};for(let tr of p.tracks)for(let k of tr.keys)take(k[0]);for(let k of p.cameraKeys||[])take(k[0]);for(let n of p.notes||[]){take(n.t);take(n.until)}for(let c of p.intendedContacts||[]){take(c.from);take(c.to)}for(let s of p.production?.shots||[])take(s.end);for(let c of p.livePins||[])take(c.to);for(let k of p.production?.baseCameraKeys||[])take(k[0]);return max}
 export function resizeTimeline(p,seconds,mode='keep'){

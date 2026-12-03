@@ -1,6 +1,6 @@
 // Shared deterministic easing: browser, workers, CLI and exporters all import this module.
 // The optional generated tables use the real Anime.js engine; local functions are independently implemented fallbacks.
-import {ANIME_SOURCE,ANIME_TABLES} from './anime-curves.generated.js';
+import {ANIME_SOURCE,ANIME_TABLES} from './anime-runtime.js';
 export {ANIME_SOURCE};
 export const ANIME_PRESETS=Object.freeze([
  ['anime:inOutSine','Sine · nhẹ nhàng'],['anime:inQuad','Quad · tăng tốc'],['anime:outQuad','Quad · giảm tốc'],
