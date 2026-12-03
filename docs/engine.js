@@ -1,4 +1,4 @@
-import {loadModel,makeCharacterRig,disposeRig,rigKey} from './3d/character-models.js?v=20';
+import {loadModel,makeCharacterRig,disposeRig,rigKey} from './3d/character-models.js?v=20.2';
 import {modelId,modelName} from './character-model-id.js';
 import {ANIME_PRESETS,ANIME_SOURCE,isAnimeEase} from './anime-curves.js?v=1.0.0-rc.20.1';
 import {bodyOffset,bodyShape} from './body-proportions.js?v=1.0.0-rc.20.1';
@@ -914,7 +914,7 @@ CAM_HINT.orbit+=' · bấm khớp để chỉnh';
  // Shared cache: Character Studio and scene use the same source, separate skeleton instances.
  function ensureModel(id){if(templates.has(id))return Promise.resolve(templates.get(id));if(pendingModels.has(id))return pendingModels.get(id);let p=loadModel(id).then(o=>{templates.set(id,o);failedModels.delete(id);invalidate();return o}).catch(e=>{failedModels.set(id,e.message);say('Model 3D: '+e.message);invalidate();throw e}).finally(()=>pendingModels.delete(id));pendingModels.set(id,p);return p}
  function init(){return loading||(loading=(async()=>{say('Đang nạp 3D…');
-  const [R,S,LM]=await Promise.all([import('./3d/retarget.js?v=20'),import('./3d/stage.js?v=4'),import('./3d/lens.js?v=1')]);
+  const [R,S,LM]=await Promise.all([import('./3d/retarget.js?v=20.2'),import('./3d/stage.js?v=4'),import('./3d/lens.js?v=1')]);
   lib={R,S};if(!stage){lens=new LM.LensFX(renderer);
   renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;
   stage=new S.Stage(renderer);group3d=new T.Group();group3d.visible=false;scene.add(group3d);group3d.add(stage.envGroup,stage.propGroup);

@@ -34,6 +34,13 @@ function frameRotation(p, s, P, S) {
 }
 const ortho = (v, axis) => v.clone().addScaledVector(axis, -v.dot(axis) / axis.lengthSq()).normalize();
 
+// Stretch by factor f along unit direction d (bone-local), keeping the joint itself in place.
+function stretchAlong(dir,f){const d=dir.clone().normalize(),k=f-1;return new THREE.Matrix4().set(1+k*d.x*d.x,k*d.x*d.y,k*d.x*d.z,0,k*d.y*d.x,1+k*d.y*d.y,k*d.y*d.z,0,k*d.z*d.x,k*d.z*d.y,1+k*d.z*d.z,0,0,0,0,1)}
+// Apply per-bone segment stretches through the skin's inverse bind matrices. Only the
+// vertices skinned to that bone change; child bones and their segments are unaffected.
+// Clones share boneInverses with the cached template, so the matrices are copied first.
+function stretchSegments(model,stretch){if(!stretch.size)return;model.traverse(o=>{if(!o.isSkinnedMesh)return;const sk=o.skeleton;sk.boneInverses=sk.boneInverses.map((m,i)=>{const s=stretch.get(sk.bones[i]);return s?s.clone().multiply(m):m.clone()})})}
+
 /**
  * Chuẩn bị một nhân vật Mixamo để nhận chuyển động ams.
  * @param {THREE.Object3D} model  scene của glb/fbx (chưa scale, chưa xoay)
@@ -189,6 +196,16 @@ export function createRig(model, opts = {}) {
     // Xbot is the authority: neutral dimensions remain untouched; only an
     // explicit anatomy edit can move the corresponding skin bones.
     if(changed){
+      // Xbot is built from rigid segments, each skinned to one bone. Moving a joint alone
+      // opens gaps, so every segment is also stretched along its own bone axis by the
+      // change in that bone's length (see stretchSegments below).
+      const segs=[],lateral=[];
+      const seg=(a,b)=>{if(B(a)&&B(b)&&B(b).parent===B(a))segs.push({bone:B(a),child:B(b),before:B(b).position.clone()})};
+      const wide=(a,l,r)=>{if(B(a)&&B(l)&&B(r)&&B(l).parent===B(a)&&B(r).parent===B(a))lateral.push({bone:B(a),l:B(l),r:B(r),before:B(l).position.clone().sub(B(r).position)})};
+      seg('Hips','Spine');seg('Spine','Spine1');if(B('Spine2')){seg('Spine1','Spine2');seg('Spine2','Neck')}else seg('Spine1','Neck');seg('Neck','Head');
+      wide('Hips','LeftUpLeg','RightUpLeg');wide(B('Spine2')?'Spine2':'Spine1','LeftShoulder','RightShoulder');
+      for(const [,S] of sides){seg(S+'Shoulder',S+'Arm');seg(S+'Arm',S+'ForeArm');seg(S+'ForeArm',S+'Hand');seg(S+'UpLeg',S+'Leg');seg(S+'Leg',S+'Foot');
+        for(const n of FN)for(let i=1;i<3;i++)seg(S+'Hand'+n+i,S+'Hand'+n+(i+1));}
       const nat2=B('Spine2')?worldP(B('Spine2')):null, nat1=worldP(B('Spine1'));
       place(B('Hips'),P.hips);place(B('Spine'),P.spine);place(B('Spine1'),P.chest);
       if(nat2)place(B('Spine2'),P.chest.clone().add(nat2.sub(nat1).multiplyScalar(factors.torso??1)));
@@ -201,6 +218,12 @@ export function createRig(model, opts = {}) {
       }
       wrap.updateMatrixWorld(true);
       for(const b of allBones)rest.get(b).p.copy(b.position);
+      const stretch=new Map();
+      const add=(bone,dir,f)=>{if(!(dir.lengthSq()>1e-12)||!Number.isFinite(f)||Math.abs(f-1)<1e-6)return;const m=stretchAlong(dir,f);stretch.set(bone,stretch.has(bone)?m.multiply(stretch.get(bone)):m)};
+      // Lengths compared in the parent bone's own frame, where its skin lives.
+      for(const x of segs)add(x.bone,x.before,x.child.position.length()/x.before.length());
+      for(const x of lateral)add(x.bone,x.before,x.l.position.clone().sub(x.r.position).length()/x.before.length());
+      stretchSegments(model,stretch);
     }
     // Native hip is the actual Hips bone. No second floor offset/IK lift.
     hipsOffset.set(0,0,0);lift=0;matched=true;

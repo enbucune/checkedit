@@ -2,7 +2,7 @@ import {checkGLB} from '../glb-check.js';
 import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {clone} from 'three/addons/utils/SkeletonUtils.js';
-import {createRig,applyPose} from './retarget.js?v=20';
+import {createRig,applyPose} from './retarget.js?v=20.2';
 import {RIG,fk} from '../core.js?v=1.0.0-rc.20.1';
 import {bodyOffset,bodyValues} from '../body-proportions.js?v=1.0.0-rc.20.1';
 import {DEFAULT_MODEL,modelId} from '../character-model-id.js';
