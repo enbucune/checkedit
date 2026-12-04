@@ -1,3 +1,4 @@
+import {exportPack,importPack} from './studio-pack.js';
 import {importSceneModel,loadModel,makeRestPreview,disposeRig,importModel,listModels,rigKey,scaleRig,tintRig,ensureAccessories,listAccessories,importAccessory,accessoryError,saveModelJoints,rerigModel,EDIT_JOINTS,ACCESSORY_BONES,normAccessory} from './3d/character-models.js';
 import {clone as cloneRig} from 'three/addons/utils/SkeletonUtils.js';
 import {DEFAULT_MODEL,modelId,modelName} from './character-model-id.js';
@@ -184,3 +185,21 @@ imp3DFile.onchange=()=>safe(async()=>{let f=imp3DFile.files[0];imp3DFile.value='
  finally{imp3D.disabled=false}});
 function syncModelOption(a){let sel=$('assetShape'),o=sel.querySelector('option[value="model"]');if(a?.shape==='model'){if(!o){o=new Option('','model');sel.prepend(o)}o.textContent='📦 File 3D · '+(a.modelName||a.name)}else o?.remove()}
 window.addEventListener('ams-model-changed',e=>{let ids=e.detail?.objects;if(!ids||assetType==='character'||mode!=='character')return;let a=assets.find(x=>x.assetId===assetActive);if(a?.shape==='model'&&ids.includes(a.modelAsset))chooseAsset(a.assetId)});
+
+// ---------------------------------------------------------------------------------------------
+// RC21.12 · Gói kho (.zip) để cất lên Google Drive / mở ở máy khác (studio-pack.js).
+const packBox=document.createElement('div');packBox.id='packBox';
+packBox.innerHTML='<div class="packRow"><button id="packExport" type="button" title="Tải về 1 file .zip gồm nhân vật, bối cảnh, phụ kiện, file 3D đã nhập và cảnh đang làm">⬇ Xuất kho</button><button id="packImport" type="button" title="Mở file .zip đã xuất để nạp lại toàn bộ kho">⬆ Nhập kho</button></div><input type="file" id="packFile" accept=".zip" hidden><p class="hint">Cất file .zip vào thư mục Google Drive <b>ai studio</b>; máy khác bấm Nhập kho để dùng lại.</p>';
+imp3DFile.after(packBox);
+const mb=n=>(n/1048576).toFixed(n>1048576*10?0:1)+' MB';
+$('packExport').onclick=()=>safe(async()=>{let b=$('packExport');b.disabled=true;$('libStatus').textContent='Đang gom kho…';
+ try{let {blob,summary:x}=await exportPack(),d=new Date(),pad=v=>String(v).padStart(2,'0'),name=`ai-studio-kho-${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}.zip`;
+  let url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+  $('libStatus').textContent=`Đã xuất ${name} · ${x.characters} nhân vật · ${x.environments} bối cảnh · ${x.props} phụ kiện · ${x.models+x.files} file 3D (${mb(blob.size)})${x.scene?' · kèm cảnh đang làm':''} · kéo file này vào thư mục Drive "ai studio"`}
+ finally{b.disabled=false}});
+$('packImport').onclick=()=>$('packFile').click();
+$('packFile').onchange=()=>safe(async()=>{let f=$('packFile').files[0];$('packFile').value='';if(!f)return;
+ let scene=confirm('Mở luôn cảnh trong gói?\n\nOK: nạp kho và thay cảnh đang làm bằng cảnh trong gói.\nHuỷ: chỉ nạp kho (nhân vật, bối cảnh, phụ kiện, file 3D), giữ cảnh hiện tại.');
+ $('libStatus').textContent='Đang nạp gói kho…';let x=await importPack(f,{scene});
+ $('libStatus').textContent=`Đã nạp ${x.characters} nhân vật · ${x.environments} bối cảnh · ${x.props} phụ kiện · ${x.models+x.files} file 3D · đang mở lại…`;
+ setTimeout(()=>location.reload(),600)});

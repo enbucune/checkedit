@@ -41,3 +41,14 @@ test('RC21.11.2: startup reopens the autosaved scene instead of overwriting it w
   let i=e.indexOf("Promise.resolve().then(()=>{let b=null;try{b=JSON.parse(localStorage.getItem(backupKey)");assert.ok(i>0);
   assert.ok(e.indexOf('const backupKey=')<i);assert.match(e,/if\(b\?\.project\)\{try\{load\(b\.project\)/);assert.match(e,/return loadSample\(\)/);
   assert.doesNotMatch(e,/fetch\('\.\/project\.json',\{cache:'no-store'\}\)\.then\(r=>r\.json\(\)\)\.then\(p=>load\(p\)\)\.catch/);assert.match(e,/btn\.id='loadSample'/)});
+test('RC21.12: studio pack zip roundtrips stored and deflated entries',async()=>{const {zipStore}=await import('../exporters.js'),{readZip}=await import('../zip-read.js');
+  let big=new Uint8Array(70000).map((_,i)=>i*7&255),z=zipStore([{name:'manifest.json',data:JSON.stringify({type:'ams-studio-pack',version:1})},{name:'models/glb_x.glb',data:big}]);
+  let m=await readZip(z.buffer);assert.equal(JSON.parse(new TextDecoder().decode(m.get('manifest.json'))).type,'ams-studio-pack');assert.deepEqual([...m.get('models/glb_x.glb')],[...big]);
+  // mục nén deflate (khi người dùng nén lại file)
+  const zlib=await import('node:zlib');let data=Buffer.from('xin chào '.repeat(200)),def=zlib.deflateRawSync(data),name=Buffer.from('a.txt'),crc=zlib.crc32?zlib.crc32(data):0;
+  let h=Buffer.alloc(30);h.writeUInt32LE(0x04034b50,0);h.writeUInt16LE(20,4);h.writeUInt16LE(8,8);h.writeUInt32LE(crc,14);h.writeUInt32LE(def.length,18);h.writeUInt32LE(data.length,22);h.writeUInt16LE(name.length,26);
+  let c=Buffer.alloc(46);c.writeUInt32LE(0x02014b50,0);c.writeUInt16LE(8,10);c.writeUInt32LE(crc,16);c.writeUInt32LE(def.length,20);c.writeUInt32LE(data.length,24);c.writeUInt16LE(name.length,28);c.writeUInt32LE(0,42);
+  let cdOff=30+name.length+def.length,e=Buffer.alloc(22);e.writeUInt32LE(0x06054b50,0);e.writeUInt16LE(1,8);e.writeUInt16LE(1,10);e.writeUInt32LE(46+name.length,12);e.writeUInt32LE(cdOff,16);
+  let zz=Buffer.concat([h,name,def,c,name,e]);assert.equal(new TextDecoder().decode((await readZip(zz)).get('a.txt')),data.toString());
+  await assert.rejects(readZip(new Uint8Array(40)),/zip/);
+  let w=source('workspaces.js'),pk=source('studio-pack.js');assert.match(w,/exportPack\(\)/);assert.match(w,/importPack\(f,\{scene\}\)/);assert.match(pk,/PACK_KEYS=\['ams-rc9-library','ams-rc10-assets','ams:mylib'\]/);assert.match(pk,/putRecords\('models'/)});

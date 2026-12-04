@@ -74,3 +74,9 @@ body[data-workspace=character] #p3dBar,body:not([data-workspace=film]) #p3dLensB
 #rigEditBar{gap:6px;padding:5px 8px}
 #rigEditBar #rigHint{flex:1 1 auto;font-size:11px;text-align:left}
 #rigEditBar .toggle{font-size:12px}
+
+/* RC21.12 · gói kho */
+#packBox{margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+#packBox .packRow{display:flex;gap:6px}
+#packBox .packRow button{flex:1}
+#packBox .hint{margin:6px 0 0;font-size:11px}

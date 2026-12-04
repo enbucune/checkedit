@@ -208,3 +208,27 @@ Hai ý học từ [wrong-nebula/forma](https://github.com/wrong-nebula/forma) (c
 - **Sửa:** mở app thì nạp lại cảnh tự lưu, nếu có. Bản tự lưu hỏng hoặc chưa có thì mới mở cảnh mẫu. Muốn quay về cảnh mẫu thì bấm nút **"Cảnh mẫu"** cạnh "Khôi phục"; bấm Ctrl+Z để hoàn tác.
 - **Đã thử:** nhập model 961 nghìn đỉnh cho A → Lưu → tải lại trang → A vẫn dùng model đó ở Character Studio và Animation Studio. Console không có lỗi.
 - 101 test qua. Phiên bản module `?v=1.0.0-rc.21.13`.
+
+## RC21.12 — Gói kho (.zip) để cất lên Google Drive
+
+Cột **Kho tài nguyên** có thêm hai nút:
+
+- **⬇ Xuất kho**: tải về một file `ai-studio-kho-YYYYMMDD-HHMM.zip`, gồm:
+  - nhân vật trong kho, bối cảnh, phụ kiện, thư viện chuyển động;
+  - cảnh đang làm;
+  - mọi file 3D đã nhập: model nhân vật kèm khớp đã chỉnh, trang phục, trang sức, file 3D của bối cảnh và phụ kiện.
+  - Cất file này vào thư mục Google Drive **ai studio**.
+- **⬆ Nhập kho**: chọn file .zip đó, ở máy nào cũng được.
+  - Thứ có cùng id thì bản trong gói thắng; thứ khác trong trình duyệt giữ nguyên. Thư viện chuyển động chỉ được nạp khi trình duyệt chưa có.
+  - App hỏi có thay cảnh đang làm bằng cảnh trong gói không, rồi tự tải lại trang.
+
+Định dạng gói:
+- `manifest.json` và các file gốc trong `models/` và `files/`. Zip không nén vì GLB đã nén sẵn.
+- Khi nhập vẫn đọc được zip nén deflate, phòng khi file bị nén lại.
+- Module mới: `studio-pack.js`, `zip-read.js`.
+
+Đã thử trên trình duyệt:
+- Model 84 MB cho A và một file 3D bối cảnh → Xuất kho → được file 81 MB.
+- Xoá sạch kho trong trình duyệt → Nhập kho → nhân vật, model, file 3D và cảnh về đủ; A vẫn dùng model đã nhập. Console không có lỗi.
+
+102 test qua. Phiên bản module `?v=1.0.0-rc.21.14`.
