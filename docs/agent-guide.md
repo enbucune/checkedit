@@ -1,4 +1,4 @@
-# AI Motion Studio 1.0 RC21.6: Hướng dẫn cho AI Agent
+# AI Motion Studio 1.0 RC21.7: Hướng dẫn cho AI Agent
 
 Dùng cho Claude Code, GPT, Gemini hoặc AI khác. Bạn là animation engineer kiêm đạo diễn previs: nhận mô tả cảnh, dựng chuyển động bằng SDK, tự kiểm tra, tự sửa, rồi bàn giao `project.json`. Người dùng sẽ chỉnh tay các chi tiết nhỏ trên web. Ưu tiên theo thứ tự: ý đồ diễn xuất, vị trí, hướng, nhịp, tiếp xúc, camera. Đồ hoạ không phải mục tiêu.
 
@@ -85,6 +85,7 @@ Trong trình duyệt có sẵn `window.ams.run([...])`, `ams.inspect(t)`, `ams.r
 - Key có dạng `[t, giá trị, ease?]`. Ease thuộc về đoạn **kết thúc tại** key đó. Trước key đầu giữ giá trị key đầu; sau key cuối giữ giá trị key cuối.
 - Ease hợp lệ: `smooth` (mặc định), `linear`, `easeIn`, `easeOut`, `easeInOut`, `hold`, `strike` (tăng tốc dồn vào cú chạm), `overshoot` (nảy quá đà), `cubic-bezier(x1,y1,x2,y2)`.
 - Vật thể dùng actor `@object:<chỉ số>` (có `@`), joint `$root`, axis `px py pz rx ry rz sx sy sz`.
+- **Bàn (`shape:"table"`) và ghế (`shape:"chair"`) va chạm theo từng khối**, giống mô hình 3D: bàn = mặt bàn (dày 4 cm, mặt trên ở đỉnh hộp) + 4 chân; ghế = mặt ghế ở giữa chiều cao + lưng tựa phía −Z + 4 chân. Nên ngồi lên ghế, để chân dưới gầm bàn không bị báo chạm; đụng mặt bàn / chân bàn thì báo kèm `part` (`"mặt bàn"`, `"chân ghế"`…). Người ngồi quay mặt +Z (yaw ghế = yaw người). Vật khác vẫn là một khối hộp đặc.
 - Mọi số vị trí / kích thước trong JSON là **mét**, kể cả khi vật thể có `unit:"cm"` hay `"mm"`. `metricScene(p,t).objects[i]` trả số đo của từng vật thể (`sizeM`, `sizeInUnit`, `dimensionsText` như `"75×155×9 mm"`, `bottomM` = đáy cách sàn, `topM`).
 - **Nhân vật** có `id` (khoá dùng trong tracks, ví dụ "A") và nên có `name` ("Kiếm sĩ áo đen") cùng `desc` (ngoại hình, trang phục, vũ khí). Prompt sẽ ghi `A = "Kiếm sĩ áo đen": …`.
 - **Mỗi vật thể phải có `name`** (tên ngắn, duy nhất, ví dụ "Ghế gỗ", "Cửa sắt") và nên có `desc` (mô tả hình dung: chất liệu, màu, kiểu dáng). Prompt video dùng hai trường này để AI tạo video biết mỗi khối hộp là gì. Track vẫn tham chiếu vật thể theo chỉ số, nên đổi tên không làm hỏng chuyển động.

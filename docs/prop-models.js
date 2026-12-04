@@ -1,6 +1,18 @@
 // Lightweight stylized scenery props. Geometry is shared by WebGL and GLB export.
 // These are visual animation assets, not manufacturing drawings.
-export const PROP_MODELS = ['sword','saber','katana','dagger','knife','scissors','scissors_open','cleaver','greatsword','spear','staff','axe','hammer','wrench','screwdriver','flashlight','shovel','rock','tree','house'];
+export const PROP_MODELS = ['sword','saber','katana','dagger','knife','scissors','scissors_open','cleaver','greatsword','spear','staff','axe','hammer','wrench','screwdriver','flashlight','shovel','rock','tree','house','table','chair'];
+// Furniture = solid boxes inside the object's unit box [-0.5, 0.5]³ (centre c, size s; both × the object's size).
+// The SAME list builds the 3D model and the collision test (motion-polish objectBoxes), so what you see is exactly
+// what collides: a table is a top + 4 legs (legs can go under it), a chair a seat + backrest + 4 legs (you can sit on it).
+// Proportions match the kit sizes (table 120×75×70 cm: top 4 cm, legs 6 cm; chair 45×90×45 cm: seat at 45 cm, 4 cm
+// thick, backrest 3 cm at the −Z side, legs 4 cm). A character sitting with yaw 0 faces +Z, back to the backrest.
+const leg=(x,z,sx,sz,y0,y1,name)=>({name,c:[x,(y0+y1)/2,z],s:[sx,y1-y0,sz]}),corners=[[-1,-1],[1,-1],[-1,1],[1,1]];
+// fractions of the box, from real sizes: table top .04/.75, legs .06/1.2 × .06/.7; chair seat .04/.9, back .03/.45, legs .04/.45
+const TT=.04/.75,TLX=.06/1.2,TLZ=.06/.7,CS=.04/.9,CB=.03/.45,CL=.04/.45;
+export const PROP_PARTS={
+ table:[{name:'mặt bàn',c:[0,.5-TT/2,0],s:[1,TT,1]},...corners.map(([a,b])=>leg(a*(.5-TLX),b*(.5-TLZ),TLX,TLZ,-.5,.5-TT,'chân bàn'))],
+ chair:[{name:'mặt ghế',c:[0,-CS/2,0],s:[1,CS,1]},{name:'lưng ghế',c:[0,.25,-.5+CB/2],s:[1,.5,CB]},...corners.map(([a,b])=>leg(a*(.5-CL/2),b*(.5-CL/2),CL,CL,-.5,-CS,'chân ghế'))],
+};
 const colors={steel:'#aabaca',edge:'#e4edf6',dark:'#25303a',gold:'#bba06c',wood:'#805139',accent:'#536f92',black:'#20252c'};
 export function propModel(shape,accent){
  if(!PROP_MODELS.includes(shape))return null;
@@ -28,6 +40,7 @@ export function propModel(shape,accent){
  case 'rock':plate('accent',[[0,-.2],[.15,-.5],[.8,-.5],[1,-.1],[.75,.5],[.25,.35]],.7);break;
  case 'tree':box('wood',.44,.56,-.5,.1,.12);plate('accent',[[0,-.05],[.5,.5],[1,-.05]],.65);break;
  case 'house':box('accent',0,1,-.5,.15,.8);plate('wood',[[0,.15],[.5,.5],[1,.15]],.9);break;
+ case 'table':case 'chair':for(const pt of PROP_PARTS[shape])box(/^chân/.test(pt.name)?'wood':'accent',pt.c[0]-pt.s[0]/2,pt.c[0]+pt.s[0]/2,pt.c[1]-pt.s[1]/2,pt.c[1]+pt.s[1]/2,pt.s[2],pt.c[2]);break;
  case 'shovel':grip(.04,.72,.026,'wood');ring('accent',.08,0,.075,.12,.025,.05);plate('steel',[[.68,-.09],[.86,-.13],[1,-.055],[1,.055],[.86,.13],[.68,.09]],.04);break;
  }
  let out=[...parts.values()],lo=[Infinity,Infinity,Infinity],hi=[-Infinity,-Infinity,-Infinity];for(let p of out)for(let i=0;i<p.positions.length;i++){let a=i%3;lo[a]=Math.min(lo[a],p.positions[i]);hi[a]=Math.max(hi[a],p.positions[i])}let size=hi.map((v,i)=>Math.max(1e-6,v-lo[i]));for(let p of out){p.positions=p.positions.map((v,i)=>(v-(lo[i%3]+hi[i%3])/2)/size[i%3]);for(let i=0;i<p.normals.length;i+=3){let n=p.normals.slice(i,i+3).map((v,k)=>v*size[k]),l=Math.hypot(...n);p.normals.splice(i,3,...n.map(v=>v/l))}}return out;

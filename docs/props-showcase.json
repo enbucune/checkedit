@@ -355,6 +355,40 @@
         4
       ],
       "color": "#a39482"
+    },
+    {
+      "name": "Bàn",
+      "desc": "bàn gỗ bốn chân",
+      "shape": "table",
+      "unit": "cm",
+      "position": [
+        -2.7,
+        0.425,
+        3.3
+      ],
+      "size": [
+        1.2,
+        0.75,
+        0.7
+      ],
+      "color": "#8b5a2b"
+    },
+    {
+      "name": "Ghế",
+      "desc": "ghế gỗ có lưng tựa",
+      "shape": "chair",
+      "unit": "cm",
+      "position": [
+        -0.9,
+        0.5,
+        3.3
+      ],
+      "size": [
+        0.45,
+        0.9,
+        0.45
+      ],
+      "color": "#8b5a2b"
     }
   ],
   "tracks": [],

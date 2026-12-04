@@ -103,3 +103,23 @@ AI không xem được video, nên đòn đánh giờ được dựng và kiểm
 6. Test mới `tests/units.test.mjs` (92 test qua).
 
 7. Phiên bản module `?v=1.0.0-rc.21.6`.
+
+## RC21.7 — Bàn ghế va chạm theo đúng hình dạng
+
+Ý tưởng từ bản thử RC22 của Gemini, viết lại trên RC21.6.
+
+1. **Bàn và ghế có mô hình 3D thật và va chạm theo từng khối** (`PROP_PARTS` trong `prop-models.js`): bàn = mặt bàn 4 cm + 4 chân 6 cm; ghế = mặt ghế cao 45 cm + lưng tựa phía −Z + 4 chân. Cùng một danh sách khối dựng hình 3D và đo va chạm, nên thấy gì thì chạm nấy. Xoay / co giãn vật thì các khối đi theo.
+2. **Đo trước / sau** (`collisionAt`):
+
+   | Tình huống | Trước (khối đặc) | Sau |
+   |---|---|---|
+   | Ngồi lên ghế | lún 33.6 cm | không chạm; đùi cách mặt ghế 2.4 cm, lưng cách tựa 3.6 cm |
+   | Mũi chân dưới gầm bàn | lún 5.0 cm | không chạm |
+   | Đấm vào mặt bàn | 4.7 cm | 4.7 cm, ghi rõ "mặt bàn" |
+
+3. Kết quả va chạm vật thể có thêm `part` (tên khối bị chạm); bảng "Quét va chạm" hiện kèm, vd. "Bàn (chân bàn)". `objectBoxes(o, tf)` trong `motion-polish.js`.
+4. Xuất GLB có mô hình bàn ghế mới.
+5. Test mới `tests/furniture.test.mjs` (95 test qua).
+6. Lộ ra (chưa sửa): động tác `sit_down` hạ hông thẳng xuống, không lùi về sau, nên lúc còn đứng ống chân nằm trong mặt ghế 7–8 cm (0–1.3 s).
+
+7. Phiên bản module `?v=1.0.0-rc.21.7`.
