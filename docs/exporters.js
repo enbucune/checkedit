@@ -7,7 +7,20 @@ import {camWords,propHolds} from './library.js';
 const R=Math.PI/180,num=v=>{let s=(+v).toFixed(5);s=s.replace(/0+$/,'').replace(/\.$/,'');return s==='-0'?'0':s};
 const CHILDREN=(()=>{let m={};for(let [n,par] of RIG)(m[par||'']||(m[par||'']=[])).push(n);return m})();
 const REST=(()=>{let pos={};for(let [n,par,off] of RIG)pos[n]=V.add(par?pos[par]:[0,0,0],off);return pos})();
-export function frameTimes(p,t0=0,t1=p.duration,fps=p.fps){let n=Math.max(1,Math.round((t1-t0)*fps)),out=[];checkBudget(p,'frames',n+1);for(let i=0;i<=n;i++)out.push(+(t0+i/fps).toFixed(6));if(out.at(-1)>t1+1e-9)out[out.length-1]=t1;return out}
+// RC21.18 · Lưới frame luôn có mốc kết thúc t1: cảnh dài 1,01 s ở 30 fps có frame cuối ở 1,01 s (trước đây dừng ở 1,00 s, thiếu tư thế cuối).
+export function frameTimes(p,t0=0,t1=p.duration,fps=p.fps){let n=Math.max(1,Math.floor((t1-t0)*fps+1e-6)),out=[];checkBudget(p,'frames',n+2);for(let i=0;i<=n;i++)out.push(+(t0+i/fps).toFixed(6));if(out.at(-1)>t1+1e-9)out[out.length-1]=t1;else if(t1-out.at(-1)>1e-6)out.push(+t1.toFixed(6));return out}
+// RC21.18 · Trọng số skin của lưới đạo cụ theo xương, cùng cách Studio dựng (3d/prop-rig.js buildRiggedAsset):
+// mỗi đỉnh bám tối đa 4 đốt gần nhất theo khoảng cách tới đoạn xương (cha → con; đốt ngọn kéo dài thêm 25 %), trọng số 1/d³.
+// P = toạ độ đỉnh (m, tâm vật thể), bones đã xếp cha trước con, span = kích thước vật thể (m).
+export function propSkinWeights(P,bones,span){let wp=bones.map(b=>b.pos.map((v,k)=>v*span[k])),idx=new Map(bones.map((b,i)=>[b.id,i])),segs=[];
+ bones.forEach((b,i)=>{let kids=bones.map((c,j)=>c.parent===b.id?j:-1).filter(j=>j>=0);if(kids.length)for(let k of kids)segs.push([i,wp[i],wp[k]]);else{let pi=b.parent!=null?idx.get(b.parent):undefined;if(pi!==undefined){let d=V.sub(wp[i],wp[pi]);segs.push([i,wp[i],V.dot(d,d)>1e-10?V.add(wp[i],V.mul(d,.25)):wp[i]])}else segs.push([i,wp[i],wp[i]])}});
+ let diag=Math.hypot(...span)||1,eps=diag*2e-3,n=P.length/3,J=new Uint16Array(n*4),W=new Float32Array(n*4);
+ for(let v=0;v<n;v++){if(bones.length===1){W[v*4]=1;continue}let q=[P[v*3],P[v*3+1],P[v*3+2]],best=bones.map(()=>Infinity);
+  for(let [b,a,e] of segs){let ab=V.sub(e,a),ap=V.sub(q,a),L=V.dot(ab,ab),t=L>1e-12?Math.min(1,Math.max(0,V.dot(ap,ab)/L)):0,d=V.len(V.sub(ap,V.mul(ab,t)));if(d<best[b])best[b]=d}
+  let top=best.map((d,b)=>[d,b]).filter(x=>Number.isFinite(x[0])).sort((x,y)=>x[0]-y[0]).slice(0,4),cut=top[0][0]*2.2+diag*.02,ws=top.map(([d])=>d<=cut?1/Math.pow(d+eps,3):0),sum=ws.reduce((a,c)=>a+c,0);
+  top.forEach(([,b],k)=>{J[v*4+k]=b;W[v*4+k]=sum>0?ws[k]/sum:(k?0:1)})}
+ return {J,W,wp}}
+const topoBones=list=>{let out=[],placed=new Set(),ids=new Set(list.map(b=>b.id));while(out.length<list.length){let moved=false;for(let b of list)if(!placed.has(b.id)&&(!b.parent||!ids.has(b.parent)||placed.has(b.parent))){out.push(b);placed.add(b.id);moved=true}if(!moved)for(let b of list)if(!placed.has(b.id)){out.push({...b,parent:null});placed.add(b.id)}}return out};
 function needActor(p,id){if(!p.characters.some(c=>c.id===id))throw Error(`Không có nhân vật "${id}"`)}
 
 // ------------------------------------------------------------------ BVH (one file per character)
@@ -70,11 +83,18 @@ export function makeGLB(p,{fps=p.fps,t0=0,t1=p.duration,aspect=16/9}={}){
    animate(ani,'translation',aT);animate(ani,'rotation',aR);animate(ani,'scale',aS);for(let b of ac.bones||[])animate(bNodes[b.id],'rotation',bRot[b.id])}}
  // props (unit cube scaled by size; world transform incl. being held + custom prop bones)
  let cube=meshBuilder();cube.box([0,0,0],[1,1,1],0);let cP=acc(new Float32Array(cube.P),'VEC3',5126,34962,true),cN=acc(new Float32Array(cube.N),'VEC3',5126,34962,false),cI=acc(new Uint32Array(cube.I),'SCALAR',5125,34963,false);
- (p.objects||[]).forEach((o,i)=>{const model=propModel(o.shape,o.color);let primitives=model?model.map(part=>{let m=material(part.name,part.color);g.materials[m].doubleSided=true;g.materials[m].pbrMetallicRoughness.metallicFactor=['steel','edge','gold'].includes(part.name)?.72:.08;return {attributes:{POSITION:acc(new Float32Array(part.positions),'VEC3',5126,34962,true),NORMAL:acc(new Float32Array(part.normals),'VEC3',5126,34962,false)},material:m}}):[{attributes:{POSITION:cP,NORMAL:cN},indices:cI,material:material(objectName(o,i),o.color||'#64748b')}];g.meshes.push({name:objectName(o,i),primitives});let ni=node({name:objectName(o,i),mesh:g.meshes.length-1,extras:{desc:o.desc||'',shape:o.shape||'box'}});g.scenes[0].nodes.push(ni);
+ // RC21.18 · Đạo cụ có xương: lưới được skin vào các đốt (JOINTS_0 / WEIGHTS_0), đốt xoay thì thân uốn theo như trong Studio.
+ // Xương và lưới tính bằng mét (không qua scale lệch trục) nên xoay không bị méo; nút lưới skin đặt ở gốc cảnh theo chuẩn glTF.
+ (p.objects||[]).forEach((o,i)=>{const model=propModel(o.shape,o.color),bones=o.bones?.length?topoBones(o.bones):[],rigged=bones.length>0,span=o.size.map(v=>Math.max(1e-5,Math.abs(+v||1)));
+  const geo=(P,N)=>{if(!rigged)return {POSITION:acc(new Float32Array(P),'VEC3',5126,34962,true),NORMAL:acc(new Float32Array(N),'VEC3',5126,34962,false)};let MP=new Float32Array(P.length),MN=new Float32Array(N.length);for(let v=0;v<P.length;v+=3){for(let k=0;k<3;k++)MP[v+k]=P[v+k]*span[k];let nn=[N[v]/span[0],N[v+1]/span[1],N[v+2]/span[2]],l=Math.hypot(...nn)||1;for(let k=0;k<3;k++)MN[v+k]=nn[k]/l}
+   let {J,W}=propSkinWeights(MP,bones,span);return {POSITION:acc(MP,'VEC3',5126,34962,true),NORMAL:acc(MN,'VEC3',5126,34962,false),JOINTS_0:acc(J,'VEC4',5123,34962,false),WEIGHTS_0:acc(W,'VEC4',5126,34962,false)}};
+  let primitives=model?model.map(part=>{let m=material(part.name,part.color);g.materials[m].doubleSided=true;g.materials[m].pbrMetallicRoughness.metallicFactor=['steel','edge','gold'].includes(part.name)?.72:.08;return {attributes:geo(part.positions,part.normals),material:m}}):[{attributes:rigged?geo(cube.P,cube.N):{POSITION:cP,NORMAL:cN},indices:cI,material:material(objectName(o,i),o.color||'#64748b')}];g.meshes.push({name:objectName(o,i),primitives});
+  let ni=node({name:objectName(o,i),...(rigged?{}:{mesh:g.meshes.length-1}),extras:{desc:o.desc||'',shape:o.shape||'box'}});g.scenes[0].nodes.push(ni);
   let F=ts.length,tr=new Float32Array(F*3),rq=new Float32Array(F*4),sc=new Float32Array(F*3),bNodes={},bRot={};
-  for(let b of o.bones||[]){let parPos=b.parent?(o.bones.find(x=>x.id===b.parent)?.pos||[0,0,0]):[0,0,0];bNodes[b.id]=node({name:`${objectName(o,i)}_${b.id}`,translation:b.pos.map((v,k)=>v-parPos[k])});let bpi=b.parent&&bNodes[b.parent]!==undefined?bNodes[b.parent]:ni;(g.nodes[bpi].children||(g.nodes[bpi].children=[])).push(bNodes[b.id]);bRot[b.id]=new Float32Array(F*4)}
-  ts.forEach((t,f)=>{let x=propTransform(p,i,t);tr.set(x.pos,f*3);rq.set(x.q,f*4);sc.set(x.size,f*3);let ob=evalObjectBones(p,i,t);for(let b of o.bones||[]){let br=ob?.[b.id]||[0,0,0];bRot[b.id].set(Q.euler(br[0]*R,br[1]*R,br[2]*R),f*4)}});animate(ni,'translation',tr);animate(ni,'rotation',rq);animate(ni,'scale',sc);
-  for(let b of o.bones||[])animate(bNodes[b.id],'rotation',bRot[b.id]);
+  for(let b of bones){let par=b.parent?bones.find(x=>x.id===b.parent):null,parPos=par?.pos||[0,0,0];bNodes[b.id]=node({name:`${objectName(o,i)}_${b.id}`,translation:b.pos.map((v,k)=>+((v-parPos[k])*span[k]).toFixed(7))});let bpi=par&&bNodes[par.id]!==undefined?bNodes[par.id]:ni;(g.nodes[bpi].children||(g.nodes[bpi].children=[])).push(bNodes[b.id]);bRot[b.id]=new Float32Array(F*4)}
+  if(rigged){let ibm=new Float32Array(16*bones.length);bones.forEach((b,k)=>ibm.set([1,0,0,0,0,1,0,0,0,0,1,0,-b.pos[0]*span[0],-b.pos[1]*span[1],-b.pos[2]*span[2],1],k*16));g.skins.push({name:objectName(o,i),joints:bones.map(b=>bNodes[b.id]),skeleton:ni,inverseBindMatrices:acc(ibm,'MAT4',5126,null,false)});g.scenes[0].nodes.push(node({name:objectName(o,i)+'_skin',mesh:g.meshes.length-1,skin:g.skins.length-1}))}
+  ts.forEach((t,f)=>{let x=propTransform(p,i,t);tr.set(x.pos,f*3);rq.set(x.q,f*4);sc.set(rigged?x.size.map((v,k)=>v/span[k]):x.size,f*3);let ob=evalObjectBones(p,i,t);for(let b of bones){let br=ob?.[b.id]||[0,0,0];bRot[b.id].set(Q.euler(br[0]*R,br[1]*R,br[2]*R),f*4)}});animate(ni,'translation',tr);animate(ni,'rotation',rq);animate(ni,'scale',sc);
+  for(let b of bones)animate(bNodes[b.id],'rotation',bRot[b.id]);
   for(let path of ['rotation','scale'])if(isIdent(path,g.nodes[ni][path])&&!g.animations[0].channels.some(ch=>ch.target.node===ni&&ch.target.path===path))delete g.nodes[ni][path]});
  // camera (glTF cameras look down local −Z: columns = right, up, back)
  g.cameras.push({name:'Camera',type:'perspective',perspective:{yfov:cameraAt(p,ts[0]??0).fov*R,znear:.05,zfar:100,aspectRatio:aspect},extras:{lensMM:ts.map(t=>+cameraAt(p,t).lens.toFixed(2)),note:'glTF không hoạt hình được yfov; lensMM là tiêu cự (mm, khung 35mm) theo từng frame'}});let cn=node({name:'Camera',camera:0});g.scenes[0].nodes.push(cn);

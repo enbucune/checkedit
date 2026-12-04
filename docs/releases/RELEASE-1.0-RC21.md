@@ -352,3 +352,19 @@ Sửa 5 lỗi review RC21.16:
 - **Nhân bản đạo cụ đang cầm:** bản sao lấy vị trí, góc xoay và kích thước thực tế tại playhead. Kiếm trên tay ở giây 8 giờ được nhân bản ngay cạnh tay, lệch đúng 0,6 m theo X. Trước đây nó nhảy ra xa 7,6 m.
 - Test mới `tests/pack-props-rc21-18.test.mjs` giả lập IndexedDB và localStorage. Đã thử thêm trên trình duyệt thật: trang `?scene=` xuất đúng cảnh của link, nhập lại ghi đúng ô của link, ô mặc định không bị đụng.
 - 120 test qua. Phiên bản module `?v=1.0.0-rc.21.25`.
+
+### RC21.18 (tiếp) — Clip, timeline, GLB, Graph Editor, tự lưu phụ kiện
+
+Sửa 9 lỗi review đợt 2 và 3:
+
+- **Lưu chuyển động vào thư viện:** vùng chọn cắt ngang một đoạn nội suy (ví dụ đầu quay từ key giây 0 tới key giây 4, lưu vùng 1–2 s) thì đoạn đó được lấy mẫu từng frame. Trước đây kênh này bị bỏ hẳn. Key nằm trọn trong vùng chọn vẫn giữ nguyên ease.
+- **Đổi tốc độ / cắt cảnh:** khoá key và mục tiêu IK đã lưu dời theo thời gian mới. Ví dụ tăng tốc 2× thì frame 60 thành frame 30. Mục tiêu IK được tính lại dấu tư thế nên Studio vẫn nhận ra. Khoá / mục tiêu nằm ngoài đoạn cắt thì bỏ.
+- **GLB, đạo cụ có xương:** lưới được skin vào các đốt (`JOINTS_0` / `WEIGHTS_0`), dùng cùng cách tính trọng số với Studio. Xương và lưới tính bằng mét nên xoay không bị méo. Đã thử nạp GLB vào three.js: đốt xoay 60° thì thân gậy uốn theo.
+- **GLB, mốc cuối:** lưới frame luôn có thời điểm kết thúc. Ví dụ cảnh 1,01 s ở 30 fps có frame cuối ở 1,01 s, đúng tư thế key cuối. Cảnh tròn giây không đổi.
+- **Tự lưu phụ kiện:** nếu đổi sang nhân vật khác khi hẹn giờ tự lưu (0,9 s) chưa chạy, Studio lưu ngay phụ kiện của nhân vật đang sửa trước khi đổi. Hẹn giờ cũng không còn lưu bản nháp của nhân vật khác. Đã thử trên trình duyệt: thêm bông tai cho A rồi bấm B sau 0,3 s, A vẫn giữ bông tai, B không bị dính.
+- **Graph Editor:**
+  - Dời key sang frame khác giờ bị chặn nếu frame cũ hoặc frame mới đang được bảo vệ.
+  - Thêm key xoay cho gốc đạo cụ đọc đúng `rotDeg`, không còn lỗi TypeError.
+  - Thao tác không áp dụng được (đổi ease khi không có key cuối…) không xoá lịch sử Redo nữa. Hàm `dropSnapshot()` mới được dùng cho mọi chỗ huỷ snapshot.
+- **Timeline:** khoá chân (`L_foot` / `R_foot`) thuộc hàng Chân, tư thế bàn tay (`L_hand` / `R_hand`) thuộc hàng Tay, không còn nằm trong Thân / đầu.
+- Test mới: `tests/clip-glb-graph-rc21-18.test.mjs`. 126 test qua. Phiên bản module `?v=1.0.0-rc.21.26`.

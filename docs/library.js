@@ -189,11 +189,20 @@ export function applyClip(p,actor,t0,clip,{speed=1,direction=0,face=false}={}){t
   tr.keys.sort((a,b)=>a[0]-b[0])}
  if(end>p.duration)p.duration=Math.ceil(end);return {start:t0,end}}
 // Save a timeline range of one actor as a reusable clip (stored in project.library.motions → shared with AI).
-export function extractClip(p,actor,t1,t2,{name,label}={}){let st=evalLocal(p,actor,t1);if(!st)throw Error('Không có nhân vật: '+actor);let ch={},yaw=st.yaw*R,fs=Math.sin(yaw),fc=Math.cos(yaw),inR=k=>k[0]>t1+1e-9&&k[0]<=t2+1e-9;
- for(let tr of p.tracks){if(tr.actor!==actor)continue;let keys=tr.keys.filter(inR);if(!keys.length)continue;let rel=k=>+(k[0]-t1).toFixed(4);
+// RC21.18 · Key của một track trong (t1, t2], kèm đoạn nội suy bị cắt ngang: khi hai key điều khiển nằm ngoài vùng chọn
+// (ví dụ đầu quay từ giây 0 tới giây 4, lưu vùng 1–2 s) thì lấy mẫu từng frame (linear) để clip giữ đúng chuyển động.
+export function clipRangeKeys(keys,t1,t2,dt){let out=[],eps=1e-9,at=m=>t1+m*dt;if(!keys?.length)return out;
+ for(let n=0;n<keys.length;n++){let k=keys[n],a=keys[n-1],to=k[0];if(to<=t1+eps)continue;if(a&&a[0]>=t2-eps)break;
+  if(!a){if(to<=t2+eps)out.push([to,k[1],k[2]||'smooth']);continue}
+  let cutStart=a[0]<t1-eps,cutEnd=to>t2+eps;if(!cutStart&&!cutEnd){out.push([to,k[1],k[2]||'smooth']);continue}
+  let lo=Math.max(a[0],t1),hi=Math.min(to,t2);if(a[1]!==k[1])for(let m=Math.max(1,Math.ceil((lo-t1)/dt-1e-6));at(m)<hi-eps;m++)out.push([at(m),sample(keys,at(m)),'linear']);
+  out.push(cutEnd?[t2,sample(keys,t2),'linear']:[to,k[1],'linear'])}
+ return out}
+export function extractClip(p,actor,t1,t2,{name,label}={}){let st=evalLocal(p,actor,t1);if(!st)throw Error('Không có nhân vật: '+actor);let ch={},yaw=st.yaw*R,fs=Math.sin(yaw),fc=Math.cos(yaw),inR=k=>k[0]>t1+1e-9&&k[0]<=t2+1e-9,dt=1/(p.fps||30);
+ for(let tr of p.tracks){if(tr.actor!==actor)continue;let keys=tr.axis==='contact'?tr.keys.filter(inR):clipRangeKeys(tr.keys,t1,t2,dt);if(!keys.length)continue;let rel=k=>+(k[0]-t1).toFixed(4);
   if(tr.joint==='$root'){if(tr.axis==='yaw')ch['$root.turn']=keys.map(k=>[rel(k),+(k[1]-st.yaw).toFixed(3),k[2]||'smooth']);else if(tr.axis==='y')ch['$root.up']=keys.map(k=>[rel(k),+(k[1]-st.pos[1]).toFixed(4),k[2]||'smooth']);continue}
-  let [j,ax]=[tr.joint,tr.axis];ch[j+'.'+ax]=keys.map(k=>ax==='contact'?[rel(k),k[1]]:[rel(k),k[1],k[2]||'smooth'])}
- let xs=findTrack(p,actor,'$root','x'),zs=findTrack(p,actor,'$root','z');if(xs||zs){let times=[...new Set([...(xs?.keys||[]),...(zs?.keys||[])].filter(inR).map(k=>k[0]))].sort((a,b)=>a-b),ease=t=>([...(xs?.keys||[]),...(zs?.keys||[])].find(k=>k[0]===t)?.[2])||'smooth';
+  let [j,ax]=[tr.joint,tr.axis];ch[j+'.'+ax]=keys.map(k=>ax==='contact'?[rel(k),k[1]]:[rel(k),+(+k[1]).toFixed(4),k[2]||'smooth'])}
+ let xs=findTrack(p,actor,'$root','x'),zs=findTrack(p,actor,'$root','z');if(xs||zs){let rk=[...clipRangeKeys(xs?.keys,t1,t2,dt),...clipRangeKeys(zs?.keys,t1,t2,dt)],times=[...new Set(rk.map(k=>+k[0].toFixed(6)))].sort((a,b)=>a-b),ease=t=>rk.find(k=>Math.abs(k[0]-t)<1e-6)?.[2]||'smooth';
   if(times.length){ch['$root.fwd']=[];ch['$root.side']=[];for(let t of times){let l=evalLocal(p,actor,t),dx=l.pos[0]-st.pos[0],dz=l.pos[2]-st.pos[2];ch['$root.fwd'].push([+(t-t1).toFixed(4),+(fs*dx+fc*dz).toFixed(4),ease(t)]);ch['$root.side'].push([+(t-t1).toFixed(4),+(fc*dx-fs*dz).toFixed(4),ease(t)])}}}
  let clip={label:label||name,duration:+(t2-t1).toFixed(4),channels:ch};if(name){p.library=p.library||{};p.library.motions=p.library.motions||{};p.library.motions[name]=clip}return clip}
 
