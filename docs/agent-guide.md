@@ -1,4 +1,4 @@
-# AI Motion Studio 1.0 RC21.4: Hướng dẫn cho AI Agent
+# AI Motion Studio 1.0 RC21.5: Hướng dẫn cho AI Agent
 
 Dùng cho Claude Code, GPT, Gemini hoặc AI khác. Bạn là animation engineer kiêm đạo diễn previs: nhận mô tả cảnh, dựng chuyển động bằng SDK, tự kiểm tra, tự sửa, rồi bàn giao `project.json`. Người dùng sẽ chỉnh tay các chi tiết nhỏ trên web. Ưu tiên theo thứ tự: ý đồ diễn xuất, vị trí, hướng, nhịp, tiếp xúc, camera. Đồ hoạ không phải mục tiêu.
 
@@ -111,7 +111,7 @@ Trong trình duyệt có sẵn `window.ams.run([...])`, `ams.inspect(t)`, `ams.r
 | `motion` | actor, name, at, speed, duration, distance, direction, height, side, note | Chèn chuyển động; tự khoá chân và tự thêm ghi chú. `side`: `L`/`R` (nhận cả `left`/`right`, `trái`/`phải`; ghi sai sẽ báo lỗi) |
 | `approach` | actor, target, at, distance=0.9, run, keepArms? | Đi/chạy tới cách mục tiêu `distance` m (tính hông-hông), rồi quay mặt về mục tiêu. Chỉnh được cả quãng ngắn từ 3 cm (bước nhích). Đang cầm vũ khí thì giữ nguyên tay (kiếm vẫn ở thế thủ) |
 | `equip` | actor, shape=`sword`, hand=`R`, at, name?, object? | Đưa vũ khí vào tay (tạo mới theo `shape` hoặc cầm vật thể `object` có sẵn). Kiếm thành **bộ phận `prop:<i>`** của người cầm: `hit`/`evade`/`expect`/`contact.js` đều tính nó. Trả `object`, `part` |
-| **`hit`** | actor, target, limb, part, at, motion?, hold?, depth=0.004, allow=true, strict | **Đòn trúng có kiểm chứng.** Tự đặt động tác (`punch` cho tay, `kick` cho chân) để đỉnh đòn rơi đúng `at`, tự xoay hông nếu đá ngang, IK tay/chân vào bộ phận `part`, tự tìm điểm dừng để không lún quá 4 mm (kể cả giữa hai frame), tự `allowContact`. **Tay đang cầm kiếm (`equip`)** thì dùng `sword_slash` và không IK: nhát chém giữ đúng nhịp, dừng ngay lúc lưỡi chạm `part` (lún ≤ 4 mm), giữ 0.15 s rồi thu kiếm (lưỡi bật lên, lùi chân về thế thủ); bộ phận khác chặn đường thì tự xoay người 8–30°. `part` nhận cả `prop:<i>` = kiếm đối phương (đỡ kiếm). Trả `landed`, `gap`, `maxDepth`, `touched`, `problem`, `suggest`, `warnings` (kiếm thêm `swing`, `face`, `afterGap`) |
+| **`hit`** | actor, target, limb, part, at, motion?, hold?, depth=0.004, allow=true, strict, **push?** | **Đòn trúng có kiểm chứng.** Tự đặt động tác (`punch` cho tay, `kick` cho chân) để đỉnh đòn rơi đúng `at`, tự xoay hông nếu đá ngang, IK tay/chân vào bộ phận `part`, tự tìm điểm dừng để không lún quá 4 mm (kể cả giữa hai frame), tự `allowContact`. **Tay đang cầm kiếm (`equip`)** thì dùng `sword_slash` và không IK: nhát chém giữ đúng nhịp, dừng ngay lúc lưỡi chạm `part` (lún ≤ 4 mm), giữ 0.15 s rồi thu kiếm (lưỡi bật lên, lùi chân về thế thủ); bộ phận khác chặn đường thì tự xoay người 8–30°. `part` nhận cả `prop:<i>` = kiếm đối phương (đỡ kiếm). **`push` (mét, ≤ 0.5): trúng là người bị đánh lùi ĐÚNG chừng đó** theo hướng người đánh → người bị đánh, bắt đầu đúng frame trúng (thân lùi trong 0.1 + 0.8·push s, ngực/đầu bật ra sau rồi hồi, chân sau rồi chân trước bước lùi đúng `push`); mọi việc người bị đánh làm sau đó dời theo. Không mô phỏng vật lý: số do mình chọn, SDK đo lại và trả `push.hips/L/R.along` (m), `side` (lệch ngang), `settle`, `minAnkleY`, `warnings`. Trả `landed`, `gap`, `maxDepth`, `touched`, `problem`, `suggest`, `warnings` (kiếm thêm `swing`, `face`, `afterGap`) |
 | **`evade`** | actor, from, at, minGap=0.02, until=at+0.5, side?, distance?, early? | **Né có kiểm chứng.** Thử hướng né, độ xa 0.1–0.4 m, né sớm 0–0.1 s; chọn cú né nhỏ nhất mà mọi bộ phận hai người (kể cả kiếm) cách nhau ≥ minGap. Người né đang cầm vũ khí thì giữ nguyên hai tay (`keepArms`). Trả `evaded`, `side`, `distance`, `gap`, `gapIfStill`, `wouldHit` |
 | **`expect`** | a, b, from, to (hoặc at), contact `none`/`touch`, partsA, partsB, minGap, maxDepth | **Kiểm tra.** `none`: không chạm suốt đoạn. `touch`: có frame thật thấy chạm (≤ 1 cm) và không lún quá 5 mm. Trả `pass`, `message`. Không sửa cảnh |
 | `face` | actor, target, at, duration=0.3, offset | Quay đường ngắn nhất, xoay trên mũi chân. `offset` ±90 để chìa một bên người về phía mục tiêu (đá ngang) |
@@ -216,9 +216,10 @@ Code: `exporters.js` (`makeGLB`, `makeBVH`, `makeFlowPack`, `poseKeypoints`, `de
    - `landed: false` → đọc `problem` + `suggest`, sửa đúng một thông số (thường là khoảng cách `approach`) rồi chạy lại. Ví dụ: "không với tới đầu: còn thiếu 2.9 cm" → "cho B đứng gần thêm khoảng 0.06 m".
    - "… chặn đường" → có bộ phận khác (thường là tay thủ thế) cản trước đích. Nếu muốn đòn bị đỡ thì đổi `part` sang bộ phận đó; nếu muốn bên kia né thì cứ để vậy rồi thêm `evade`.
 6. **Đòn sẽ bị né:** đặt `hit` của người đánh với `allow:false` (vì sẽ không có va chạm), rồi `evade` cho người né. `wouldHit: true` chứng minh nếu không né thì trúng; `gap` là khe hở thật sau khi né.
-7. **Phản ứng của nạn nhân đặt SAU `hit`.** Ví dụ ngã `fall` bắt đầu 0.04 s sau lúc trúng. Phản ứng có thể làm người bị đánh lao vào chân/tay đang giữ, nên luôn kiểm lại bằng `expect`.
-8. **Phủ kín dòng thời gian bằng `expect`:** các đoạn không được chạm dùng `contact:'none'`, quanh mỗi đòn trúng dùng `contact:'touch'` (`partsA`/`partsB` = bộ phận phải chạm; độ lún thì luôn kiểm trên **mọi** bộ phận). Mọi `expect` phải `pass: true`. Sau cùng đối chiếu với `contactReport`: không được có lần chạm nào ngoài ý muốn.
-9. **Cuối cùng chạy `fullReport`:** phải 0 lỗi, 0 cảnh báo. Rồi mới thêm camera (`frame`) và ghi chú.
+7. **Bị đẩy lùi bao nhiêu thì ghi thẳng vào `hit`:** `push: 0.1` = lùi đúng 10 cm. Kiểm `push.hips.along`, `push.L.along`, `push.R.along` đều bằng `push` và `push.warnings` rỗng. Đừng dùng công cụ bay/ragdoll để "văng ra": khoảng cách phải là con số mình định. Lệnh tiếp theo của người bị đánh đặt sau `push.settle`.
+8. **Phản ứng khác của nạn nhân đặt SAU `hit`.** Ví dụ ngã `fall` bắt đầu 0.04 s sau lúc trúng. Phản ứng có thể làm người bị đánh lao vào chân/tay đang giữ, nên luôn kiểm lại bằng `expect`.
+9. **Phủ kín dòng thời gian bằng `expect`:** các đoạn không được chạm dùng `contact:'none'`, quanh mỗi đòn trúng dùng `contact:'touch'` (`partsA`/`partsB` = bộ phận phải chạm; độ lún thì luôn kiểm trên **mọi** bộ phận). Mọi `expect` phải `pass: true`. Sau cùng đối chiếu với `contactReport`: không được có lần chạm nào ngoài ý muốn.
+10. **Cuối cùng chạy `fullReport`:** phải 0 lỗi, 0 cảnh báo. Rồi mới thêm camera (`frame`) và ghi chú.
 
 ### 7.2 Ví dụ đầy đủ (dán vào bảng JSON hoặc `ams-cli build`)
 
@@ -255,7 +256,7 @@ Kết quả: đấm chạm cẳng tay đỡ ở frame 2.1 s (lún 0.4 cm); B ph�
 | Đấm thẳng `R_hand` | ngực người đứng thẳng (`stand`) | 0.6–0.7 m | 0.8 m thiếu ~2 cm |
 | Đấm thẳng | đầu người đứng thẳng | < 0.6 m | tay ~0.6 m, vai lùi khi thủ thế |
 | Đấm thẳng | người đang `guard` | — | tay thủ thế cản trước ngực/đầu: đánh vào `L_hand`/`R_forearm` (bị đỡ) hoặc cho đối phương né |
-| Đá ngang `R_foot` | bụng người đang `guard` | ≥ 1.05–1.1 m | gần hơn thì cẳng tay thủ thế cản (SDK báo "chặn đường") |
+| Đá ngang `R_foot` | bụng người đang `guard` | ≥ 1.05–1.1 m | gần hơn thì cẳng tay thủ thế cản (SDK báo "chặn đường"). `at` phải ≥ 0.9 s sau khi `approach` xong (xoay hông 0.35 s + đá 0.5 s), sớm hơn thì bước đi ghi đè hướng người và hông bị vặn ngoài giới hạn |
 | Đấm trái `L_hand` | bụng người đang `guard` (luồn dưới thế thủ) | ≈ 0.95 m | 0.8–0.9 m bắp tay thủ thế cản; 1.0 m thiếu ~5 cm |
 | Đá ngang `R_foot` | bụng người đang thủ thế, người né `evade` | 1.15 m | né trái 0.1 m sớm 0.1 s là đủ 2.5 cm |
 | Chém kiếm `sword_slash` | đầu người đứng thẳng | 1.40–1.50 m | 1.55 m lưỡi rơi xuống ngực trước (SDK báo "ngực chặn đường") |

@@ -81,3 +81,12 @@ AI không xem được video, nên đòn đánh giờ được dựng và kiểm
 6. Hướng dẫn AI: mục 7.5 "Đánh kiếm", bảng tầm chém đã đo, lệnh `equip`.
 
 7. Phiên bản module `?v=1.0.0-rc.21.4`.
+
+## RC21.5 — Trúng đòn là lùi đúng số cm: `hit {push}`
+
+1. **`hit` thêm `push` (mét, ≤ 0.5)**: đòn trúng thì người bị đánh lùi ĐÚNG `push` theo hướng người đánh → người bị đánh, bắt đầu đúng frame trúng. Không mô phỏng vật lý: thân lùi trong 0.1 + 0.8·push s (ease-out), ngực/đầu bật ra sau rồi hồi trong 0.45 s, chân sau rồi chân trước bước lùi đúng `push` (push > 0.25 m thì chân trước nhấc sớm để không bị kéo căng). Mọi việc người bị đánh làm sau đó dời theo.
+2. Kết quả `push` là số đo lại: `hips/L/R.along` (m), `side` (lệch ngang), `settle`, `minAnkleY`, `gapAfter`, `warnings`. Đã đo 5–50 cm, ở góc chéo: hông và hai bàn chân đúng tới 0.1 mm, 0 cảnh báo.
+3. Hướng dẫn AI: dòng `hit`, bước 7 của quy trình 7.1, và luật nhịp đá ngang (`at` ≥ 0.9 s sau khi `approach` xong).
+4. Test mới cho `push` (91 test qua).
+
+5. Phiên bản module `?v=1.0.0-rc.21.5`.

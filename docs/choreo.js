@@ -2,7 +2,7 @@
 // guaranteed clearance (evade) and assert contact / no contact over a time range (expect).
 // Everything is measured twice: on the frames the viewer actually sees, and on 4× sub-frame samples, because a
 // fast limb can sweep through a body between two frames while every frame still shows a gap.
-import {applyMotion,reach,faceTarget,allowContact,addNote,PEAK,normSide,ARM_JOINTS} from './library.js';
+import {applyMotion,reach,faceTarget,allowContact,addNote,PEAK,normSide,ARM_JOINTS,setKey,findTrack} from './library.js';
 import {gapBetween,partCenter,PART_LABEL,partLabel,heldProps} from './contact.js';
 import {attachAt} from './core.js';
 import {fullReport,evalPose,evalLocal,fk} from './core.js';
@@ -26,7 +26,7 @@ function warningsFor(p,actor,from,to){let R=fullReport(p),out=[];
 // `stop` is solved so the strike never sinks deeper than `depth` (default 4 mm) anywhere — including mid-swing,
 // between frames — and the touch must be visible on the impact frame (gap ≤ `touch`, default 1 cm).
 // Put the victim's reaction (fall, block…) AFTER this command, then verify with `expect`.
-export function hit(p,c){LP=p;const {actor,target,limb='R_hand',part}=c;
+function hitOnce(p,c){LP=p;const {actor,target,limb='R_hand',part}=c;
  if(!actor||!target)throw Error('hit cần actor (người đánh) và target (người bị đánh)');
  if(!part||!(PART_LABEL[part]||/^prop:\d+$/.test(part)))throw Error('part phải là một trong: '+Object.keys(PART_LABEL).join(', ')+' hoặc prop:<số> (đạo cụ người kia đang cầm, vd. kiếm để đỡ)');
  if(!/^[LR]_(hand|foot)$/.test(limb))throw Error('limb phải là L_hand / R_hand / L_foot / R_foot');
@@ -68,6 +68,45 @@ export function hit(p,c){LP=p;const {actor,target,limb='R_hand',part}=c;
  if(c.note!==false)addNote(q,{t:t0,until:m.end,actor,motion,text:c.note||`${actor}: ${motion==='kick'?'đá':motion==='punch'?'đấm':weapon!=null?'chém':motion} trúng ${label(part)} của ${target}`});
  return {project:q,landed,weapon:weapon!=null?'prop:'+weapon:null,motion,at:tI,start:t0,end:m.end,gap:onPart.gap,touched:first.gap<=touch+1e-9?{partA:first.partA,partB:first.partB,gap:first.gap}:null,
   maxDepth:r4(Math.max(0,-deep.gap)),stop:r3(stop),reached:r.reached,face,hold,warnings:warningsFor(q,actor,W0,W1+.2),problem,suggest}}
+
+// hit + push: when the strike lands, the target is shoved exactly `push` metres straight away from the attacker.
+// Nothing is simulated — every number is chosen here and measured afterwards:
+//  · the body (root) starts moving on the impact frame and covers `push` m in T = 0.1 + 0.8·push s (ease-out),
+//    everything the target does later is moved by the same `push` (it continues from where it was shoved to);
+//  · the chest/head snap back by `lean`° (8 + 40·push, ≤ 16) and recover by 0.45 s;
+//  · the feet stay planted while the body is pushed, then the rear foot and the front foot each take one step back of
+//    exactly `push` m (lift, re-plant), so hips AND both feet end `push` m further away (push > 0.25 m: the front
+//    foot leaves halfway through the shove so the leg never over-stretches).
+// Result `push`: what was measured — hips/L/R displacement along the push direction (cm), sideways drift, lowest
+// ankle height, and the motion warnings of the target in that window.
+export function hit(p,c){const r=hitOnce(p,c);if(c.push==null)return r;
+ const D=+c.push;if(!(D>0&&D<=.5))throw Error('push phải trong (0, 0.5] m (vd. 0.1 = 10 cm)');
+ if(!r.landed)return {...r,push:null};return shove(r,c.actor,c.target,r.at,D)}
+function shove(r,A,B,tI,D){const q=r.project,base=clone(q),fps=q.fps,fr=t=>Math.round(t*fps),
+  a=evalLocal(base,A,tI).pos,b0=evalLocal(base,B,tI).pos,len=Math.hypot(b0[0]-a[0],b0[2]-a[2])||1,dir=[(b0[0]-a[0])/len,(b0[2]-a[2])/len],
+  T=snapT(q,.1+.8*D),lean=Math.min(16,8+40*D),ease=u=>1-Math.pow(1-Math.min(1,Math.max(0,u)),3),off=t=>D*ease((t-tI)/T);
+ // 1. root: later keys move by the full push, the push itself is written frame by frame
+ for(const ax of ['x','z']){const tr=findTrack(q,B,'$root',ax),k=ax==='x'?0:1;if(tr)for(const key of tr.keys)if(key[0]>tI+T+1e-6)key[1]=r4(key[1]+dir[k]*D)}
+ for(let f=fr(tI);f<=fr(tI+T);f++){const t=f/fps,l=evalLocal(base,B,t).pos,o=off(t);setKey(q,B,'$root','x',t,r4(l[0]+dir[0]*o),'linear');setKey(q,B,'$root','z',t,r4(l[2]+dir[1]*o),'linear')}
+ // 2. recoil of the upper body (added on top of whatever the target is doing)
+ const add=(joint,ax,from,to,amt,shape)=>{const i='xyz'.indexOf(ax);for(let f=fr(from);f<=fr(to);f++){const t=f/fps,v=(evalLocal(base,B,t).rot[joint]||[0,0,0])[i];setKey(q,B,joint,ax,t,r3(v+amt*shape((t-from)/(to-from))),'linear')}};
+ const snapBack=u=>u<.18?Math.sin(u/.18*Math.PI/2):.5+.5*Math.cos((u-.18)/.82*Math.PI);
+ add('chest','x',tI,tI+.45,-lean,snapBack);add('head','x',tI,tI+.45,-lean*.6,u=>snapBack(Math.max(0,u-.06)/.94));
+ // 3. feet: rear foot steps first, then the front foot; each lifts (hip flex + knee bend) and re-plants
+ const w0=fk(evalPose(base,B,tI)).pos,along=s=>(w0[s+'_ankle'][0]-b0[0])*dir[0]+(w0[s+'_ankle'][2]-b0[2])*dir[1],rear=along('L')>=along('R')?'L':'R',front=rear==='L'?'R':'L';
+ const f1=D>.25?tI+.55*T:tI+T+.04,steps=[[rear,snapT(q,tI+.04),snapT(q,tI+T+.04)],[front,snapT(q,f1),snapT(q,f1+.2+.2*D)]];// a long push: the front foot leaves before the leg runs out of reach
+ for(const [s] of steps)if(!findTrack(q,B,s+'_foot','contact')||(findTrack(q,B,s+'_foot','contact').keys.filter(k=>k[0]<=tI).at(-1)?.[1]??0)<.5)setKey(q,B,s+'_foot','contact',tI,1);
+ const bump=u=>Math.sin(Math.PI*u);
+ for(const [s,t1,t2] of steps){setKey(q,B,s+'_foot','contact',t1,0);setKey(q,B,s+'_foot','contact',t2,1);add(s+'_hip','x',t1,t2,-22,bump);add(s+'_knee','x',t1,t2,40,bump)}
+ // 4. measure
+ const settle=snapT(q,steps[1][2]+.1),P0=fk(evalPose(base,B,tI)).pos,P1=fk(evalPose(q,B,settle)).pos,
+  mv=j=>{const d=[P1[j][0]-P0[j][0],P1[j][2]-P0[j][2]];return {along:r4(d[0]*dir[0]+d[1]*dir[1]),side:r4(-d[0]*dir[1]+d[1]*dir[0])}};
+ let minAnkle=Infinity;for(let f=fr(tI);f<=fr(settle);f++){const w=fk(evalPose(q,B,f/fps)).pos;minAnkle=Math.min(minAnkle,w.L_ankle[1],w.R_ankle[1])}
+ const after=scan(q,A,B,tI+r.hold+.15,settle,1/(fps*4),{});
+ const push={distance:D,dir:[r4(dir[0]),r4(dir[1])],start:tI,end:snapT(q,tI+T),settle,hips:mv('hips'),L:mv('L_ankle'),R:mv('R_ankle'),
+  firstStep:rear,minAnkleY:r4(minAnkle),gapAfter:r4(after.gap),warnings:warningsFor(q,B,tI,settle)};
+ addNote(q,{t:tI,until:settle,actor:B,text:`${B}: bị đẩy lùi ${(D*100).toFixed(0)} cm`});
+ return {...r,project:q,push}}
 
 // Weapon hits: the swing keeps its timing and simply stops where the blade meets the target, is held, then the
 // motion's own recovery (blade springs up, foot steps back to guard) follows. No arm IK — IK would push the HAND onto the target and run the blade through it. tau = how far along the
