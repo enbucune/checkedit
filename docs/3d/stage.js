@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import {propModel,PROP_MODELS} from '../prop-models.js';
 import {sceneModel} from './character-models.js';
+import {buildRiggedAsset,poseRiggedAsset} from './prop-rig.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { Sky } from 'three/addons/objects/Sky.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
@@ -270,19 +271,48 @@ export class Stage {
 
   // ---------- Vật thể ams ----------
   buildProps(objects) {
-    for (const m of this.props) { if (!m.userData.sharedAsset) m.traverse(o => { if (o.isMesh) { o.geometry.dispose(); for (const x of [].concat(o.material)) x.dispose(); } }); this.propGroup.remove(m); }
-    this.props = (objects || []).map(o => {
-      if (o.shape === 'model') { const g = sceneModel(o.modelAsset); if (g) { this.propGroup.add(g); return g; } }
-      if (SHAPE_BUILDERS[o.shape] || PROP_MODELS.includes(o.shape)) { const g = buildShape(o); this.propGroup.add(g); return g; }
-      const m = new THREE.Mesh(new RoundedBoxGeometry(1, 1, 1, 3, .04), materialFor(o));
-      m.castShadow = m.receiveShadow = true; this.propGroup.add(m); return m;
+    for (const m of this.props) {
+      if (!m.userData.sharedAsset) {
+        m.traverse(o => {
+          if (o.isSkinnedMesh) o.skeleton?.dispose?.();
+          if (o.isMesh) { o.geometry?.dispose?.(); for (const x of [].concat(o.material)) x?.dispose?.(); }
+        });
+      }
+      this.propGroup.remove(m);
+    }
+    this.props = (objects || []).map((o, idx) => {
+      if (o.shape === 'model') {
+        const g = sceneModel(o.modelAsset, { bones: o.bones, size: o.size });
+        if (g) { this.propGroup.add(g); return g; }
+      }
+      let base;
+      if (SHAPE_BUILDERS[o.shape] || PROP_MODELS.includes(o.shape)) base = buildShape(o);
+      else {
+        base = new THREE.Mesh(new RoundedBoxGeometry(1, 1, 1, 8, .04), materialFor(o));
+        base.castShadow = base.receiveShadow = true;
+      }
+      if (o.bones?.length) {
+        const rig = buildRiggedAsset(base, o.bones, { span: o.size || [1, 1, 1], prefix: `StageObjBone:${idx}:` });
+        base.traverse(x => { if (x.isMesh) { x.geometry?.dispose?.(); for (const mt of [].concat(x.material)) mt?.dispose?.(); } });
+        if (rig) { this.propGroup.add(rig.group); return rig.group; }
+      }
+      this.propGroup.add(base);
+      return base;
     });
   }
   updateProps(transforms) {
     transforms.forEach((tf, i) => {
       const m = this.props[i]; if (!m) return;
-      m.position.fromArray(tf.pos); m.quaternion.set(tf.q[0], tf.q[1], tf.q[2], tf.q[3]); m.scale.fromArray(tf.size);
-      const tx = m.isMesh && m.material.map; if (tx) { tx.repeat.set(Math.max(1, Math.round(Math.max(tf.size[0], tf.size[2]))), Math.max(1, Math.round(tf.size[1]))); }
+      m.position.fromArray(tf.pos); m.quaternion.set(tf.q[0], tf.q[1], tf.q[2], tf.q[3]);
+      const rig = m.userData?.propRig;
+      if (rig) {
+        const [rx, ry, rz] = rig.span;
+        m.scale.set((tf.size[0] || 1) / rx, (tf.size[1] || 1) / ry, (tf.size[2] || 1) / rz);
+        poseRiggedAsset(rig, tf.bones || null);
+      } else {
+        m.scale.fromArray(tf.size);
+        const tx = m.isMesh && m.material.map; if (tx) { tx.repeat.set(Math.max(1, Math.round(Math.max(tf.size[0], tf.size[2]))), Math.max(1, Math.round(tf.size[1]))); }
+      }
     });
   }
 }

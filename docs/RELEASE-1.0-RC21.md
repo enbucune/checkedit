@@ -264,3 +264,21 @@ Cột **Kho tài nguyên** có thêm hai nút:
 - Ctrl+Z để hoàn tác. Nhân vật vẫn còn trong kho ở Character Studio. Cảnh phải còn ít nhất 1 nhân vật.
 - Đã thử: xoá B → cảnh còn A, 45 track của B bị bỏ; Ctrl+Z → B quay lại đủ 45 track.
 - 104 test qua. Phiên bản module `?v=1.0.0-rc.21.17`.
+
+## RC21.13 — Xương cho phụ kiện và vật thể (bản Gemini)
+
+- **Phụ kiện nhân vật có xương riêng:**
+  - Trong "Trang phục & trang sức" có 7 phụ kiện mẫu sẵn xương: bông tai giọt ngọc, bông tai vòng, mũ vành rộng, mũ tai thỏ (2 tai độc lập), dây chuyền, vương miện, áo choàng ngắn.
+  - Phụ kiện gắn xương (kể cả file tự nhập) có thể **🦴 Tạo xương**: chọn số đốt (1–6) và hướng chuỗi (thả xuống, hướng lên, ra sau, ra trước, dọc trục, hai nhánh đối xứng, 1 khớp tại tâm), rồi **✋ Chỉnh khớp** để kéo lại vị trí.
+  - File GLB/FBX phụ kiện có sẵn xương riêng (không phải Mixamo toàn thân, tối đa 24 đốt) thì tự lấy xương đó.
+  - Có thêm ô chọn vị trí nhanh: mũ, bông tai trái/phải, kính, dây chuyền, cài áo, áo choàng, vòng tay, nhẫn, đai lưng.
+- **Vật thể trong kho có xương:** ở Character Studio → Phụ kiện, mục "Xương đồ vật" tạo chuỗi xương giống trên (ví dụ kiếm, gậy, quạt). Tạo xong là tự lưu vào kho.
+- **Animation Studio:** đốt xương phụ kiện (`acc:<uid>:<đốt>`) và đốt xương vật thể hiện trong ô chọn khớp; xoay, đặt keyframe, kéo IK như khớp thường. Lưới bị uốn theo xương. Gốc phụ kiện còn có kênh dời (px/py/pz) và co giãn (sx/sy/sz).
+- Mask layer có thêm nhóm "Phụ kiện & trang sức". Kiểm tra JSON, tách cảnh, trạng thái cảnh và xuất GLB đều hiểu khớp phụ kiện / xương vật thể. Xoá phụ kiện hay xương thì keyframe trỏ tới chúng được bỏ theo.
+- Sửa thêm: bỏ câu "Bấm Lưu thay đổi để cập nhật cảnh" ở bảng xương vật thể vì đã tự lưu.
+- **Đã thử trên trình duyệt:**
+  - Gắn mũ tai thỏ cho A → Animation Studio xoay tai trái −80° → tai trái cụp, tai phải đứng. Tải lại trang vẫn còn key.
+  - Kiếm 4 đốt → đặt vào cảnh → xoay đốt 2 60° → lưỡi gập đúng chỗ.
+  - Nhập model thật 85 MB → tự gắn 67 xương, giữ đúng hình → đeo bông tai → Animation Studio xoay đốt bông tai được.
+- Lưu ý: vị trí bông tai mặc định có thể hơi xa tai với model nhập vào; chỉnh bằng "Dời (cm)".
+- 108 test qua (thêm `tests/accessory-prop-bones.test.mjs`). Phiên bản module `?v=1.0.0-rc.21.18`.

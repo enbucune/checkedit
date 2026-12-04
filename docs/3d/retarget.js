@@ -40,7 +40,7 @@ function stretchAlong(dir,f){const d=dir.clone().normalize(),k=f-1;return new TH
 // Apply per-bone segment stretches through the skin's inverse bind matrices. Only the
 // vertices skinned to that bone change; child bones and their segments are unaffected.
 // Clones share boneInverses with the cached template, so the matrices are copied first.
-function stretchSegments(model,stretch){if(!stretch.size)return;model.traverse(o=>{if(!o.isSkinnedMesh)return;const sk=o.skeleton;sk.boneInverses=sk.boneInverses.map((m,i)=>{const s=stretch.get(sk.bones[i]);return s?s.clone().multiply(m):m.clone()})})}
+function stretchSegments(model,stretch){if(!stretch.size)return;model.traverse(o=>{if(!o.isSkinnedMesh||o.userData.accessory)return;const sk=o.skeleton;sk.boneInverses=sk.boneInverses.map((m,i)=>{const s=stretch.get(sk.bones[i]);return s?s.clone().multiply(m):m.clone()})})}
 
 /**
  * Chuẩn bị một nhân vật Mixamo để nhận chuyển động ams.
@@ -55,8 +55,8 @@ export function createRig(model, opts = {}) {
   const bones = {};
   let skinned = null;
   model.traverse(o => {
-    if (o.isBone) { const k = boneKey(o.name); if (!bones[k]) bones[k] = o; }
-    if (o.isSkinnedMesh) { skinned ??= o; o.frustumCulled = false; }
+    if (o.isBone && !o.userData.propBoneId) { const k = boneKey(o.name); if (!bones[k]) bones[k] = o; }
+    if (o.isSkinnedMesh) { if (!o.userData.accessory) skinned ??= o; o.frustumCulled = false; }
   });
   const need = ['Hips', 'Spine', 'Neck', 'Head', 'LeftArm', 'LeftForeArm', 'LeftHand', 'RightArm', 'RightForeArm', 'RightHand', 'LeftUpLeg', 'LeftLeg', 'LeftFoot', 'RightUpLeg', 'RightLeg', 'RightFoot'];
   const missing = need.filter(k => !bones[k]);
@@ -67,7 +67,7 @@ export function createRig(model, opts = {}) {
   // relative to the real parent instead, without double-applying its scale.
   wrap.updateMatrixWorld(true);
   const bindMatrices=new Map();
-  model.traverse(o=>{if(o.isSkinnedMesh)o.skeleton.bones.forEach((b,i)=>{if(!bindMatrices.has(b))bindMatrices.set(b,o.skeleton.boneInverses[i].clone().invert())})});
+  model.traverse(o=>{if(o.isSkinnedMesh&&!o.userData.accessory)o.skeleton.bones.forEach((b,i)=>{if(!bindMatrices.has(b))bindMatrices.set(b,o.skeleton.boneInverses[i].clone().invert())})});
   const restoreBind=o=>{const bw=bindMatrices.get(o);if(bw){o.parent?.updateWorldMatrix(true,false);const local=o.parent?o.parent.matrixWorld.clone().invert().multiply(bw):bw.clone();local.decompose(o.position,o.quaternion,o.scale);o.updateMatrix();o.updateMatrixWorld(true)}for(const ch of o.children)restoreBind(ch)};
   restoreBind(model);
   wrap.updateMatrixWorld(true);
@@ -123,7 +123,7 @@ export function createRig(model, opts = {}) {
 
   // ---- Lưu tư thế nghỉ đã căn ----
   const allBones = [];
-  model.traverse(o => { if (o.isBone) allBones.push(o); });
+  model.traverse(o => { if (o.isBone && !o.userData.propBoneId) allBones.push(o); });
   const rest = new Map(allBones.map(b => [b, { q: b.quaternion.clone(), p: b.position.clone() }]));
   const order = b => { let d = 0; for (let o = b; o; o = o.parent) d++; return d; };
   const mapped = map.map(([ams, k]) => ({ ams, bone: B(k), key: k, M: worldQ(B(k)) }))
@@ -181,7 +181,9 @@ export function createRig(model, opts = {}) {
   const cacheKey = skinned?.geometry || null;
   let bounds = cacheKey ? geomBoundsCache.get(cacheKey) : null;
   if (!bounds) {
-    const box = new THREE.Box3().setFromObject(model, true);
+    const box = new THREE.Box3();
+    model.traverse(o => { if (o.isMesh && !o.userData.accessory) box.union(new THREE.Box3().setFromObject(o, true)); });
+    if (box.isEmpty()) box.setFromObject(model, true);
     bounds = { floorY: Number.isFinite(box.min.y) ? box.min.y : 0, maxY: Number.isFinite(box.max.y) ? box.max.y : 1.792 / baseScale };
     if (cacheKey) geomBoundsCache.set(cacheKey, bounds);
   }

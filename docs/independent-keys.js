@@ -4,7 +4,7 @@ import {sample,presetChannels,isPresetTrack,evalLocal,RIG} from './core.js';
 import {snapTime,frameIndex} from './editing.js';
 import {checkBudget} from './work-budget.js';
 const sig=(a,j,x)=>`${a}|${j}|${x}`;
-function baseValue(p,a,j,x){if(a.startsWith('@object:')){const o=p.objects[+a.slice(8)],i='xyz'.indexOf(x[1]);return x[0]==='p'?o.position[i]:x[0]==='s'?o.size[i]:0}const c=p.characters.find(c=>c.id===a);return j==='$root'?(x==='yaw'?c.yaw||0:c.position['xyz'.indexOf(x)]):0}
+function baseValue(p,a,j,x){if(a.startsWith('@object:')){if(j!=='$root')return 0;const o=p.objects[+a.slice(8)],i='xyz'.indexOf(x[1]);return x[0]==='p'?o.position[i]:x[0]==='s'?o.size[i]:0}if(typeof j==='string'&&j.startsWith('acc:'))return x[0]==='s'?1:0;const c=p.characters.find(c=>c.id===a);return j==='$root'?(x==='yaw'?c.yaw||0:c.position['xyz'.indexOf(x)]):0}
 function lower(keys,t){let l=0,r=keys.length;while(l<r){let m=(l+r)>>1;if(keys[m][0]<t)l=m+1;else r=m}return l}
 export function independentEdits(p,time,edits,ease='smooth'){
  const t=snapTime(p,time),frame=frameIndex(p,t),index=new Map(p.tracks.map((tr,i)=>[sig(tr.actor,tr.joint,tr.axis),i])),times=new Map();
@@ -54,7 +54,8 @@ export function detachActorConstraints(p,id,ease='smooth'){
  if(!byFrame.has(frameIndex(p,p.duration)))byFrame.set(frameIndex(p,p.duration),p.duration);
  const times=[...byFrame.values()].sort((a,b)=>a-b),channels=[...['x','y','z','yaw'].map(x=>['$root',x]),...RIG.flatMap(([j])=>[...'xyz'].map(x=>[j,x]))];
  checkBudget(p,'frames',times.length);checkBudget(p,'keys',times.length*channels.length);
- const poses=times.map(t=>evalPose(p,id,t)),tracks=p.tracks.filter(tr=>tr.actor!==id);
+ const poses=times.map(t=>evalPose(p,id,t)),keepAcc=p.tracks.filter(tr=>tr.actor===id&&tr.joint?.startsWith('acc:')),tracks=p.tracks.filter(tr=>tr.actor!==id);
  for(const [joint,axis] of channels){const base=baseValue(p,id,joint,axis),vals=poses.map(l=>joint==='$root'?(axis==='yaw'?l.yaw:l.pos['xyz'.indexOf(axis)]):l.rot[joint]?.['xyz'.indexOf(axis)]||0);if(vals.every(v=>Math.abs(v-base)<1e-10))continue;tracks.push({actor:id,joint,axis,keys:times.map((t,i)=>[t,vals[i],ease])})}
+ tracks.push(...keepAcc);
  return {...p,tracks,livePins:(p.livePins||[]).filter(x=>x.actor!==id)};
 }

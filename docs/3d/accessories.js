@@ -1,12 +1,15 @@
-// Phụ kiện trên nhân vật: áo / quần bám da và trang sức / mũ / kính gắn vào một xương.
+// Phụ kiện trên nhân vật: áo / quần bám da và trang sức / mũ / nón / bông tai gắn vào xương (có thể có chuỗi xương riêng để keyframe).
 // Gắn lúc dựng rig, khi model còn ở bind pose (trước createRig), nên phụ kiện đi theo mọi tư thế
-// ở Character, Animation và Camera Studio.
+// ở Character, Animation và Camera Studio; phần chuyển động riêng (xoay / dời / uốn từng đốt xương) cập nhật O(1) mỗi frame.
 //
-// spec.accessories[i] = {uid, assetId, name, mode:'skin'|'bone', bone:'Head', pos:[cm,cm,cm], rot:[°,°,°], scale:1}
-//  - skin: phụ kiện được làm quanh chính model này (cùng toạ độ, cùng dáng bind). Trọng số skin chép từ đỉnh
-//    cơ thể gần nhất; nếu phụ kiện đã có xương Mixamo thì gắn thẳng theo tên xương.
-//  - bone: phụ kiện đặt tâm vào khớp của xương đã chọn, rồi dời / xoay / co theo pos, rot, scale.
+// spec.accessories[i] = {
+//   uid, assetId, name, mode:'skin'|'bone', bone:'Head', slot?:'ear_l'|'hat'|...,
+//   pos:[cm,cm,cm], rot:[°,°,°], scale:1, pivot?:[fx,fy,fz],
+//   bones?:[{id, name, parent, pos:[fx,fy,fz]}], hidden:false
+// }
 import * as T from 'three';
+import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
+import { normBones, buildRiggedAsset, poseRiggedAsset, makeChainBones } from './prop-rig.js';
 
 const key = n => n.replace(/^.*?mixamorig\d*[:_]?/i, '').replace(/[^A-Za-z0-9]/g, '');
 export const ACCESSORY_BONES = [
@@ -14,15 +17,142 @@ export const ACCESSORY_BONES = [
   ['LeftShoulder', 'Vai trái'], ['RightShoulder', 'Vai phải'], ['LeftArm', 'Bắp tay trái'], ['RightArm', 'Bắp tay phải'],
   ['LeftForeArm', 'Cẳng tay trái'], ['RightForeArm', 'Cẳng tay phải'], ['LeftHand', 'Bàn tay trái'], ['RightHand', 'Bàn tay phải'],
   ['LeftHandIndex1', 'Ngón trỏ trái'], ['RightHandIndex1', 'Ngón trỏ phải'], ['LeftHandRing1', 'Ngón áp út trái'], ['RightHandRing1', 'Ngón áp út phải'],
-  ['LeftUpLeg', 'Đùi trái'], ['RightUpLeg', 'Đùi phải'], ['LeftLeg', 'Cẳng chân trái'], ['RightLeg', 'Cẳng chân phải'],
+  ['LeftUpLeg', 'Đùi trái'], ['RightUpLeg', 'RightUpLeg' === 'RightUpLeg' ? 'Đùi phải' : ''], ['LeftLeg', 'Cẳng chân trái'], ['RightLeg', 'Cẳng chân phải'],
   ['LeftFoot', 'Bàn chân trái'], ['RightFoot', 'Bàn chân phải']];
+
+// Ánh xạ xương Mixamo sang khớp AMS để đặt node điều khiển / gizmo / IK trong Animation Studio.
+export const MIXAMO_TO_AMS = {
+  Head: 'head', Neck: 'neck', Spine2: 'chest', Spine1: 'chest', Spine: 'spine', Hips: 'hips',
+  LeftShoulder: 'L_clavicle', RightShoulder: 'R_clavicle',
+  LeftArm: 'L_shoulder', RightArm: 'R_shoulder',
+  LeftForeArm: 'L_forearm', RightForeArm: 'R_forearm',
+  LeftHand: 'L_wrist', RightHand: 'R_wrist',
+  LeftHandIndex1: 'L_finger1_0', RightHandIndex1: 'R_finger1_0',
+  LeftHandRing1: 'L_finger3_0', RightHandRing1: 'R_finger3_0',
+  LeftUpLeg: 'L_hip', RightUpLeg: 'R_hip',
+  LeftLeg: 'L_knee', RightLeg: 'R_knee',
+  LeftFoot: 'L_ankle', RightFoot: 'R_ankle',
+};
+
+// Vị trí gắn nhanh chuẩn theo giải phẫu Xbot (cm tính từ khớp xương Mixamo ở dáng đứng nhìn +Z).
+export const ACCESSORY_SLOTS = [
+  ['custom', 'Tuỳ chỉnh vị trí', null, null, null, null],
+  ['hat', '🎩 Mũ / Nón (đỉnh đầu)', 'Head', [0, 16, 0.5], [0, 0, 0], [0, -0.35, 0]],
+  ['ear_l', '💎 Bông tai trái', 'Head', [10.5, 4.5, 0], [0, 0, 0], [0, 0.46, 0]],
+  ['ear_r', '💎 Bông tai phải', 'Head', [-10.5, 4.5, 0], [0, 0, 0], [0, 0.46, 0]],
+  ['glasses', '🕶 Kính / Mặt nạ', 'Head', [0, 8, 9.5], [0, 0, 0], [0, 0, -0.3]],
+  ['necklace', '📿 Dây chuyền / Cổ', 'Neck', [0, -2.5, 6.5], [0, 0, 0], [0, 0.42, 0]],
+  ['brooch', '✨ Trang sức ngực / Cài áo', 'Spine2', [0, 6, 12.5], [0, 0, 0], [0, 0, -0.3]],
+  ['cape', '🧣 Áo choàng / Nơ lưng', 'Spine2', [0, 14, -10.5], [0, 0, 0], [0, 0.45, 0.3]],
+  ['bracelet_l', '⌚ Vòng cổ tay trái', 'LeftHand', [0, 2, 0], [0, 0, 0], [0, 0, 0]],
+  ['bracelet_r', '⌚ Vòng cổ tay phải', 'RightHand', [0, 2, 0], [0, 0, 0], [0, 0, 0]],
+  ['ring_l', '💍 Nhẫn tay trái', 'LeftHandRing1', [0, -1.2, 0], [0, 0, 0], [0, 0, 0]],
+  ['ring_r', '💍 Nhẫn tay phải', 'RightHandRing1', [0, -1.2, 0], [0, 0, 0], [0, 0, 0]],
+  ['belt', '🎗 Đai lưng / Phụ kiện hông', 'Hips', [0, 3, 10.5], [0, 0, 0], [0, 0, 0]],
+];
+
+// Mẫu phụ kiện dựng sẵn (có sẵn xương chuẩn) để thử hoặc dùng ngay không cần tìm file GLB ngoài.
+export const BUILTIN_ACCESSORIES = [
+  { id: 'builtin:earring_drop', name: 'Bông tai giọt ngọc (3 đốt)', slot: 'ear_l', scale: 0.35, bones: makeChainBones(3, '-y') },
+  { id: 'builtin:earring_hoop', name: 'Bông tai vòng vàng (2 đốt)', slot: 'ear_l', scale: 0.28, bones: makeChainBones(2, '-y') },
+  { id: 'builtin:hat_brim', name: 'Mũ vành rộng (có xương vành/chóp)', slot: 'hat', scale: 0.85, bones: makeChainBones(3, '+y') },
+  { id: 'builtin:hat_ears', name: 'Mũ tai thỏ (xương 2 tai độc lập)', slot: 'hat', scale: 0.8, bones: makeChainBones(3, 'ears') },
+  { id: 'builtin:necklace_gem', name: 'Dây chuyền mặt ngọc (3 đốt)', slot: 'necklace', scale: 0.42, bones: makeChainBones(3, '-y') },
+  { id: 'builtin:crown_gold', name: 'Vương miện (khớp gốc)', slot: 'hat', scale: 0.55, bones: makeChainBones(1, '+y') },
+  { id: 'builtin:cape_short', name: 'Áo choàng ngắn (4 đốt)', slot: 'cape', scale: 1.35, bones: makeChainBones(4, '-y') },
+];
+
+export function buildBuiltinAccessoryScene(id) {
+  const g = new T.Group();
+  const gold = new T.MeshStandardMaterial({ color: '#e5b94c', metalness: 0.88, roughness: 0.22 });
+  const gem = new T.MeshStandardMaterial({ color: '#42b8ff', metalness: 0.25, roughness: 0.12 });
+  const cloth = new T.MeshStandardMaterial({ color: '#c83e4d', roughness: 0.65, side: T.DoubleSide });
+  const straw = new T.MeshStandardMaterial({ color: '#d8b878', roughness: 0.72, side: T.DoubleSide });
+  const add = (geo, mat, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => {
+    const m = new T.Mesh(geo, mat);
+    m.position.set(x, y, z);
+    m.rotation.set(rx, ry, rz);
+    m.castShadow = m.receiveShadow = true;
+    g.add(m);
+    return m;
+  };
+  switch (id) {
+    case 'builtin:earring_drop':
+      add(new T.SphereGeometry(0.012, 14, 10), gold, 0, 0.045, 0);
+      add(new T.CylinderGeometry(0.003, 0.003, 0.04, 8), gold, 0, 0.02, 0);
+      add(new T.OctahedronGeometry(0.016, 0), gem, 0, -0.005, 0);
+      add(new T.CylinderGeometry(0.0025, 0.0025, 0.03, 8), gold, 0, -0.028, 0);
+      add(new T.ConeGeometry(0.014, 0.036, 12), gem, 0, -0.055, 0, Math.PI, 0, 0);
+      break;
+    case 'builtin:earring_hoop':
+      add(new T.SphereGeometry(0.009, 12, 10), gold, 0, 0.032, 0);
+      add(new T.TorusGeometry(0.026, 0.0045, 10, 28), gold, 0, 0, 0, 0, Math.PI / 2, 0);
+      add(new T.OctahedronGeometry(0.011, 0), gem, 0, -0.034, 0);
+      break;
+    case 'builtin:hat_brim':
+      add(new T.CylinderGeometry(0.19, 0.21, 0.014, 32), straw, 0, -0.04, 0);
+      add(new T.CylinderGeometry(0.095, 0.115, 0.11, 28), straw, 0, 0.02, 0);
+      add(new T.CylinderGeometry(0.117, 0.117, 0.022, 28), cloth, 0, -0.02, 0);
+      break;
+    case 'builtin:hat_ears':
+      add(new T.SphereGeometry(0.115, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.62), cloth, 0, -0.05, 0);
+      for (const s of [-1, 1]) {
+        const ear = new T.CapsuleGeometry(0.026, 0.11, 6, 12);
+        add(ear, cloth, s * 0.065, 0.08, 0, 0, 0, -s * 0.18);
+      }
+      break;
+    case 'builtin:necklace_gem':
+      add(new T.TorusGeometry(0.075, 0.004, 8, 32, Math.PI * 1.35), gold, 0, 0.035, -0.02, Math.PI * 0.38, 0, Math.PI * 0.82);
+      add(new T.CylinderGeometry(0.003, 0.003, 0.032, 8), gold, 0, -0.022, 0.032);
+      add(new T.OctahedronGeometry(0.022, 1), gem, 0, -0.05, 0.034);
+      break;
+    case 'builtin:crown_gold':
+      add(new T.CylinderGeometry(0.095, 0.088, 0.045, 24, 1, true), gold, 0, -0.015, 0);
+      for (let i = 0; i < 6; i++) {
+        const ang = (i / 6) * Math.PI * 2;
+        add(new T.ConeGeometry(0.022, 0.055, 6), gold, Math.sin(ang) * 0.09, 0.032, Math.cos(ang) * 0.09);
+        add(new T.SphereGeometry(0.008, 10, 8), gem, Math.sin(ang) * 0.094, -0.012, Math.cos(ang) * 0.094);
+      }
+      break;
+    case 'builtin:cape_short': {
+      const geo = new T.PlaneGeometry(0.46, 0.62, 10, 16);
+      const pos = geo.attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        const y = pos.getY(i), u = (0.31 - y) / 0.62;
+        pos.setX(i, pos.getX(i) * (0.62 + 0.55 * u));
+        pos.setZ(i, -Math.sin(u * Math.PI * 0.85) * 0.04 - Math.cos(pos.getX(i) * 8) * 0.012 * u);
+      }
+      geo.computeVertexNormals();
+      add(geo, cloth, 0, 0, 0);
+      break;
+    }
+    default:
+      return null;
+  }
+  g.updateMatrixWorld(true);
+  return g;
+}
+
 const finite3 = v => Array.isArray(v) && v.length === 3 && v.every(Number.isFinite);
 
-// Chuẩn hoá một mục phụ kiện (dùng cho rigKey và khi lưu).
+// Chuẩn hoá một mục phụ kiện (dùng cho rigKey và khi lưu; chỉ đính kèm trường mở rộng khi có để tương thích ngược).
 export function normAccessory(a) {
-  return { uid: String(a.uid || ''), assetId: String(a.assetId || ''), name: String(a.name || 'Phụ kiện'), mode: a.mode === 'bone' ? 'bone' : 'skin',
-    bone: typeof a.bone === 'string' && a.bone ? a.bone : 'Head', pos: finite3(a.pos) ? a.pos.map(Number) : [0, 0, 0],
-    rot: finite3(a.rot) ? a.rot.map(Number) : [0, 0, 0], scale: Number.isFinite(a.scale) && a.scale > 0 ? a.scale : 1, hidden: !!a.hidden };
+  const out = {
+    uid: String(a?.uid || ''),
+    assetId: String(a?.assetId || ''),
+    name: String(a?.name || 'Phụ kiện'),
+    mode: a?.mode === 'bone' ? 'bone' : 'skin',
+    bone: typeof a?.bone === 'string' && a.bone ? a.bone : 'Head',
+    pos: finite3(a?.pos) ? a.pos.map(Number) : [0, 0, 0],
+    rot: finite3(a?.rot) ? a.rot.map(Number) : [0, 0, 0],
+    scale: Number.isFinite(a?.scale) && a.scale > 0 ? a.scale : 1,
+    hidden: !!a?.hidden,
+  };
+  if (typeof a?.slot === 'string' && a.slot && a.slot !== 'custom') out.slot = a.slot;
+  if (finite3(a?.pivot) && a.pivot.some(v => Math.abs(v) > 1e-6)) out.pivot = a.pivot.map(Number);
+  const bones = normBones(a?.bones);
+  if (bones.length) out.bones = bones;
+  return out;
 }
 export function accessoryList(spec) { return Array.isArray(spec?.accessories) ? spec.accessories.map(normAccessory) : []; }
 
@@ -32,7 +162,7 @@ function infoOf(source) {
   if (modelInfo.has(source)) return modelInfo.get(source);
   source.updateMatrixWorld(true);
   const box = new T.Box3();
-  source.traverse(o => { if (o.isSkinnedMesh) box.union(new T.Box3().setFromObject(o, true)); });
+  source.traverse(o => { if (o.isSkinnedMesh && !o.userData.accessory) box.union(new T.Box3().setFromObject(o, true)); });
   if (box.isEmpty()) box.setFromObject(source);
   const h = Math.max(1e-6, box.max.y - box.min.y), info = { box, h, cm: h > 10 ? 1 : .01 };
   modelInfo.set(source, info);
@@ -85,8 +215,6 @@ function clothGeometries(source, body, asset, a) {
   if (per.has(ck)) return per.get(ck);
   const { h, cm } = infoOf(source);
   source.updateMatrixWorld(true); asset.updateMatrixWorld(true);
-  // Đỉnh cơ thể ở bind pose, toạ độ model, lấy từ MỌI lưới skin của cơ thể (model tự gắn xương có nhiều lưới:
-  // thân, tay, chân…). Chỉ số xương được quy về thứ tự xương của lưới chính (cùng thứ tự ở mọi bản clone).
   let srcBody = null; source.traverse(o => { if (o.isSkinnedMesh && o.name === body.name && !srcBody) srcBody = o; });
   srcBody ??= bodyMesh(source);
   const boneIndex = new Map(srcBody.skeleton.bones.map((b, i) => [key(b.name), i]));
@@ -109,7 +237,6 @@ function clothGeometries(source, body, asset, a) {
   asset.traverse(o => {
     if (!o.isMesh || !o.geometry?.attributes?.position) return;
     const g = o.geometry.clone(), M = toBody.clone().multiply(U).multiply(o.matrixWorld);
-    // Áo đã có xương Mixamo: đổi chỉ số xương theo tên.
     let mapped = null;
     if (o.isSkinnedMesh && g.attributes.skinIndex) {
       const map = o.skeleton.bones.map(b => boneIndex.get(key(b.name)));
@@ -151,24 +278,94 @@ function attachSkin(model, source, asset, a) {
 
 function attachBone(model, source, asset, a) {
   const { h, cm } = infoOf(source);
-  let bone = null; model.traverse(o => { if (o.isBone && !bone && key(o.name) === a.bone) bone = o; });
-  if (!bone) model.traverse(o => { if (o.isBone && !bone && key(o.name) === 'Head') bone = o; });
+  let bone = null; model.traverse(o => { if (o.isBone && !o.userData.propBoneId && !bone && key(o.name) === a.bone) bone = o; });
+  if (!bone) model.traverse(o => { if (o.isBone && !o.userData.propBoneId && !bone && key(o.name) === 'Head') bone = o; });
   if (!bone) throw Error('Không tìm thấy xương ' + a.bone);
   model.updateMatrixWorld(true); asset.updateMatrixWorld(true);
-  const abox = new T.Box3().setFromObject(asset), size = abox.getSize(new T.Vector3()), c = abox.getCenter(new T.Vector3());
-  // Đặt tâm phụ kiện vào khớp; nếu kích thước lệch hẳn so với người (đơn vị khác) thì co về khoảng hợp lý.
+  const abox = new T.Box3().setFromObject(asset, true), size = abox.getSize(new T.Vector3()), c = abox.getCenter(new T.Vector3());
   const D = Math.max(size.x, size.y, size.z, 1e-9), fit = D > .4 * h ? .4 * h / D : D < .01 * h ? .05 * h / D : 1;
-  const inner = new T.Group(); inner.add(asset.clone(true)); inner.children[0].position.sub(c);
-  inner.children[0].updateMatrix();
+  const kScale = fit * a.scale;
+  const spanModel = [Math.max(1e-6, size.x * kScale), Math.max(1e-6, size.y * kScale), Math.max(1e-6, size.z * kScale)];
+  const meterInModel = 100 * cm;
+
+  // Điểm chốt xoay gốc (pivot): ưu tiên đốt xương đầu tiên, kế đến a.pivot, mặc định tâm [0,0,0].
+  const pivFrac = a.bones?.length ? a.bones[0].pos : (finite3(a.pivot) ? a.pivot : [0, 0, 0]);
+  const pivModel = [pivFrac[0] * spanModel[0], pivFrac[1] * spanModel[1], pivFrac[2] * spanModel[2]];
+
+  // anchor đặt tại tâm phụ kiện ở bind pose, trục trùng hệ tọa độ thế giới của model (đơn vị = model world units).
   const joint = bone.getWorldPosition(new T.Vector3());
-  const world = new T.Matrix4().makeTranslation(joint.x + a.pos[0] * cm, joint.y + a.pos[1] * cm, joint.z + a.pos[2] * cm)
-    .multiply(new T.Matrix4().makeRotationFromEuler(new T.Euler(...a.rot.map(d => d * Math.PI / 180), 'XYZ')))
-    .multiply(new T.Matrix4().makeScale(fit * a.scale, fit * a.scale, fit * a.scale));
-  const holder = new T.Group(); holder.name = 'Accessory:' + a.name; holder.userData.accessory = a.uid;
-  holder.add(inner);
-  bone.matrixWorld.clone().invert().multiply(world).decompose(holder.position, holder.quaternion, holder.scale);
-  bone.add(holder);
-  holder.traverse(o => { if (o.isMesh) { o.userData.accessory = a.uid; o.castShadow = o.receiveShadow = true; o.frustumCulled = false; } });
+  const anchorWorld = new T.Matrix4()
+    .makeTranslation(joint.x + a.pos[0] * cm, joint.y + a.pos[1] * cm, joint.z + a.pos[2] * cm)
+    .multiply(new T.Matrix4().makeRotationFromEuler(new T.Euler(...a.rot.map(d => d * Math.PI / 180), 'XYZ')));
+  const anchor = new T.Group();
+  anchor.name = 'Accessory:' + a.name;
+  anchor.userData.accessory = a.uid;
+  bone.matrixWorld.clone().invert().multiply(anchorWorld).decompose(anchor.position, anchor.quaternion, anchor.scale);
+  bone.add(anchor);
+
+  // animRoot nằm tại điểm chốt xoay (pivModel); nội dung dời ngược -pivModel để vị trí hiển thị ở trạng thái nghỉ không đổi.
+  const animRoot = new T.Group();
+  animRoot.name = 'AccessoryAnim:' + a.uid;
+  animRoot.position.set(pivModel[0], pivModel[1], pivModel[2]);
+  anchor.add(animRoot);
+
+  const content = new T.Group();
+  content.position.set(-pivModel[0], -pivModel[1], -pivModel[2]);
+  animRoot.add(content);
+
+  let propRig = null;
+  if (a.bones?.length) {
+    propRig = buildRiggedAsset(asset, a.bones, { span: spanModel, prefix: `AccBone:${a.uid}:` });
+    if (propRig) content.add(propRig.group);
+  }
+  if (!propRig) {
+    const cloned = cloneSkinned(asset);
+    cloned.position.sub(c);
+    const scaled = new T.Group();
+    scaled.scale.setScalar(kScale);
+    scaled.add(cloned);
+    content.add(scaled);
+  }
+
+  anchor.updateMatrixWorld(true);
+  anchor.traverse(o => {
+    if (o.isBone && o.userData.propBoneId) o.userData.accessory = a.uid;
+    if (o.isMesh) { o.userData.accessory = a.uid; o.castShadow = o.receiveShadow = true; o.frustumCulled = false; }
+  });
+
+  const reg = model.userData.accessoryRigs || (model.userData.accessoryRigs = new Map());
+  reg.set(a.uid, {
+    uid: a.uid,
+    name: a.name,
+    parentBone: a.bone,
+    amsParent: MIXAMO_TO_AMS[a.bone] || 'head',
+    anchor,
+    animRoot,
+    pivModel,
+    meterInModel,
+    spanMeters: spanModel.map(v => v / meterInModel),
+    propRig,
+    bonesSpec: a.bones || [],
+  });
+}
+
+const DEG = Math.PI / 180;
+
+/** Cập nhật chuyển động keyframe (dời m, xoay °, tỉ lệ, và từng đốt xương) cho mọi phụ kiện của rig trong O(1). */
+export function poseCharacterAccessories(rig, accStates) {
+  const map = rig?.model?.userData?.accessoryRigs;
+  if (!map || !map.size) return;
+  for (const [uid, entry] of map) {
+    const st = accStates?.[uid];
+    const p = entry.pivModel, m = entry.meterInModel;
+    const dx = st?.pos?.[0] || 0, dy = st?.pos?.[1] || 0, dz = st?.pos?.[2] || 0;
+    const rx = st?.rot?.[0] || 0, ry = st?.rot?.[1] || 0, rz = st?.rot?.[2] || 0;
+    const sx = st?.scale?.[0] ?? 1, sy = st?.scale?.[1] ?? 1, sz = st?.scale?.[2] ?? 1;
+    entry.animRoot.position.set(p[0] + dx * m, p[1] + dy * m, p[2] + dz * m);
+    entry.animRoot.rotation.set(rx * DEG, ry * DEG, rz * DEG, 'XYZ');
+    entry.animRoot.scale.set(sx, sy, sz);
+    if (entry.propRig) poseRiggedAsset(entry.propRig, st?.bones || null);
+  }
 }
 
 /** Gắn phụ kiện vào model (bản clone, còn ở bind pose). assets: Map assetId → scene đã nạp. Trả về danh sách lỗi. */
@@ -176,7 +373,11 @@ export function attachAccessories(model, source, spec, assets) {
   const problems = [];
   for (const a of accessoryList(spec)) {
     if (a.hidden) continue;
-    const asset = assets.get(a.assetId);
+    let asset = assets.get(a.assetId);
+    if (!asset && a.assetId.startsWith('builtin:')) {
+      asset = buildBuiltinAccessoryScene(a.assetId);
+      if (asset) assets.set(a.assetId, asset);
+    }
     if (!asset) { problems.push(a.name + ': chưa nạp'); continue; }
     try { (a.mode === 'bone' ? attachBone : attachSkin)(model, source, asset, a); }
     catch (e) { problems.push(a.name + ': ' + e.message); }
