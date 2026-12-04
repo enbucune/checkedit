@@ -7,7 +7,11 @@ const AMS_DIR = path.resolve(process.env.AMS_DIR || './docs');
 
 // Liệt kê và phục vụ các cảnh .json của ams (chỉ đọc, chỉ trong AMS_DIR).
 function amsScenes() {
-  const isScene = f => f.endsWith('.json') && !/-v011|ai-brief|schema|commands|package/.test(f);
+  // Chỉ đưa vào menu file thật sự là cảnh (có characters + tracks ở cấp ngoài); bỏ file lệnh như touch.example.json.
+  const isScene = (f, abs) => {
+    if (!f.endsWith('.json') || /-v011|ai-brief|schema|commands|package/.test(f)) return false;
+    try { const j = JSON.parse(fs.readFileSync(abs, 'utf8')); return Array.isArray(j?.characters) && Array.isArray(j?.tracks); } catch { return false; }
+  };
   return {
     name: 'ams-scenes',
     configureServer(server) {
@@ -16,7 +20,7 @@ function amsScenes() {
         for (const dir of ['', 'samples', 'scenes']) {
           const abs = path.join(AMS_DIR, dir);
           if (!fs.existsSync(abs)) continue;
-          for (const f of fs.readdirSync(abs)) if (isScene(f) && fs.statSync(path.join(abs, f), { throwIfNoEntry: false })?.isFile()) out.push(dir ? `${dir}/${f}` : f);
+          for (const f of fs.readdirSync(abs)) if (fs.statSync(path.join(abs, f), { throwIfNoEntry: false })?.isFile() && isScene(f, path.join(abs, f))) out.push(dir ? `${dir}/${f}` : f);
         }
         res.setHeader('Content-Type', 'application/json');
         res.end(JSON.stringify(out));

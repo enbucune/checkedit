@@ -3,7 +3,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
-import { migrate, cameraChannel, sample, propTransform, RIG, evalPose, fk } from '@ams/core.js';
+import { migrate, cameraChannel, sample, sampleCamera, lensToFov, DEFAULT_LENS, propTransform, RIG, evalPose, fk } from '@ams/core.js';
 import { bodyOffset, bodyValues } from '@ams/body-proportions.js';
 import { createRig, applyPose, missingMixamoBones } from './retarget.js';
 import { saveModel, listModels, deleteModel, loadAssignments, saveAssignments } from './modelStore.js';
@@ -253,13 +253,20 @@ $('scene').onchange = () => loadScenePath($('scene').value).catch(e => status(e.
 // ---------- Camera ----------
 function amsCameraState(t) {
   const k = project?.cameraKeys || [];
-  if (!k.length) return [0, 15, 5, 0, 1, 0];
-  return [1, 2, 3, 5, 6, 7].map(i => sample(cameraChannel(k, i), t));
+  if (!k.length) return [0, 15, 5, 0, 1, 0, DEFAULT_LENS];
+  // Phần tử thứ 7 = tiêu cự (mm) đã đặt key trong Camera Studio (cameraKeys[i][8]).
+  return [...[1, 2, 3, 5, 6, 7].map(i => sample(cameraChannel(k, i), t)), sampleCamera(k, t, 8)];
 }
 let embedCam = null;   // camera đang xem trong ams (khi nhúng)
 function placeAmsCamera(t) { return placeStateCamera(amsCameraState(t)); }
+// Góc nhìn dọc theo tiêu cự: 31.26 mm (mặc định của Studio) = 42°, giống camera xem tự do.
+function setLensMm(mm) {
+  const fov = lensToFov(Number.isFinite(mm) && mm > 0 ? mm : DEFAULT_LENS);
+  if (Math.abs(camera.fov - fov) > 1e-6) { camera.fov = fov; camera.updateProjectionMatrix(); }
+}
 function placeStateCamera(state) {
-  const [a, e, d, x, y, z] = state, ar = a * DEG, er = e * DEG;
+  const [a, e, d, x, y, z, mm] = state, ar = a * DEG, er = e * DEG;
+  setLensMm(mm);
   camera.position.set(x + d * Math.sin(ar) * Math.cos(er), y + d * Math.sin(er), z + d * Math.cos(ar) * Math.cos(er));
   camera.lookAt(x, y, z);
   return new THREE.Vector3(x, y, z);
@@ -298,6 +305,7 @@ function frameActors() {
   view.ready = true; view.lastCenter = null; saveView();
 }
 function applyViewCamera() {
+  setLensMm(DEFAULT_LENS);
   if (!view.ready) frameActors();
   if (camMode() === 'follow') {
     const c = actorCenter();

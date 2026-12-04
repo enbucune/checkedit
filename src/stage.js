@@ -3,6 +3,24 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { Sky } from 'three/addons/objects/Sky.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { propModel } from '@ams/prop-models.js';
+
+// Đạo cụ có hình mẫu (kiếm, rìu, bàn, ghế…): dựng đúng hình học dùng chung với Studio và xuất GLB,
+// trong hộp đơn vị rồi co theo size giống Studio. Không có hình mẫu thì vẫn là hộp bo góc.
+function propGeometry(o) {
+  const parts = o.shape && o.shape !== 'model' ? propModel(o.shape, o.color) : null;
+  if (!parts) return null;
+  const pos = [], norm = [], col = [], c = new THREE.Color();
+  for (const part of parts) {
+    pos.push(...part.positions); norm.push(...part.normals); c.set(part.color);
+    for (let i = 0; i < part.positions.length; i += 3) col.push(c.r, c.g, c.b);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(norm, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  return g;
+}
 
 // ---------- Texture vẽ bằng canvas (không cần tải file) ----------
 function canvasTexture(size, draw, repeat = 1) {
@@ -221,7 +239,10 @@ export class Stage {
   buildProps(objects) {
     for (const m of this.props) { m.geometry.dispose(); m.material.map?.dispose(); m.material.dispose(); this.propGroup.remove(m); }
     this.props = (objects || []).map(o => {
-      const m = new THREE.Mesh(new RoundedBoxGeometry(1, 1, 1, 3, .04), materialFor(o));
+      const shaped = propGeometry(o);
+      const m = shaped
+        ? new THREE.Mesh(shaped, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .45, metalness: .3, side: THREE.DoubleSide }))
+        : new THREE.Mesh(new RoundedBoxGeometry(1, 1, 1, 3, .04), materialFor(o));
       if (m.material.map) { m.material.map = m.material.map.clone(); m.material.map.needsUpdate = true; }
       m.castShadow = m.receiveShadow = true; this.propGroup.add(m); return m;
     });

@@ -329,3 +329,14 @@ Cột **Kho tài nguyên** có thêm hai nút:
 - Đã sửa mọi chỗ trỏ tới: test, `previs/scenes.json`, danh sách cảnh của Previs Studio khi chạy dev (`vite.config.js` đọc thêm `samples/`), link trong `README.md` và `agent-guide.md`.
 - Link `index.html?scene=<file>.json` giờ tìm trong `samples/` trước, rồi mới tới thư mục gốc, nên link cũ vẫn mở được.
 - 114 test qua. Phiên bản module `?v=1.0.0-rc.21.24`.
+
+## RC21.17 — Previs dùng đúng tiêu cự và hình đạo cụ của Studio
+
+Sửa theo nhận xét review RC21.16:
+
+- **Tiêu cự:** Previs đọc tiêu cự đã đặt key trong Camera Studio (phần tử thứ 9 của key camera). Ví dụ 35 mm cho góc nhìn 37,85°, giống Studio. Áp dụng cho chế độ "Camera cảnh ams" và khi xuất video. Trước đây Previs luôn quay ở 42°. Các chế độ xem tự do vẫn giữ 42°.
+- **Đạo cụ:** Previs dựng đạo cụ bằng chính hình mẫu của Studio (`prop-models.js`: kiếm, katana, rìu, bàn, ghế, nhà, cây…), thay vì hộp bo góc cho mọi thứ. Đạo cụ không có hình mẫu và đạo cụ từ file 3D đã nhập (`shape:'model'`, nằm trong IndexedDB của Studio) vẫn là hộp.
+- **Menu cảnh khi chạy dev:** chỉ liệt kê file JSON thật sự là cảnh, tức có `characters` và `tracks`. File lệnh như `touch.example.json` không còn hiện ra để mở rồi báo lỗi.
+- **Test:** `props.test` không ghi đè `samples/props-showcase.json` mỗi lần chạy nữa. Muốn tạo lại file mẫu thì chạy test với `--demo`.
+- **Bản build:** đã build lại `docs/previs/`. Bản cũ còn từ lần build đầu. Menu Previs trên web có thêm `hanh-lang-pha-le.json` và `props-showcase.json`.
+- 114 test docs và test retarget gốc đều qua. Không đổi module trong `docs/`, nên phiên bản vẫn là `?v=1.0.0-rc.21.24`.

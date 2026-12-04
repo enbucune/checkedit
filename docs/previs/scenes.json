@@ -10,5 +10,13 @@
  {
   "label": "song-dau.json",
   "url": "../samples/song-dau.json"
+ },
+ {
+  "label": "hanh-lang-pha-le.json",
+  "url": "../samples/hanh-lang-pha-le.json"
+ },
+ {
+  "label": "props-showcase.json",
+  "url": "../samples/props-showcase.json"
  }
 ]
