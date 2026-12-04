@@ -28,3 +28,12 @@ test('RC21.11: accessories validate, survive library sync, and rebuild the rig; 
   assert.match(m,/accessoryList\(spec\)\]\)/);assert.match(m,/attachAccessories\(model,source,spec,accReady\)/);assert.match(m,/createObjectStore\(s,\{keyPath:'id'\}\)/);
   assert.match(a,/export function attachAccessories/);assert.match(a,/userData\.accessory/);assert.match(r,/export const EDIT_JOINTS/);
   assert.match(w,/saveModelJoints/);assert.match(w,/id="accPanel"|'accPanel'/);assert.match(e2,/ams-model-changed/)});
+test('RC21.11.1: rig edit cannot be stranded; scene / prop assets can come from an imported 3D file',async()=>{let w=source('workspaces.js'),e=source('engine.js'),s=source('3d/stage.js'),m=source('3d/character-models.js');
+  // Lưu thay đổi / đổi studio áp dụng khớp đang kéo; đổi nhân vật, model, loại tài nguyên thì thoát chế độ chỉnh.
+  assert.match(w,/function save\(\)\{[^\n]*if\(rigEdit\)return \(rigEdit\.dirty\?applyRigEdit\(false\)/);assert.match(w,/if\(rigEdit\)\{if\(rigEdit\.dirty\)return applyRigEdit\(false\)\.then\(\(\)=>apply\(next\)\)/);
+  assert.match(w,/function switchAsset\(type\)\{if\(rigEdit\)endRigEdit\(\);/);assert.match(w,/if\(!a\)return;if\(rigEdit\)endRigEdit\(\);active=id;/);assert.ok(w.indexOf('let rigEdit=null')<w.indexOf('function save()'));
+  assert.match(w,/importSceneModel\(f\)/);assert.match(w,/shape:'model',modelAsset:m\.id/);
+  assert.match(m,/export async function importSceneModel/);assert.match(m,/export function sceneModel/);assert.match(s,/o\.shape === 'model'/);assert.match(s,/userData\.sharedAsset/);
+  assert.match(e,/workspaceAddAsset:a=>\{if\(a\.shape==='model'&&!a\.modelAsset\)/);assert.match(e,/if\(d\.objects\)\{objModelEpoch\+\+/);
+  let {syncAssets}=await import('../asset-library.js');let p={objects:[{assetId:'x',name:'a',shape:'box',size:[1,1,1]}]};syncAssets(p,[{assetId:'x',name:'Đèn',shape:'model',modelAsset:'obj:1',size:[.6,1.5,.6],color:'#ccc'}]);assert.equal(p.objects[0].modelAsset,'obj:1');assert.equal(p.objects[0].shape,'model');
+  let q=newProject({duration:2});q.objects=[{name:'den',shape:'model',modelAsset:'obj:x',unit:'m',position:[0,.75,0],size:[.6,1.5,.6],color:'#ccc'}];assert.deepEqual(validate(q).errors,[]);assert.equal(migrate(JSON.parse(stringifyProject(q))).objects[0].modelAsset,'obj:x')});

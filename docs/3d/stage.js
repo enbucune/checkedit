@@ -1,6 +1,7 @@
 // Bối cảnh: ánh sáng, sàn, bầu trời, vật thể ams và hậu kỳ.
 import * as THREE from 'three';
 import {propModel,PROP_MODELS} from '../prop-models.js';
+import {sceneModel} from './character-models.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { Sky } from 'three/addons/objects/Sky.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
@@ -269,8 +270,9 @@ export class Stage {
 
   // ---------- Vật thể ams ----------
   buildProps(objects) {
-    for (const m of this.props) { m.traverse(o => { if (o.isMesh) { o.geometry.dispose(); for (const x of [].concat(o.material)) x.dispose(); } }); this.propGroup.remove(m); }
+    for (const m of this.props) { if (!m.userData.sharedAsset) m.traverse(o => { if (o.isMesh) { o.geometry.dispose(); for (const x of [].concat(o.material)) x.dispose(); } }); this.propGroup.remove(m); }
     this.props = (objects || []).map(o => {
+      if (o.shape === 'model') { const g = sceneModel(o.modelAsset); if (g) { this.propGroup.add(g); return g; } }
       if (SHAPE_BUILDERS[o.shape] || PROP_MODELS.includes(o.shape)) { const g = buildShape(o); this.propGroup.add(g); return g; }
       const m = new THREE.Mesh(new RoundedBoxGeometry(1, 1, 1, 3, .04), materialFor(o));
       m.castShadow = m.receiveShadow = true; this.propGroup.add(m); return m;

@@ -51,7 +51,7 @@ body[data-workspace=character] #p3dBar,body:not([data-workspace=film]) #p3dLensB
 /* RC21.11 · chỉnh xương + trang phục */
 #libIKBar #libRigEdit{border-color:#4b6178;color:#d8e4f0}
 #libIKBar #libRigEdit:disabled{opacity:.45}
-#rigEditBar{position:absolute;left:10px;right:10px;bottom:10px;z-index:3;display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 10px;background:rgba(16,25,35,.94);border:1px solid #4cb3ff;border-radius:9px;box-shadow:0 4px 16px rgba(0,0,0,.4)}
+#rigEditBar{position:absolute;left:10px;right:10px;top:10px;z-index:3;display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 10px;background:rgba(16,25,35,.94);border:1px solid #4cb3ff;border-radius:9px;box-shadow:0 4px 16px rgba(0,0,0,.4)}
 #rigEditBar b{color:#9fd8ff}
 #rigEditBar button{height:28px}
 #rigHint{flex:1 1 180px;color:var(--muted);font-size:12px;text-align:right}
@@ -68,3 +68,9 @@ body[data-workspace=character] #p3dBar,body:not([data-workspace=film]) #p3dLensB
 .accGrid{display:grid;grid-template-columns:62px repeat(3,minmax(0,1fr));gap:3px;align-items:center;font-size:11px;color:var(--muted)}
 .accGrid input{height:24px;font-size:12px;padding:0 4px}
 .accAdd{display:grid;gap:5px}
+
+/* RC21.11.1 · thanh chỉnh xương nằm trên cùng (thay chỗ thanh IK) để không che khớp chân */
+#libStage:has(#rigEditBar:not([hidden])) #libIKBar{visibility:hidden}
+#rigEditBar{gap:6px;padding:5px 8px}
+#rigEditBar #rigHint{flex:1 1 auto;font-size:11px;text-align:left}
+#rigEditBar .toggle{font-size:12px}

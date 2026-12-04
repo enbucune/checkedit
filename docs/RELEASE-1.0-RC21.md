@@ -186,3 +186,18 @@ Hai ý học từ [wrong-nebula/forma](https://github.com/wrong-nebula/forma) (c
    - Kéo khớp tay có đối xứng → Áp dụng → lưu 22 khớp; Về tự động thì xoá khớp.
    - Animation Studio hiện đúng phụ kiện sau "Lưu thay đổi". Console không có lỗi.
 5. Test mới trong `tests/character-models.test.mjs` (99 test qua). Phiên bản module `?v=1.0.0-rc.21.11`.
+
+## RC21.11.1 — Sửa chỉnh xương không lưu được · Bối cảnh / Phụ kiện từ file 3D
+
+1. **Chỉnh xương không còn bị kẹt.**
+   - Lỗi cũ: đang kéo khớp mà bấm "Lưu thay đổi" thì app báo đã lưu nhưng khớp không được lưu; model mới vẽ chồng lên bóng mờ và các chấm khớp nên trông rối; các nút IK bị khoá cho tới khi bấm Áp dụng / Huỷ.
+   - Bây giờ: "Lưu thay đổi" và chuyển sang Animation / Camera Studio đều **tự áp dụng** khớp đang kéo rồi thoát chế độ chỉnh. Đổi nhân vật, đổi model hay sang mục Bối cảnh / Phụ kiện thì thoát chế độ chỉnh (huỷ phần chưa áp dụng).
+   - Thanh chỉnh xương chuyển lên trên cùng, thay chỗ thanh IK, và camera khung lại nên không còn che khớp chân.
+2. **"＋ Nhập file 3D"** trong mục Bối cảnh và Phụ kiện (GLB · FBX · OBJ, tối đa 150 MB):
+   - Tạo tài nguyên có hình dạng "📦 File 3D". Kích thước lấy theo hộp bao của model; model lớn hơn 50 đơn vị được hiểu là tính bằng cm. Sửa lại được ở ô Rộng / Cao / Sâu.
+   - Đặt vào cảnh bằng "＋ Thêm tài nguyên vào cảnh" trong Animation Studio. Model giữ nguyên material và texture trong khung 3D; chọn, kéo, va chạm theo hộp như vật thể khác.
+   - Vật thể lưu `shape:'model'` và `modelAsset` trong dự án. File 3D nằm trong trình duyệt (kho `accessories`, id `obj:`), tự nạp lại khi mở dự án.
+3. Đã thử trên trình duyệt:
+   - Model 961 nghìn đỉnh: kéo khớp → đổi studio → 22 khớp được lưu; bấm "Lưu thay đổi" khi đang chỉnh → áp dụng và thoát đúng.
+   - Nhập đèn cây OBJ (tính bằng cm) → 0,6×1,5×0,6 m → đặt vào cảnh, hiện đúng hình. Nạp lại dự án → model tự hiện lại. Console không có lỗi.
+4. Test mới (100 test qua). Phiên bản module `?v=1.0.0-rc.21.12`.
