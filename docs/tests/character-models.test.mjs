@@ -37,3 +37,7 @@ test('RC21.11.1: rig edit cannot be stranded; scene / prop assets can come from 
   assert.match(e,/workspaceAddAsset:a=>\{if\(a\.shape==='model'&&!a\.modelAsset\)/);assert.match(e,/if\(d\.objects\)\{objModelEpoch\+\+/);
   let {syncAssets}=await import('../asset-library.js');let p={objects:[{assetId:'x',name:'a',shape:'box',size:[1,1,1]}]};syncAssets(p,[{assetId:'x',name:'Đèn',shape:'model',modelAsset:'obj:1',size:[.6,1.5,.6],color:'#ccc'}]);assert.equal(p.objects[0].modelAsset,'obj:1');assert.equal(p.objects[0].shape,'model');
   let q=newProject({duration:2});q.objects=[{name:'den',shape:'model',modelAsset:'obj:x',unit:'m',position:[0,.75,0],size:[.6,1.5,.6],color:'#ccc'}];assert.deepEqual(validate(q).errors,[]);assert.equal(migrate(JSON.parse(stringifyProject(q))).objects[0].modelAsset,'obj:x')});
+test('RC21.11.2: startup reopens the autosaved scene instead of overwriting it with the sample',()=>{let e=source('engine.js');
+  let i=e.indexOf("Promise.resolve().then(()=>{let b=null;try{b=JSON.parse(localStorage.getItem(backupKey)");assert.ok(i>0);
+  assert.ok(e.indexOf('const backupKey=')<i);assert.match(e,/if\(b\?\.project\)\{try\{load\(b\.project\)/);assert.match(e,/return loadSample\(\)/);
+  assert.doesNotMatch(e,/fetch\('\.\/project\.json',\{cache:'no-store'\}\)\.then\(r=>r\.json\(\)\)\.then\(p=>load\(p\)\)\.catch/);assert.match(e,/btn\.id='loadSample'/)});

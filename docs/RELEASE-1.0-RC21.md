@@ -201,3 +201,10 @@ Hai ý học từ [wrong-nebula/forma](https://github.com/wrong-nebula/forma) (c
    - Model 961 nghìn đỉnh: kéo khớp → đổi studio → 22 khớp được lưu; bấm "Lưu thay đổi" khi đang chỉnh → áp dụng và thoát đúng.
    - Nhập đèn cây OBJ (tính bằng cm) → 0,6×1,5×0,6 m → đặt vào cảnh, hiện đúng hình. Nạp lại dự án → model tự hiện lại. Console không có lỗi.
 4. Test mới (100 test qua). Phiên bản module `?v=1.0.0-rc.21.12`.
+
+## RC21.11.2 — Nhân vật đã lưu không còn bị mất khi mở lại app
+
+- **Lỗi:** nhập model cho nhân vật rồi bấm "Lưu thay đổi" thì có lưu, nhưng mở lại trang thì app luôn nạp cảnh mẫu (`project.json`) và ghi đè lên bản tự lưu. Nhân vật trong cảnh quay về Xbot, nhân vật đã lưu nằm riêng trong kho.
+- **Sửa:** mở app thì nạp lại cảnh tự lưu, nếu có. Bản tự lưu hỏng hoặc chưa có thì mới mở cảnh mẫu. Muốn quay về cảnh mẫu thì bấm nút **"Cảnh mẫu"** cạnh "Khôi phục"; bấm Ctrl+Z để hoàn tác.
+- **Đã thử:** nhập model 961 nghìn đỉnh cho A → Lưu → tải lại trang → A vẫn dùng model đó ở Character Studio và Animation Studio. Console không có lỗi.
+- 101 test qua. Phiên bản module `?v=1.0.0-rc.21.13`.
