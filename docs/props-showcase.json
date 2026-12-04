@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "app": "1.0.0-rc.21",
+  "app": "1.0.0-rc.22",
   "fps": 30,
   "duration": 3,
   "characters": [
@@ -20,6 +20,7 @@
       "name": "Kiếm",
       "desc": "kiếm thẳng hai lưỡi, chuôi bọc da, chắn tay bằng đồng",
       "shape": "sword",
+      "unit": "cm",
       "position": [
         -2.7,
         0.15000000000000002,
@@ -36,6 +37,7 @@
       "name": "Đao",
       "desc": "đao một lưỡi bản rộng, lưỡi hơi cong",
       "shape": "saber",
+      "unit": "cm",
       "position": [
         -0.9,
         0.11,
@@ -52,6 +54,7 @@
       "name": "Kiếm Nhật",
       "desc": "katana lưỡi cong, chuôi quấn dây, tsuba tròn",
       "shape": "katana",
+      "unit": "cm",
       "position": [
         0.9,
         0.09,
@@ -68,6 +71,7 @@
       "name": "Dao găm",
       "desc": "dao găm lưỡi nhọn hai cạnh",
       "shape": "dagger",
+      "unit": "cm",
       "position": [
         2.7,
         0.09,
@@ -84,6 +88,7 @@
       "name": "Dao",
       "desc": "dao một lưỡi, cán gỗ",
       "shape": "knife",
+      "unit": "cm",
       "position": [
         -2.7,
         0.07500000000000001,
@@ -100,6 +105,7 @@
       "name": "Kéo đóng",
       "desc": "kéo hai vòng tay cầm, tư thế đóng",
       "shape": "scissors",
+      "unit": "cm",
       "position": [
         -0.9,
         0.10500000000000001,
@@ -116,6 +122,7 @@
       "name": "Kéo mở",
       "desc": "kéo hai vòng tay cầm, tư thế mở",
       "shape": "scissors_open",
+      "unit": "cm",
       "position": [
         0.9,
         0.13,
@@ -132,6 +139,7 @@
       "name": "Dao bếp bản rộng",
       "desc": "dao bếp bản rộng, cán gỗ",
       "shape": "cleaver",
+      "unit": "cm",
       "position": [
         2.7,
         0.10500000000000001,
@@ -148,6 +156,7 @@
       "name": "Đại kiếm",
       "desc": "đại kiếm fantasy bản rộng, chắn tay trang trí",
       "shape": "greatsword",
+      "unit": "cm",
       "position": [
         -2.7,
         0.21000000000000002,
@@ -164,6 +173,7 @@
       "name": "Giáo",
       "desc": "giáo cán gỗ dài, mũi thép hình lá",
       "shape": "spear",
+      "unit": "cm",
       "position": [
         -0.9,
         0.1,
@@ -180,6 +190,7 @@
       "name": "Gậy",
       "desc": "gậy gỗ tròn",
       "shape": "staff",
+      "unit": "cm",
       "position": [
         0.9,
         0.07,
@@ -196,6 +207,7 @@
       "name": "Rìu",
       "desc": "rìu cán gỗ, lưỡi thép",
       "shape": "axe",
+      "unit": "cm",
       "position": [
         2.7,
         0.18,
@@ -212,6 +224,7 @@
       "name": "Búa",
       "desc": "búa cán gỗ, đầu sắt",
       "shape": "hammer",
+      "unit": "cm",
       "position": [
         -2.7,
         0.13,
@@ -228,6 +241,7 @@
       "name": "Cờ lê",
       "desc": "cờ lê hai đầu, màu thép",
       "shape": "wrench",
+      "unit": "cm",
       "position": [
         -0.9,
         0.0825,
@@ -244,6 +258,7 @@
       "name": "Tua vít",
       "desc": "tua vít cán nhựa",
       "shape": "screwdriver",
+      "unit": "cm",
       "position": [
         0.9,
         0.0675,
@@ -260,6 +275,7 @@
       "name": "Đèn pin",
       "desc": "đèn pin cầm tay",
       "shape": "flashlight",
+      "unit": "cm",
       "position": [
         2.7,
         0.08,
@@ -276,6 +292,7 @@
       "name": "Xẻng",
       "desc": "xẻng cán gỗ, lưỡi thép",
       "shape": "shovel",
+      "unit": "cm",
       "position": [
         -2.7,
         0.175,
@@ -289,11 +306,46 @@
       "color": "#71523d"
     },
     {
+      "name": "Ghế",
+      "desc": "ghế gỗ có lưng tựa",
+      "shape": "chair",
+      "unit": "cm",
+      "position": [
+        -0.9,
+        0.5,
+        2.2
+      ],
+      "size": [
+        0.45,
+        0.9,
+        0.45
+      ],
+      "color": "#8b5a2b"
+    },
+    {
+      "name": "Bàn",
+      "desc": "bàn gỗ bốn chân",
+      "shape": "table",
+      "unit": "cm",
+      "position": [
+        0.9,
+        0.425,
+        2.2
+      ],
+      "size": [
+        1.2,
+        0.75,
+        0.7
+      ],
+      "color": "#8b5a2b"
+    },
+    {
       "name": "Tảng đá",
       "desc": "tảng đá xám",
       "shape": "rock",
+      "unit": "cm",
       "position": [
-        -0.9,
+        2.7,
         0.25,
         2.2
       ],
@@ -308,10 +360,11 @@
       "name": "Cây",
       "desc": "cây xanh",
       "shape": "tree",
+      "unit": "m",
       "position": [
-        0.9,
+        -2.7,
         1.55,
-        2.2
+        3.3
       ],
       "size": [
         1.5,
@@ -324,10 +377,11 @@
       "name": "Nhà",
       "desc": "nhà mái dốc",
       "shape": "house",
+      "unit": "m",
       "position": [
-        2.7,
+        -0.9,
         2.05,
-        2.2
+        3.3
       ],
       "size": [
         4,

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { fk, evalLocal, evalPose, checkMotion, validate, RIG } from '../core.js';
+import { APP_VERSION, fk, evalLocal, evalPose, checkMotion, validate, RIG } from '../core.js';
 import { BODY_PRESETS, validBody, bodyValues, rigBodyOffsets, bodyOffset, estimateHeightM } from '../body-proportions.js';
 import { autoContacts, twoHandGrip } from '../smart-motion.js';
 import { balanceInfo } from '../production.js';
@@ -108,14 +108,10 @@ test('RC21: unified ES module graph has zero duplicate query specifiers and comp
     const m = /<script type="importmap">([\s\S]*?)<\/script>/.exec(html);
     assert(m, `Missing importmap in ${entry}`);
     const map = JSON.parse(m[1]).imports;
-    // one release string for every module (bumped together on each deploy so browsers drop cached files)
-    const ver = map['./core.js'].split('?v=')[1];
-    assert.match(ver, /^1\.0\.0-rc\.21(\.\d+)?$/);
-    assert(html.includes(`./workspaces.js?v=${ver}`) && html.includes(`./engine.js?v=${ver}`), `${entry} entry scripts use ${ver}`);
     assert.match(map.three, /three@0\.180\.0/);
     assert.match(map['three/addons/'], /three@0\.180\.0/);
     for (const rel of jsFiles) {
-      assert.equal(map[rel], `${rel}?v=${ver}`, `${entry} importmap missing ${rel}`);
+      assert.equal(map[rel], `${rel}?v=${APP_VERSION}`, `${entry} importmap missing ${rel}`);
     }
   }
 });

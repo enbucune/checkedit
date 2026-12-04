@@ -250,6 +250,19 @@
             "type": "boolean",
             "description": "Use the top face of this box as terrain for the optional terrain bake."
           },
+          "unit": {
+            "type": "string",
+            "enum": [
+              "mm",
+              "cm",
+              "m"
+            ],
+            "description": "Đơn vị đo hiển thị và nhập liệu cho vật thể / cấu trúc (mm, cm, m). Dữ liệu gốc trong JSON vẫn lưu theo mét (m)."
+          },
+          "structure": {
+            "type": "string",
+            "description": "Nhãn cấu trúc kiến trúc hoặc địa hình (vd: stairs, platform, ramp, arena, alley, forest, room, arch)."
+          },
           "assetId": {
             "type": "string"
           }

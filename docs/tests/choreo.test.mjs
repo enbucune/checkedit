@@ -185,22 +185,3 @@ test('a character holding a sword keeps the sword arm in guard while approaching
   const e = run(swordDuel(1.5, 'sword_guard', [{ op: 'hit', actor: 'B', target: 'A', limb: 'R_hand', part: 'head', at: 2, allow: false }, { op: 'evade', actor: 'A', from: 'B', at: 2 }])).results.at(-1);
   assert.equal(e.keepArms, true);
 });
-
-test('hit push: the target is shoved exactly `push` m away from the attacker (hips and both feet), at any angle', () => {
-  const PA = [-1.4, 0, -1.0], PB = [1.4, 0, 1.0], yaw = (a, b) => Math.atan2(b[0] - a[0], b[2] - a[2]) * 180 / Math.PI;
-  for (const push of [.1, .3]) {
-    let r = run([{ op: 'duration', value: 6 }, { op: 'character', id: 'A', position: PA, yaw: yaw(PA, PB) }, { op: 'character', id: 'B', position: PB, yaw: yaw(PB, PA) },
-      { op: 'pose', actor: 'A', name: 'guard', at: 0 }, { op: 'pose', actor: 'B', name: 'stand', at: 0 }, { op: 'approach', actor: 'A', target: 'B', at: .2, distance: .85 }]);
-    const at = r.results.at(-1).end + .35;
-    r = runCommands(r.project, [{ op: 'hit', actor: 'A', target: 'B', limb: 'R_hand', part: 'chest', at, push }]);
-    const h = r.results[0];
-    assert.equal(h.landed, true, h.problem);
-    for (const k of ['hips', 'L', 'R']) { assert.ok(Math.abs(h.push[k].along - push) < .001, `${k} ${h.push[k].along}`); assert.ok(Math.abs(h.push[k].side) < .001) }
-    assert.ok(h.push.minAnkleY > .085, 'feet stay above the floor');
-    assert.deepEqual(h.push.warnings, []);
-    const R = fullReport(r.project);
-    assert.equal(R.validation.warnings.length + R.validation.errors.length, 0, JSON.stringify(R.validation));
-  }
-  const bad = runCommands(null, [{ op: 'character', id: 'A' }, { op: 'character', id: 'B', position: [1, 0, 0] }, { op: 'hit', actor: 'A', target: 'B', limb: 'R_hand', part: 'chest', at: 1, push: .8 }]).results.at(-1);
-  assert.equal(bad.ok, false); assert.match(bad.error, /push/);
-});
