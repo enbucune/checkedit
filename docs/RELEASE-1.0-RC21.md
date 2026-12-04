@@ -232,3 +232,25 @@ Cột **Kho tài nguyên** có thêm hai nút:
 - Xoá sạch kho trong trình duyệt → Nhập kho → nhân vật, model, file 3D và cảnh về đủ; A vẫn dùng model đã nhập. Console không có lỗi.
 
 102 test qua. Phiên bản module `?v=1.0.0-rc.21.14`.
+
+## RC21.12.1 — Nhân vật tự lưu · không còn model trùng · "＋ Nhân vật" trong Animation Studio
+
+1. **Tự lưu vào kho.** Nhập model, đổi model, chỉnh xương (Áp dụng) hoặc thêm / sửa áo, trang sức thì nhân vật được lưu ngay. Trước đây phải kéo xuống cuối cột phải bấm "Lưu thay đổi", nên rất dễ mất: kho vẫn ghi Xbot trong khi màn hình đã hiện model mới.
+2. **Không còn model trùng.**
+   - Nhập lại cùng một file (cùng tên, dung lượng, SHA-256) thì dùng lại bản cũ, áp dụng cho model nhân vật, phụ kiện và file 3D.
+   - Lần đầu mở kho, các bản trùng đã lỡ nhập được gộp lại; nhân vật đang dùng bản nào vẫn giữ model, khớp đã chỉnh được ưu tiên giữ.
+3. **Nút "＋ Nhân vật"** trên thanh công cụ Animation Studio, cạnh "＋ Vật thể": liệt kê nhân vật trong kho (đánh dấu nhân vật đã có trong cảnh), bấm để đưa vào cảnh. Trước đây ô chọn nằm trong mục "Công cụ nhanh" đang thu gọn.
+4. **Đã thử:**
+   - Tạo 3 bản trùng → mở lại → còn 1 bản, Nhân vật 3 vẫn đúng model.
+   - Tạo nhân vật mới → nhập lại cùng file (không sinh bản mới, tự lưu) → chỉnh xương → Animation Studio → "＋ Nhân vật" → nhân vật có trong cảnh với đúng model.
+5. Test mới kiểm tra cú pháp mọi module trình duyệt. 103 test qua. Phiên bản module `?v=1.0.0-rc.21.15`.
+
+## RC21.12.2 — Model nhập vào giữ đúng hình dáng gốc
+
+- **Lỗi:** ở phần nhân vật và trong cảnh, model nhập vào khác với bản trong "Chỉnh xương". Lúc dựng rig, app dời từng khớp (vai, khuỷu, cổ tay, hông, gối, cổ chân, cột sống) về đúng vị trí khung xương Xbot nên lưới bị bóp méo.
+- **Sửa:**
+  - Model nhập vào (kể cả model có sẵn xương Mixamo) chỉ được co giãn **đều** để chân dài bằng chân chuẩn, không dời khớp nào. Hình dáng giống hệt bản gốc; xương sai chỗ nào thì sửa bằng "✋ Chỉnh xương".
+  - Tay chỉ xoay theo động tác (FK), không bị kéo IK tới cổ tay chuẩn, tránh gập khuỷu sai khi tay dài / ngắn khác Xbot. Chân vẫn dùng IK để bám sàn.
+  - Xbot không đổi gì.
+- **Đánh đổi:** với model nhập vào, các thanh tỉ lệ cơ thể (tay, chân, thân…) không còn bóp hình nữa, chỉ còn "Scale tổng thể". Tay của model nhập vào có thể lệch vài cm so với điểm chạm tính trên khung chuẩn.
+- 103 test qua. Phiên bản module `?v=1.0.0-rc.21.16`.

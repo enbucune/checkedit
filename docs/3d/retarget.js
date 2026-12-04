@@ -373,6 +373,8 @@ export function applyPose(rig, w, fingerCurl = () => null, opts = {}) {
 
   for (const L of rig.limbs) {
     if (L.kind === 'leg' ? opts.ikLegs === false : opts.ikArms === false) continue;
+    // Model giữ hình gốc (keepShape): tay chỉ xoay theo FK, không kéo IK tới cổ tay ams (tay dài/ngắn khác Xbot sẽ bị gập sai).
+    if (L.kind !== 'leg' && rig.keepShape) continue;
     const endM = rig.endMap.get(L.c);
     const t = va(w.pos[L.end]);
     // Offset the visual ankle in its own orientation, not in the knee's orientation.

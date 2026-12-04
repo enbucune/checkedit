@@ -30,7 +30,7 @@ test('RC21.11: accessories validate, survive library sync, and rebuild the rig; 
   assert.match(w,/saveModelJoints/);assert.match(w,/id="accPanel"|'accPanel'/);assert.match(e2,/ams-model-changed/)});
 test('RC21.11.1: rig edit cannot be stranded; scene / prop assets can come from an imported 3D file',async()=>{let w=source('workspaces.js'),e=source('engine.js'),s=source('3d/stage.js'),m=source('3d/character-models.js');
   // Lưu thay đổi / đổi studio áp dụng khớp đang kéo; đổi nhân vật, model, loại tài nguyên thì thoát chế độ chỉnh.
-  assert.match(w,/function save\(\)\{[^\n]*if\(rigEdit\)return \(rigEdit\.dirty\?applyRigEdit\(false\)/);assert.match(w,/if\(rigEdit\)\{if\(rigEdit\.dirty\)return applyRigEdit\(false\)\.then\(\(\)=>apply\(next\)\)/);
+  assert.match(w,/function save\(\)\{[^\n]*if\(rigEdit\)return \(rigEdit\.dirty\?applyRigEdit\(false,true\)/);assert.match(w,/if\(rigEdit\)\{if\(rigEdit\.dirty\)return applyRigEdit\(false,true\)\.then\(\(\)=>save\(\)\)\.then\(\(\)=>apply\(next\)\)/);
   assert.match(w,/function switchAsset\(type\)\{if\(rigEdit\)endRigEdit\(\);/);assert.match(w,/if\(!a\)return;if\(rigEdit\)endRigEdit\(\);active=id;/);assert.ok(w.indexOf('let rigEdit=null')<w.indexOf('function save()'));
   assert.match(w,/importSceneModel\(f\)/);assert.match(w,/shape:'model',modelAsset:m\.id/);
   assert.match(m,/export async function importSceneModel/);assert.match(m,/export function sceneModel/);assert.match(s,/o\.shape === 'model'/);assert.match(s,/userData\.sharedAsset/);
@@ -52,3 +52,5 @@ test('RC21.12: studio pack zip roundtrips stored and deflated entries',async()=>
   let zz=Buffer.concat([h,name,def,c,name,e]);assert.equal(new TextDecoder().decode((await readZip(zz)).get('a.txt')),data.toString());
   await assert.rejects(readZip(new Uint8Array(40)),/zip/);
   let w=source('workspaces.js'),pk=source('studio-pack.js');assert.match(w,/exportPack\(\)/);assert.match(w,/importPack\(f,\{scene\}\)/);assert.match(pk,/PACK_KEYS=\['ams-rc9-library','ams-rc10-assets','ams:mylib'\]/);assert.match(pk,/putRecords\('models'/)});
+test('every browser module parses (catches syntax slips in one-line patches)',async()=>{const {execFileSync}=await import('node:child_process'),{readdirSync}=await import('node:fs'),{fileURLToPath}=await import('node:url');const dir=new URL('../',import.meta.url);
+  for(const f of [...readdirSync(dir).filter(n=>n.endsWith('.js')),...readdirSync(new URL('3d/',dir)).filter(n=>n.endsWith('.js')).map(n=>'3d/'+n)])execFileSync(process.execPath,['--check',fileURLToPath(new URL(f,dir))])});

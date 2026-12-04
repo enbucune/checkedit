@@ -80,3 +80,11 @@ body[data-workspace=character] #p3dBar,body:not([data-workspace=film]) #p3dLensB
 #packBox .packRow{display:flex;gap:6px}
 #packBox .packRow button{flex:1}
 #packBox .hint{margin:6px 0 0;font-size:11px}
+
+/* RC21.12.1 · ＋ Nhân vật */
+#addCharWrap{position:relative;display:inline-flex}
+#addCharPop{position:absolute;top:calc(100% + 6px);right:0;left:auto;z-index:30;min-width:220px;max-height:320px;overflow:auto;display:flex;flex-direction:column;gap:2px;padding:5px;background:var(--panel);border:1px solid var(--line2);border-radius:8px;box-shadow:0 10px 28px rgba(0,0,0,.45)}
+#addCharPop[hidden]{display:none}
+#addCharPop button{text-align:left;justify-content:flex-start;height:30px;border:0;background:transparent}
+#addCharPop button:hover{background:var(--panel3)}
+#addCharPop .hint{margin:4px 6px;font-size:11px}
