@@ -1,0 +1,55 @@
+/* RC21.9 · Gọn giao diện. Nạp sau cùng, chỉ ghi đè. Đi cùng tidy-ui.js. */
+
+/* ---- Thanh studio: bỏ dòng chú thích dài (đã thành tooltip) ---- */
+body.tidy #rc8ModeHint{display:none!important}
+body.tidy #rc8Nav{gap:6px}
+body.tidy #rc8Nav #p3dBar{margin-left:auto!important}
+
+/* ---- Thanh công cụ viewport: 1 hàng, nhẹ hơn ---- */
+body.tidy .viewport .toolbar{flex-wrap:nowrap;gap:6px;top:8px;left:8px;right:8px;z-index:9}
+body.tidy .viewport .toolbar>.seg{padding:2px;border-radius:7px;background:rgba(16,24,34,.86);border-color:rgba(58,80,105,.7)}
+body.tidy .viewport .toolbar>.seg.tidyEmpty{display:none}
+body.tidy .seg button{height:26px;padding:0 8px}
+body.tidy .seg button kbd{display:none}
+/* trục X/Y/Z chỉ có nghĩa khi xoay / di chuyển / co giãn */
+body.tidy .toolbar:has(#toolSeg>button:first-child.on) #axisSeg{display:none}
+/* menu ⋯ */
+.tidyMenu{position:relative}
+.tidyMenuBtn{min-width:30px;font-weight:700;letter-spacing:1px;color:var(--muted)}
+.tidyMenu.open .tidyMenuBtn{background:var(--panel3);color:var(--text)}
+.tidyPop{position:absolute;top:calc(100% + 6px);left:0;z-index:20;display:flex;flex-direction:column;gap:2px;min-width:190px;padding:5px;background:var(--panel);border:1px solid var(--line2);border-radius:8px;box-shadow:0 10px 28px rgba(0,0,0,.45)}
+.tidyPop[hidden]{display:none!important}
+.tidyPop>.seg{display:block;padding:0;border:0;background:transparent;backdrop-filter:none}
+.tidyPop button{width:100%;height:30px!important;text-align:left;justify-content:flex-start;border:0!important;background:transparent!important;color:var(--text)!important;border-radius:5px!important;padding:0 10px!important}
+.tidyPop button:hover:not(:disabled){background:var(--panel3)!important}
+.tidyPop button.on,.tidyPop button.pinsel.on{background:#e5484d!important;color:#fff!important}
+
+/* ---- Bảng góc nhìn: thu vào một nút ---- */
+body.tidy #prodViewTools{bottom:10px;right:10px;max-width:220px;gap:3px}
+body.tidy #prodViewTools>*:not(#tidyViewToggle){display:none}
+body.tidy #prodViewTools.open>*:not(#tidyViewToggle){display:revert}
+body.tidy #prodViewTools.open>#prodCube{display:grid}
+body.tidy #tidyViewToggle{order:99;pointer-events:auto;height:28px!important;padding:0 11px!important;font-size:12px!important;border-radius:7px;background:rgba(16,24,34,.86)!important;border:1px solid rgba(58,80,105,.7)}
+body.tidy #prodViewTools.open #tidyViewToggle{border-color:var(--accent);color:var(--accent)}
+body.tidy #prodViewTools.open{background:rgba(16,24,34,.9);padding:6px;border:1px solid var(--line);border-radius:9px;pointer-events:auto}
+
+/* ---- Hướng dẫn chuột: ẩn sau nút ? ---- */
+body.tidy #navHint{display:none}
+body.tidy .viewport.tidyHint #navHint{display:block;left:46px;bottom:10px}
+#tidyHintBtn{position:absolute;left:10px;bottom:10px;z-index:8;width:28px;height:28px;padding:0;border-radius:50%;font-weight:700;color:var(--muted);background:rgba(16,24,34,.86);border:1px solid rgba(58,80,105,.7)}
+.viewport.tidyHint #tidyHintBtn{color:var(--accent);border-color:var(--accent)}
+
+/* ---- Timeline ---- */
+body.tidy .timeline{padding:6px 12px 8px}
+body.tidy .transport button,body.tidy .transport select,body.tidy .transport input{height:28px}
+body.tidy .transport #play{min-width:76px}
+/* công cụ vùng chọn chỉ hiện khi đã chọn vùng (nút bị vô hiệu = chưa có vùng) */
+body.tidy #timelineTools button:disabled{display:none}
+body.tidy #timelineTools:has(#scaleRange:disabled) .label,
+body.tidy #timelineTools:has(#scaleRange:disabled) #scaleFactor{display:none}
+body.tidy .transport #pastePose:disabled{display:none}
+/* hàng track gọn hơn */
+body.tidy .scopeControls{padding:3px 0}
+body.tidy .scopeControls button{height:26px}
+body.tidy #scopeLanes{max-height:120px}
+body.tidy .raillegend{margin:3px 2px 3px}

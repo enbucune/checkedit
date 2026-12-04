@@ -123,3 +123,37 @@ AI không xem được video, nên đòn đánh giờ được dựng và kiểm
 6. Lộ ra (chưa sửa): động tác `sit_down` hạ hông thẳng xuống, không lùi về sau, nên lúc còn đứng ống chân nằm trong mặt ghế 7–8 cm (0–1.3 s).
 
 7. Phiên bản module `?v=1.0.0-rc.21.7`.
+
+## RC21.8 — Sửa `sit_down` / `stand_up`
+
+1. **Chân đứng yên, hông lùi về ghế.** Mỗi tư thế khoá trong động tác được tính gốc cơ thể lùi / hạ đúng bằng mức cần để hai cổ chân nằm nguyên chỗ cũ (`ctx.plant(pose)` trong `applyMotion`), thay vì hạ thẳng hông xuống.
+2. **Đo trước / sau** (người ở gốc, quay +Z, ghế chuẩn cao 45 cm):
+
+   | Đo | Trước | Sau |
+   |---|---|---|
+   | Cổ chân trượt khi ngồi / đứng | 44 cm (lúc nhả khoá chân) | 0.00 cm |
+   | Hông lùi về sau | 0 cm | 23.9 cm |
+   | Khe hông / đùi – mặt ghế khi ngồi | 4.5 cm (lơ lửng) | 0.75 cm |
+   | Ống chân trong mặt ghế lúc còn đứng | 7–8 cm | không chạm |
+   | Hông sau `stand_up` | 0.61 m (không đứng dậy được) | 1.034 m (bằng lúc đầu) |
+   | Cẳng tay chạm mặt ghế lúc đứng dậy | 5.4 cm | không chạm (tay đưa ra trước) |
+
+3. Tư thế ngồi: hông không dạng (giữ đúng khoảng cách hai bàn chân, trước bị toè 3 cm), gối 112°, cổ chân −24° (bàn chân phẳng).
+4. **Đặt ghế:** tâm ghế cách gốc người đang đứng **0.35 m về phía sau** (an toàn 0.31–0.40 m), cùng hướng với người. Test mới trong `tests/furniture.test.mjs` (người quay 90°, đo từng khung: không trượt, không lún, khe < 1 cm, đứng lại đủ cao; 96 test qua).
+
+5. Phiên bản module `?v=1.0.0-rc.21.8`.
+
+## RC21.9 — Tự gắn xương cho model ngoài · giao diện gọn
+
+1. **Tự gắn xương (`3d/auto-rig.js`).** Character Studio → "＋ Nhập model (GLB · FBX · OBJ)". Model đã có xương Mixamo dùng ngay như trước. Model **chưa có xương**, hoặc có xương nhưng không phải Mixamo, được gắn khung xương Mixamo của Xbot:
+   - Thân co giãn theo chiều cao model; tay đo riêng góc và tầm với nên nhận được cả **T-pose lẫn A-pose** (thử: tay chéo 40° → đo được 33°, tính từ khớp vai).
+   - Trọng số skin: 4 xương gần nhất theo khoảng cách tới đoạn xương, phạt khi khác bên trái/phải để hai chân không dính nhau.
+   - Chỉ lưu file gốc; xương được gắn lại khi nạp (tất định).
+   - Yêu cầu: model đứng thẳng, trục Y hướng lên, mặt nhìn +Z. Chưa có công cụ chỉnh tay vị trí khớp.
+2. **Nút "🦴 Hiện xương"** trên viewport Character Studio; tự bật sau khi gắn xương xong.
+3. **Giao diện gọn (`tidy-ui.js`, `tidy.css`)**, chỉ ghi đè, giữ nguyên id và sự kiện:
+   - Thanh công cụ viewport còn 1 hàng; Tham chiếu, Khoá khớp, Kích thước vào menu "⋯"; trục X/Y/Z chỉ hiện khi đang xoay / di chuyển / co giãn; ẩn các nhóm nút rỗng.
+   - 9 nút góc nhìn (4 góc, Toàn màn hình, Trên/Trái/…) thu vào một nút "◫ Góc nhìn".
+   - Dòng hướng dẫn chuột ẩn sau nút "?"; chú thích chế độ ở thanh studio chuyển thành tooltip.
+   - Timeline: công cụ vùng chọn (Sao chép vùng, Co giãn, Xoá vùng, Lưu chuyển động) chỉ hiện khi đã chọn vùng.
+4. Test mới trong `tests/character-models.test.mjs` (97 test qua). Phiên bản module `?v=1.0.0-rc.21.9`.

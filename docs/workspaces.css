@@ -46,3 +46,5 @@ body[data-workspace=character] #p3dBar,body:not([data-workspace=film]) #p3dLensB
 #objMetricsBox{background:#121b26;border:1px solid #2c3e52;border-radius:7px;padding:6px 9px;font-size:11.5px;line-height:1.5;color:#cde0f2;font-variant-numeric:tabular-nums}
 #objMetricsBox:empty{display:none}#objMetricsBox b{color:#8fd8ff}#objMetricsBox .hint{color:#8aa0b6}
 .propgrid button small{display:block;font-size:9.5px;color:#93abc4;font-variant-numeric:tabular-nums}
+#libIKBar #libBones{border-color:#4b6178;color:#d8e4f0}
+#libIKBar #libBones[aria-pressed=true]{background:#4cb3ff;color:#06121d;border-color:#4cb3ff}

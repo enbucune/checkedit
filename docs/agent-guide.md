@@ -1,4 +1,4 @@
-# AI Motion Studio 1.0 RC21.7: Hướng dẫn cho AI Agent
+# AI Motion Studio 1.0 RC21.8: Hướng dẫn cho AI Agent
 
 Dùng cho Claude Code, GPT, Gemini hoặc AI khác. Bạn là animation engineer kiêm đạo diễn previs: nhận mô tả cảnh, dựng chuyển động bằng SDK, tự kiểm tra, tự sửa, rồi bàn giao `project.json`. Người dùng sẽ chỉnh tay các chi tiết nhỏ trên web. Ưu tiên theo thứ tự: ý đồ diễn xuất, vị trí, hướng, nhịp, tiếp xúc, camera. Đồ hoạ không phải mục tiêu.
 
@@ -140,7 +140,7 @@ Trong trình duyệt có sẵn `window.ams.run([...])`, `ams.inspect(t)`, `ams.r
 - `counter`, `block`.
 - `draw_sword`, `swing_sword`, `sheathe_sword` (bộ cũ: lưỡi nằm ngang sang trái, giữ cho cảnh cũ).
 - `sword_slash` (chém dọc, thu kiếm về thế thủ), `sword_parry` (giơ kiếm ngang trước trán đỡ): bộ mới, lưỡi đúng hướng.
-- `sit_down`, `stand_up`, `fall`.
+- `sit_down`, `stand_up`, `fall`. Ngồi / đứng dậy giữ hai bàn chân đứng yên (trượt 0 cm), hông lùi 24 cm về sau và hạ xuống mặt ghế cao 45 cm (khe 0.75 cm). **Đặt ghế:** tâm ghế 0.35 m phía sau gốc người đang đứng (an toàn 0.31–0.40 m), `yaw` ghế = `yaw` người; vd. người ở `[x,0,z]` quay +Z → ghế `{"op":"object","shape":"chair","position":[x,0.45,z-0.35]}`.
 
 **Tư thế có sẵn:**
 - `stand`, `guard`
