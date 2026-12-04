@@ -340,3 +340,15 @@ Sửa theo nhận xét review RC21.16:
 - **Test:** `props.test` không ghi đè `samples/props-showcase.json` mỗi lần chạy nữa. Muốn tạo lại file mẫu thì chạy test với `--demo`.
 - **Bản build:** đã build lại `docs/previs/`. Bản cũ còn từ lần build đầu. Menu Previs trên web có thêm `hanh-lang-pha-le.json` và `props-showcase.json`.
 - 114 test docs và test retarget gốc đều qua. Không đổi module trong `docs/`, nên phiên bản vẫn là `?v=1.0.0-rc.21.24`.
+
+## RC21.18 — Xuất / nhập kho đúng cảnh, gộp thư viện chuyển động, sửa xoá và nhân bản đạo cụ đang cầm
+
+Sửa 5 lỗi review RC21.16:
+
+- **Xuất / Nhập kho trên trang mở bằng `?scene=`:** trước đây luôn lấy và ghi đè cảnh của trang mặc định. Giờ cả hai dùng đúng ô tự lưu của trang đang mở. Hàm `sceneBackupKey()` trong `studio-pack.js` được `engine.js` dùng chung.
+- **Thư viện tư thế / đòn:** trước đây nhập kho chỉ ghi khi máy chưa có thư viện, nên trên máy mới (Studio tự thêm bộ Xbot) tư thế riêng trong gói bị bỏ. Giờ gói được gộp vào thư viện đang có. Nếu trùng tên nhưng khác nội dung, bản trong gói được đặt tên mới, ví dụ "Thế kiếm (2)", nên không mất bên nào.
+- **Gói thiếu file:** kiểm tra đủ file và thư viện đọc được trước khi ghi bất cứ thứ gì. Gói hỏng thì báo lỗi "chưa nạp gì vào máy này", và model, kho, cảnh trên máy giữ nguyên.
+- **Xoá nhân vật đang cầm đạo cụ:** key gắn trỏ tới nhân vật bị xoá được đổi thành thả. Nếu track chỉ còn key thả thì xoá luôn track. Ví dụ xoá A trong "Hành lang pha lê" không còn bị huỷ vì lỗi dữ liệu.
+- **Nhân bản đạo cụ đang cầm:** bản sao lấy vị trí, góc xoay và kích thước thực tế tại playhead. Kiếm trên tay ở giây 8 giờ được nhân bản ngay cạnh tay, lệch đúng 0,6 m theo X. Trước đây nó nhảy ra xa 7,6 m.
+- Test mới `tests/pack-props-rc21-18.test.mjs` giả lập IndexedDB và localStorage. Đã thử thêm trên trình duyệt thật: trang `?scene=` xuất đúng cảnh của link, nhập lại ghi đúng ô của link, ô mặc định không bị đụng.
+- 120 test qua. Phiên bản module `?v=1.0.0-rc.21.25`.

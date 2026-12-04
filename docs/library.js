@@ -266,6 +266,9 @@ export function addObject(p,{name,desc,position=[0,.25,0],size=[.5,.5,.5],color,
 // RC21.12.3 · Xoá một nhân vật khỏi cảnh, kèm mọi dữ liệu trỏ tới nó (track, khoá khớp, IK key, khoá tay, điểm chạm có chủ đích…).
 export function removeCharacter(p,id){let i=(p.characters||[]).findIndex(c=>c.id===id);if(i<0)throw Error('Không có nhân vật '+id);if(p.characters.length<=1)throw Error('Cảnh phải còn ít nhất 1 nhân vật');p.characters.splice(i,1);
  p.tracks=(p.tracks||[]).filter(t=>t.actor!==id);
+ // RC21.18 · Đạo cụ nhân vật này đang cầm / đeo: thả ra (key null) thay vì để key trỏ tới nhân vật không còn.
+ // Bỏ key thả trùng liên tiếp; track chỉ còn toàn key thả thì xoá luôn.
+ p.tracks=p.tracks.filter(t=>{if(!isAttachTrack(t))return true;let out=[];for(let [kt,v] of t.keys){if(v?.to===id)v=null;if(!v&&(!out.length||!out[out.length-1][1]))continue;out.push([kt,v])}t.keys=out;return out.some(k=>k[1])});
  if(p.livePins)p.livePins=p.livePins.filter(c=>c.actor!==id&&!(c.reference?.kind==='actor'&&c.reference.actor===id));
  if(p.intendedContacts)p.intendedContacts=p.intendedContacts.filter(c=>!(Array.isArray(c.actors)&&c.actors.includes(id)));
  // Phần còn lại (studio.ikKeys, studio.manualLocks, production…): bỏ mọi mục {actor:id} trong mảng.
@@ -274,9 +277,10 @@ export function removeCharacter(p,id){let i=(p.characters||[]).findIndex(c=>c.id
  return p.characters.length}
 export function removeObject(p,i){if(!p.objects?.[i])throw Error('Không có vật thể '+i);p.objects.splice(i,1);if(p.livePins)p.livePins=p.livePins.filter(c=>c.reference?.kind!=='object'||c.reference.index!==i).map(c=>{if(c.reference?.kind==='object'&&c.reference.index>i)c.reference.index--;return c});p.tracks=p.tracks.filter(t=>t.actor!=='@object:'+i).map(t=>{let m=/^@object:(\d+)$/.exec(t.actor);return m&&+m[1]>i?{...t,actor:'@object:'+(+m[1]-1)}:t});return p.objects.length}
 // Duplicate prop i as a static copy at its pose at time t, shifted by `offset`.
-export function duplicateObject(p,i,t=0,offset=[.6,0,0]){let o=p.objects?.[i];if(!o)throw Error('Không có vật thể '+i);let tr=(j,ax)=>p.tracks.find(x=>x.actor==='@object:'+i&&x.joint===j&&x.axis===ax),val=(ax,d)=>{let k=tr('$root',ax);return k?sample(k.keys,t):d};
- let pos=[0,1,2].map(k=>val('p'+'xyz'[k],o.position[k])+offset[k]),size=[0,1,2].map(k=>val('s'+'xyz'[k],o.size[k]));let j=addObject(p,{name:uniqueObjectName(p,objectName(o,i)),desc:o.desc,position:pos,size,color:o.color,shape:o.shape,unit:objectUnit(o),bones:o.bones});if(o.modelAsset){p.objects[j].shape='model';p.objects[j].modelAsset=o.modelAsset}if(o.assetId)p.objects[j].assetId=o.assetId;if(o.terrain)p.objects[j].terrain=true;
- for(let k=0;k<3;k++){let r=val('r'+'xyz'[k],0);if(Math.abs(r)>1e-6)p.tracks.push({actor:'@object:'+j,joint:'$root',axis:'r'+'xyz'[k],keys:[[0,+r.toFixed(3)]]})}
+// RC21.18 · Lấy vị trí / góc xoay thực tế tại t (propTransform), nên đạo cụ đang cầm trên tay được nhân bản ngay cạnh tay.
+export function duplicateObject(p,i,t=0,offset=[.6,0,0]){let o=p.objects?.[i];if(!o)throw Error('Không có vật thể '+i);let tr=(j,ax)=>p.tracks.find(x=>x.actor==='@object:'+i&&x.joint===j&&x.axis===ax),tf=propTransform(p,i,t);
+ let pos=tf.pos.map((v,k)=>+(v+offset[k]).toFixed(4)),size=[...tf.size];let j=addObject(p,{name:uniqueObjectName(p,objectName(o,i)),desc:o.desc,position:pos,size,color:o.color,shape:o.shape,unit:objectUnit(o),bones:o.bones});if(o.modelAsset){p.objects[j].shape='model';p.objects[j].modelAsset=o.modelAsset}if(o.assetId)p.objects[j].assetId=o.assetId;if(o.terrain)p.objects[j].terrain=true;
+ for(let k=0;k<3;k++){let r=tf.rotDeg[k];if(Math.abs(r)>1e-6)p.tracks.push({actor:'@object:'+j,joint:'$root',axis:'r'+'xyz'[k],keys:[[0,+r.toFixed(3)]]})}
  for(let b of o.bones||[])for(let ax of ['x','y','z']){let bt=tr(b.id,ax);if(bt){let bv=sample(bt.keys,t);if(Math.abs(bv)>1e-6)p.tracks.push({actor:'@object:'+j,joint:b.id,axis:ax,keys:[[0,+bv.toFixed(3)]]})}}return j}
 export function addNote(p,{t,until,text,actor,motion}){p.notes=p.notes||[];let n={t:snap(p,t),text};if(until!==undefined)n.until=snap(p,until);if(actor)n.actor=actor;if(motion)n.motion=motion;p.notes.push(n);p.notes.sort((a,b)=>a.t-b.t);return n}
 export function setCamera(p,{at=0,azimuth=0,elevation=15,distance=5,target=[0,1,0],ease='smooth'}){p.cameraKeys=p.cameraKeys||[];let t=snap(p,at);p.cameraKeys=p.cameraKeys.filter(k=>frameOf(p,k[0])!==frameOf(p,t));p.cameraKeys.push([t,azimuth,elevation,distance,ease,...target]);p.cameraKeys.sort((a,b)=>a[0]-b[0])}

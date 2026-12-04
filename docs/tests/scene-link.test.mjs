@@ -15,6 +15,7 @@ test('nhát chém trúng ngực quái đúng một lần, ngoài ra không ai ch
 });
 test('engine: ?scene= chỉ nhận file .json cùng thư mục và tự lưu vào ngăn riêng',()=>{
  let s=read('engine.js');assert.match(s,/get\('scene'\);return v&&\/\^\[\\w\.-\]\+\\\.json\$\/\.test\(v\)/);
- assert.match(s,/const backupKey='ai-motion-studio:'\+location\.pathname\+\(sceneParam\?'\?scene='\+sceneParam:''\)\+':backup'/);
+ // RC21.18 · ngăn tự lưu tính bằng sceneBackupKey (dùng chung với Xuất / Nhập kho), xem pack-props-rc21-18.test.mjs
+ assert.match(s,/const backupKey=sceneBackupKey\(location\)/);
  assert.match(s,/sceneParam\?openSceneParam\(\)/);
 });
