@@ -263,6 +263,15 @@ export const PROP_SHAPES={
 for(const [k,d] of Object.entries(PROP_SHAPES))d.unit=k==='phone'?'mm':d.group==='Bối cảnh'?'m':'cm';
 export function addObject(p,{name,desc,position=[0,.25,0],size=[.5,.5,.5],color,shape,unit}={}){p.objects=p.objects||[];let i=p.objects.length;if(unit!==undefined&&!isValidUnit(unit))throw Error('unit phải là mm, cm hoặc m');let sh=PROP_SHAPES[shape]?shape:undefined,o={name:uniqueObjectName(p,(name||'').trim()||`Vật thể ${i+1}`),...(desc?{desc}:{}),...(sh?{shape:sh}:{}),unit:unit||PROP_SHAPES[sh]?.unit||defaultObjectUnit({shape:sh,size}),position:position.map(Number),size:size.map(Number),color:color||PROP_COLORS[i%PROP_COLORS.length]};p.objects.push(o);return i}
 // Remove prop i; tracks of later props are renumbered so their animation stays attached to the right box.
+// RC21.12.3 · Xoá một nhân vật khỏi cảnh, kèm mọi dữ liệu trỏ tới nó (track, khoá khớp, IK key, khoá tay, điểm chạm có chủ đích…).
+export function removeCharacter(p,id){let i=(p.characters||[]).findIndex(c=>c.id===id);if(i<0)throw Error('Không có nhân vật '+id);if(p.characters.length<=1)throw Error('Cảnh phải còn ít nhất 1 nhân vật');p.characters.splice(i,1);
+ p.tracks=(p.tracks||[]).filter(t=>t.actor!==id);
+ if(p.livePins)p.livePins=p.livePins.filter(c=>c.actor!==id&&!(c.reference?.kind==='actor'&&c.reference.actor===id));
+ if(p.intendedContacts)p.intendedContacts=p.intendedContacts.filter(c=>!(Array.isArray(c.actors)&&c.actors.includes(id)));
+ // Phần còn lại (studio.ikKeys, studio.manualLocks, production…): bỏ mọi mục {actor:id} trong mảng.
+ const sweep=o=>{if(Array.isArray(o)){for(let k=o.length-1;k>=0;k--){let x=o[k];if(x&&typeof x==='object'&&!Array.isArray(x)&&x.actor===id)o.splice(k,1);else sweep(x)}}else if(o&&typeof o==='object')for(const v of Object.values(o))sweep(v)};
+ for(const k of Object.keys(p))if(!['characters','tracks','objects','cameraKeys','library'].includes(k))sweep(p[k]);
+ return p.characters.length}
 export function removeObject(p,i){if(!p.objects?.[i])throw Error('Không có vật thể '+i);p.objects.splice(i,1);if(p.livePins)p.livePins=p.livePins.filter(c=>c.reference?.kind!=='object'||c.reference.index!==i).map(c=>{if(c.reference?.kind==='object'&&c.reference.index>i)c.reference.index--;return c});p.tracks=p.tracks.filter(t=>t.actor!=='@object:'+i).map(t=>{let m=/^@object:(\d+)$/.exec(t.actor);return m&&+m[1]>i?{...t,actor:'@object:'+(+m[1]-1)}:t});return p.objects.length}
 // Duplicate prop i as a static copy at its pose at time t, shifted by `offset`.
 export function duplicateObject(p,i,t=0,offset=[.6,0,0]){let o=p.objects?.[i];if(!o)throw Error('Không có vật thể '+i);let tr=ax=>p.tracks.find(x=>x.actor==='@object:'+i&&x.axis===ax),val=(ax,d)=>{let k=tr(ax);return k?sample(k.keys,t):d};

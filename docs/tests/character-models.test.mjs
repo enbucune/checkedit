@@ -54,3 +54,12 @@ test('RC21.12: studio pack zip roundtrips stored and deflated entries',async()=>
   let w=source('workspaces.js'),pk=source('studio-pack.js');assert.match(w,/exportPack\(\)/);assert.match(w,/importPack\(f,\{scene\}\)/);assert.match(pk,/PACK_KEYS=\['ams-rc9-library','ams-rc10-assets','ams:mylib'\]/);assert.match(pk,/putRecords\('models'/)});
 test('every browser module parses (catches syntax slips in one-line patches)',async()=>{const {execFileSync}=await import('node:child_process'),{readdirSync}=await import('node:fs'),{fileURLToPath}=await import('node:url');const dir=new URL('../',import.meta.url);
   for(const f of [...readdirSync(dir).filter(n=>n.endsWith('.js')),...readdirSync(new URL('3d/',dir)).filter(n=>n.endsWith('.js')).map(n=>'3d/'+n)])execFileSync(process.execPath,['--check',fileURLToPath(new URL(f,dir))])});
+test('RC21.12.3: removing a character from the scene drops everything that points at it and keeps the project valid',async()=>{const {removeCharacter}=await import('../library.js'),{readFileSync}=await import('node:fs');
+  let p=migrate(JSON.parse(readFileSync(new URL('../project.json',import.meta.url),'utf8')));let [A,B]=p.characters.map(c=>c.id);
+  p.livePins=[{actor:A,joint:'L_wrist',from:0,to:1,target:[0,1,0],fade:0},{actor:B,joint:'R_wrist',from:0,to:1,target:[0,1,0],fade:0,reference:{kind:'actor',actor:A,joint:'$root',offset:[0,0,0]}}];
+  p.studio={...(p.studio||{}),manualLocks:[{actor:A,frame:3},{actor:B,frame:4}]};p.intendedContacts=[{from:0,to:1,actors:[A,B]},{from:2,to:3}];
+  let before=p.tracks.filter(t=>t.actor===B).length;assert.equal(removeCharacter(p,A),1);
+  assert.deepEqual(p.characters.map(c=>c.id),[B]);assert.equal(p.tracks.filter(t=>t.actor===A).length,0);assert.equal(p.tracks.filter(t=>t.actor===B).length,before);
+  assert.equal(p.livePins.length,0);assert.deepEqual(p.studio.manualLocks,[{actor:B,frame:4}]);assert.deepEqual(p.intendedContacts,[{from:2,to:3}]);assert.deepEqual(validate(p).errors,[]);
+  assert.throws(()=>removeCharacter(p,B),/ít nhất 1/);assert.throws(()=>removeCharacter(p,'ZZ'),/Không có/);
+  let e=source('engine.js'),w=source('workspaces.js');assert.match(e,/workspaceRemove:id=>\{/);assert.match(e,/snapshot\(\);let t=time;select\(null\);load\(q\)/);assert.match(w,/window\.ams\.workspaceRemove\(c\.id\)/)});

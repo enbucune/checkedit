@@ -254,3 +254,13 @@ Cột **Kho tài nguyên** có thêm hai nút:
   - Xbot không đổi gì.
 - **Đánh đổi:** với model nhập vào, các thanh tỉ lệ cơ thể (tay, chân, thân…) không còn bóp hình nữa, chỉ còn "Scale tổng thể". Tay của model nhập vào có thể lệch vài cm so với điểm chạm tính trên khung chuẩn.
 - 103 test qua. Phiên bản module `?v=1.0.0-rc.21.16`.
+
+## RC21.12.3 — Xoá nhân vật khỏi cảnh trong Animation Studio
+
+- Nút **"👥 Nhân vật"** (trước là "＋ Nhân vật") trên thanh công cụ Animation Studio giờ có hai phần:
+  - **Trong cảnh:** mỗi nhân vật có nút 🗑 để xoá khỏi cảnh, có hỏi lại trước khi xoá.
+  - **Thêm từ kho:** như trước.
+- Xoá thì bỏ luôn keyframe, khoá khớp, khoá tay trỏ tới nhân vật đó, IK key, khoá thủ công và điểm chạm có chủ đích có nhân vật đó (`removeCharacter` trong `library.js`).
+- Ctrl+Z để hoàn tác. Nhân vật vẫn còn trong kho ở Character Studio. Cảnh phải còn ít nhất 1 nhân vật.
+- Đã thử: xoá B → cảnh còn A, 45 track của B bị bỏ; Ctrl+Z → B quay lại đủ 45 track.
+- 104 test qua. Phiên bản module `?v=1.0.0-rc.21.17`.

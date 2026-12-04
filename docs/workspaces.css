@@ -88,3 +88,9 @@ body[data-workspace=character] #p3dBar,body:not([data-workspace=film]) #p3dLensB
 #addCharPop button{text-align:left;justify-content:flex-start;height:30px;border:0;background:transparent}
 #addCharPop button:hover{background:var(--panel3)}
 #addCharPop .hint{margin:4px 6px;font-size:11px}
+#addCharPop .addCharHead{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin:6px 6px 2px}
+#addCharPop .addCharRow{display:flex;align-items:center;gap:6px;padding:0 4px 0 10px;min-height:30px;border-radius:5px}
+#addCharPop .addCharRow:hover{background:var(--panel3)}
+#addCharPop .addCharRow span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#addCharPop .addCharDel{width:30px;height:26px;padding:0;justify-content:center;color:#ff8a8a}
+#addCharPop .addCharDel:hover:not(:disabled){background:#5a2328!important}
