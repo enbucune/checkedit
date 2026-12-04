@@ -2,12 +2,13 @@
 // guaranteed clearance (evade) and assert contact / no contact over a time range (expect).
 // Everything is measured twice: on the frames the viewer actually sees, and on 4× sub-frame samples, because a
 // fast limb can sweep through a body between two frames while every frame still shows a gap.
-import {applyMotion,reach,faceTarget,allowContact,addNote,PEAK,normSide} from './library.js';
-import {gapBetween,partCenter,PART_LABEL} from './contact.js';
-import {fullReport,evalPose,fk} from './core.js';
+import {applyMotion,reach,faceTarget,allowContact,addNote,PEAK,normSide,ARM_JOINTS} from './library.js';
+import {gapBetween,partCenter,PART_LABEL,partLabel,heldProps} from './contact.js';
+import {attachAt} from './core.js';
+import {fullReport,evalPose,evalLocal,fk} from './core.js';
 
 const clone=o=>JSON.parse(JSON.stringify(o)),r3=v=>Math.round(v*1000)/1000,r4=v=>Math.round(v*1e4)/1e4;
-const snapT=(p,t)=>Math.round(t*p.fps)/p.fps,cm=g=>(g*100).toFixed(1)+' cm',label=x=>PART_LABEL[x]||x;
+const snapT=(p,t)=>Math.round(t*p.fps)/p.fps,cm=g=>(g*100).toFixed(1)+' cm';let LP=null;const label=x=>partLabel(LP,x);
 export const STRIKE_PARTS={hand:s=>[s+'_hand',s+'_fingers',s+'_forearm'],foot:s=>[s+'_foot',s+'_shin']};
 
 // smallest gap between a and b in [t0,t1] sampled every `step` s (sub-frame) or on whole frames only
@@ -25,16 +26,20 @@ function warningsFor(p,actor,from,to){let R=fullReport(p),out=[];
 // `stop` is solved so the strike never sinks deeper than `depth` (default 4 mm) anywhere — including mid-swing,
 // between frames — and the touch must be visible on the impact frame (gap ≤ `touch`, default 1 cm).
 // Put the victim's reaction (fall, block…) AFTER this command, then verify with `expect`.
-export function hit(p,c){const {actor,target,limb='R_hand',part}=c;
+export function hit(p,c){LP=p;const {actor,target,limb='R_hand',part}=c;
  if(!actor||!target)throw Error('hit cần actor (người đánh) và target (người bị đánh)');
- if(!part||!PART_LABEL[part])throw Error('part phải là một trong: '+Object.keys(PART_LABEL).join(', '));
+ if(!part||!(PART_LABEL[part]||/^prop:\d+$/.test(part)))throw Error('part phải là một trong: '+Object.keys(PART_LABEL).join(', ')+' hoặc prop:<số> (đạo cụ người kia đang cầm, vd. kiếm để đỡ)');
  if(!/^[LR]_(hand|foot)$/.test(limb))throw Error('limb phải là L_hand / R_hand / L_foot / R_foot');
  if(c.at==null)throw Error('hit cần at = thời điểm trúng đòn (giây)');
- const side=limb[0],leg=limb.endsWith('foot'),motion=c.motion??(leg?'kick':'punch'),peak=PEAK[motion];
- if(typeof peak!=='number')throw Error(`motion "${motion}" không có đỉnh đòn (dùng punch, kick, swing_sword, counter, spin)`);
- const tI=snapT(p,c.at),t0=snapT(p,tI-peak),depth=c.depth??.004,touch=c.touch??.01,step=1/(p.fps*4),stopMax=c.stopMax??.6;
+ const side=limb[0],leg=limb.endsWith('foot');
+ // a weapon held in the striking hand (equip) becomes the striking surface: default motion sword_slash
+ let weapon=null;if(!leg){if(c.weapon!=null)weapon=typeof c.weapon==='number'?c.weapon:(p.objects||[]).findIndex(o=>o.name===c.weapon);else weapon=heldProps(p,actor,c.at??0).find(i=>attachAt(p,i,c.at??0)?.joint===side+'_wrist')??null;if(weapon!=null&&weapon<0)throw Error('Không tìm thấy vũ khí '+c.weapon)}
+ const motion=c.motion??(leg?'kick':weapon!=null?'sword_slash':'punch'),peak=PEAK[motion];
+ if(typeof peak!=='number')throw Error(`motion "${motion}" không có đỉnh đòn (dùng punch, kick, sword_slash, swing_sword, counter, spin)`);
+ const tI=snapT(p,c.at),t0=snapT(p,tI-peak),depth=c.depth??.004,touch=c.touch??.01,step=1/(p.fps*4),stopMax=c.stopMax??(weapon!=null?Math.max(...p.objects[weapon].size)+.3:.6);
  if(t0<0)throw Error(`at quá sớm: ${motion} cần ${peak}s trước lúc trúng`);
- const strike=(leg?STRIKE_PARTS.foot:STRIKE_PARTS.hand)(side);
+ const strike=weapon!=null?['prop:'+weapon,...STRIKE_PARTS.hand(side)]:(leg?STRIKE_PARTS.foot:STRIKE_PARTS.hand)(side);
+ if(weapon!=null&&c.reach!==true)return bladeHit(p,c,{actor,target,part,side,weapon,motion,peak,tI,t0,depth,touch,strike});
  const aim=c.aim||partCenter(p,tI,target,part);   // where the part is at impact, before any reaction of the victim
  const tFace=snapT(p,t0-.35);
  const make=(stop,off,hold)=>{const q=clone(p);if(off!=null)faceTarget(q,actor,target,tFace,{duration:.3,offset:off});
@@ -60,32 +65,66 @@ export function hit(p,c){const {actor,target,limb='R_hand',part}=c;
  else if(!seen){problem=`đúng frame trúng vẫn còn hở ${cm(onPart.gap)}`;suggest='đổi thời điểm at hoặc khoảng cách đứng'}
  if(c.strict&&!landed)throw Error('hit: '+problem);
  if(landed&&c.allow!==false)allowContact(q,{from:tI-.1,to:tI+hold+.15,actors:[actor,target]});
- if(c.note!==false)addNote(q,{t:t0,until:m.end,actor,motion,text:c.note||`${actor}: ${motion==='kick'?'đá':motion==='punch'?'đấm':motion} trúng ${label(part)} của ${target}`});
- return {project:q,landed,at:tI,start:t0,end:m.end,gap:onPart.gap,touched:first.gap<=touch+1e-9?{partA:first.partA,partB:first.partB,gap:first.gap}:null,
+ if(c.note!==false)addNote(q,{t:t0,until:m.end,actor,motion,text:c.note||`${actor}: ${motion==='kick'?'đá':motion==='punch'?'đấm':weapon!=null?'chém':motion} trúng ${label(part)} của ${target}`});
+ return {project:q,landed,weapon:weapon!=null?'prop:'+weapon:null,motion,at:tI,start:t0,end:m.end,gap:onPart.gap,touched:first.gap<=touch+1e-9?{partA:first.partA,partB:first.partB,gap:first.gap}:null,
   maxDepth:r4(Math.max(0,-deep.gap)),stop:r3(stop),reached:r.reached,face,hold,warnings:warningsFor(q,actor,W0,W1+.2),problem,suggest}}
+
+// Weapon hits: the swing keeps its timing and simply stops where the blade meets the target, is held, then the
+// motion's own recovery (blade springs up, foot steps back to guard) follows. No arm IK — IK would push the HAND onto the target and run the blade through it. tau = how far along the
+// swing (motion-local seconds, from the wind-up to the follow-through) the pose at impact is; bisected so no part of
+// the target is cut deeper than `depth`, then the blade must touch `part` (head, shoulder, or the other sword prop:i).
+export const SWING={sword_slash:[.38,.68],swing_sword:[.4,.7]};
+function bladeHit(p,c,{actor,target,part,side,weapon,motion,peak,tI,t0,depth,touch,strike}){
+ const [lo,hi]=SWING[motion]||[peak-.15,peak+.12],hold=c.hold??.15,step=1/(p.fps*4),fr=t=>Math.round(t*p.fps),tFace=snapT(p,t0-.35);
+ const make=(tau,face)=>{const q=clone(p);if(face!=null)faceTarget(q,actor,target,tFace,{duration:.3,offset:face});
+  const m=applyMotion(q,actor,motion,t0,{side,note:false}),pose=evalLocal(q,actor,t0+tau),fI=fr(tI),fE=fr(m.end),fK=fr(t0+hi),tH=Math.min(snapT(p,tI+hold),snapT(p,t0+hi+.1));
+  for(const tr of q.tracks){if(tr.actor!==actor||!/^(x|y|z|yaw)$/.test(tr.axis)||!tr.keys.some(k=>fr(k[0])>=fI&&fr(k[0])<=fK))continue;
+   const v=tr.joint==='$root'?(tr.axis==='yaw'?pose.yaw:pose.pos['xyz'.indexOf(tr.axis)]):(pose.rot[tr.joint]||[0,0,0])['xyz'.indexOf(tr.axis)];
+   tr.keys=tr.keys.filter(k=>fr(k[0])<fI||fr(k[0])>fK);tr.keys.push([tI,+v.toFixed(3),'strike'],[tH,+v.toFixed(3),'linear']);tr.keys.sort((a,b)=>a[0]-b[0])}
+  if(face!=null)faceTarget(q,actor,target,snapT(p,tH+.05),{duration:.35});   // turn back square to the target while recovering
+  return {q,m,tH}};
+ const judge=(tau,face)=>{const {q,m,tH}=make(tau,face),deep=scan(q,actor,target,t0,tH,step,{partsA:strike}),onPart=gapBetween(q,tI,actor,target,{partsA:strike,partsB:[part]}),first=gapBetween(q,tI,actor,target,{partsA:strike});
+  return {q,m,tH,tau,face,deep,onPart,first,shallow:deep.gap>-depth-.001,seen:onPart.gap<=touch+1e-9}};
+ // go as far as the follow-through if nothing is in the way; else stop at the last tau that still cuts ≤ depth
+ const solve=face=>{let res=judge(hi,face);if(!res.shallow){const low=judge(lo,face);res=low;if(low.shallow){const b=bisect(lo,hi,tau=>!judge(tau,face).shallow,14),x=judge(Math.max(lo,b-1e-4),face);if(x.shallow)res=x}}return res};
+ // something else in the way (the head above a shoulder): turn the attacker a few degrees so the cut comes down on `part`
+ if(typeof c.face==='number'&&tFace<0)throw Error('at quá sớm: cần thêm 0.35s để xoay người');
+ const faces=typeof c.face==='number'?[c.face]:c.face===false||tFace<0?[null]:[null,8,-8,15,-15,22,-22,30,-30];let res=null;
+ const score=x=>(x.shallow?0:10)+(x.seen?0:1+Math.min(1,Math.max(0,x.onPart.gap)));
+ for(const f of faces){const x=solve(f);if(!res||score(x)<score(res))res=x;if(res.shallow&&res.seen)break}
+ const {q,m,tH,tau,face,deep,onPart,first,shallow,seen}=res,back=scan(q,actor,target,tH,m.end,step),clean=back.gap>-depth-.001,landed=seen&&shallow&&clean;let problem=null,suggest=null;
+ if(!shallow){problem=`đứng quá gần: ${label(deep.partA)} của ${actor} đã xuyên vào ${label(deep.partB)} của ${target} ${cm(-deep.gap)} lúc ${deep.t}s, trước cả khi chém`;suggest=`cho ${actor} đứng xa thêm khoảng ${(-deep.gap+.05).toFixed(2)} m`}
+ else if(!seen&&first.gap<=touch+1e-9){problem=`${label(first.partB)} của ${target} chặn đường: lưỡi kiếm chạm ${label(first.partB)} trước ${label(part)}`;suggest=`nếu muốn ${target} đỡ được thì đánh vào part "${first.partB}"; muốn trúng ${label(part)} thì đổi khoảng cách / cho ${target} hạ thứ đang chặn`}
+ else if(!seen){const near=scan(q,actor,target,t0,m.end,step,{partsA:strike,partsB:[part]});problem=`không với tới ${label(part)}: lưỡi kiếm gần nhất còn cách ${cm(near.gap)} (lúc ${near.t}s)`;suggest=`cho ${actor} đứng gần thêm khoảng ${(Math.max(0,near.gap)+.05).toFixed(2)} m (approach distance nhỏ hơn) rồi chạy lại`}
+ else if(!clean){problem=`chém trúng ${label(part)} nhưng lúc rút kiếm về (${tH}–${m.end}s) ${label(back.partA)} của ${actor} xuyên vào ${label(back.partB)} của ${target} ${cm(-back.gap)} lúc ${back.t}s`;suggest=`cho ${target} giữ thế lâu hơn / lùi ra sau lúc ${tH}s, hoặc đổi thời điểm động tác kế tiếp của ${target}`}
+ if(c.strict&&!landed)throw Error('hit: '+problem);
+ if(landed&&c.allow!==false)allowContact(q,{from:tI-.1,to:tH+.1,actors:[actor,target]});
+ if(c.note!==false)addNote(q,{t:face!=null?tFace:t0,until:m.end,actor,motion,text:c.note||`${actor}: chém trúng ${label(part)} của ${target}`});
+ return {project:q,landed,weapon:'prop:'+weapon,motion,at:tI,start:face!=null?tFace:t0,end:m.end,gap:onPart.gap,touched:first.gap<=touch+1e-9?{partA:first.partA,partB:first.partB,gap:first.gap}:null,
+  maxDepth:r4(Math.max(0,-deep.gap)),afterGap:r4(back.gap),swing:r3(tau),swingRange:[lo,hi],reached:seen,face,hold:r3(tH-tI),warnings:warningsFor(q,actor,face!=null?tFace:t0,m.end),problem,suggest}}
 
 // evade: `actor` dodges the attack of `from` that peaks at `at`. Tries dodge side (L/R), distance (0.1–0.4 m) and
 // how early to start (0 / 0.05 / 0.1 s before the peak); keeps the smallest dodge that leaves ≥ minGap (2 cm) between
 // ALL parts of both bodies from `at − before` (0.4 s) to `until` (at + 0.5 s). gapIfStill proves the dodge is needed.
-export function evade(p,c){const {actor}=c,from=c.from||c.attacker;if(!actor||!from)throw Error('evade cần actor (người né) và from (người ra đòn)');
+export function evade(p,c){LP=p;const {actor}=c,from=c.from||c.attacker;if(!actor||!from)throw Error('evade cần actor (người né) và from (người ra đòn)');
  if(c.at==null)throw Error('evade cần at = lúc đòn tới (đỉnh đòn)');
  const ta=snapT(p,c.at),minG=c.minGap??.02,W=[Math.max(0,ta-(c.before??.4)),c.until??ta+.5],step=1/(p.fps*4);
  const still=scan(p,actor,from,W[0],W[1],step),base={gapIfStill:still.gap,wouldHit:still.gap<=.01};
  if(still.gap>=minG&&!c.force)return {project:p,evaded:true,needed:false,...base,gap:still.gap,problem:null,suggest:'đòn không tới, không cần né'};
- const sides=c.side?[normSide(c.side)]:['L','R'],dists=c.distance?[c.distance]:[.1,.15,.2,.25,.3,.35,.4],early=c.early!=null?[c.early]:[0,.05,.1];let best=null;
- for(const d of dists){for(const e of early)for(const s of sides){const t0=snapT(p,ta-PEAK.dodge-e);if(t0<0)continue;const q=clone(p),m=applyMotion(q,actor,'dodge',t0,{side:s,distance:d,note:false}),g=scan(q,actor,from,W[0],W[1],step);
+ const armed=c.keepArms??heldProps(p,actor,ta).length>0,skip=armed?ARM_JOINTS:undefined,sides=c.side?[normSide(c.side)]:['L','R'],dists=c.distance?[c.distance]:[.1,.15,.2,.25,.3,.35,.4],early=c.early!=null?[c.early]:[0,.05,.1];let best=null;
+ for(const d of dists){for(const e of early)for(const s of sides){const t0=snapT(p,ta-PEAK.dodge-e);if(t0<0)continue;const q=clone(p),m=applyMotion(q,actor,'dodge',t0,{side:s,distance:d,note:false,skip}),g=scan(q,actor,from,W[0],W[1],step);
   if(g.gap>=minG){best={q,m,s,d,e,t0,g};break}if(!best||g.gap>best.g.gap)best={q,m,s,d,e,t0,g,fail:true}}if(best&&!best.fail)break}
  if(!best||best.fail){if(c.strict)throw Error('evade: không né được đủ '+cm(minG));return {project:p,evaded:false,needed:true,...base,gap:best?.g.gap??still.gap,closest:best?.g??still,
   problem:`né tối đa vẫn chỉ chừa ${cm(best?.g.gap??still.gap)} (cần ${cm(minG)}): ${label((best?.g??still).partA)} ↔ ${label((best?.g??still).partB)} lúc ${(best?.g??still).t}s`,suggest:'cho người ra đòn đứng xa hơn / đánh muộn hơn, hoặc dùng block thay cho né'}}
  const {q,m,s,d,e,t0,g}=best;if(c.note!==false)addNote(q,{t:t0,until:m.end,actor,motion:'dodge',text:c.note||`${actor}: né ${s==='L'?'trái':'phải'} ${d} m tránh đòn của ${from}`});
- return {project:q,evaded:true,needed:true,side:s,distance:d,early:e,start:t0,end:m.end,gap:g.gap,closest:{partA:g.partA,partB:g.partB,t:g.t},...base,problem:null,suggest:null}}
+ return {project:q,evaded:true,needed:true,keepArms:armed,side:s,distance:d,early:e,start:t0,end:m.end,gap:g.gap,closest:{partA:g.partA,partB:g.partB,t:g.t},...base,problem:null,suggest:null}}
 
 // expect: assert what happens between a and b over [from,to] (or at one time `at`).
 //   contact:'none'  → pass if every part stays more than minGap (default 1 cm) apart, sub-frame included.
 //   contact:'touch' → pass if some real frame shows a touch (gap ≤ 1 cm) between partsA/partsB and NO part of either
 //                     body sinks deeper than maxDepth (5 mm) — a reaction can swing an arm into the held fist.
 // partsA / partsB limit which parts must touch (e.g. ['R_foot'] vs ['belly','hips']).
-export function expect(p,c){const a=c.a||c.actor,b=c.b||c.target;if(!a||!b)throw Error('expect cần a và b (hai nhân vật)');
+export function expect(p,c){LP=p;const a=c.a||c.actor,b=c.b||c.target;if(!a||!b)throw Error('expect cần a và b (hai nhân vật)');
  const from=c.from??c.at,to=c.to??c.at;if(from==null)throw Error('expect cần from/to hoặc at');
  const kind=c.contact||'none',touch=c.touch??.01,opt={partsA:c.partsA,partsB:c.partsB},sub=scan(p,a,b,from,to,1/(p.fps*4),opt),fr=scanFrames(p,a,b,from,to,opt);let pass,message;
  const who=g=>`${a}.${label(g.partA)} ↔ ${b}.${label(g.partB)}`;

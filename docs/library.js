@@ -30,6 +30,12 @@ export const POSES={
  walk:{label:'Bước đi',joints:{L_hip:[-20,0,0],L_knee:[4,0,0],L_ankle:[-12,0,0],R_hip:[18,0,0],R_knee:[10,0,0],R_ankle:[12,0,0],L_shoulder:[18,0,5],R_shoulder:[-18,0,-5],L_elbow:[-12,0,0],R_elbow:[-22,0,0]},hands:{L:'relaxed',R:'relaxed'}},
  sword_ready:{label:'Thủ kiếm',joints:{chest:[8,-15,0],head:[-6,15,0],R_shoulder:[-55,0,12],R_elbow:[-70,0,0],R_wrist:[-30,0,0],L_shoulder:[-50,0,-18],L_elbow:[-80,0,0],...guardLegs},hands:{L:'sword',R:'sword'}},
  sword_raise:{label:'Giơ kiếm',joints:{chest:[-6,0,0],R_shoulder:[-165,0,8],R_elbow:[-45,0,0],L_shoulder:[-160,0,-14],L_elbow:[-55,0,0],...guardLegs},hands:{L:'sword',R:'sword'}},
+ // New sword set: the forearm twist and wrist angles turn the blade the way the pose means it (fitted numerically;
+ // sword_ready / sword_raise / swing_sword above are kept unchanged for older scenes). Blade = wrist local +X.
+ sword_guard:{label:'Thủ kiếm (lưỡi dựng chếch 40°, mũi trước trán)',joints:{chest:[8,-15,0],head:[-6,15,0],R_shoulder:[-35,0,10],R_elbow:[-105,0,0],R_forearm:[0,0,0],R_wrist:[20,-40,-65],L_shoulder:[25,0,20],L_elbow:[-90,0,0],...guardLegs},hands:{L:'fist',R:'sword'}},
+ sword_high:{label:'Giơ kiếm sau đầu',joints:{chest:[-6,0,0],R_shoulder:[-165,0,8],R_elbow:[-45,0,0],R_forearm:[0,-60,0],R_wrist:[-20,40,-65],L_shoulder:[25,0,20],L_elbow:[-90,0,0],...guardLegs},hands:{L:'fist',R:'sword'}},
+ sword_strike:{label:'Chém (lưỡi kiếm chĩa trước)',joints:{chest:[15,0,0],head:[-8,0,0],R_shoulder:[-75,0,6],R_elbow:[-10,0,0],R_forearm:[0,-80,0],R_wrist:[-20,40,-65],L_shoulder:[25,0,20],L_elbow:[-90,0,0],L_hip:[-25,0,4],R_hip:[14,0,-4],L_knee:[35,0,0],R_knee:[14,0,0],L_ankle:[-10,0,0],R_ankle:[-26,0,0]},hands:{L:'fist',R:'sword'}},
+ sword_parry:{label:'Đỡ kiếm (lưỡi ngang trước trán)',joints:{chest:[-4,0,0],head:[4,0,0],R_shoulder:[-100,0,-40],R_elbow:[-50,0,0],R_forearm:[0,-10,0],R_wrist:[40,0,26],L_shoulder:[25,0,20],L_elbow:[-90,0,0],...guardLegs},hands:{L:'fist',R:'sword'}},
  point:{label:'Chỉ tay',joints:{R_shoulder:[-85,0,-8],R_elbow:[-4,0,0],L_shoulder:[0,0,6],L_elbow:[-10,0,0]},hands:{L:'relaxed',R:'point'}},
  wave:{label:'Vẫy tay',joints:{R_shoulder:[-20,0,-150],R_elbow:[-35,0,0],L_shoulder:[0,0,6],L_elbow:[-10,0,0],head:[0,-8,0]},hands:{L:'relaxed',R:'open'}},
  victory:{label:'Giơ tay chiến thắng',joints:{chest:[-8,0,0],head:[-15,0,0],L_shoulder:[-170,0,12],R_shoulder:[-170,0,-12],L_elbow:[-10,0,0],R_elbow:[-10,0,0]},hands:{L:'fist',R:'fist'}},
@@ -38,7 +44,7 @@ export const POSES={
 // Standing poses: the higher foot is brought down to the lower one's height, flat on the floor (IK, knee forward).
 function plantFeet(pose){let l={pos:[0,0,0],yaw:0,rot:{}};for(let [j,v] of Object.entries(pose.joints))l.rot[j]=v.slice();let w=fk(l),hi=w.pos.L_ankle[1]>w.pos.R_ankle[1]?'L':'R',lo=hi==='L'?'R':'L',a=w.pos[hi+'_ankle'],dy=a[1]-w.pos[lo+'_ankle'][1];if(dy<1e-4||dy>.15)return;
  let r=solveHinge(w,l,hi+'_hip',hi+'_knee',hi+'_ankle',[a[0],w.pos[lo+'_ankle'][1],a[2]],QT.euler(0,0,0),QT.rot(w.q.hips,[0,0,1]),1);if(r)for(let j in r)pose.joints[j]=r[j].map(v=>+v.toFixed(2))}
-for(let n of ['stand','guard','punch','block','dodge','sit','sword_ready','sword_raise','point','wave','victory','crouch'])plantFeet(POSES[n]);
+for(let n of ['stand','guard','punch','block','dodge','sit','sword_ready','sword_raise','sword_guard','sword_high','sword_strike','sword_parry','point','wave','victory','crouch'])plantFeet(POSES[n]);
 
 // ---------------------------------------------------------------- keys / tracks primitives
 export function findTrack(p,actor,joint,axis){return p.tracks.find(t=>t.actor===actor&&t.joint===joint&&t.axis===axis)}
@@ -125,6 +131,11 @@ export const MOTIONS={
   return compileClip([{t:0,contact:{L:1,R:1}},{t:.35,pose:reach,hands:{R:'open'},ease:'easeInOut'},{t:.45,pose:reach,hands:{R:'sword'}},{t:.75,pose:full({chest:[0,-15,0],R_shoulder:[-120,0,0],R_elbow:[-20,0,0],L_shoulder:[-10,0,25],L_elbow:[-20,0,0],...guardLegs}),ease:'strike'},{t:1.15,pose:full(P('sword_ready')),hands:{L:'sword',R:'sword'},ease:'easeOut'},{t:1.17,contact:{L:0,R:0}}])}},
  swing_sword:{label:'Vung kiếm',params:[],make:()=>{let ready=full(P('sword_ready')),raise=full(P('sword_raise'));
   return compileClip([{t:0,contact:{L:1,R:1},hands:{L:'sword',R:'sword'}},{t:.1,pose:ready,ease:'easeInOut'},{t:.4,pose:raise,root:{up:.02},ease:'easeOut',contact:{L:0}},{t:.48,pose:{L_hip:[-45,0,4],L_knee:[55,0,0]}},{t:.55,pose:full({chest:[28,0,0],head:[-15,0,0],R_shoulder:[-35,0,6],R_elbow:[-8,0,0],L_shoulder:[-40,0,-14],L_elbow:[-15,0,0],L_hip:[-25,0,4],R_hip:[14,0,-4],L_knee:[35,0,0],R_knee:[14,0,0],L_ankle:[-10,0,0],R_ankle:[-26,0,0]}),root:{fwd:.12,up:-.05},ease:'strike',contact:{L:1}},{t:.7,pose:full({chest:[34,0,0],R_shoulder:[-15,0,6],R_elbow:[-8,0,0],L_shoulder:[-20,0,-14],L_elbow:[-10,0,0],L_hip:[-25,0,4],R_hip:[14,0,-4],L_knee:[38,0,0],R_knee:[14,0,0],L_ankle:[-12,0,0],R_ankle:[-26,0,0]}),root:{fwd:.13,up:-.06},ease:'easeOut'},{t:1.15,pose:ready,root:{fwd:.13,up:0},ease:'easeInOut'},{t:1.17,contact:{L:0,R:0}}])}},
+ sword_slash:{label:'Chém kiếm (bộ mới)',params:[],make:()=>{let g=full(P('sword_guard')),hi=full(P('sword_high')),st=full(P('sword_strike')),thru=merge(st,{chest:[24,0,0],R_shoulder:[-50,0,6]}),recoil=merge(st,{chest:[4,0,0],R_shoulder:[-140,0,8],R_elbow:[-60,0,0],R_forearm:[0,-60,0],R_wrist:[-20,40,-65]});
+  return compileClip([{t:0,contact:{L:1,R:1},hands:{L:'fist',R:'sword'}},{t:.1,pose:g,ease:'easeInOut'},{t:.38,pose:hi,root:{up:.02},ease:'easeOut',contact:{L:0}},{t:.47,pose:{L_hip:[-45,0,4],L_knee:[55,0,0]}},{t:.55,pose:st,root:{fwd:.12,up:-.05},ease:'strike',contact:{L:1}},{t:.68,pose:thru,root:{fwd:.13,up:-.06},ease:'easeOut'},
+   // recover: the blade springs up (away from whatever it hit), then the front foot steps back into guard
+   {t:.84,pose:recoil,root:{fwd:.12,up:-.02},ease:'easeOut'},{t:.86,contact:{L:0}},{t:.96,pose:{L_hip:[-30,0,4],L_knee:[45,0,0]}},{t:1.12,pose:g,root:{fwd:0,up:0},ease:'easeInOut',contact:{L:1}},{t:1.14,contact:{L:0,R:0}}])}},
+ sword_parry:{label:'Đỡ kiếm',params:[],make:()=>{let g=full(P('sword_guard')),pa=full(P('sword_parry'));return compileClip([{t:0,contact:{L:1,R:1},hands:{L:'fist',R:'sword'}},{t:.14,pose:pa,root:{fwd:-.04,up:-.03},ease:'strike'},{t:.5,pose:pa,root:{fwd:-.04,up:-.03}},{t:.85,pose:g,root:{fwd:-.04,up:0},ease:'easeOut'},{t:.87,contact:{L:0,R:0}}])}},
  sheathe_sword:{label:'Tra kiếm',params:[],make:()=>{let reach=full({chest:[10,25,0],head:[0,-15,0],R_shoulder:[-30,0,25],R_elbow:[-105,0,0],L_shoulder:[-10,0,10],L_elbow:[-40,0,0],...guardLegs});
   return compileClip([{t:0,contact:{L:1,R:1}},{t:.1,pose:full(P('sword_ready')),ease:'easeInOut',hands:{L:'sword',R:'sword'}},{t:.55,pose:reach,hands:{L:'relaxed'},ease:'easeInOut'},{t:.7,pose:reach,hands:{R:'open'}},{t:1.1,pose:full(STAND),hands:{L:'relaxed',R:'relaxed'},ease:'easeInOut'},{t:1.12,contact:{L:0,R:0}}])}},
  sit_down:{label:'Ngồi xuống ghế',params:[],make:(o,ctx)=>{let up=ctx.groundUp(full(P('sit')));return compileClip([{t:0,contact:{L:1,R:1}},{t:.45,pose:full({chest:[30,0,0],L_hip:[-50,0,4],R_hip:[-50,0,-4],L_knee:[50,0,0],R_knee:[50,0,0],L_shoulder:[-40,0,6],R_shoulder:[-40,0,-6]}),root:{up:up*.45},ease:'easeIn'},{t:1,pose:full(P('sit')),root:{up},ease:'easeOut'},{t:1.02,contact:{L:0,R:0}}])}},
@@ -144,6 +155,7 @@ export function applyMotion(p,actor,name,t0,opts={}){if(!p.characters.some(c=>c.
  {let l=evalPose(p,actor,snap(p,t0)),w=fk(l),dy=(l.yaw+(opts.direction||0))*R,d=[Math.sin(dy),Math.cos(dy)];ctx.feet={L:(w.pos.L_ankle[0]-l.pos[0])*d[0]+(w.pos.L_ankle[2]-l.pos[2])*d[1],R:(w.pos.R_ankle[0]-l.pos[0])*d[0]+(w.pos.R_ankle[2]-l.pos[2])*d[1]};let rt=[d[1],-d[0]];ctx.lat={L:(w.pos.L_ankle[0]-w.pos.L_hip[0])*rt[0]+(w.pos.L_ankle[2]-w.pos.L_hip[2])*rt[1],R:(w.pos.R_ankle[0]-w.pos.R_hip[0])*rt[0]+(w.pos.R_ankle[2]-w.pos.R_hip[2])*rt[1]}}
  let clip=MOTIONS[name]?MOTIONS[name].make(opts,ctx):p.library?.motions?.[name]?clone(p.library.motions[name]):null;if(!clip)throw Error('Chuyển động không có: '+name);
  let defaultSide=name==='dodge'?'L':'R',sided=!MOTIONS[name]||MOTIONS[name].params.includes('side'),side=normSide(opts.side);if(opts.mirror||(sided&&side&&side!==defaultSide))clip=mirrorClip(clip);
+ if(opts.skip?.length){const sk=new Set(opts.skip);for(const k of Object.keys(clip.channels))if(sk.has(k.split('.')[0]))delete clip.channels[k]}/* e.g. keep a sword arm as it is while dodging */
  let speed=opts.duration?clip.duration/opts.duration:(opts.speed||1),label=MOTIONS[name]?.label||clip.label||name;
  let loco=['walk','run'].includes(name),turnFirst=loco&&Math.abs(opts.direction||0)>1;
  if(turnFirst){// turn in place on the balls of both feet, then walk straight ahead
@@ -266,7 +278,7 @@ export function makePrompt(p,{aspect='16:9',style=''}={}){let L=[],cam=p.cameraK
  L.push('','RENDER:',`- Replace mannequins with the final characters; keep exact poses, contact with the ground and timing.${style?' Style: '+style+'.':''}`,'- No extra cuts, no extra characters, no text overlays.');return L.join('\n')}
 
 // ---------------------------------------------------------------- agent API (same JSON as the UI)
-export const COMMANDS=['character','object','duration','fps','pose','joints','motion','hand','key','contact','camera','frame','note','mirror','saveMotion','retime','moveKeys','optimize','face','reach','approach','allowContact','removeObject','rename','grab','release','drop','snapToHand','touch','hit','evade','expect'];
+export const COMMANDS=['character','object','duration','fps','pose','joints','motion','hand','key','contact','camera','frame','note','mirror','saveMotion','retime','moveKeys','optimize','face','reach','approach','allowContact','removeObject','rename','grab','release','drop','snapToHand','touch','hit','evade','expect','equip'];
 export function newProject({fps=30,duration=10}={}){return {schemaVersion:SCHEMA_VERSION,app:APP_VERSION,fps,duration,characters:[],objects:[],tracks:[],cameraKeys:[[0,0,15,5,'smooth',0,1,0]],notes:[]}}
 // at: number | "end" | "end+0.2" | "end-0.1" (relative to the end of this actor's previous motion/command).
 export function runCommands(input,commands){let p=input?migrate(input):newProject(),ends={},results=[];let at=(c)=>{let a=c.at??0;if(typeof a==='string'){let m=/^end([+-][\d.]+)?$/.exec(a.trim());if(!m)throw Error('at không hợp lệ: '+a);a=(ends[c.actor]??0)+(m[1]?+m[1]:0)}return Math.max(0,+a)};
@@ -297,6 +309,7 @@ export function runCommands(input,commands){let p=input?migrate(input):newProjec
   case 'allowContact':allowContact(p,c);break;
   case 'hit':case 'evade':{let {project:q,...rest}=(c.op==='hit'?hit:evade)(p,{...c,at:at(c)});p=q;r=rest;if(rest.end!=null)ends[c.actor]=rest.end;break}
   case 'expect':r=expect(p,c);break;
+  case 'equip':{t=at(c);let joint=(normSide(c.hand)||'R')+'_wrist',i;if(c.object!=null){i=propIndex(p,c.object);equipObject(p,i,c.actor,joint,t,c)}else{i=addEquippedProp(p,c.shape||'sword',c.actor,joint,t,{position:c.position||[0,.25,0]});if(c.name)p.objects[i].name=c.name;if(c.desc)p.objects[i].desc=c.desc}r={object:i,part:'prop:'+i,name:p.objects[i].name};break}
   case 'grab':t=at(c);r=grabObject(p,c.object,c.actor,c.joint||(c.hand==='L'?'L_wrist':'R_wrist'),t,c);break;
   case 'release':t=at(c);r=releaseObject(p,c.object,t,c);break;
   case 'drop':t=at(c);r=dropObject(p,c.object,t,c);break;
@@ -340,8 +353,12 @@ export function reach(p,actor,limb,target,t,{stop=0,ease='smooth',hold=0,lean=tr
  let got=worldAt(p,actor,t).pos[ch[2]],err=Math.hypot(...got.map((v,i)=>v-res.goal[i]));return {reached:err<.02,error:+err.toFixed(3),hipsLean:+leanZ.toFixed(2)}}
 const V3n=a=>{let l=Math.hypot(...a)||1;return a.map(v=>v/l)};
 // Walk (or run) so the actor ends `distance` m (hips to hips) from the target, then face it.
-export function approach(p,actor,target,t0,{distance=.9,run=false,speed,note}={}){let l=evalLocal(p,actor,t0),q=targetPoint(p,target,t0),w=worldAt(p,actor,t0).pos.hips,dx=q[0]-w[0],dz=q[2]-w[2],d=Math.hypot(dx,dz),travel=d-distance;if(travel<.03)return {start:t0,end:t0,travel:0,...faceTarget(p,actor,target,t0)};
- let dir=((Math.atan2(dx,dz)/R-l.yaw)%360+540)%360-180,r=applyMotion(p,actor,run?'run':'walk',t0,{distance:+travel.toFixed(3),direction:+dir.toFixed(2),speed,note});let f=faceTarget(p,actor,target,r.end,{duration:.2});return {...r,travel:+travel.toFixed(3),end:f.end}}
+// Arm joints (and hand presets). A character holding a weapon keeps them as they are while walking or dodging, so the
+// sword stays in guard instead of swinging with the walk cycle or dropping into a boxing guard.
+export const ARM_JOINTS=['L_shoulder','L_elbow','L_forearm','L_wrist','L_hand','R_shoulder','R_elbow','R_forearm','R_wrist','R_hand'];
+export const holdsProp=(p,actor,t)=>(p.objects||[]).some((o,i)=>attachAt(p,i,t)?.to===actor);
+export function approach(p,actor,target,t0,{distance=.9,run=false,speed,note,keepArms}={}){let l=evalLocal(p,actor,t0),q=targetPoint(p,target,t0),w=worldAt(p,actor,t0).pos.hips,dx=q[0]-w[0],dz=q[2]-w[2],d=Math.hypot(dx,dz),travel=d-distance;if(travel<.03)return {start:t0,end:t0,travel:0,...faceTarget(p,actor,target,t0)};
+ let dir=((Math.atan2(dx,dz)/R-l.yaw)%360+540)%360-180,r=applyMotion(p,actor,run?'run':'walk',t0,{distance:+travel.toFixed(3),direction:+dir.toFixed(2),speed,note,skip:(keepArms??holdsProp(p,actor,t0))?ARM_JOINTS:undefined});let f=faceTarget(p,actor,target,r.end,{duration:.2});return {...r,travel:+travel.toFixed(3),end:f.end}}
 export function allowContact(p,{from,to,actors}){p.intendedContacts=p.intendedContacts||[];p.intendedContacts.push({from:snap(p,from),to:snap(p,to),...(actors?{actors}:{})})}
 // Snapshot for agents: world joint positions, facing, contacts and closest approach between characters at time t.
 export function inspect(p,t,{joints=['hips','head','chest','L_wrist','R_wrist','L_ankle','R_ankle']}={}){let out={time:t,characters:{}},ws={};for(let c of p.characters){let l=evalPose(p,c.id,t),w=fk(l);ws[c.id]=w;out.characters[c.id]={root:l.pos.map(v=>+v.toFixed(3)),yaw:+l.yaw.toFixed(2),contact:{L:contactValueAt(p,c.id,'L',t),R:contactValueAt(p,c.id,'R',t)},joints:Object.fromEntries(joints.map(j=>[j,w.pos[j].map(v=>+v.toFixed(3))]))}}
@@ -370,8 +387,8 @@ const PART={'hips→spine':'pelvis','spine→chest':'torso','chest→neck':'uppe
 const partName=seg=>{if(PART[seg])return PART[seg];if(/^[LR]_wrist→[LR]_finger$/.test(seg))return (seg[0]==='L'?'left':'right')+' hand';let m=/^([LR])_(\w+?)→[LR]_(\w+?)(?:\d_\d)?$/.exec(seg);if(!m)return seg;let s=m[1]==='L'?'left':'right',k=m[2]+'→'+m[3].replace(/\d.*$/,'');return `${s} ${({'shoulder→elbow':'upper arm','elbow→wrist':'forearm','hip→knee':'thigh','knee→ankle':'shin','ankle→toe':'foot'})[k]||k}`};
 const r3=v=>+v.toFixed(3),r1=v=>+v.toFixed(1),wrapDeg=a=>((a%360)+540)%360-180;
 // clip-time of the decisive moment of each library motion (scaled by the real beat length)
-export const PEAK={punch:.38,kick:.5,swing_sword:.55,dodge:.26,block:.14,counter:1.06,spin:.55,draw_sword:.75,sheathe_sword:.7,sit_down:1,stand_up:1.05,fall:1.1,land:.18,jump:'apex'};
-const ATTACK=new Set(['punch','kick','swing_sword','counter']),DEFENSE={dodge:'evade',block:'guard',counter:'evade then strike'};
+export const PEAK={punch:.38,kick:.5,swing_sword:.55,sword_slash:.55,dodge:.26,block:.14,sword_parry:.14,counter:1.06,spin:.55,draw_sword:.75,sheathe_sword:.7,sit_down:1,stand_up:1.05,fall:1.1,land:.18,jump:'apex'};
+const ATTACK=new Set(['punch','kick','swing_sword','sword_slash','counter']),DEFENSE={dodge:'evade',block:'guard',sword_parry:'guard',counter:'evade then strike'};
 function facingWords(p,actor,t,yaw){let me=evalLocal(p,actor,t),out=[];for(let c of p.characters){if(c.id===actor)continue;let o=evalLocal(p,c.id,t),d=Math.atan2(o.pos[0]-me.pos[0],o.pos[2]-me.pos[2])*180/Math.PI,diff=Math.abs(wrapDeg(d-yaw));out.push(diff<30?`faces ${c.id}`:diff>150?`back to ${c.id}`:`${c.id} is on his ${wrapDeg(d-yaw)>0?'left':'right'} (${Math.round(diff)}°)`)}return out.join(', ')||`facing ${Math.round(yaw)}°`}
 export function makeAiBrief(input,{level='detailed'}={}){const L=BRIEF_LEVELS[level]||BRIEF_LEVELS.detailed,p=migrate(input),fps=p.fps,dt=L.dt||1/fps,N=Math.floor(p.duration/dt+1e-9),T=i=>r3(i*dt);
  const W=(id,t)=>{let l=evalPose(p,id,t);return {l,w:fk(l)}};

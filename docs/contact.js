@@ -2,7 +2,7 @@
 // Each body is a set of capsules (segment + radius) scaled by bodyScale; the head also follows the head
 // proportion. gap = surface distance in metres: > 0 apart, 0 touching, < 0 interpenetrating (depth = -gap).
 // A pair counts as a contact when gap <= touch (default 1 cm), so 0.00 and 0.01 both read as "chạm".
-import {evalPose,fk,Q} from './core.js';
+import {evalPose,fk,Q,attachAt,propTransform,objectName} from './core.js';
 
 const SIDE={L:'trái',R:'phải'};
 // [id, from joint, to joint, radius at bodyScale 1, label]
@@ -30,7 +30,13 @@ export function closestSegments(p1,q1,p2,q2){
  let A=[p1[0]+d1[0]*s,p1[1]+d1[1]*s,p1[2]+d1[2]*s],B=[p2[0]+d2[0]*t,p2[1]+d2[1]*t,p2[2]+d2[2]*t];
  return {s,t,A,B,d:Math.hypot(A[0]-B[0],A[1]-B[1],A[2]-B[2])}}
 
-const bodiesAt=(p,t,ids)=>{let out={};for(const id of ids){let l=evalPose(p,id,t);if(l)out[id]=bodyCapsules(fk(l),l)}return out};
+// A prop held in a hand (sword, staff…) counts as part of the holder's body while held: id "prop:<index>",
+// capsule along its longest side, radius = half its thinnest side (a sword blade ≈ 2 cm).
+export function propCapsule(p,i,t){let tf=propTransform(p,i,t),s=tf.size,ax=s[0]>=s[1]&&s[0]>=s[2]?0:s[1]>=s[2]?1:2,r=Math.min(...s.filter((_,k)=>k!==ax))/2,h=Math.max(0,s[ax]/2-r),d=[0,0,0];d[ax]=h;let e=Q.rot(tf.q,d);
+ return {id:'prop:'+i,p:[tf.pos[0]-e[0],tf.pos[1]-e[1],tf.pos[2]-e[2]],q:[tf.pos[0]+e[0],tf.pos[1]+e[1],tf.pos[2]+e[2]],r}}
+export function heldProps(p,actor,t){let out=[];(p.objects||[]).forEach((o,i)=>{let h=attachAt(p,i,t);if(h&&h.to===actor)out.push(i)});return out}
+export function partLabel(p,id){let m=/^prop:(\d+)$/.exec(id);return m?objectName(p?.objects?.[+m[1]],+m[1]).toLowerCase():PART_LABEL[id]||id}
+const bodiesAt=(p,t,ids)=>{let out={};for(const id of ids){let l=evalPose(p,id,t);if(l){out[id]=bodyCapsules(fk(l),l);for(const i of heldProps(p,id,t))out[id].push(propCapsule(p,i,t))}}return out};
 const at=(c,u)=>[c.p[0]+(c.q[0]-c.p[0])*u,c.p[1]+(c.q[1]-c.p[1])*u,c.p[2]+(c.q[2]-c.p[2])*u];
 function pairGaps(A,B,fn){for(const ca of A)for(const cb of B){let k=closestSegments(ca.p,ca.q,cb.p,cb.q);fn(ca,cb,k,k.d-ca.r-cb.r)}}
 const r3=x=>Math.round(x*1000)/1000,r4=x=>Math.round(x*1e4)/1e4,v3=v=>v.map(r3);
@@ -75,8 +81,8 @@ export function contactReport(p,{touch=.01,step,from=0,to=p.duration,actors}={})
   prev=next;   // gaps of close pairs at this sample: a new contact is bisected back towards the previous sample
  }
  events.push(...open.values());
- events=events.map(e=>({a:e.a,b:e.b,partA:e.partA,partB:e.partB,labelA:PART_LABEL[e.partA],labelB:PART_LABEL[e.partB],from:r3(e.from),to:r3(e.to),at:r3(e.at),minGap:r4(e.minGap),depth:r4(Math.max(0,-e.minGap)),impactSpeed:r3(e.impactSpeed),point:v3(e.point),intended:intended(e.a,e.b,e.from,e.to),
-  text:`${r3(e.from)}s ${e.a}.${PART_LABEL[e.partA]} chạm ${e.b}.${PART_LABEL[e.partB]} · khe ${(e.minGap*100).toFixed(1)} cm`+(e.impactSpeed>.05?` · va ${e.impactSpeed.toFixed(2)} m/s`:'')})).sort((x,y)=>x.from-y.from||x.minGap-y.minGap);
+ events=events.map(e=>({a:e.a,b:e.b,partA:e.partA,partB:e.partB,labelA:partLabel(p,e.partA),labelB:partLabel(p,e.partB),from:r3(e.from),to:r3(e.to),at:r3(e.at),minGap:r4(e.minGap),depth:r4(Math.max(0,-e.minGap)),impactSpeed:r3(e.impactSpeed),point:v3(e.point),intended:intended(e.a,e.b,e.from,e.to),
+  text:`${r3(e.from)}s ${e.a}.${partLabel(p,e.partA)} chạm ${e.b}.${partLabel(p,e.partB)} · khe ${(e.minGap*100).toFixed(1)} cm`+(e.impactSpeed>.05?` · va ${e.impactSpeed.toFixed(2)} m/s`:'')})).sort((x,y)=>x.from-y.from||x.minGap-y.minGap);
  for(const e of events)info(e.a,e.b).events.push(e);
  let list=[...pairs.values()].map(P=>({...P,touched:P.events.length>0,firstContact:P.events[0]||null})),rep={touch,step:r4(dt),from,to,pairs:list,events};
  rep.hits=contactHits(rep);
@@ -84,7 +90,7 @@ export function contactReport(p,{touch=.01,step,from=0,to=p.duration,actors}={})
 
 // Gap between two named parts at time t (e.g. partGap(p,3,'A','R_hand','B','head')).
 export function partGap(p,t,a,partA,b,partB){let bodies=bodiesAt(p,t,[a,b]),A=bodies[a]?.find(c=>c.id===partA),B=bodies[b]?.find(c=>c.id===partB);
- if(!A||!B)throw Error('Bộ phận phải là: '+Object.keys(PART_LABEL).join(', '));let k=closestSegments(A.p,A.q,B.p,B.q);return {t,gap:r4(k.d-A.r-B.r),touching:k.d-A.r-B.r<=.01+EPS,pointA:v3(k.A),pointB:v3(k.B)}}
+ if(!A||!B)throw Error('Bộ phận phải là: '+Object.keys(PART_LABEL).join(', ')+' hoặc prop:<số> (đạo cụ đang cầm)');let k=closestSegments(A.p,A.q,B.p,B.q);return {t,gap:r4(k.d-A.r-B.r),touching:k.d-A.r-B.r<=.01+EPS,pointA:v3(k.A),pointB:v3(k.B)}}
 
 // Touch episodes: part events of the same two characters that overlap in time merge into one hit;
 // the first part pair to touch names it (who hit what), the deepest one gives the depth.

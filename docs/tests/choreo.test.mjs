@@ -130,3 +130,58 @@ test('expect touch also fails when a reaction swings another part into the held 
   assert.equal(deep.pass, false);
   assert.match(deep.message, /LÚN QUÁ SÂU/);
 });
+
+test('equip gives a character a sword that counts as part of its body for contacts, hit and expect', async () => {
+  const { contactsAt, partLabel, propCapsule } = await import('../contact.js');
+  const r = run([{ op: 'character', id: 'A', position: [-.5, 0, 0], yaw: 90 }, { op: 'character', id: 'B', position: [.5, 0, 0], yaw: -90 },
+    { op: 'equip', actor: 'A', shape: 'sword', hand: 'right', at: 0 }, { op: 'pose', actor: 'A', name: 'sword_ready', at: 0 }]);
+  const eq = r.results[2];
+  assert.equal(eq.part, 'prop:0');
+  assert.equal(partLabel(r.project, 'prop:0'), 'kiếm');
+  const c = propCapsule(r.project, 0, 0), len = Math.hypot(...c.q.map((v, i) => v - c.p[i])) + 2 * c.r;
+  assert.ok(Math.abs(len - 1) < .01 && Math.abs(c.r - .02) < 1e-9, 'a 1 m sword, blade radius 2 cm');
+  const { gapBetween } = await import('../contact.js'), g = gapBetween(r.project, 0, 'A', 'B', { partsA: ['prop:0'] });
+  assert.equal(g.partA, 'prop:0'); assert.ok(Number.isFinite(g.gap), 'the sword is measured against B');
+  assert.ok(contactsAt(r.project, 0)[0].nearest, 'contactsAt still works with a held prop');
+  const h = runCommands(r.project, [{ op: 'hit', actor: 'A', target: 'B', limb: 'R_hand', part: 'chest', at: 1 }]).results[0];
+  assert.equal(h.ok, true); assert.equal(h.weapon, 'prop:0'); assert.equal(h.motion, 'sword_slash');
+});
+
+const swordDuel = (gap, poseB = 'sword_guard', extra = []) => [
+  { op: 'duration', value: 4 },
+  { op: 'character', id: 'A', position: [-gap / 2, 0, 0], yaw: 90 }, { op: 'character', id: 'B', position: [gap / 2, 0, 0], yaw: -90 },
+  { op: 'equip', actor: 'A', shape: 'sword', hand: 'R', at: 0 }, { op: 'equip', actor: 'B', shape: 'sword', hand: 'R', at: 0 },
+  { op: 'pose', actor: 'A', name: 'sword_guard', at: 0 }, { op: 'pose', actor: 'B', name: poseB, at: 0 }, ...extra];
+
+test('the new sword poses point the blade the way each pose means it; the old sword_ready is kept as it was', async () => {
+  const { propCapsule } = await import('../contact.js');
+  const blade = name => { const r = run([{ op: 'character', id: 'A' }, { op: 'equip', actor: 'A', shape: 'sword', hand: 'R', at: 0 }, { op: 'pose', actor: 'A', name, at: 0 }]);
+    const c = propCapsule(r.project, 0, 0), d = c.q.map((v, i) => v - c.p[i]), n = Math.hypot(...d), rep = fullReport(r.project);
+    assert.equal(rep.summary.errors + rep.summary.warnings, 0, name); return d.map(v => v / n) };   // yaw 0: +X left, +Y up, +Z forward
+  const g = blade('sword_guard'); assert.ok(g[1] > .5 && g[2] > .6, 'guard: forward and up ' + g);
+  const h = blade('sword_high'); assert.ok(h[2] < -.6 && h[1] > .4, 'high: up and back ' + h);
+  const s = blade('sword_strike'); assert.ok(s[2] > .95, 'strike: straight ahead ' + s);
+  const p = blade('sword_parry'); assert.ok(Math.abs(p[0]) > .95, 'parry: across ' + p);
+  assert.ok(blade('sword_ready')[0] > .9, 'old pose unchanged: blade across to the left');
+});
+
+test('a sword hit stops the blade on the head (no arm IK), parries on the other sword, and recovers cleanly', () => {
+  const r = run(swordDuel(1.45, 'stand', [{ op: 'hit', actor: 'A', target: 'B', limb: 'R_hand', part: 'head', at: 2 }]));
+  const h = r.results.at(-1);
+  assert.equal(h.landed, true, h.problem); assert.equal(h.motion, 'sword_slash'); assert.equal(h.touched.partA, 'prop:0');
+  assert.ok(h.maxDepth <= .0041 && h.afterGap > -.005 && h.swing >= .38 && h.swing <= .68, JSON.stringify(h));
+  assert.equal(fullReport(r.project).summary.errors, 0);
+  const pr = run(swordDuel(1.5, 'sword_guard', [{ op: 'motion', actor: 'B', name: 'sword_parry', at: 2 - .14 - .2 }, { op: 'hit', actor: 'A', target: 'B', limb: 'R_hand', part: 'prop:1', at: 2 }])).results.at(-1);
+  assert.equal(pr.landed, true, pr.problem); assert.equal(pr.touched.partB, 'prop:1');
+  const far = run(swordDuel(1.9, 'stand', [{ op: 'hit', actor: 'A', target: 'B', limb: 'R_hand', part: 'head', at: 2 }])).results.at(-1);
+  assert.equal(far.landed, false); assert.match(far.problem, /không với tới/); assert.match(far.suggest, /đứng gần thêm/);
+});
+
+test('a character holding a sword keeps the sword arm in guard while approaching and dodging', async () => {
+  const { evalLocal } = await import('../core.js');
+  const r = run(swordDuel(3, 'sword_guard', [{ op: 'approach', actor: 'A', target: 'B', at: .2, distance: 1.6 }]));
+  const a = r.results.at(-1), mid = (a.start + a.end) / 2, sh = t => evalLocal(r.project, 'A', t).rot.R_shoulder;
+  assert.deepEqual(sh(mid).map(Math.round), sh(0).map(Math.round), 'sword arm still in guard mid-walk');
+  const e = run(swordDuel(1.5, 'sword_guard', [{ op: 'hit', actor: 'B', target: 'A', limb: 'R_hand', part: 'head', at: 2, allow: false }, { op: 'evade', actor: 'A', from: 'B', at: 2 }])).results.at(-1);
+  assert.equal(e.keepArms, true);
+});

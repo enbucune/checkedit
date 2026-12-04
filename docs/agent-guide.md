@@ -1,4 +1,4 @@
-# AI Motion Studio 1.0 RC21.2: Hướng dẫn cho AI Agent
+# AI Motion Studio 1.0 RC21.4: Hướng dẫn cho AI Agent
 
 Dùng cho Claude Code, GPT, Gemini hoặc AI khác. Bạn là animation engineer kiêm đạo diễn previs: nhận mô tả cảnh, dựng chuyển động bằng SDK, tự kiểm tra, tự sửa, rồi bàn giao `project.json`. Người dùng sẽ chỉnh tay các chi tiết nhỏ trên web. Ưu tiên theo thứ tự: ý đồ diễn xuất, vị trí, hướng, nhịp, tiếp xúc, camera. Đồ hoạ không phải mục tiêu.
 
@@ -109,9 +109,10 @@ Trong trình duyệt có sẵn `window.ams.run([...])`, `ams.inspect(t)`, `ams.r
 | `removeObject` | index hoặc name | Xoá vật thể; track của các vật thể sau tự đánh số lại |
 | `pose` | actor, name, at, ease, ground=true | Đặt tư thế thư viện; tự hạ cho chạm sàn |
 | `motion` | actor, name, at, speed, duration, distance, direction, height, side, note | Chèn chuyển động; tự khoá chân và tự thêm ghi chú. `side`: `L`/`R` (nhận cả `left`/`right`, `trái`/`phải`; ghi sai sẽ báo lỗi) |
-| `approach` | actor, target, at, distance=0.9, run | Đi/chạy tới cách mục tiêu `distance` m (tính hông-hông), rồi quay mặt về mục tiêu. Chỉnh được cả quãng ngắn từ 3 cm (bước nhích) |
-| **`hit`** | actor, target, limb, part, at, motion?, hold?, depth=0.004, allow=true, strict | **Đòn trúng có kiểm chứng.** Tự đặt động tác (`punch` cho tay, `kick` cho chân) để đỉnh đòn rơi đúng `at`, tự xoay hông nếu đá ngang, IK tay/chân vào bộ phận `part`, tự tìm điểm dừng để không lún quá 4 mm (kể cả giữa hai frame), tự `allowContact`. Trả `landed`, `gap`, `maxDepth`, `touched`, `problem`, `suggest`, `warnings` |
-| **`evade`** | actor, from, at, minGap=0.02, until=at+0.5, side?, distance?, early? | **Né có kiểm chứng.** Thử hướng né, độ xa 0.1–0.4 m, né sớm 0–0.1 s; chọn cú né nhỏ nhất mà mọi bộ phận hai người cách nhau ≥ minGap. Trả `evaded`, `side`, `distance`, `gap`, `gapIfStill`, `wouldHit` |
+| `approach` | actor, target, at, distance=0.9, run, keepArms? | Đi/chạy tới cách mục tiêu `distance` m (tính hông-hông), rồi quay mặt về mục tiêu. Chỉnh được cả quãng ngắn từ 3 cm (bước nhích). Đang cầm vũ khí thì giữ nguyên tay (kiếm vẫn ở thế thủ) |
+| `equip` | actor, shape=`sword`, hand=`R`, at, name?, object? | Đưa vũ khí vào tay (tạo mới theo `shape` hoặc cầm vật thể `object` có sẵn). Kiếm thành **bộ phận `prop:<i>`** của người cầm: `hit`/`evade`/`expect`/`contact.js` đều tính nó. Trả `object`, `part` |
+| **`hit`** | actor, target, limb, part, at, motion?, hold?, depth=0.004, allow=true, strict | **Đòn trúng có kiểm chứng.** Tự đặt động tác (`punch` cho tay, `kick` cho chân) để đỉnh đòn rơi đúng `at`, tự xoay hông nếu đá ngang, IK tay/chân vào bộ phận `part`, tự tìm điểm dừng để không lún quá 4 mm (kể cả giữa hai frame), tự `allowContact`. **Tay đang cầm kiếm (`equip`)** thì dùng `sword_slash` và không IK: nhát chém giữ đúng nhịp, dừng ngay lúc lưỡi chạm `part` (lún ≤ 4 mm), giữ 0.15 s rồi thu kiếm (lưỡi bật lên, lùi chân về thế thủ); bộ phận khác chặn đường thì tự xoay người 8–30°. `part` nhận cả `prop:<i>` = kiếm đối phương (đỡ kiếm). Trả `landed`, `gap`, `maxDepth`, `touched`, `problem`, `suggest`, `warnings` (kiếm thêm `swing`, `face`, `afterGap`) |
+| **`evade`** | actor, from, at, minGap=0.02, until=at+0.5, side?, distance?, early? | **Né có kiểm chứng.** Thử hướng né, độ xa 0.1–0.4 m, né sớm 0–0.1 s; chọn cú né nhỏ nhất mà mọi bộ phận hai người (kể cả kiếm) cách nhau ≥ minGap. Người né đang cầm vũ khí thì giữ nguyên hai tay (`keepArms`). Trả `evaded`, `side`, `distance`, `gap`, `gapIfStill`, `wouldHit` |
 | **`expect`** | a, b, from, to (hoặc at), contact `none`/`touch`, partsA, partsB, minGap, maxDepth | **Kiểm tra.** `none`: không chạm suốt đoạn. `touch`: có frame thật thấy chạm (≤ 1 cm) và không lún quá 5 mm. Trả `pass`, `message`. Không sửa cảnh |
 | `face` | actor, target, at, duration=0.3, offset | Quay đường ngắn nhất, xoay trên mũi chân. `offset` ±90 để chìa một bên người về phía mục tiêu (đá ngang) |
 | `reach` | actor, limb (L/R_hand, L/R_foot), target, at, stop, hold, ease | IK đặt cổ tay/cổ chân vào đích. `stop` = dừng cách đích bao nhiêu mét (chạm bề mặt). Hông tự nghiêng tối đa ±35° nếu khớp hông sắp quá giới hạn. Trả về `reached`, `error` |
@@ -133,9 +134,10 @@ Trong trình duyệt có sẵn `window.ams.run([...])`, `ams.inspect(t)`, `ams.r
 - `land`.
 - `punch`, `kick`, `spin`: side (tay/chân nào ra đòn, mặc định R).
 - `dodge`: side (né về phía nào, mặc định L), distance 0.1–0.4.
-- Đỉnh đòn (giây tính từ lúc bắt đầu động tác): `punch` 0.38 · `kick` 0.5 · `swing_sword` 0.55 · `spin` 0.55 · `counter` 1.06 · `block` 0.14 · `dodge` 0.26 · `fall` 1.1.
+- Đỉnh đòn (giây tính từ lúc bắt đầu động tác): `punch` 0.38 · `kick` 0.5 · `sword_slash` 0.55 · `swing_sword` 0.55 · `sword_parry` 0.14 · `spin` 0.55 · `counter` 1.06 · `block` 0.14 · `dodge` 0.26 · `fall` 1.1.
 - `counter`, `block`.
-- `draw_sword`, `swing_sword`, `sheathe_sword`.
+- `draw_sword`, `swing_sword`, `sheathe_sword` (bộ cũ: lưỡi nằm ngang sang trái, giữ cho cảnh cũ).
+- `sword_slash` (chém dọc, thu kiếm về thế thủ), `sword_parry` (giơ kiếm ngang trước trán đỡ): bộ mới, lưỡi đúng hướng.
 - `sit_down`, `stand_up`, `fall`.
 
 **Tư thế có sẵn:**
@@ -143,7 +145,8 @@ Trong trình duyệt có sẵn `window.ams.run([...])`, `ams.inspect(t)`, `ams.r
 - `punch`, `kick`, `block`, `dodge`
 - `crouch`, `sit`, `fallen`
 - `jump`, `run`, `walk`
-- `sword_ready`, `sword_raise`
+- `sword_ready`, `sword_raise` (bộ cũ)
+- `sword_guard` (lưỡi dựng chếch 40°, mũi trước trán), `sword_high` (lưỡi sau đầu), `sword_strike` (lưỡi chĩa thẳng trước), `sword_parry` (lưỡi ngang trước trán): bộ mới, tay trái nắm hờ bên hông
 - `point`, `wave`, `victory`
 
 ## 5b. ai-brief.json: gửi cảnh cho AI khác
@@ -255,6 +258,10 @@ Kết quả: đấm chạm cẳng tay đỡ ở frame 2.1 s (lún 0.4 cm); B ph�
 | Đá ngang `R_foot` | bụng người đang `guard` | ≥ 1.05–1.1 m | gần hơn thì cẳng tay thủ thế cản (SDK báo "chặn đường") |
 | Đấm trái `L_hand` | bụng người đang `guard` (luồn dưới thế thủ) | ≈ 0.95 m | 0.8–0.9 m bắp tay thủ thế cản; 1.0 m thiếu ~5 cm |
 | Đá ngang `R_foot` | bụng người đang thủ thế, người né `evade` | 1.15 m | né trái 0.1 m sớm 0.1 s là đủ 2.5 cm |
+| Chém kiếm `sword_slash` | đầu người đứng thẳng | 1.40–1.50 m | 1.55 m lưỡi rơi xuống ngực trước (SDK báo "ngực chặn đường") |
+| Chém kiếm | ngực người đứng thẳng | ≈ 1.55 m | gần hơn thì đầu chặn đường (chém dọc chạm đầu trước) |
+| Chém kiếm | vai/bắp tay người đang `sword_guard` | 1.40 m | tự xoay người ±8°; bắp tay trái dễ trúng hơn phải (tay kiếm che) |
+| Chém kiếm | kiếm đối phương đang `sword_parry` (`part: prop:<i>`) | 1.40–1.60 m | đối phương giơ kiếm sớm 0.1–0.2 s trước `at`; tự xoay người 8–15° |
 
 ### 7.4 Bẫy thường gặp
 
@@ -266,6 +273,16 @@ Kết quả: đấm chạm cẳng tay đỡ ở frame 2.1 s (lún 0.4 cm); B ph�
 - **`runCommands` trả project mới:** luôn `p = r.project`.
 - **`allowContact` không phải để giấu lỗi:** chỉ khai báo quanh đòn trúng thật; `hit` đã tự khai báo.
 - **Góc camera đánh lừa mắt:** nhìn từ sau lưng, nắm tay cách đầu 20 cm trông như trúng. Tin số đo, không tin ảnh chụp.
+
+### 7.5 Đánh kiếm (đã dựng thử, xem cảnh mẫu `canh-danh-kiem`)
+
+Kiếm dài 1 m nên khoảng cách quyết định gần hết:
+- **Mũi kiếm thế thủ `sword_guard` vươn ~0.94 m, cao ~1.9 m** (dựng chếch để không chĩa vào mặt đối phương). Tầm chém 1.4–1.6 m. Hai người cùng thủ thế ở 1.4–1.8 m không chạm nhau (khe ≥ 6 cm kể cả lệch ngang 0.2 m).
+- **Đỡ kiếm:** cho người đỡ chạy `sword_parry` sao cho kiếm lên trước `at` 0.1–0.2 s, rồi `hit` vào `part: "prop:<i>"` (kiếm của người đỡ). Kiểm bằng `expect` `touch` với `partsA:["prop:<kiếm A>"]`, `partsB:["prop:<kiếm B>"]`.
+- **Phản đòn đúng lúc:** người đỡ chém trả khi người kia đang thu kiếm (≈ 1.0 s sau cú đỡ), lúc lưỡi kiếm của người kia còn giơ lên. Phản đòn sớm hơn (0.6 s) thì kiếm người phản đòn nhấc lên va vào kiếm đang đè.
+- **Né khi cầm kiếm:** `evade` tự giữ tay kiếm (không bị kéo về thế đấm bốc). Đặt `until` đủ dài (≥ 0.6 s) để bao cả lúc hai bên thu kiếm.
+- **Đánh vào người đang thủ kiếm:** tay kiếm của họ che vai phải, nên chém vai trái (`L_upperArm`); SDK tự xoay người vài độ và sau đó tự quay lại đối diện.
+- **Đọc lỗi:** "lúc rút kiếm về … xuyên vào …" nghĩa là nhát chém trúng nhưng pha thu kiếm va vào động tác kế tiếp của đối phương: đổi thời điểm động tác đó.
 
 ## 8. Bàn giao
 
@@ -281,7 +298,7 @@ Người dùng mở file trên web, bấm Space để xem, chỉnh bằng vòng 
 
 - Không có vật lý và va chạm mesh. Kiểm tra va chạm dùng hình trụ xấp xỉ.
 - `run` là chạy nhanh (jog), không có pha bay.
-- Vật thể chưa gắn được vào tay (không có parenting), nên kiếm phải dựng bằng tay.
+- Kiếm (`equip`) là một capsule dọc lưỡi; đòn kiếm hiện chỉ có chém dọc từ trên xuống (`sword_slash`). Chưa có chém ngang / đâm: muốn trúng ngực/bụng ở tầm gần thì đầu sẽ chặn đường.
 - `reach` giải theo cổ tay/cổ chân, chưa theo đầu ngón. `hit` nhắm cổ tay/cổ chân vào tâm bộ phận rồi lùi lại bằng `stop`, nên đòn vào bộ phận rất nhỏ (ngón tay) có thể lệch vài cm.
 - `evade` hiện chỉ dùng `dodge` (né ngang). Chưa có né lùi/cúi tự động; muốn đỡ thì dùng `block` + `hit` vào tay đỡ.
 - Khung va chạm là các hình trụ bo tròn (capsule) quanh xương, không phải mesh: khe ±1 cm là đúng theo hình trụ.

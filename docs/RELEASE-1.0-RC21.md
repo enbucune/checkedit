@@ -70,3 +70,14 @@ AI không xem được video, nên đòn đánh giờ được dựng và kiểm
 7. Phiên bản module `?v=1.0.0-rc.21.2`.
 8. (sau cảnh thử 2) `expect` kiểu `touch` kiểm độ lún trên **mọi** bộ phận, không chỉ `partsA`/`partsB`: bắt được trường hợp nạn nhân lùi/ngã quá sớm làm tay vung vào nắm tay/bàn chân đang giữ. Hướng dẫn thêm bẫy này và bẫy hai người cùng `approach` một lúc.
 9. Phiên bản module `?v=1.0.0-rc.21.3` (bỏ `choreo.js` cũ trong cache).
+
+## RC21.4 — Bộ kiếm mới: lưỡi đúng hướng, chém dừng đúng lúc chạm, đỡ kiếm bằng kiếm
+
+1. **Tư thế kiếm mới** (giữ nguyên `sword_ready` / `sword_raise` / `swing_sword` cho cảnh cũ): `sword_guard`, `sword_high`, `sword_strike`, `sword_parry`. Góc vặn cẳng tay và cổ tay được dò bằng số để lưỡi chỉ đúng hướng của tư thế (lệch ≤ 15°; bộ cũ luôn để lưỡi nằm ngang sang trái). Tay trái nắm hờ bên hông để không chắn đường mũi kiếm đối phương.
+2. **Động tác mới:** `sword_slash` (giơ → chém dọc → kiếm bật lên → lùi chân về thế thủ; đỉnh 0.55 s) và `sword_parry` (đỉnh 0.14 s).
+3. **`hit` với kiếm** (tay đang `equip`): mặc định `sword_slash`, không dùng IK (IK đẩy *bàn tay* vào mục tiêu làm lưỡi đâm xuyên người). Nhát chém giữ nhịp và dừng đúng lúc lưỡi chạm `part` (lún ≤ 4 mm), giữ 0.15 s rồi thu kiếm. Bộ phận khác chặn đường thì tự thử xoay người ±8–30°, sau đó quay lại đối diện. `part` có thể là `prop:<i>` = đỡ kiếm bằng kiếm. Pha thu kiếm được kiểm riêng và báo rõ nếu va vào động tác kế tiếp của đối phương.
+4. **`approach` và `evade` giữ tay khi đang cầm vũ khí**: không còn buông kiếm khi đi hay kéo kiếm về thế đấm bốc khi né (`keepArms` để bật/tắt). `applyMotion(…,{skip:[khớp]})` bỏ qua các khớp được liệt kê.
+5. `equip` (lệnh SDK) và kiếm là bộ phận `prop:<i>` trong `contact.js` (`propCapsule`, `heldProps`, `partLabel`).
+6. Hướng dẫn AI: mục 7.5 "Đánh kiếm", bảng tầm chém đã đo, lệnh `equip`.
+
+7. Phiên bản module `?v=1.0.0-rc.21.4`.
