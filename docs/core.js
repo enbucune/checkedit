@@ -53,6 +53,11 @@ export const HAND_PRESETS={
 };
 // Joint-local rotation {joint:{x,y,z}} for a preset, mirrored so both hands curl the same way.
 export function presetAngles(name,side){let p=HAND_PRESETS[name];if(!p)return null;let out={};for(let f=0;f<5;f++)for(let b=0;b<3;b++)out[`${side}_finger${f}_${b}`]={x:p.pose[f][b],y:0,z:f===0&&b===0?(side==='L'?-1:1)*p.pose[5]:0};return out}
+// RC21.14 · Dáng đứng mặc định thả lỏng (thay cho đứng thẳng đơ tay): ngực hơi ưỡn, vai hơi mở, khuỷu chùng, lòng bàn tay quay vào đùi (cẳng tay xoay 65°), chân mở nhẹ, ngón tay thả lỏng.
+// Độ, theo quy ước rig: vai đưa trước = −X, gập khuỷu = −X, L vai Z+ / R vai Z− = dang ngang.
+export const IDLE_STAND={chest:[-2,0,0],head:[2,0,0],L_shoulder:[2,0,5],R_shoulder:[2,0,-5],L_elbow:[-16,0,0],R_elbow:[-16,0,0],L_forearm:[0,65,0],R_forearm:[0,-65,0],L_hip:[0,0,2],R_hip:[0,0,-2],L_ankle:[0,0,-2],R_ankle:[0,0,2]};
+export const IDLE_HANDS='relaxed';
+export function idleStandRot(){let r={};for(let [j,v] of Object.entries(IDLE_STAND))if(v.some(x=>x))r[j]=v.slice();for(let s of 'LR'){let a=presetAngles(IDLE_HANDS,s);for(let j in a)r[j]=[a[j].x,a[j].y,a[j].z]}return r}
 export const isPresetTrack=t=>t.axis==='preset'&&/^[LR]_hand$/.test(t.joint);
 export const isContactTrack=t=>t.axis==='contact'&&/^[LR]_foot$/.test(t.joint);
 

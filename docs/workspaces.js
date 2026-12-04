@@ -4,7 +4,7 @@ import {clone as cloneRig} from 'three/addons/utils/SkeletonUtils.js';
 import {DEFAULT_MODEL,modelId,modelName} from './character-model-id.js';
 import {BODY_FIELDS,BODY_MIN,BODY_MAX,BODY_PRESETS,bodyValues,estimateHeightM} from './body-proportions.js';
 import * as T from 'three';
-import {fk,solveHinge,Q,V,jointLimit,RIG} from './core.js';
+import {fk,solveHinge,Q,V,jointLimit,RIG,idleStandRot} from './core.js';
 import {applyPose} from './3d/retarget.js';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {readAssets,ASSET_KEY} from './asset-library.js';
@@ -57,7 +57,7 @@ withSlider($('libScale'),{min:.25,max:3,step:.01},'Scale tổng thể');
 $('bodyReset').onclick=()=>safe(()=>{for(let k of Object.keys(BODY_FIELDS))$('body_'+k).value=100;syncSliders();previewBody()});$('libScale').addEventListener('change',()=>safe(previewBody));$('libScale').addEventListener('input',()=>{let v=Number($('libScale').value);if(v>=.05&&v<=20)safe(previewBody)});$('libColor').addEventListener('input',()=>livePreview());$('libColor').addEventListener('change',()=>safe(previewBody));
 function safe(fn){const error=e=>{$('libStatus').textContent=$('rc8Status').textContent=e.message;let st=$('status');if(st)st.textContent='⚠ '+e.message};try{let p=fn();if(p?.then)p.catch(error)}catch(e){error(e)}}
 $('libSave').onclick=()=>safe(save);$('libNew').onclick=()=>safe(()=>{if(assetType!=='character'){newAsset();return}let a=template({name:'Nhân vật '+(list.length+1)},crypto.randomUUID());list.push(a);persist();switchAsset('character');return choose(a.libraryId)});// RC20.3 + RC21: IK test pose in Character Studio (wrists/ankles + elbows/knees/head/chest).
-let ikOn=false,poseRot={},ikDrag=null,ikGroup=null;
+let ikOn=false,poseRot=idleStandRot(),ikDrag=null,ikGroup=null;
 const IK_LIMBS={L_wrist:['L_shoulder','L_elbow',[0,0,-1],-1],R_wrist:['R_shoulder','R_elbow',[0,0,-1],-1],L_ankle:['L_hip','L_knee',[0,0,1],1],R_ankle:['R_hip','R_knee',[0,0,1],1]};
 const IK_POLES={L_elbow:['L_shoulder','L_wrist',-1],R_elbow:['R_shoulder','R_wrist',-1],L_knee:['L_hip','L_ankle',1],R_knee:['R_hip','R_ankle',1]};
 const IK_AIM={head:['neck','head'],chest:['spine','chest']};
@@ -73,7 +73,7 @@ function dropBones(){if(boneHelper){boneHelper.removeFromParent();boneHelper.dis
 function syncBones(){dropBones();if(!bonesOn||!world)return;let root=assetType==='character'?preview?.rig?.model:assetMesh;if(!root)return;let hasB=false;root.traverse(o=>{if(o.isBone)hasB=true});if(!hasB)return;boneHelper=assetType==='character'?new T.SkeletonHelper(preview.rig.model):new T.SkeletonHelper(assetMesh);boneHelper.material.depthTest=false;boneHelper.material.transparent=true;boneHelper.material.opacity=.95;boneHelper.renderOrder=997;world.add(boneHelper)}
 function setBones(on){bonesOn=on;$('libBones')?.setAttribute('aria-pressed',String(on));syncBones();render()}
 $('libBones')&&($('libBones').onclick=()=>setBones(!bonesOn));
-$('libRest').onclick=()=>{poseRot={};if(!preview)return;applyPose(preview.rig,fk(poseLocal(preview.spec)),()=>null);preview.rig.wrap.updateMatrixWorld(true);poseIK();render();$('libStatus').textContent=ikOn?'Đã về dáng nghỉ · kéo chấm màu để thử tư thế':'Model 3D · '+modelName(preview.spec)};
+$('libRest').onclick=()=>{poseRot=idleStandRot();if(!preview)return;applyPose(preview.rig,fk(poseLocal(preview.spec)),()=>null);preview.rig.wrap.updateMatrixWorld(true);poseIK();render();$('libStatus').textContent=ikOn?'Đã về dáng nghỉ · kéo chấm màu để thử tư thế':'Model 3D · '+modelName(preview.spec)};
 function ikPick(e){if(!ikOn||!preview||!ikGroup||assetType!=='character')return null;let r=renderer.domElement.getBoundingClientRect(),best=null;for(const m of ikGroup.children){let p=m.position.clone().project(cam),x=(p.x+1)/2*r.width+r.left,y=(1-p.y)/2*r.height+r.top,d=Math.hypot(x-e.clientX,y-e.clientY);if(p.z<1&&d<26&&(!best||d<best.d))best={d,m}}return best?.m||null}
 function ikTarget(e){let r=renderer.domElement.getBoundingClientRect(),ray=new T.Raycaster();ray.setFromCamera(new T.Vector2((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1),cam);return ray.ray.intersectPlane(ikDrag.plane,new T.Vector3())}
 $('libView').addEventListener('pointerdown',e=>{let m=e.button===0&&ikPick(e);if(!m)return;e.stopPropagation();e.preventDefault();let w0=fk(poseLocal(preview.spec)),poleDef=IK_POLES[m.name];ikDrag={joint:m.name,endPos:poleDef?w0.pos[poleDef[1]].slice():null,plane:new T.Plane().setFromNormalAndCoplanarPoint(cam.getWorldDirection(new T.Vector3()),m.position.clone())};controls.enabled=false;$('libView').setPointerCapture?.(e.pointerId);poseIK();render()},true);

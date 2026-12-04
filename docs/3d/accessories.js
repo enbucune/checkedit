@@ -164,7 +164,9 @@ function infoOf(source) {
   const box = new T.Box3();
   source.traverse(o => { if (o.isSkinnedMesh && !o.userData.accessory) box.union(new T.Box3().setFromObject(o, true)); });
   if (box.isEmpty()) box.setFromObject(source);
-  const h = Math.max(1e-6, box.max.y - box.min.y), info = { box, h, cm: h > 10 ? 1 : .01 };
+  // RC21.14 · 1 cm của model = chiều cao / 180.93 (nhân vật được chuẩn hoá cao như Xbot); trước đây đoán 1 đơn vị = 1 m hoặc 1 cm
+  // nên model nhập theo đơn vị riêng (vd cao 1.16) bị phụ kiện và "Dời (cm)" phóng to 1.56 lần.
+  const h = Math.max(1e-6, box.max.y - box.min.y), info = { box, h, cm: h / 180.93 };
   modelInfo.set(source, info);
   return info;
 }
@@ -276,6 +278,122 @@ function attachSkin(model, source, asset, a) {
   }
 }
 
+// RC21.14 · Vị trí gắn nhanh đo trên lưới thật của model (đỉnh đầu, hai bên đầu, mặt, ngực, lưng, hông),
+// thay cho số cm cố định theo Xbot — model nhập vào đầu to / nhỏ khác Xbot thì bông tai, mũ vẫn bám đúng chỗ.
+// Kết quả: điểm chuẩn của slot tính từ khớp xương (đơn vị thế giới của model ở bind pose), cache theo model.
+// SLOT_FIT[slot] = [xương chính, xương phụ, hướng mặt ngoài, độ cao trong vùng (phần của thước), lề ra ngoài (phần của thước), thước]
+//   thước 'head' = bề ngang vùng đỉnh sọ W, độ cao tính từ đỉnh đầu xuống (top − h·W); 'torso' = Hips→Neck, độ cao tính từ khớp.
+const SLOT_FIT = {
+  hat: ['Head', 'HeadTopEnd', '+y', 0, -0.17, 'head'],
+  ear_l: ['Head', null, '+x', 0.9545, 0.1096, 'head'],
+  ear_r: ['Head', null, '-x', 0.9545, 0.1096, 'head'],
+  glasses: ['Head', null, '+z', 0.7504, -0.2467, 'head'],
+  necklace: ['Neck', 'Spine2', '+z', -0.054, -0.040, 'torso'],
+  brooch: ['Spine2', null, '+z', 0.130, 0.018, 'torso'],
+  cape: ['Spine2', null, '-z', 0.304, -0.053, 'torso'],
+  belt: ['Hips', null, '+z', 0.065, 0.007, 'torso'],
+};
+const slotCache = new WeakMap();
+function boneWorld(source, name) { let b = null; source.traverse(o => { if (!b && o.isBone && !o.userData.propBoneId && key(o.name) === name) b = o; }); return b ? b.getWorldPosition(new T.Vector3()) : null; }
+// Đỉnh lưới thuộc các xương (trọng số ≥ 0.35), toạ độ thế giới ở bind pose.
+function regionVerts(source, names) {
+  const out = [], v = new T.Vector3();
+  source.updateMatrixWorld(true);
+  source.traverse(o => {
+    if (!o.isSkinnedMesh || o.userData.accessory || !o.geometry?.attributes?.skinIndex) return;
+    const ids = new Set(o.skeleton.bones.map((b, i) => names.includes(key(b.name)) ? i : -1).filter(i => i >= 0));
+    if (!ids.size) return;
+    const pos = o.geometry.attributes.position, si = o.geometry.attributes.skinIndex, sw = o.geometry.attributes.skinWeight;
+    const step = Math.max(1, Math.floor(pos.count / 200000));
+    for (let i = 0; i < pos.count; i += step) {
+      let w = 0; for (let c = 0; c < 4; c++) if (ids.has(si.getComponent(i, c))) w += sw.getComponent(i, c);
+      if (w < 0.35) continue;
+      o.getVertexPosition(i, v).applyMatrix4(o.matrixWorld); out.push(v.x, v.y, v.z);
+    }
+  });
+  return out;
+}
+const pct = (arr, q) => { if (!arr.length) return null; const s = Float64Array.from(arr).sort(); return s[Math.min(s.length - 1, Math.max(0, Math.round(q * (s.length - 1))))]; };
+/** Điểm chuẩn của slot so với khớp xương chính, đơn vị thế giới của model; null nếu không đo được (khi đó dùng số cm theo Xbot). */
+// Khung đầu đo trên lưới: đỉnh đầu thật (bách phân vị 99.5 của y) và bề ngang / tâm vùng đỉnh sọ.
+// Không dựa vào vị trí khớp Head vì model tự gắn xương đặt khớp theo tỉ lệ Xbot (có thể ngang mắt).
+const headCache = new WeakMap();
+function headFrame(source) {
+  if (headCache.has(source)) return headCache.get(source);
+  let res = null;
+  const head = boneWorld(source, 'Head'), v = regionVerts(source, ['Head', 'HeadTopEnd']);
+  if (head && v.length >= 60) {
+    const ys = []; for (let i = 1; i < v.length; i += 3) ys.push(v[i]);
+    const top = pct(ys, 0.995), L = top - head.y;
+    if (L > 1e-6) {
+      const xs = [], zs = [];
+      for (let i = 0; i < v.length; i += 3) if (v[i + 1] <= top - 0.15 * L && v[i + 1] >= top - 0.40 * L) { xs.push(v[i]); zs.push(v[i + 2]); }
+      if (xs.length >= 20) {
+        const x0 = pct(xs, 0.03), x1 = pct(xs, 0.97), W = x1 - x0;
+        if (W > 1e-6) res = { top, W, cx: (x0 + x1) / 2, cz: pct(zs, 0.5), v };
+      }
+    }
+  }
+  headCache.set(source, res);
+  return res;
+}
+/** Điểm chuẩn của slot so với khớp xương chính, đơn vị thế giới của model; null nếu không đo được (khi đó dùng số cm theo Xbot). */
+export function measureSlot(source, slot) {
+  const fit = SLOT_FIT[slot]; if (!fit || !source) return null;
+  let per = slotCache.get(source); if (!per) slotCache.set(source, per = new Map());
+  if (per.has(slot)) return per.get(slot);
+  let res = null;
+  try {
+    const [bone, extra, dir, hFrac, margin, ruler] = fit;
+    source.updateMatrixWorld(true);
+    const J = boneWorld(source, bone);
+    const ax = 'xyz'.indexOf(dir[1]), sg = dir[0] === '+' ? 1 : -1;
+    if (J && ruler === 'head') {
+      const H = headFrame(source);
+      if (H) {
+        const { top, W, cx, cz, v } = H;
+        let P = null;
+        if (ax === 1) P = new T.Vector3(cx, top + margin * W, cz);
+        else {
+          const ty = top - hFrac * W, band = 0.12 * W, slice = (ax === 0 ? 0.3 : 0.25) * W, along = [];
+          for (let i = 0; i < v.length; i += 3) {
+            if (Math.abs(v[i + 1] - ty) > band) continue;
+            if (Math.abs(ax === 0 ? v[i + 2] - cz : v[i] - cx) > slice) continue;
+            along.push(sg * (ax === 0 ? v[i] - cx : v[i + 2] - cz));
+          }
+          if (along.length >= 8) {
+            const out = pct(along, 0.97) + margin * W;
+            P = new T.Vector3(cx, ty, cz); P.setComponent(ax, (ax === 0 ? cx : cz) + sg * out);
+          }
+        }
+        if (P) res = { bone, offset: P.sub(J), ruler: W, kind: 'head' };
+      }
+    } else if (J) {
+      const hip = boneWorld(source, 'Hips'), neck = boneWorld(source, 'Neck'), L = hip && neck ? neck.y - hip.y : 0;
+      if (L > 1e-6) {
+        const pts = regionVerts(source, extra ? [bone, extra] : [bone]);
+        const ty = J.y + hFrac * L, band = 0.08 * L, slice = 0.25 * L, along = [];
+        for (let i = 0; i < pts.length; i += 3) {
+          const x = pts[i], y = pts[i + 1], z = pts[i + 2];
+          if (Math.abs(y - ty) > band) continue;
+          if (Math.abs(ax === 0 ? z - J.z : x - J.x) > slice) continue;
+          along.push(sg * ((ax === 0 ? x : z) - (ax === 0 ? J.x : J.z)));
+        }
+        if (along.length >= 8) {
+          const d = new T.Vector3(0, hFrac * L, 0);
+          d.setComponent(ax, sg * (pct(along, 0.97) + margin * L));
+          res = { bone, offset: d, ruler: L, kind: 'torso' };
+        }
+      }
+    }
+  } catch (e) { res = null; }
+  per.set(slot, res);
+  return res;
+}
+// Tỉ lệ thước / chiều cao của Xbot (bề ngang sọ 17.15 cm, thân Hips→Neck 46.04 cm, cao 180.9 cm): phụ kiện co theo cỡ đầu / thân thật của model.
+const SLOT_REF = { head: 17.15 / 180.93, torso: 46.04 / 180.93 };
+const SLOT_DEFAULT = Object.fromEntries(ACCESSORY_SLOTS.filter(s => s[2]).map(s => [s[0], s]));
+
 function attachBone(model, source, asset, a) {
   const { h, cm } = infoOf(source);
   let bone = null; model.traverse(o => { if (o.isBone && !o.userData.propBoneId && !bone && key(o.name) === a.bone) bone = o; });
@@ -283,8 +401,11 @@ function attachBone(model, source, asset, a) {
   if (!bone) throw Error('Không tìm thấy xương ' + a.bone);
   model.updateMatrixWorld(true); asset.updateMatrixWorld(true);
   const abox = new T.Box3().setFromObject(asset, true), size = abox.getSize(new T.Vector3()), c = abox.getCenter(new T.Vector3());
-  const D = Math.max(size.x, size.y, size.z, 1e-9), fit = D > .4 * h ? .4 * h / D : D < .01 * h ? .05 * h / D : 1;
-  const kScale = fit * a.scale;
+  // Phụ kiện tính bằng mét → đổi sang đơn vị model (u); quá to / quá nhỏ so với người thì ép về cỡ hợp lý như trước.
+  const u = 100 * cm, D = Math.max(size.x, size.y, size.z, 1e-9), fit = D * u > .4 * h ? .4 * h / D : D * u < .01 * h ? .05 * h / D : u;
+  const def = a.slot && SLOT_DEFAULT[a.slot], meas = def && def[2] === a.bone ? measureSlot(source, a.slot) : null;
+  const sizeF = meas ? Math.min(1.6, Math.max(0.45, meas.ruler / h / SLOT_REF[meas.kind])) : 1;
+  const kScale = fit * a.scale * sizeF;
   const spanModel = [Math.max(1e-6, size.x * kScale), Math.max(1e-6, size.y * kScale), Math.max(1e-6, size.z * kScale)];
   const meterInModel = 100 * cm;
 
@@ -294,8 +415,10 @@ function attachBone(model, source, asset, a) {
 
   // anchor đặt tại tâm phụ kiện ở bind pose, trục trùng hệ tọa độ thế giới của model (đơn vị = model world units).
   const joint = bone.getWorldPosition(new T.Vector3());
+  // RC21.14 · slot đo được trên lưới thật: điểm chuẩn = khớp + offset đo; "Dời (cm)" tính so với số mặc định của slot.
+  const base = meas ? joint.clone().add(meas.offset).sub(new T.Vector3(...def[3]).multiplyScalar(cm)) : joint;
   const anchorWorld = new T.Matrix4()
-    .makeTranslation(joint.x + a.pos[0] * cm, joint.y + a.pos[1] * cm, joint.z + a.pos[2] * cm)
+    .makeTranslation(base.x + a.pos[0] * cm, base.y + a.pos[1] * cm, base.z + a.pos[2] * cm)
     .multiply(new T.Matrix4().makeRotationFromEuler(new T.Euler(...a.rot.map(d => d * Math.PI / 180), 'XYZ')));
   const anchor = new T.Group();
   anchor.name = 'Accessory:' + a.name;

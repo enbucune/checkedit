@@ -282,3 +282,21 @@ Cột **Kho tài nguyên** có thêm hai nút:
   - Nhập model thật 85 MB → tự gắn 67 xương, giữ đúng hình → đeo bông tai → Animation Studio xoay đốt bông tai được.
 - Lưu ý: vị trí bông tai mặc định có thể hơi xa tai với model nhập vào; chỉnh bằng "Dời (cm)".
 - 108 test qua (thêm `tests/accessory-prop-bones.test.mjs`). Phiên bản module `?v=1.0.0-rc.21.18`.
+
+## RC21.14 — Phụ kiện bám đúng model, bấm thẳng vào phụ kiện, dáng đứng thả lỏng
+
+- **Phụ kiện bám đúng chỗ trên model nhập vào:**
+  - Vị trí gắn nhanh (mũ, bông tai, kính, dây chuyền, cài áo, áo choàng, đai lưng) được đo trên lưới thật của model chứ không dùng số cm cố định theo Xbot (`measureSlot` trong `3d/accessories.js`).
+  - Phần đầu đo theo đỉnh đầu và bề ngang sọ thật, không theo khớp Head, vì model tự gắn xương đặt khớp Head theo tỉ lệ Xbot (có thể nằm ngang mắt).
+  - Phụ kiện ở đầu / thân tự co theo cỡ đầu / thân thật. Hằng số được hiệu chỉnh để Xbot vẫn ra đúng vị trí cũ. "Dời (cm)" giờ tính so với điểm đo được.
+  - **Sửa lỗi đơn vị:** model nhập theo đơn vị riêng (vd cao 1.16 đơn vị nhưng hiển thị 179 cm) trước đây bị coi 1 đơn vị = 1 m, nên phụ kiện và "Dời (cm)" bị phóng to 1.56 lần. Giờ 1 cm = chiều cao model / 180.93.
+- **Bấm thẳng vào phụ kiện trong khung 3D** (Animation Studio) là chọn đúng đốt xương của nó. Nếu phụ kiện nằm sau xương cha (vd bông tai phía bên kia đầu) thì vẫn chọn khớp thân như cũ.
+- **Dáng đứng mặc định thả lỏng** thay cho đứng thẳng đơ tay:
+  - Ngực hơi ưỡn, vai mở nhẹ, khuỷu chùng 16°, lòng bàn tay quay vào đùi, chân mở nhẹ, ngón tay thả lỏng (`IDLE_STAND` trong `core.js`).
+  - Character Studio xem nhân vật ở dáng này; nút "Dáng nghỉ" cũng về dáng này.
+  - Nhân vật mới thêm vào cảnh bằng "👥 Nhân vật" có sẵn key dáng này tại 0 s; xoá key là về đứng thẳng như cũ. Cảnh cũ không đổi.
+- **Đã thử với model thật 85 MB:**
+  - Đeo mũ tai thỏ + bông tai giọt ngọc: mũ ngồi trên đỉnh đầu, không che mắt, đúng cỡ đầu; bông tai treo cạnh đầu ngang tai.
+  - Bấm mũ → chọn nhánh tai thỏ; bấm bông tai → chọn đốt bông tai; bấm mặt → vẫn chọn khớp cơ thể.
+  - Nhân vật mới vào cảnh có 16 key dáng thả lỏng.
+- 111 test qua (thêm `tests/idle-stand.test.mjs`). Phiên bản module `?v=1.0.0-rc.21.19`.
