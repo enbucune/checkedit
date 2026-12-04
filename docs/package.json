@@ -1,6 +1,6 @@
 {
   "name": "ai-motion-studio-rc21",
-  "version": "1.0.0-rc.22",
+  "version": "1.0.0-rc.21",
   "private": true,
   "type": "module",
   "scripts": {"test": "node --test tests/*.test.mjs", "anime:setup": "node setup-anime.mjs", "start": "python3 -m http.server 8000"},

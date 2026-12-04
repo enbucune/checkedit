@@ -48,6 +48,13 @@ void main(){
   gl_FragColor = vec4(col * weight, weight);
 }`;
 
+// Cộng một mẫu thời gian (ảnh HDR) vào bộ trộn mờ chuyển động với trọng số 1/n.
+const addFS = `
+uniform sampler2D tColor;
+uniform float weight;
+varying vec2 vUv;
+void main(){ gl_FragColor = vec4(texture2D(tColor, vUv).rgb * weight, weight); }`;
+
 // Ảnh HDR đã trộn → tone map + chuyển màu ra màn hình theo cài đặt hiện tại của renderer.
 const outFS = `
 uniform sampler2D tAccum;
@@ -76,6 +83,13 @@ export class LensFX {
         pxPerMM: { value: 45 }, maxBlur: { value: 0 }, weight: { value: 1 },
       },
     });
+    this.dofRT = new THREE.WebGLRenderTarget(1, 1, { ...opt, depthBuffer: false });
+    this.addMat = new THREE.ShaderMaterial({
+      vertexShader: quadVS, fragmentShader: addFS, depthTest: false, depthWrite: false, toneMapped: false,
+      blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor,
+      blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneFactor,
+      uniforms: { tColor: { value: this.sceneRT.texture }, weight: { value: 1 } },
+    });
     this.outMat = new THREE.ShaderMaterial({ vertexShader: quadVS, fragmentShader: outFS, depthTest: false, depthWrite: false, uniforms: { tAccum: { value: this.accumRT.texture } } });
     this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.dofMat); this.quad.frustumCulled = false;
     this.quadScene = new THREE.Scene(); this.quadScene.add(this.quad);
@@ -85,7 +99,7 @@ export class LensFX {
 
   fit() {
     const s = this.renderer.getDrawingBufferSize(new THREE.Vector2());
-    if (!s.equals(this.size)) { this.size.copy(s); this.sceneRT.setSize(s.x, s.y); this.accumRT.setSize(s.x, s.y); }
+    if (!s.equals(this.size)) { this.size.copy(s); this.sceneRT.setSize(s.x, s.y); this.accumRT.setSize(s.x, s.y); this.dofRT.setSize(s.x, s.y); }
     return s;
   }
 
@@ -100,19 +114,27 @@ export class LensFX {
   }
 
   _render(scene, camera, samples, dof, s, u, oldClear, oldAlpha) {
-    const r = this.renderer;
+    const r = this.renderer, n = samples.length, mid = (n - 1) >> 1;
+    // Mẫu giữa màn trập vẽ sau cùng: độ sâu của nó (tư thế đúng frame key) dùng cho xoá phông.
+    const order = [...samples.keys()].filter(k => k !== mid).concat(mid);
     r.setRenderTarget(this.accumRT); r.setClearColor(0x000000, 0); r.clear(true, false, false);
-    const w = 1 / samples.length;
-    for (const place of samples) {
-      dof = place() ?? dof;   // mỗi mẫu có thể trả về thông số ống kính của chính thời điểm đó
+    let lensAt = dof;
+    for (const k of order) {
+      const d = samples[k]() ?? dof; if (k === mid) lensAt = d;
       r.setRenderTarget(this.sceneRT); r.setClearColor(oldClear, oldAlpha); r.clear(); r.render(scene, camera);
-      u.texel.value.set(1 / s.x, 1 / s.y); u.cameraNear.value = camera.near; u.cameraFar.value = camera.far; u.weight.value = w;
-      if (dof) {
-        u.focusMM.value = dof.focus * 1000; u.focalMM.value = dof.focal; u.fstop.value = dof.fstop;
-        u.pxPerMM.value = s.y / SENSOR_H; u.maxBlur.value = Math.round(s.y * .014);
-      } else u.maxBlur.value = 0;
-      this.quad.material = this.dofMat; r.setRenderTarget(this.accumRT); r.render(this.quadScene, this.quadCam);
+      this.addMat.uniforms.weight.value = 1 / n; this.quad.material = this.addMat;
+      r.setRenderTarget(this.accumRT); r.render(this.quadScene, this.quadCam);
     }
+    let src = this.accumRT;
+    if (lensAt) {   // xoá phông MỘT lần trên ảnh đã trộn (trước đây chạy lại cho từng mẫu → nặng gấp n lần)
+      u.tColor.value = this.accumRT.texture; u.tDepth.value = this.sceneRT.depthTexture;
+      u.texel.value.set(1 / s.x, 1 / s.y); u.cameraNear.value = camera.near; u.cameraFar.value = camera.far; u.weight.value = 1;
+      u.focusMM.value = lensAt.focus * 1000; u.focalMM.value = lensAt.focal; u.fstop.value = lensAt.fstop;
+      u.pxPerMM.value = s.y / SENSOR_H; u.maxBlur.value = Math.round(s.y * .014);
+      this.quad.material = this.dofMat; r.setRenderTarget(this.dofRT); r.setClearColor(0x000000, 0); r.clear(true, false, false); r.render(this.quadScene, this.quadCam);
+      src = this.dofRT;
+    }
+    this.outMat.uniforms.tAccum.value = src.texture;
     this.quad.material = this.outMat; r.setRenderTarget(null); r.render(this.quadScene, this.quadCam);
   }
 }

@@ -31,3 +31,62 @@
    - Tập trung toàn bộ 47 module vào `<script type="importmap">` với phiên bản `1.0.0-rc.21`, xoá sạch đuôi `?v=` phân mảnh trong từng file `.js` (không còn tình trạng tải đúp `library.js` hay lệch instance giữa các module).
    - Đồng bộ `three@0.180.0` giữa `index.html` và `index-webgpu.html`.
    - Nâng cấp `Previs Studio` ở thư mục gốc (`v0.3.0`): mặc định đọc thẳng `./docs`, đồng bộ chuẩn xương Xbot RC20+, `bodyScale`, `bodyProportions` và `stretchSegments`.
+
+## RC21.1 — Camera Studio mượt, đổi Studio không bị kẹt, đo chạm giữa nhân vật
+
+1. **Đổi Studio không còn "bấm không ăn"**: khi còn góc máy / tư thế chưa lưu key, bấm tab Studio khác sẽ hiện hộp hỏi *Lưu key rồi chuyển · Bỏ chỉnh sửa rồi chuyển · Ở lại* (trước đây bị chặn và lời nhắc nằm ở Studio đang ẩn). Lỗi chuyển Studio cũng hiện trên thanh trạng thái phía trên.
+2. **Ống kính nhẹ khi chỉnh, đủ khi ghi** (bảng 🎞 Ống kính → *Xem trước*):
+   - *Nhẹ · chi tiết khi dừng tay* (mặc định): đang kéo/tua/phát vẽ cảnh thường; dừng tay 0,25 s mới vẽ xoá phông.
+   - *Chỉ khi ghi / xuất video* · *Luôn đầy đủ (nặng)*.
+   - Mờ chuyển động (n lần dựng cảnh) chỉ vẽ khi ghi/xuất video hoặc chọn *Luôn đầy đủ*.
+   - Xoá phông chạy **một lượt** trên ảnh đã trộn thay vì lặp cho từng mẫu mờ chuyển động.
+   - Thêm hàng nút **Tiêu cự 14–135 mm** ngay trong bảng ống kính; ống góc rộng (<40 mm) có ghi chú vì sao gần như không xoá phông.
+   - Đo trên M1, Camera Studio đang nhìn qua camera quay: tua timeline 56 ms/khung → 17 ms/khung.
+3. **Đo chạm giữa nhân vật (`contact.js`)**:
+   - Mỗi thân gồm các khối: đầu (tới đỉnh), cổ, ngực, bụng, hông, bắp tay, cẳng tay, **nắm tay**, ngón tay, đùi, cẳng chân, bàn chân. Các khối co giãn theo `bodyScale`, đầu theo tỷ lệ đầu.
+   - `gap` = khoảng cách bề mặt (m). `gap ≤ 1 cm` = **chạm** (0.00 và 0.01 đều tính), `gap < 0` = xuyên (độ sâu). Ngưỡng chỉnh được.
+   - `contactsAt(p,t)`, `partGap(p,t,'A','R_hand','B','head')`, `contactReport(p)` → sự kiện từng cặp bộ phận (thời điểm chạm đầu tiên được chia đôi tới ~1 ms, tốc độ va chạm m/s, có nằm trong `intendedContacts` không) + `hits` gộp theo lần chạm.
+   - CLI cho AI: `node ams-cli.mjs contacts cảnh.json [ngưỡng_cm] [out.json]`.
+   - Animation Studio → thẻ **Tiếp xúc giữa nhân vật**: ai đang chạm ai tại khung hiện tại, nút *Quét chạm cả cảnh* (bấm từng lần chạm để tua tới).
+4. Phiên bản module `?v=1.0.0-rc.21.1` để trình duyệt bỏ file cũ trong cache.
+
+## RC21.2 — Dàn đòn bằng code: `hit`, `evade`, `expect` cho AI
+
+AI không xem được video, nên đòn đánh giờ được dựng và kiểm chứng hoàn toàn bằng số (xem `agent-guide.md` mục 7).
+
+1. **`hit`** (đòn trúng có kiểm chứng): một lệnh thay cho `motion` + `face` + `reach` + `allowContact`.
+   - Đặt `punch`/`kick` sao cho đỉnh đòn rơi đúng frame `at`; đá ngang tự xoay hông ±90° về phía đối thủ.
+   - IK tay/chân vào bộ phận (`part`) của đối thủ, tự tìm điểm dừng để **không lún quá 4 mm ở bất kỳ thời điểm nào, kể cả giữa hai frame**, và chạm phải **thấy được ở frame trúng** (khe ≤ 1 cm).
+   - Tự tăng thời gian giữ để đòn gốc không kéo tay/chân lún vào người sau cú chạm.
+   - Không trúng thì nói rõ vì sao và sửa thế nào: *"không với tới đầu: còn thiếu 2.9 cm → cho B đứng gần thêm khoảng 0.06 m"*, *"nắm tay trái của A chặn đường … → đánh vào L_hand hoặc để A né"*.
+2. **`evade`** (né có kiểm chứng): thử hướng né, độ xa 0,1–0,4 m, né sớm 0–0,1 s; chọn cú né nhỏ nhất mà mọi bộ phận hai người cách nhau ≥ 2 cm. Trả `wouldHit` để chứng minh nếu đứng yên thì trúng.
+3. **`expect`** (kiểm tra): `none` = không chạm suốt đoạn; `touch` = có frame thật thấy chạm và không lún quá 5 mm. Báo riêng trường hợp chỉ chạm giữa hai frame.
+4. `ams-cli build` in ✔/✖ cho từng `hit`/`evade`/`expect` và thoát mã 1 nếu có cái không đạt.
+5. Sửa lỗi phát hiện khi dựng cảnh thử:
+   - `side:'left'`/`'right'` trước đây âm thầm bị hiểu là "lật" → né sai hướng. Giờ nhận `L/R`, `left/right`, `trái/phải`; ghi sai thì báo lỗi.
+   - `approach` bỏ qua quãng đi dưới 15 cm và `walk` không đi được dưới 20 cm → giờ nhích chính xác từ 3–4 cm.
+   - IK (`reach`) có thể chọn bộ góc Euler tương đương nhưng xa tư thế hiện tại, làm hông quay ~200° trong một frame khi đá tầm gần → nay luôn chọn bộ góc gần nhất (trong giới hạn khớp).
+6. `contact.js` thêm `gapBetween(p,t,a,b,{partsA,partsB})` và `partCenter(p,t,actor,part)`.
+7. Phiên bản module `?v=1.0.0-rc.21.2`.
+8. (sau cảnh thử 2) `expect` kiểu `touch` kiểm độ lún trên **mọi** bộ phận, không chỉ `partsA`/`partsB`: bắt được trường hợp nạn nhân lùi/ngã quá sớm làm tay vung vào nắm tay/bàn chân đang giữ. Hướng dẫn thêm bẫy này và bẫy hai người cùng `approach` một lúc.
+9. Phiên bản module `?v=1.0.0-rc.21.3` (bỏ `choreo.js` cũ trong cache).
+
+## RC21.4 — Bộ kiếm mới: lưỡi đúng hướng, chém dừng đúng lúc chạm, đỡ kiếm bằng kiếm
+
+1. **Tư thế kiếm mới** (giữ nguyên `sword_ready` / `sword_raise` / `swing_sword` cho cảnh cũ): `sword_guard`, `sword_high`, `sword_strike`, `sword_parry`. Góc vặn cẳng tay và cổ tay được dò bằng số để lưỡi chỉ đúng hướng của tư thế (lệch ≤ 15°; bộ cũ luôn để lưỡi nằm ngang sang trái). Tay trái nắm hờ bên hông để không chắn đường mũi kiếm đối phương.
+2. **Động tác mới:** `sword_slash` (giơ → chém dọc → kiếm bật lên → lùi chân về thế thủ; đỉnh 0.55 s) và `sword_parry` (đỉnh 0.14 s).
+3. **`hit` với kiếm** (tay đang `equip`): mặc định `sword_slash`, không dùng IK (IK đẩy *bàn tay* vào mục tiêu làm lưỡi đâm xuyên người). Nhát chém giữ nhịp và dừng đúng lúc lưỡi chạm `part` (lún ≤ 4 mm), giữ 0.15 s rồi thu kiếm. Bộ phận khác chặn đường thì tự thử xoay người ±8–30°, sau đó quay lại đối diện. `part` có thể là `prop:<i>` = đỡ kiếm bằng kiếm. Pha thu kiếm được kiểm riêng và báo rõ nếu va vào động tác kế tiếp của đối phương.
+4. **`approach` và `evade` giữ tay khi đang cầm vũ khí**: không còn buông kiếm khi đi hay kéo kiếm về thế đấm bốc khi né (`keepArms` để bật/tắt). `applyMotion(…,{skip:[khớp]})` bỏ qua các khớp được liệt kê.
+5. `equip` (lệnh SDK) và kiếm là bộ phận `prop:<i>` trong `contact.js` (`propCapsule`, `heldProps`, `partLabel`).
+6. Hướng dẫn AI: mục 7.5 "Đánh kiếm", bảng tầm chém đã đo, lệnh `equip`.
+
+7. Phiên bản module `?v=1.0.0-rc.21.4`.
+
+## RC21.5 — Trúng đòn là lùi đúng số cm: `hit {push}`
+
+1. **`hit` thêm `push` (mét, ≤ 0.5)**: đòn trúng thì người bị đánh lùi ĐÚNG `push` theo hướng người đánh → người bị đánh, bắt đầu đúng frame trúng. Không mô phỏng vật lý: thân lùi trong 0.1 + 0.8·push s (ease-out), ngực/đầu bật ra sau rồi hồi trong 0.45 s, chân sau rồi chân trước bước lùi đúng `push` (push > 0.25 m thì chân trước nhấc sớm để không bị kéo căng). Mọi việc người bị đánh làm sau đó dời theo.
+2. Kết quả `push` là số đo lại: `hips/L/R.along` (m), `side` (lệch ngang), `settle`, `minAnkleY`, `gapAfter`, `warnings`. Đã đo 5–50 cm, ở góc chéo: hông và hai bàn chân đúng tới 0.1 mm, 0 cảnh báo.
+3. Hướng dẫn AI: dòng `hit`, bước 7 của quy trình 7.1, và luật nhịp đá ngang (`at` ≥ 0.9 s sau khi `approach` xong).
+4. Test mới cho `push` (91 test qua).
+
+5. Phiên bản module `?v=1.0.0-rc.21.5`.

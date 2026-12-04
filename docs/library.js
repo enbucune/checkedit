@@ -1,6 +1,6 @@
 import {planTouch,LANDMARKS} from './semantic-motion.js';
 import {checkBudget,maxOf} from './work-budget.js';
-import {UNITS,isValidUnit,defaultObjectUnit,objectUnit,formatDimensions,metersToUnit} from './metric.js';
+import {hit,evade,expect} from './choreo.js';
 // AI Motion Studio library: poses, motion clips, timeline ops, notes, prompt, agent API.
 // Pure data functions on the project JSON. Used by the UI (engine.js), the CLI and AI agents alike.
 import {SEG,segDist,attachAt,propTransform,propLowest,isAttachTrack,objectName,characterName,ANKLE_HEIGHT as ANK,evalPose,solveTwoBone,solveHinge,jointLimit,cameraChannel,cameraLens,checkMotion,limbHit,Q as QT,APP_VERSION,SCHEMA_VERSION,JOINTS,BODY_JOINTS,OFFSET,HAND_PRESETS,presetAngles,fingerJoints,isPresetTrack,isContactTrack,sample,migrate,validate,optimize,fullReport,stringifyProject,evalLocal,fk,lowestPoint,contactAt,DEFAULT_CAMERA} from './core.js';
@@ -30,6 +30,12 @@ export const POSES={
  walk:{label:'Bước đi',joints:{L_hip:[-20,0,0],L_knee:[4,0,0],L_ankle:[-12,0,0],R_hip:[18,0,0],R_knee:[10,0,0],R_ankle:[12,0,0],L_shoulder:[18,0,5],R_shoulder:[-18,0,-5],L_elbow:[-12,0,0],R_elbow:[-22,0,0]},hands:{L:'relaxed',R:'relaxed'}},
  sword_ready:{label:'Thủ kiếm',joints:{chest:[8,-15,0],head:[-6,15,0],R_shoulder:[-55,0,12],R_elbow:[-70,0,0],R_wrist:[-30,0,0],L_shoulder:[-50,0,-18],L_elbow:[-80,0,0],...guardLegs},hands:{L:'sword',R:'sword'}},
  sword_raise:{label:'Giơ kiếm',joints:{chest:[-6,0,0],R_shoulder:[-165,0,8],R_elbow:[-45,0,0],L_shoulder:[-160,0,-14],L_elbow:[-55,0,0],...guardLegs},hands:{L:'sword',R:'sword'}},
+ // New sword set: the forearm twist and wrist angles turn the blade the way the pose means it (fitted numerically;
+ // sword_ready / sword_raise / swing_sword above are kept unchanged for older scenes). Blade = wrist local +X.
+ sword_guard:{label:'Thủ kiếm (lưỡi dựng chếch 40°, mũi trước trán)',joints:{chest:[8,-15,0],head:[-6,15,0],R_shoulder:[-35,0,10],R_elbow:[-105,0,0],R_forearm:[0,0,0],R_wrist:[20,-40,-65],L_shoulder:[25,0,20],L_elbow:[-90,0,0],...guardLegs},hands:{L:'fist',R:'sword'}},
+ sword_high:{label:'Giơ kiếm sau đầu',joints:{chest:[-6,0,0],R_shoulder:[-165,0,8],R_elbow:[-45,0,0],R_forearm:[0,-60,0],R_wrist:[-20,40,-65],L_shoulder:[25,0,20],L_elbow:[-90,0,0],...guardLegs},hands:{L:'fist',R:'sword'}},
+ sword_strike:{label:'Chém (lưỡi kiếm chĩa trước)',joints:{chest:[15,0,0],head:[-8,0,0],R_shoulder:[-75,0,6],R_elbow:[-10,0,0],R_forearm:[0,-80,0],R_wrist:[-20,40,-65],L_shoulder:[25,0,20],L_elbow:[-90,0,0],L_hip:[-25,0,4],R_hip:[14,0,-4],L_knee:[35,0,0],R_knee:[14,0,0],L_ankle:[-10,0,0],R_ankle:[-26,0,0]},hands:{L:'fist',R:'sword'}},
+ sword_parry:{label:'Đỡ kiếm (lưỡi ngang trước trán)',joints:{chest:[-4,0,0],head:[4,0,0],R_shoulder:[-100,0,-40],R_elbow:[-50,0,0],R_forearm:[0,-10,0],R_wrist:[40,0,26],L_shoulder:[25,0,20],L_elbow:[-90,0,0],...guardLegs},hands:{L:'fist',R:'sword'}},
  point:{label:'Chỉ tay',joints:{R_shoulder:[-85,0,-8],R_elbow:[-4,0,0],L_shoulder:[0,0,6],L_elbow:[-10,0,0]},hands:{L:'relaxed',R:'point'}},
  wave:{label:'Vẫy tay',joints:{R_shoulder:[-20,0,-150],R_elbow:[-35,0,0],L_shoulder:[0,0,6],L_elbow:[-10,0,0],head:[0,-8,0]},hands:{L:'relaxed',R:'open'}},
  victory:{label:'Giơ tay chiến thắng',joints:{chest:[-8,0,0],head:[-15,0,0],L_shoulder:[-170,0,12],R_shoulder:[-170,0,-12],L_elbow:[-10,0,0],R_elbow:[-10,0,0]},hands:{L:'fist',R:'fist'}},
@@ -38,7 +44,7 @@ export const POSES={
 // Standing poses: the higher foot is brought down to the lower one's height, flat on the floor (IK, knee forward).
 function plantFeet(pose){let l={pos:[0,0,0],yaw:0,rot:{}};for(let [j,v] of Object.entries(pose.joints))l.rot[j]=v.slice();let w=fk(l),hi=w.pos.L_ankle[1]>w.pos.R_ankle[1]?'L':'R',lo=hi==='L'?'R':'L',a=w.pos[hi+'_ankle'],dy=a[1]-w.pos[lo+'_ankle'][1];if(dy<1e-4||dy>.15)return;
  let r=solveHinge(w,l,hi+'_hip',hi+'_knee',hi+'_ankle',[a[0],w.pos[lo+'_ankle'][1],a[2]],QT.euler(0,0,0),QT.rot(w.q.hips,[0,0,1]),1);if(r)for(let j in r)pose.joints[j]=r[j].map(v=>+v.toFixed(2))}
-for(let n of ['stand','guard','punch','block','dodge','sit','sword_ready','sword_raise','point','wave','victory','crouch'])plantFeet(POSES[n]);
+for(let n of ['stand','guard','punch','block','dodge','sit','sword_ready','sword_raise','sword_guard','sword_high','sword_strike','sword_parry','point','wave','victory','crouch'])plantFeet(POSES[n]);
 
 // ---------------------------------------------------------------- keys / tracks primitives
 export function findTrack(p,actor,joint,axis){return p.tracks.find(t=>t.actor===actor&&t.joint===joint&&t.axis===axis)}
@@ -88,7 +94,7 @@ const legsSwing=(front,back,frontAng,backAng,frontKnee,backKnee)=>({[front+'_hip
 // Locomotion: steps with foot contacts so planted feet never slide.
 // Locomotion: feet placed geometrically (stride, clearance arc), hips height from reach, legs solved with 2-bone IK.
 function legAngles(hipFwd,H,footFwd,footY,pitch=0){let l1=Math.abs(OFFSET.L_knee[1]),l2=Math.abs(OFFSET.L_ankle[1]),dx=footFwd-hipFwd,dy=H-footY,D=Math.min(Math.hypot(dx,dy),l1+l2-1e-4),a1=Math.atan2(dx,dy),al=Math.acos(Math.min(1,(l1*l1+D*D-l2*l2)/(2*l1*D))),kb=Math.PI-Math.acos(Math.max(-1,Math.min(1,(l1*l1+l2*l2-D*D)/(2*l1*l2))));let hip=-(a1+al)/R,knee=kb/R;return {hip:[+hip.toFixed(2),0,0],knee:[+knee.toFixed(2),0,0],ankle:[+(-(hip+knee)+pitch).toFixed(2),0,0]}}
-function locomotion({distance=2,run=false,speed},ctx={}){let dirSign=distance<0?-1:1,stepLen=run?1.0:.62,v=speed||(run?3.2:1.25);distance=Math.max(.2,Math.abs(distance));if(dirSign<0){stepLen=.45;v=speed||.9}
+function locomotion({distance=2,run=false,speed},ctx={}){let dirSign=distance<0?-1:1,stepLen=run?1.0:.62,v=speed||(run?3.2:1.25);distance=Math.max(.04,Math.abs(distance));if(dirSign<0){stepLen=.45;v=speed||.9}
  let n=Math.max(2,Math.round(distance/stepLen)),s=dirSign*distance/n,T=Math.abs(s)/v,clear=run?.13:.075,Lr=(Math.abs(OFFSET.L_knee[1])+Math.abs(OFFSET.L_ankle[1]))*.985,Hmax=ANK+Math.abs(OFFSET.L_knee[1])+Math.abs(OFFSET.L_ankle[1])-.012,ph=[],feet={L:ctx.feet?.L??0,R:ctx.feet?.R??0},lat={L:ctx.lat?.L??0,R:ctx.lat?.R??0},side=(dirSign>0?feet.L<=feet.R:feet.L>=feet.R)?['L','R']:['R','L'];
  let arms=(f,amp)=>({[f+'_shoulder']:[amp,0,f==='L'?6:-6],[(f==='L'?'R':'L')+'_shoulder']:[-amp,0,f==='L'?-6:6],L_elbow:[run?-90:-18,0,0],R_elbow:[run?-90:-18,0,0]});
  let addStep=(t0,dur,f,from,to,rootFrom,rootTo,armAmp,last)=>{let b=f==='L'?'R':'L';ph.push({t:t0+.01,contact:{[f]:0}});
@@ -125,43 +131,16 @@ export const MOTIONS={
   return compileClip([{t:0,contact:{L:1,R:1}},{t:.35,pose:reach,hands:{R:'open'},ease:'easeInOut'},{t:.45,pose:reach,hands:{R:'sword'}},{t:.75,pose:full({chest:[0,-15,0],R_shoulder:[-120,0,0],R_elbow:[-20,0,0],L_shoulder:[-10,0,25],L_elbow:[-20,0,0],...guardLegs}),ease:'strike'},{t:1.15,pose:full(P('sword_ready')),hands:{L:'sword',R:'sword'},ease:'easeOut'},{t:1.17,contact:{L:0,R:0}}])}},
  swing_sword:{label:'Vung kiếm',params:[],make:()=>{let ready=full(P('sword_ready')),raise=full(P('sword_raise'));
   return compileClip([{t:0,contact:{L:1,R:1},hands:{L:'sword',R:'sword'}},{t:.1,pose:ready,ease:'easeInOut'},{t:.4,pose:raise,root:{up:.02},ease:'easeOut',contact:{L:0}},{t:.48,pose:{L_hip:[-45,0,4],L_knee:[55,0,0]}},{t:.55,pose:full({chest:[28,0,0],head:[-15,0,0],R_shoulder:[-35,0,6],R_elbow:[-8,0,0],L_shoulder:[-40,0,-14],L_elbow:[-15,0,0],L_hip:[-25,0,4],R_hip:[14,0,-4],L_knee:[35,0,0],R_knee:[14,0,0],L_ankle:[-10,0,0],R_ankle:[-26,0,0]}),root:{fwd:.12,up:-.05},ease:'strike',contact:{L:1}},{t:.7,pose:full({chest:[34,0,0],R_shoulder:[-15,0,6],R_elbow:[-8,0,0],L_shoulder:[-20,0,-14],L_elbow:[-10,0,0],L_hip:[-25,0,4],R_hip:[14,0,-4],L_knee:[38,0,0],R_knee:[14,0,0],L_ankle:[-12,0,0],R_ankle:[-26,0,0]}),root:{fwd:.13,up:-.06},ease:'easeOut'},{t:1.15,pose:ready,root:{fwd:.13,up:0},ease:'easeInOut'},{t:1.17,contact:{L:0,R:0}}])}},
+ sword_slash:{label:'Chém kiếm (bộ mới)',params:[],make:()=>{let g=full(P('sword_guard')),hi=full(P('sword_high')),st=full(P('sword_strike')),thru=merge(st,{chest:[24,0,0],R_shoulder:[-50,0,6]}),recoil=merge(st,{chest:[4,0,0],R_shoulder:[-140,0,8],R_elbow:[-60,0,0],R_forearm:[0,-60,0],R_wrist:[-20,40,-65]});
+  return compileClip([{t:0,contact:{L:1,R:1},hands:{L:'fist',R:'sword'}},{t:.1,pose:g,ease:'easeInOut'},{t:.38,pose:hi,root:{up:.02},ease:'easeOut',contact:{L:0}},{t:.47,pose:{L_hip:[-45,0,4],L_knee:[55,0,0]}},{t:.55,pose:st,root:{fwd:.12,up:-.05},ease:'strike',contact:{L:1}},{t:.68,pose:thru,root:{fwd:.13,up:-.06},ease:'easeOut'},
+   // recover: the blade springs up (away from whatever it hit), then the front foot steps back into guard
+   {t:.84,pose:recoil,root:{fwd:.12,up:-.02},ease:'easeOut'},{t:.86,contact:{L:0}},{t:.96,pose:{L_hip:[-30,0,4],L_knee:[45,0,0]}},{t:1.12,pose:g,root:{fwd:0,up:0},ease:'easeInOut',contact:{L:1}},{t:1.14,contact:{L:0,R:0}}])}},
+ sword_parry:{label:'Đỡ kiếm',params:[],make:()=>{let g=full(P('sword_guard')),pa=full(P('sword_parry'));return compileClip([{t:0,contact:{L:1,R:1},hands:{L:'fist',R:'sword'}},{t:.14,pose:pa,root:{fwd:-.04,up:-.03},ease:'strike'},{t:.5,pose:pa,root:{fwd:-.04,up:-.03}},{t:.85,pose:g,root:{fwd:-.04,up:0},ease:'easeOut'},{t:.87,contact:{L:0,R:0}}])}},
  sheathe_sword:{label:'Tra kiếm',params:[],make:()=>{let reach=full({chest:[10,25,0],head:[0,-15,0],R_shoulder:[-30,0,25],R_elbow:[-105,0,0],L_shoulder:[-10,0,10],L_elbow:[-40,0,0],...guardLegs});
   return compileClip([{t:0,contact:{L:1,R:1}},{t:.1,pose:full(P('sword_ready')),ease:'easeInOut',hands:{L:'sword',R:'sword'}},{t:.55,pose:reach,hands:{L:'relaxed'},ease:'easeInOut'},{t:.7,pose:reach,hands:{R:'open'}},{t:1.1,pose:full(STAND),hands:{L:'relaxed',R:'relaxed'},ease:'easeInOut'},{t:1.12,contact:{L:0,R:0}}])}},
  sit_down:{label:'Ngồi xuống ghế',params:[],make:(o,ctx)=>{let up=ctx.groundUp(full(P('sit')));return compileClip([{t:0,contact:{L:1,R:1}},{t:.45,pose:full({chest:[30,0,0],L_hip:[-50,0,4],R_hip:[-50,0,-4],L_knee:[50,0,0],R_knee:[50,0,0],L_shoulder:[-40,0,6],R_shoulder:[-40,0,-6]}),root:{up:up*.45},ease:'easeIn'},{t:1,pose:full(P('sit')),root:{up},ease:'easeOut'},{t:1.02,contact:{L:0,R:0}}])}},
  stand_up:{label:'Đứng dậy',params:[],make:()=>compileClip([{t:0,contact:{L:1,R:1}},{t:.35,pose:full({chest:[40,0,0],head:[-20,0,0],L_hip:[-90,0,4],R_hip:[-90,0,-4],L_knee:[95,0,0],R_knee:[95,0,0],L_ankle:[-5,0,0],R_ankle:[-5,0,0],L_shoulder:[-30,0,6],R_shoulder:[-30,0,-6]}),ease:'easeInOut'},{t:1.05,pose:full(STAND),root:{up:0},rootEase:'easeInOut',ease:'easeOut'},{t:1.07,contact:{L:0,R:0}}])},
  fall:{label:'Ngã ngửa',params:[],make:(o,ctx)=>{let lie=full(P('fallen')),up=ctx.groundUp(lie);return compileClip([{t:0,contact:{L:1,R:1}},{t:.3,pose:full({chest:[-25,0,0],head:[20,0,0],L_shoulder:[-60,0,45],R_shoulder:[-60,0,-45],L_knee:[30,0,0],R_knee:[25,0,0],L_hip:[-10,0,0],R_hip:[-5,0,0]}),root:{fwd:-.15},ease:'easeOut'},{t:.32,contact:{L:0,R:0}},{t:.52,pose:{L_hip:[-55,0,6],L_knee:[55,0,0],R_hip:[-62,0,-6],R_knee:[65,0,0]}},{t:.75,pose:full({hips:[-35,0,0],chest:[-10,0,0],L_hip:[-60,0,6],R_hip:[-70,0,-6],L_knee:[70,0,0],R_knee:[80,0,0],L_shoulder:[-50,0,40],R_shoulder:[-50,0,-40]}),root:{fwd:-.35,up:up*.5},ease:'easeIn'},{t:1.1,pose:lie,root:{fwd:-.55,up},ease:'easeIn'},{t:1.3,pose:merge(lie,{head:[-20,0,0]}),root:{fwd:-.55,up:up+.02},ease:'easeOut'},{t:1.5,pose:lie,root:{fwd:-.55,up},ease:'easeIn'}])}},
- dash:{label:'Lao nhanh (bứt tốc)',params:['distance','direction'],make:(o,ctx)=>locomotion({...o,run:true,speed:Math.min(3.8,o?.speed||3.6)},ctx)},
- heavy_punch:{label:'Đấm mạnh toàn lực',params:['side'],make:()=>{let g=GUARD(),coil=merge(g,{hips:[0,-16,0],chest:[10,-26,0],head:[-6,18,0],R_shoulder:[-20,0,-24],R_elbow:[-128,0,0],L_shoulder:[-58,0,14],L_elbow:[-95,0,0],L_hip:[-10,0,4],R_hip:[18,0,-4],L_knee:[24,0,0],R_knee:[30,0,0]}),hit=full(merge(P('punch'),{hips:[0,18,0],chest:[14,30,0],head:[-8,-22,0],R_shoulder:[-92,0,0],R_elbow:[-3,0,0],L_shoulder:[-32,0,18],L_elbow:[-115,0,0],L_hip:[-24,0,4],R_hip:[18,0,-4],L_knee:[34,0,0],R_knee:[12,0,0],L_ankle:[-10,0,0],R_ankle:[-26,0,0]}));
-  return compileClip([{t:0,contact:{L:1,R:1}},{t:.12,pose:g,hands:{L:'fist',R:'fist'},ease:'easeInOut'},{t:.28,pose:coil,root:{fwd:-.04,up:-.04},ease:'easeOut',contact:{L:0}},{t:.36,pose:{L_hip:[-34,0,4],L_knee:[48,0,0]}},{t:.44,pose:hit,root:{fwd:.14,up:-.05},ease:'strike',contact:{L:1}},{t:.54,pose:hit,root:{fwd:.14,up:-.05}},{t:.94,pose:g,root:{fwd:.08,up:0},ease:'easeOut'},{t:.96,contact:{L:0,R:0}}])}},
- uppercut:{label:'Đấm móc lên',params:['side'],make:()=>{let g=GUARD(),dip=merge(g,{hips:[0,-14,0],chest:[22,-20,0],R_shoulder:[10,0,-18],R_elbow:[-115,0,0],L_hip:[-32,0,4],R_hip:[-22,0,-4],L_knee:[52,0,0],R_knee:[46,0,0],L_ankle:[-20,0,0],R_ankle:[-22,0,0]}),upHit=full(merge(g,{hips:[0,16,0],chest:[-10,26,0],head:[-8,-18,0],R_shoulder:[-118,0,-6],R_elbow:[-62,0,0],L_shoulder:[-42,0,16],L_elbow:[-118,0,0],L_hip:[-10,0,4],R_hip:[12,0,-4],L_knee:[14,0,0],R_knee:[10,0,0]}));
-  return compileClip([{t:0,contact:{L:1,R:1},hands:{L:'fist',R:'fist'}},{t:.26,pose:dip,root:{up:-.12},ease:'easeOut'},{t:.42,pose:upHit,root:{fwd:.08,up:.03},ease:'strike'},{t:.54,pose:upHit,root:{fwd:.08,up:.02}},{t:.9,pose:g,root:{fwd:.06,up:0},ease:'easeInOut'},{t:.92,contact:{L:0,R:0}}])}},
- jump_punch:{label:'Nhảy đấm trên không',params:['distance','height','side'],make:({distance=1.35,height=.48}={})=>{let d=Math.max(.35,distance),h=Math.max(.22,height),air=Math.sqrt(2*h/9.8),t1=.22,t2=t1+.08,tApex=+(t2+air*.82).toFixed(4),tHit=+(t2+air*1.42).toFixed(4),tLand=+(t2+air*2).toFixed(4),tCrouch=+(tLand+.16).toFixed(4),tEnd=+(tCrouch+.34).toFixed(4);
-  let crouch=full({chest:[26,0,0],head:[-18,0,0],L_hip:[-62,0,4],R_hip:[-62,0,-4],L_knee:[98,0,0],R_knee:[98,0,0],L_ankle:[-36,0,0],R_ankle:[-36,0,0],L_shoulder:[28,0,10],R_shoulder:[32,0,-10],L_elbow:[-35,0,0],R_elbow:[-45,0,0]}),
-   coilAir=full({hips:[0,-18,0],chest:[6,-26,0],head:[-6,18,0],R_shoulder:[-35,0,-24],R_elbow:[-122,0,0],L_shoulder:[-85,0,14],L_elbow:[-45,0,0],L_hip:[-52,0,4],L_knee:[82,0,0],L_ankle:[15,0,0],R_hip:[16,0,-4],R_knee:[48,0,0],R_ankle:[22,0,0]}),
-   airStrike=full({hips:[0,18,0],chest:[18,28,0],head:[-12,-22,0],R_shoulder:[-94,0,0],R_elbow:[-4,0,0],L_shoulder:[-30,0,20],L_elbow:[-112,0,0],L_hip:[-34,0,4],L_knee:[56,0,0],L_ankle:[12,0,0],R_hip:[14,0,-4],R_knee:[32,0,0],R_ankle:[18,0,0]}),
-   touchDown=full({chest:[14,6,0],L_hip:[-28,0,4],R_hip:[-24,0,-4],L_knee:[36,0,0],R_knee:[34,0,0],L_ankle:[-8,0,0],R_ankle:[-8,0,0],L_shoulder:[-50,0,14],R_shoulder:[-60,0,-12],L_elbow:[-95,0,0],R_elbow:[-65,0,0]});
-  return compileClip([{t:0,contact:{L:1,R:1},hands:{L:'fist',R:'fist'}},{t:t1,pose:crouch,root:{up:-.21,fwd:0},ease:'easeOut'},{t:t2,pose:full({chest:[-4,0,0],L_ankle:[30,0,0],R_ankle:[30,0,0],L_shoulder:[-70,0,12],R_shoulder:[-45,0,-16],R_elbow:[-95,0,0]}),root:{up:.05,fwd:+(d*.1).toFixed(4)},contact:{L:0,R:0},ease:'linear'},
-   {t:tApex,pose:coilAir,root:{up:h,fwd:+(d*.5).toFixed(4)},rootEase:'easeOut',ease:'easeOut'},
-   {t:tHit,pose:airStrike,root:{up:+(Math.max(.14,h*.44)).toFixed(4),fwd:+(d*.84).toFixed(4)},rootEase:'linear',ease:'strike'},
-   {t:tLand,pose:touchDown,root:{up:-.03,fwd:d},rootEase:'easeIn',ease:'easeIn',contact:{L:1,R:1}},
-   {t:tCrouch,pose:crouch,root:{up:-.18,fwd:d},ease:'easeOut'},
-   {t:tEnd,pose:GUARD(),root:{up:0,fwd:d},ease:'easeInOut'},{t:+(tEnd+.02).toFixed(4),contact:{L:0,R:0}}])}},
- skid_back:{label:'Thủ thế trượt / bật lùi',params:['distance'],make:({distance=.1}={})=>{let d=Math.max(.01,Math.abs(distance)),brace=full(merge(P('block'),{chest:[18,0,0],head:[14,0,0],L_knee:[36,0,0],R_knee:[38,0,0],L_hip:[-22,0,6],R_hip:[-18,0,-6],L_ankle:[-14,0,0],R_ankle:[-18,0,0]}));
-  if(d<=.28){let dur=Math.max(.42,d/.28);return compileClip([{t:0,pose:full(P('block')),hands:{L:'fist',R:'fist'},contact:{L:0,R:0}},{t:+(dur*.72).toFixed(4),pose:brace,root:{fwd:+(-d).toFixed(4),up:-.05},rootEase:'smooth',ease:'easeOut'},{t:+dur.toFixed(4),pose:GUARD(),root:{fwd:+(-d).toFixed(4),up:0},ease:'easeInOut'},{t:+(dur+.03).toFixed(4),contact:{L:1,R:1}},{t:+(dur+.06).toFixed(4),contact:{L:0,R:0}}])}
-  // Large knockback arc: airborne pushback so feet clear the floor cleanly, then land and settle with gentle <0.35 m/s skid.
-  let h=Math.min(1.1,Math.max(.22,d*.12)),air=Math.max(.42,Math.min(1.35,Math.sqrt(d/5.2))),tAir=+(air*.5).toFixed(4),tLand=+air.toFixed(4),skid=Math.min(.06,d*.02),tStop=+(tLand+.35).toFixed(4),tEnd=+(tStop+.26).toFixed(4);
-  let airPose=full({chest:[24,0,0],spine:[8,0,0],head:[16,0,0],L_shoulder:[-72,0,-6],R_shoulder:[-72,0,6],L_elbow:[-132,0,0],R_elbow:[-132,0,0],L_hip:[-48,0,6],R_hip:[-42,0,-6],L_knee:[78,0,0],R_knee:[72,0,0],L_ankle:[16,0,0],R_ankle:[14,0,0]});
-  return compileClip([{t:0,pose:full(P('block')),hands:{L:'fist',R:'fist'},contact:{L:0,R:0}},{t:.06,pose:airPose,root:{fwd:-.06,up:.12},rootEase:'linear',ease:'strike'},{t:tAir,pose:airPose,root:{fwd:+(-(d-skid)*.52).toFixed(4),up:h},rootEase:'linear',ease:'easeOut'},{t:tLand,pose:brace,root:{fwd:+(-(d-skid)).toFixed(4),up:-.04},rootEase:'linear',ease:'easeIn'},{t:tStop,pose:brace,root:{fwd:+(-d).toFixed(4),up:-.04},rootEase:'smooth',ease:'easeOut'},{t:tEnd,pose:GUARD(),root:{fwd:+(-d).toFixed(4),up:0},contact:{L:1,R:1},ease:'easeInOut'},{t:+(tEnd+.04).toFixed(4),contact:{L:0,R:0}}])}},
- hit_stagger:{label:'Trúng đòn choáng lùi',params:['distance','side'],make:({distance=.55}={})=>{let d=Math.max(.15,Math.abs(distance)),lift1=full({hips:[-6,-8,0],chest:[-18,12,0],head:[-14,8,0],L_shoulder:[-35,0,26],R_shoulder:[-30,0,-30],L_elbow:[-55,0,0],R_elbow:[-50,0,0],L_hip:[-52,0,6],L_knee:[92,0,0],L_ankle:[18,0,0],R_hip:[4,0,-4],R_knee:[18,0,0],R_ankle:[-8,0,0]}),
-  step2=full({chest:[14,0,0],head:[-8,0,0],L_hip:[4,0,4],L_knee:[18,0,0],L_ankle:[-8,0,0],R_hip:[-52,0,-6],R_knee:[92,0,0],R_ankle:[18,0,0],L_shoulder:[-45,0,14],R_shoulder:[-45,0,-14],L_elbow:[-95,0,0],R_elbow:[-95,0,0]});
-  return compileClip([{t:0,contact:{L:0,R:1}},{t:.07,pose:lift1,root:{fwd:-.02,up:.03},rootEase:'linear',ease:'strike'},{t:.22,pose:lift1,root:{fwd:+(-d*.48).toFixed(4),up:.03},rootEase:'linear',ease:'easeOut'},{t:.34,pose:GUARD(),root:{fwd:+(-d*.52).toFixed(4),up:0},contact:{L:1,R:0},ease:'easeOut'},{t:.42,pose:step2,root:{fwd:+(-d*.56).toFixed(4),up:.03},rootEase:'linear',ease:'easeOut'},{t:.58,pose:step2,root:{fwd:+(-d*.96).toFixed(4),up:.03},rootEase:'linear',ease:'easeOut'},{t:.7,pose:GUARD(),root:{fwd:+(-d).toFixed(4),up:0},contact:{L:1,R:1},ease:'easeInOut'},{t:.74,contact:{L:0,R:0}}])}},
- knockback:{label:'Bị đánh bay văng ngã',params:['distance','height'],make:({distance=3.2,height=.75}={},ctx)=>{let d=Math.max(.8,Math.abs(distance)),h=Math.max(.28,height),lie=full(P('fallen')),up=ctx.groundUp(lie),air=Math.max(.52,Math.min(1.4,Math.sqrt(2*h/9.8)*1.6)),tPeak=+(air*.48).toFixed(4),tHit=+air.toFixed(4),tStop=+(tHit+.38).toFixed(4),
-  flyPose=full({hips:[-42,0,0],spine:[-14,0,0],chest:[-18,0,0],head:[18,0,0],L_shoulder:[-65,0,42],R_shoulder:[-65,0,-42],L_elbow:[-28,0,0],R_elbow:[-28,0,0],L_hip:[-44,0,8],R_hip:[-52,0,-8],L_knee:[68,0,0],R_knee:[74,0,0],L_ankle:[18,0,0],R_ankle:[16,0,0]});
-  return compileClip([{t:0,contact:{L:0,R:0}},{t:.08,pose:flyPose,root:{fwd:-.14,up:.2},rootEase:'linear',ease:'strike'},
-   {t:tPeak,pose:flyPose,root:{fwd:+(-d*.52).toFixed(4),up:h},rootEase:'linear',ease:'easeOut'},
-   {t:tHit,pose:lie,root:{fwd:+(-d).toFixed(4),up:+(up+.03).toFixed(4)},rootEase:'linear',ease:'easeIn'},
-   {t:+(tHit+.15).toFixed(4),pose:merge(lie,{head:[-22,0,0],L_knee:[35,0,0],R_knee:[55,0,0]}),root:{fwd:+(-d).toFixed(4),up:+(up+.05).toFixed(4)},rootEase:'smooth',ease:'easeOut'},
-   {t:tStop,pose:lie,root:{fwd:+(-d).toFixed(4),up},rootEase:'smooth',ease:'easeInOut'}])}},
 };
 export function concatClips(clips,overlap=0){let out={},t=0,root={fwd:0,side:0,up:0,turn:0};for(let c of clips){let base=t,last={};for(let k in c.channels){let rk=k.startsWith('$root.')?k.slice(6):null;for(let key of c.channels[k]){let v=key[1];if(rk){v=rk==='up'?v:v+root[rk];last[rk]=v}(out[k]||(out[k]=[])).push([+(base+key[0]).toFixed(4),v,...key.slice(2)])}}
   for(let r of ['fwd','side','turn'])if(last[r]!==undefined)root[r]=last[r];t=base+c.duration+overlap}
@@ -170,10 +149,13 @@ export function mirrorClip(c){let ch={};for(let k in c.channels){let [j,ax]=k.sp
 export function listMotions(p){return {...Object.fromEntries(Object.entries(MOTIONS).map(([k,m])=>[k,{label:m.label,params:m.params,builtIn:true}])),...Object.fromEntries(Object.entries(p?.library?.motions||{}).map(([k,m])=>[k,{label:m.label||k,params:['direction','side'],builtIn:false}]))}}
 // Insert a clip for one actor at t0. opts: speed (time ×), duration (s, overrides speed), direction (deg), side ('L'|'R' mirrors
 // a right-handed motion), distance/height (generators), note (string|false). Same JSON result as manual editing.
+// side: 'L'/'R' (also 'left'/'right', 'trái'/'phải'). punch/kick/spin: which limb; dodge: which way to lean (default L).
+export function normSide(s){if(s==null||s==='')return null;let k=String(s).trim().toLowerCase();if(k==='l'||k==='left'||k==='trái'||k==='trai')return 'L';if(k==='r'||k==='right'||k==='phải'||k==='phai')return 'R';throw Error(`side phải là L/R (hoặc left/right, trái/phải), không phải "${s}"`)}
 export function applyMotion(p,actor,name,t0,opts={}){if(!p.characters.some(c=>c.id===actor))throw Error(`Không có nhân vật "${actor}" (có: ${p.characters.map(c=>c.id).join(', ')||'chưa có ai'})`);let ctx={groundUp:pose=>{let l=evalLocal(p,actor,t0);let w=fk({...l,pos:[0,0,0],yaw:0,rot:pose});return -lowestPoint(w)-l.pos[1]}};
  {let l=evalPose(p,actor,snap(p,t0)),w=fk(l),dy=(l.yaw+(opts.direction||0))*R,d=[Math.sin(dy),Math.cos(dy)];ctx.feet={L:(w.pos.L_ankle[0]-l.pos[0])*d[0]+(w.pos.L_ankle[2]-l.pos[2])*d[1],R:(w.pos.R_ankle[0]-l.pos[0])*d[0]+(w.pos.R_ankle[2]-l.pos[2])*d[1]};let rt=[d[1],-d[0]];ctx.lat={L:(w.pos.L_ankle[0]-w.pos.L_hip[0])*rt[0]+(w.pos.L_ankle[2]-w.pos.L_hip[2])*rt[1],R:(w.pos.R_ankle[0]-w.pos.R_hip[0])*rt[0]+(w.pos.R_ankle[2]-w.pos.R_hip[2])*rt[1]}}
  let clip=MOTIONS[name]?MOTIONS[name].make(opts,ctx):p.library?.motions?.[name]?clone(p.library.motions[name]):null;if(!clip)throw Error('Chuyển động không có: '+name);
- let defaultSide=name==='dodge'?'L':'R',sided=!MOTIONS[name]||MOTIONS[name].params.includes('side');if(opts.mirror||(sided&&opts.side&&opts.side!==defaultSide))clip=mirrorClip(clip);
+ let defaultSide=name==='dodge'?'L':'R',sided=!MOTIONS[name]||MOTIONS[name].params.includes('side'),side=normSide(opts.side);if(opts.mirror||(sided&&side&&side!==defaultSide))clip=mirrorClip(clip);
+ if(opts.skip?.length){const sk=new Set(opts.skip);for(const k of Object.keys(clip.channels))if(sk.has(k.split('.')[0]))delete clip.channels[k]}/* e.g. keep a sword arm as it is while dodging */
  let speed=opts.duration?clip.duration/opts.duration:(opts.speed||1),label=MOTIONS[name]?.label||clip.label||name;
  let loco=['walk','run'].includes(name),turnFirst=loco&&Math.abs(opts.direction||0)>1;
  if(turnFirst){// turn in place on the balls of both feet, then walk straight ahead
@@ -229,52 +211,52 @@ export function uniqueObjectName(p,base){let used=new Set((p.objects||[]).map((o
 // Thư viện đạo cụ dựng sẵn. Trục dài luôn là X, chuôi / báng ở đầu -X để "Đặt khít vào lòng bàn tay" cầm đúng chuôi.
 // size là kích thước thật (m); vật vẫn là hộp bao khi tính toán, shape chỉ đổi hình hiển thị 3D.
 export const PROP_SHAPES={
- greatsword:{label:'Đại kiếm',group:'Vũ khí',unit:'cm',size:[1.4,.32,.09],color:'#526c89',desc:'đại kiếm fantasy bản rộng, chắn tay trang trí'},
- scissors:{label:'Kéo đóng',group:'Dụng cụ',unit:'cm',size:[.23,.11,.025],color:'#497ca0',desc:'kéo hai vòng tay cầm, tư thế đóng'},
- scissors_open:{label:'Kéo mở',group:'Dụng cụ',unit:'cm',size:[.23,.16,.025],color:'#497ca0',desc:'kéo hai vòng tay cầm, tư thế mở'},
- cleaver:{label:'Dao bếp bản rộng',group:'Dụng cụ',unit:'cm',size:[.34,.11,.03],color:'#73523d',desc:'dao bếp bản rộng, cán gỗ'},
- wrench:{label:'Cờ lê',group:'Dụng cụ',unit:'cm',size:[.25,.065,.018],color:'#8b9cac',desc:'cờ lê hai đầu, màu thép'},
- screwdriver:{label:'Tua vít',group:'Dụng cụ',unit:'cm',size:[.22,.035,.035],color:'#dd8240',desc:'tua vít cán nhựa'},
- flashlight:{label:'Đèn pin',group:'Dụng cụ',unit:'cm',size:[.22,.06,.06],color:'#445b74',desc:'đèn pin cầm tay'},
- shovel:{label:'Xẻng',group:'Dụng cụ',unit:'cm',size:[1.05,.25,.08],color:'#71523d',desc:'xẻng cán gỗ, lưỡi thép'},
+ greatsword:{label:'Đại kiếm',group:'Vũ khí',size:[1.4,.32,.09],color:'#526c89',desc:'đại kiếm fantasy bản rộng, chắn tay trang trí'},
+ scissors:{label:'Kéo đóng',group:'Dụng cụ',size:[.23,.11,.025],color:'#497ca0',desc:'kéo hai vòng tay cầm, tư thế đóng'},
+ scissors_open:{label:'Kéo mở',group:'Dụng cụ',size:[.23,.16,.025],color:'#497ca0',desc:'kéo hai vòng tay cầm, tư thế mở'},
+ cleaver:{label:'Dao bếp bản rộng',group:'Dụng cụ',size:[.34,.11,.03],color:'#73523d',desc:'dao bếp bản rộng, cán gỗ'},
+ wrench:{label:'Cờ lê',group:'Dụng cụ',size:[.25,.065,.018],color:'#8b9cac',desc:'cờ lê hai đầu, màu thép'},
+ screwdriver:{label:'Tua vít',group:'Dụng cụ',size:[.22,.035,.035],color:'#dd8240',desc:'tua vít cán nhựa'},
+ flashlight:{label:'Đèn pin',group:'Dụng cụ',size:[.22,.06,.06],color:'#445b74',desc:'đèn pin cầm tay'},
+ shovel:{label:'Xẻng',group:'Dụng cụ',size:[1.05,.25,.08],color:'#71523d',desc:'xẻng cán gỗ, lưỡi thép'},
 
- sword:{label:'Kiếm',group:'Vũ khí',unit:'cm',size:[1,.2,.04],color:'#c9d1d9',desc:'kiếm thẳng hai lưỡi, chuôi bọc da, chắn tay bằng đồng'},
- saber:{label:'Đao',group:'Vũ khí',unit:'cm',size:[1.05,.12,.04],color:'#c9d1d9',desc:'đao một lưỡi bản rộng, lưỡi hơi cong'},
- katana:{label:'Kiếm Nhật',group:'Vũ khí',unit:'cm',size:[1.02,.08,.08],color:'#c9d1d9',desc:'katana lưỡi cong, chuôi quấn dây, tsuba tròn'},
- dagger:{label:'Dao găm',group:'Vũ khí',unit:'cm',size:[.32,.08,.03],color:'#c9d1d9',desc:'dao găm lưỡi nhọn hai cạnh'},
- knife:{label:'Dao',group:'Vũ khí',unit:'cm',size:[.3,.05,.025],color:'#c9d1d9',desc:'dao một lưỡi, cán gỗ'},
- spear:{label:'Giáo',group:'Vũ khí',unit:'cm',size:[2.15,.1,.06],color:'#8b5a2b',desc:'giáo cán gỗ dài, mũi thép hình lá'},
- staff:{label:'Gậy',group:'Vũ khí',unit:'cm',size:[1.6,.04,.04],color:'#8b5a2b',desc:'gậy gỗ tròn'},
- axe:{label:'Rìu',group:'Vũ khí',unit:'cm',size:[.7,.26,.04],color:'#8b5a2b',desc:'rìu cán gỗ, lưỡi thép'},
- hammer:{label:'Búa',group:'Vũ khí',unit:'cm',size:[.5,.16,.08],color:'#8b5a2b',desc:'búa cán gỗ, đầu sắt'},
- pistol:{label:'Súng ngắn',group:'Vũ khí',unit:'cm',size:[.2,.14,.035],color:'#2b2e33',desc:'súng ngắn bán tự động màu đen'},
- rifle:{label:'Súng trường',group:'Vũ khí',unit:'cm',size:[1.05,.24,.06],color:'#2b2e33',desc:'súng trường báng gỗ, nòng thép, có ống ngắm'},
- shotgun:{label:'Súng săn',group:'Vũ khí',unit:'cm',size:[1.1,.16,.05],color:'#2b2e33',desc:'súng săn hai nòng, báng gỗ'},
- bow:{label:'Cung',group:'Vũ khí',unit:'cm',size:[1.3,.3,.04],color:'#8b5a2b',desc:'cung gỗ có dây'},
- shield:{label:'Khiên',group:'Vũ khí',unit:'cm',size:[.6,.6,.08],color:'#7a4a2a',desc:'khiên tròn gỗ bọc viền sắt'},
- bat:{label:'Gậy bóng chày',group:'Vũ khí',unit:'cm',size:[.85,.07,.07],color:'#c49a6c',desc:'gậy bóng chày gỗ'},
- chair:{label:'Ghế',group:'Đồ vật',unit:'cm',size:[.45,.9,.45],color:'#8b5a2b',desc:'ghế gỗ có lưng tựa'},
- table:{label:'Bàn',group:'Đồ vật',unit:'cm',size:[1.2,.75,.7],color:'#8b5a2b',desc:'bàn gỗ bốn chân'},
- crate:{label:'Thùng gỗ',group:'Đồ vật',unit:'cm',size:[.6,.6,.6],color:'#9a6b3f',desc:'thùng gỗ đóng nẹp'},
- barrel:{label:'Thùng phuy',group:'Đồ vật',unit:'cm',size:[.58,.88,.58],color:'#3f6b8a',desc:'thùng phuy sắt sơn xanh'},
- bottle:{label:'Chai',group:'Đồ vật',unit:'cm',size:[.08,.3,.08],color:'#2f7a4a',desc:'chai thuỷ tinh xanh'},
- cup:{label:'Cốc',group:'Đồ vật',unit:'cm',size:[.09,.1,.09],color:'#e8e2d6',desc:'cốc sứ có quai'},
- phone:{label:'Điện thoại',group:'Đồ vật',unit:'mm',size:[.075,.155,.009],color:'#1c1f24',desc:'điện thoại thông minh màn hình đen'},
- book:{label:'Sách',group:'Đồ vật',unit:'cm',size:[.16,.23,.035],color:'#7a2e2e',desc:'quyển sách bìa cứng'},
- ball:{label:'Quả bóng',group:'Đồ vật',unit:'cm',size:[.22,.22,.22],color:'#e8e2d6',desc:'quả bóng'},
- box:{label:'Khối hộp',group:'Bối cảnh',unit:'m',size:[1,1,1],color:'#788577',desc:'khối hộp'},
- floor:{label:'Sàn',group:'Bối cảnh',unit:'m',size:[12,.1,12],color:'#586676',desc:'mặt sàn phẳng'},
- wall:{label:'Tường',group:'Bối cảnh',unit:'m',size:[4,3,.2],color:'#8994a0',desc:'tường phẳng'},
- tree:{label:'Cây',group:'Bối cảnh',unit:'m',size:[1.5,3,1.5],color:'#54865b',desc:'cây xanh'},
- house:{label:'Nhà',group:'Bối cảnh',unit:'m',size:[4,4,4],color:'#a39482',desc:'nhà mái dốc'},
- rock:{label:'Tảng đá',group:'Đồ vật',unit:'cm',size:[.6,.4,.5],color:'#7d7a74',desc:'tảng đá xám'},
+ sword:{label:'Kiếm',group:'Vũ khí',size:[1,.2,.04],color:'#c9d1d9',desc:'kiếm thẳng hai lưỡi, chuôi bọc da, chắn tay bằng đồng'},
+ saber:{label:'Đao',group:'Vũ khí',size:[1.05,.12,.04],color:'#c9d1d9',desc:'đao một lưỡi bản rộng, lưỡi hơi cong'},
+ katana:{label:'Kiếm Nhật',group:'Vũ khí',size:[1.02,.08,.08],color:'#c9d1d9',desc:'katana lưỡi cong, chuôi quấn dây, tsuba tròn'},
+ dagger:{label:'Dao găm',group:'Vũ khí',size:[.32,.08,.03],color:'#c9d1d9',desc:'dao găm lưỡi nhọn hai cạnh'},
+ knife:{label:'Dao',group:'Vũ khí',size:[.3,.05,.025],color:'#c9d1d9',desc:'dao một lưỡi, cán gỗ'},
+ spear:{label:'Giáo',group:'Vũ khí',size:[2.15,.1,.06],color:'#8b5a2b',desc:'giáo cán gỗ dài, mũi thép hình lá'},
+ staff:{label:'Gậy',group:'Vũ khí',size:[1.6,.04,.04],color:'#8b5a2b',desc:'gậy gỗ tròn'},
+ axe:{label:'Rìu',group:'Vũ khí',size:[.7,.26,.04],color:'#8b5a2b',desc:'rìu cán gỗ, lưỡi thép'},
+ hammer:{label:'Búa',group:'Vũ khí',size:[.5,.16,.08],color:'#8b5a2b',desc:'búa cán gỗ, đầu sắt'},
+ pistol:{label:'Súng ngắn',group:'Vũ khí',size:[.2,.14,.035],color:'#2b2e33',desc:'súng ngắn bán tự động màu đen'},
+ rifle:{label:'Súng trường',group:'Vũ khí',size:[1.05,.24,.06],color:'#2b2e33',desc:'súng trường báng gỗ, nòng thép, có ống ngắm'},
+ shotgun:{label:'Súng săn',group:'Vũ khí',size:[1.1,.16,.05],color:'#2b2e33',desc:'súng săn hai nòng, báng gỗ'},
+ bow:{label:'Cung',group:'Vũ khí',size:[1.3,.3,.04],color:'#8b5a2b',desc:'cung gỗ có dây'},
+ shield:{label:'Khiên',group:'Vũ khí',size:[.6,.6,.08],color:'#7a4a2a',desc:'khiên tròn gỗ bọc viền sắt'},
+ bat:{label:'Gậy bóng chày',group:'Vũ khí',size:[.85,.07,.07],color:'#c49a6c',desc:'gậy bóng chày gỗ'},
+ chair:{label:'Ghế',group:'Đồ vật',size:[.45,.9,.45],color:'#8b5a2b',desc:'ghế gỗ có lưng tựa'},
+ table:{label:'Bàn',group:'Đồ vật',size:[1.2,.75,.7],color:'#8b5a2b',desc:'bàn gỗ bốn chân'},
+ crate:{label:'Thùng gỗ',group:'Đồ vật',size:[.6,.6,.6],color:'#9a6b3f',desc:'thùng gỗ đóng nẹp'},
+ barrel:{label:'Thùng phuy',group:'Đồ vật',size:[.58,.88,.58],color:'#3f6b8a',desc:'thùng phuy sắt sơn xanh'},
+ bottle:{label:'Chai',group:'Đồ vật',size:[.08,.3,.08],color:'#2f7a4a',desc:'chai thuỷ tinh xanh'},
+ cup:{label:'Cốc',group:'Đồ vật',size:[.09,.1,.09],color:'#e8e2d6',desc:'cốc sứ có quai'},
+ phone:{label:'Điện thoại',group:'Đồ vật',size:[.075,.155,.009],color:'#1c1f24',desc:'điện thoại thông minh màn hình đen'},
+ book:{label:'Sách',group:'Đồ vật',size:[.16,.23,.035],color:'#7a2e2e',desc:'quyển sách bìa cứng'},
+ ball:{label:'Quả bóng',group:'Đồ vật',size:[.22,.22,.22],color:'#e8e2d6',desc:'quả bóng'},
+ box:{label:'Khối hộp',group:'Bối cảnh',size:[1,1,1],color:'#788577',desc:'khối hộp'},
+ floor:{label:'Sàn',group:'Bối cảnh',size:[12,.1,12],color:'#586676',desc:'mặt sàn phẳng'},
+ wall:{label:'Tường',group:'Bối cảnh',size:[4,3,.2],color:'#8994a0',desc:'tường phẳng'},
+ tree:{label:'Cây',group:'Bối cảnh',size:[1.5,3,1.5],color:'#54865b',desc:'cây xanh'},
+ house:{label:'Nhà',group:'Bối cảnh',size:[4,4,4],color:'#a39482',desc:'nhà mái dốc'},
+ rock:{label:'Tảng đá',group:'Đồ vật',size:[.6,.4,.5],color:'#7d7a74',desc:'tảng đá xám'},
 };
-export function addObject(p,{name,desc,position=[0,.25,0],size=[.5,.5,.5],color,shape,unit,terrain,structure}={}){p.objects=p.objects||[];let i=p.objects.length,sz=size.map(Number),sh=PROP_SHAPES[shape]?shape:undefined,u=isValidUnit(unit)?unit:(sh&&PROP_SHAPES[sh].unit)||defaultObjectUnit({shape:sh,size:sz,terrain,structure});let o={name:uniqueObjectName(p,(name||'').trim()||`Vật thể ${i+1}`),...(desc?{desc}:{}),...(sh?{shape:sh}:{}),unit:u,...(terrain?{terrain:true}:{}),...(structure?{structure}:{}),position:position.map(Number),size:sz,color:color||PROP_COLORS[i%PROP_COLORS.length]};p.objects.push(o);return i}
+export function addObject(p,{name,desc,position=[0,.25,0],size=[.5,.5,.5],color,shape}={}){p.objects=p.objects||[];let i=p.objects.length,o={name:uniqueObjectName(p,(name||'').trim()||`Vật thể ${i+1}`),...(desc?{desc}:{}),...(PROP_SHAPES[shape]?{shape}:{}),position:position.map(Number),size:size.map(Number),color:color||PROP_COLORS[i%PROP_COLORS.length]};p.objects.push(o);return i}
 // Remove prop i; tracks of later props are renumbered so their animation stays attached to the right box.
 export function removeObject(p,i){if(!p.objects?.[i])throw Error('Không có vật thể '+i);p.objects.splice(i,1);if(p.livePins)p.livePins=p.livePins.filter(c=>c.reference?.kind!=='object'||c.reference.index!==i).map(c=>{if(c.reference?.kind==='object'&&c.reference.index>i)c.reference.index--;return c});p.tracks=p.tracks.filter(t=>t.actor!=='@object:'+i).map(t=>{let m=/^@object:(\d+)$/.exec(t.actor);return m&&+m[1]>i?{...t,actor:'@object:'+(+m[1]-1)}:t});return p.objects.length}
 // Duplicate prop i as a static copy at its pose at time t, shifted by `offset`.
 export function duplicateObject(p,i,t=0,offset=[.6,0,0]){let o=p.objects?.[i];if(!o)throw Error('Không có vật thể '+i);let tr=ax=>p.tracks.find(x=>x.actor==='@object:'+i&&x.axis===ax),val=(ax,d)=>{let k=tr(ax);return k?sample(k.keys,t):d};
- let pos=[0,1,2].map(k=>val('p'+'xyz'[k],o.position[k])+offset[k]),size=[0,1,2].map(k=>val('s'+'xyz'[k],o.size[k]));let j=addObject(p,{name:uniqueObjectName(p,objectName(o,i)),desc:o.desc,position:pos,size,color:o.color,shape:o.shape,unit:o.unit,terrain:o.terrain,structure:o.structure});
+ let pos=[0,1,2].map(k=>val('p'+'xyz'[k],o.position[k])+offset[k]),size=[0,1,2].map(k=>val('s'+'xyz'[k],o.size[k]));let j=addObject(p,{name:uniqueObjectName(p,objectName(o,i)),desc:o.desc,position:pos,size,color:o.color,shape:o.shape});
  for(let k=0;k<3;k++){let r=val('r'+'xyz'[k],0);if(Math.abs(r)>1e-6)p.tracks.push({actor:'@object:'+j,joint:'$root',axis:'r'+'xyz'[k],keys:[[0,+r.toFixed(3)]]})}return j}
 export function addNote(p,{t,until,text,actor,motion}){p.notes=p.notes||[];let n={t:snap(p,t),text};if(until!==undefined)n.until=snap(p,until);if(actor)n.actor=actor;if(motion)n.motion=motion;p.notes.push(n);p.notes.sort((a,b)=>a.t-b.t);return n}
 export function setCamera(p,{at=0,azimuth=0,elevation=15,distance=5,target=[0,1,0],ease='smooth'}){p.cameraKeys=p.cameraKeys||[];let t=snap(p,at);p.cameraKeys=p.cameraKeys.filter(k=>frameOf(p,k[0])!==frameOf(p,t));p.cameraKeys.push([t,azimuth,elevation,distance,ease,...target]);p.cameraKeys.sort((a,b)=>a[0]-b[0])}
@@ -290,20 +272,20 @@ export function makePrompt(p,{aspect='16:9',style=''}={}){let L=[],cam=p.cameraK
  L.push('','CHARACTERS:');for(let c of p.characters){let l=evalLocal(p,c.id,0);let nm=typeof c.name==='string'&&c.name.trim()?` = "${c.name.trim()}"`:'';L.push(`- ${c.id}${nm}${c.desc?`: ${c.desc}`:''} (${c.color||''} mannequin): starts at x=${l.pos[0].toFixed(2)}, z=${l.pos[2].toFixed(2)}, facing ${Math.round(l.yaw)}°.`)}
  if(p.objects?.length){L.push('','PROPS / SET (each box in the reference is one of these objects):');p.objects.forEach((o,i)=>{let tr=p.tracks.filter(t=>t.actor==='@object:'+i&&t.keys.length>1&&!isAttachTrack(t)&&varies(t)),mv='';if(tr.length){let ts=tr.flatMap(t=>t.keys.map(k=>k[0])),what=[...new Set(tr.map(t=>({p:'moves',r:'rotates',s:'changes size'})[t.axis[0]]))].join(', ');mv=` — ${what} between ${Math.min(...ts).toFixed(1)}s and ${Math.max(...ts).toFixed(1)}s`}
   let hs=propHolds(p,i).map(h=>{let after=propTransform(p,i,Math.min(p.duration,h.to+.6)),end=propTransform(p,i,p.duration);return `held in ${h.by}'s ${({R_wrist:'right hand',L_wrist:'left hand',chest:'back',hips:'hip',head:'head'})[h.joint]||h.joint} ${h.from.toFixed(1)}–${h.to.toFixed(1)}s`+(h.to<p.duration-1e-6&&!attachAt(p,i,h.to+1e-3)?`, then released and ends at x=${end.pos[0].toFixed(2)}, z=${end.pos[2].toFixed(2)}${propLowest(end)<.05?' on the floor':''}`:'')}).join('; ');
-  let t0=propTransform(p,i,0),u=objectUnit(o),dim=formatDimensions(t0.size,u);L.push(`- "${objectName(o,i)}"${o.desc?`: ${o.desc}`:''} (${dim}${u!=='m'?` = ${t0.size.map(v=>+(+v).toFixed(2)).join('×')} m`:''}, starts at x=${t0.pos[0].toFixed(2)}, y=${t0.pos[1].toFixed(2)}, z=${t0.pos[2].toFixed(2)})${mv}${hs?' — '+hs:''}`)})}
+  let t0=propTransform(p,i,0);L.push(`- "${objectName(o,i)}"${o.desc?`: ${o.desc}`:''} (box ${t0.size.map(v=>+(+v).toFixed(2)).join('×')} m, starts at x=${t0.pos[0].toFixed(2)}, y=${t0.pos[1].toFixed(2)}, z=${t0.pos[2].toFixed(2)})${mv}${hs?' — '+hs:''}`)})}
  L.push('','CAMERA:');cam.forEach((k,i)=>{let prev=cam[i-1],move='';if(prev){let da=k[1]-prev[1],dd=k[3]-prev[3];move=[Math.abs(da)>5?`orbit ${da>0?'left':'right'} ${Math.abs(Math.round(da))}°`:'',dd<-.4?'push in':dd>.4?'pull out':''].filter(Boolean).join(', ')||'hold'}L.push(`- ${k[0].toFixed(1)}s: ${shot(k[3])}, ${angle(k[2])}, ${side(k[1])}${move?` (${move}, ${k[4]||'smooth'})`:''}`)});
  L.push('','ACTION BEATS:');let notes=(p.notes||[]).slice().sort((a,b)=>a.t-b.t);if(notes.length)for(let n of notes)L.push(`- ${n.t.toFixed(1)}${n.until!==undefined?'–'+n.until.toFixed(1):''}s: ${n.text}`);else L.push('- (no notes — describe the action here)');
  L.push('','RENDER:',`- Replace mannequins with the final characters; keep exact poses, contact with the ground and timing.${style?' Style: '+style+'.':''}`,'- No extra cuts, no extra characters, no text overlays.');return L.join('\n')}
 
 // ---------------------------------------------------------------- agent API (same JSON as the UI)
-export const COMMANDS=['character','object','duration','fps','pose','joints','motion','hand','key','contact','camera','frame','note','mirror','saveMotion','retime','moveKeys','optimize','face','reach','approach','allowContact','removeObject','rename','grab','release','drop','snapToHand','touch'];
+export const COMMANDS=['character','object','duration','fps','pose','joints','motion','hand','key','contact','camera','frame','note','mirror','saveMotion','retime','moveKeys','optimize','face','reach','approach','allowContact','removeObject','rename','grab','release','drop','snapToHand','touch','hit','evade','expect','equip'];
 export function newProject({fps=30,duration=10}={}){return {schemaVersion:SCHEMA_VERSION,app:APP_VERSION,fps,duration,characters:[],objects:[],tracks:[],cameraKeys:[[0,0,15,5,'smooth',0,1,0]],notes:[]}}
 // at: number | "end" | "end+0.2" | "end-0.1" (relative to the end of this actor's previous motion/command).
 export function runCommands(input,commands){let p=input?migrate(input):newProject(),ends={},results=[];let at=(c)=>{let a=c.at??0;if(typeof a==='string'){let m=/^end([+-][\d.]+)?$/.exec(a.trim());if(!m)throw Error('at không hợp lệ: '+a);a=(ends[c.actor]??0)+(m[1]?+m[1]:0)}return Math.max(0,+a)};
  commands.forEach((c,i)=>{try{let r=null,t;switch(c.op){
   case 'touch':{r=planTouch(p,c);p=r.project;ends[c.actor]=c.to;break}
   case 'character':{if(p.characters.some(x=>x.id===c.id))throw Error('Trùng id '+c.id);p.characters.push({id:c.id,...(c.name?{name:c.name}:{}),...(c.desc?{desc:c.desc}:{}),position:c.position||[0,0,0],yaw:c.yaw||0,color:c.color||['#65caff','#ff9865','#84ed83','#bf9aff'][p.characters.length%4]});break}
-  case 'object':r=addObject(p,{name:c.name||c.id,desc:c.desc,position:c.position||[0,.5,0],size:c.size||[1,1,1],color:c.color,shape:c.shape,unit:c.unit,terrain:c.terrain,structure:c.structure});if(c.id)p.objects[r].id=c.id;break;
+  case 'object':r=addObject(p,{name:c.name||c.id,desc:c.desc,position:c.position||[0,.5,0],size:c.size||[1,1,1],color:c.color});if(c.id)p.objects[r].id=c.id;break;
   case 'removeObject':{let i=Number.isInteger(c.index)?c.index:(p.objects||[]).findIndex((o,k)=>objectName(o,k)===c.name);if(i<0)throw Error('Không tìm thấy vật thể '+(c.name??c.index));removeObject(p,i);break}
   case 'rename':{if(c.actor){let ch=p.characters.find(x=>x.id===c.actor);if(!ch)throw Error('Không có nhân vật '+c.actor);if(c.name!==undefined)ch.name=c.name;if(c.desc!==undefined)ch.desc=c.desc}else{let o=p.objects?.[c.index];if(!o)throw Error('Không có vật thể '+c.index);if(c.name)o.name=c.name;if(c.desc!==undefined)o.desc=c.desc}break}
   case 'duration':p.duration=c.value;break;case 'fps':p.fps=c.value;break;
@@ -325,6 +307,9 @@ export function runCommands(input,commands){let p=input?migrate(input):newProjec
   case 'reach':t=at(c);r=reach(p,c.actor,c.limb,c.target,t,c);if(!r.reached&&c.strict)throw Error(`không với tới (thiếu ${r.error}m)`);break;
   case 'approach':t=at(c);r=approach(p,c.actor,c.target,t,c);ends[c.actor]=r.end;break;
   case 'allowContact':allowContact(p,c);break;
+  case 'hit':case 'evade':{let {project:q,...rest}=(c.op==='hit'?hit:evade)(p,{...c,at:at(c)});p=q;r=rest;if(rest.end!=null)ends[c.actor]=rest.end;break}
+  case 'expect':r=expect(p,c);break;
+  case 'equip':{t=at(c);let joint=(normSide(c.hand)||'R')+'_wrist',i;if(c.object!=null){i=propIndex(p,c.object);equipObject(p,i,c.actor,joint,t,c)}else{i=addEquippedProp(p,c.shape||'sword',c.actor,joint,t,{position:c.position||[0,.25,0]});if(c.name)p.objects[i].name=c.name;if(c.desc)p.objects[i].desc=c.desc}r={object:i,part:'prop:'+i,name:p.objects[i].name};break}
   case 'grab':t=at(c);r=grabObject(p,c.object,c.actor,c.joint||(c.hand==='L'?'L_wrist':'R_wrist'),t,c);break;
   case 'release':t=at(c);r=releaseObject(p,c.object,t,c);break;
   case 'drop':t=at(c);r=dropObject(p,c.object,t,c);break;
@@ -344,7 +329,12 @@ export function catalog(){return {app:APP_VERSION,schemaVersion:SCHEMA_VERSION,c
 // ================= v0.13 agent helpers: aim, reach (IK), approach, intended contacts, bake to v0.11 =================
 function wrapNear(v,ref){return v+Math.round((ref-v)/360)*360}
 // Write a joint rotation as keys, keeping Euler angles continuous with the current curve (no ±360° flips).
-export function writeRot(p,actor,joint,t,vec,ease='smooth'){let cur=evalLocal(p,actor,t).rot[joint]||[0,0,0];vec.forEach((v,k)=>setKey(p,actor,joint,'xyz'[k],t,+wrapNear(v,cur[k]).toFixed(3),ease))}
+// Euler XYZ has two triples for every rotation: (x,y,z) and (x+180, 180−y, z+180). IK may return either one;
+// keep the triple that moves least from the current pose (and stays inside the joint range), so the joint
+// never spins ~200° between two keys.
+export function nearEuler(vec,cur,joint){let opts=[vec,[vec[0]+180,180-vec[1],vec[2]+180]].map(v=>v.map((x,k)=>wrapNear(x,cur[k])));
+ let cost=v=>v.reduce((s,x,k)=>{let l=joint&&jointLimit(joint,'xyz'[k]),out=l?Math.max(0,l[0]-x,x-l[1]):0;return s+Math.abs(x-cur[k])+4*out},0);return cost(opts[1])<cost(opts[0])-1e-6?opts[1]:opts[0]}
+export function writeRot(p,actor,joint,t,vec,ease='smooth'){let cur=evalLocal(p,actor,t).rot[joint]||[0,0,0];nearEuler(vec,cur,joint).forEach((v,k)=>setKey(p,actor,joint,'xyz'[k],t,+v.toFixed(3),ease))}
 export const worldAt=(p,actor,t)=>fk(evalPose(p,actor,t));
 // target: [x,z] | [x,y,z] | "ActorId" (hips) | {actor, joint, offset:[x,y,z]}
 export function targetPoint(p,target,t){if(Array.isArray(target))return target.length===2?[target[0],1,target[1]]:target.slice();if(typeof target==='string')target={actor:target,joint:'hips'};let w=worldAt(p,target.actor,t);let q=w.pos[target.joint||'hips'];if(!q)throw Error('Không có khớp '+target.joint);return target.offset?q.map((v,i)=>v+target.offset[i]):q.slice()}
@@ -363,8 +353,12 @@ export function reach(p,actor,limb,target,t,{stop=0,ease='smooth',hold=0,lean=tr
  let got=worldAt(p,actor,t).pos[ch[2]],err=Math.hypot(...got.map((v,i)=>v-res.goal[i]));return {reached:err<.02,error:+err.toFixed(3),hipsLean:+leanZ.toFixed(2)}}
 const V3n=a=>{let l=Math.hypot(...a)||1;return a.map(v=>v/l)};
 // Walk (or run) so the actor ends `distance` m (hips to hips) from the target, then face it.
-export function approach(p,actor,target,t0,{distance=.9,run=false,speed,note}={}){let l=evalLocal(p,actor,t0),q=targetPoint(p,target,t0),w=worldAt(p,actor,t0).pos.hips,dx=q[0]-w[0],dz=q[2]-w[2],d=Math.hypot(dx,dz),travel=d-distance;if(travel<.15)return {start:t0,end:t0,travel:0,...faceTarget(p,actor,target,t0)};
- let dir=((Math.atan2(dx,dz)/R-l.yaw)%360+540)%360-180,r=applyMotion(p,actor,run?'run':'walk',t0,{distance:+travel.toFixed(3),direction:+dir.toFixed(2),speed,note});let f=faceTarget(p,actor,target,r.end,{duration:.2});return {...r,travel:+travel.toFixed(3),end:f.end}}
+// Arm joints (and hand presets). A character holding a weapon keeps them as they are while walking or dodging, so the
+// sword stays in guard instead of swinging with the walk cycle or dropping into a boxing guard.
+export const ARM_JOINTS=['L_shoulder','L_elbow','L_forearm','L_wrist','L_hand','R_shoulder','R_elbow','R_forearm','R_wrist','R_hand'];
+export const holdsProp=(p,actor,t)=>(p.objects||[]).some((o,i)=>attachAt(p,i,t)?.to===actor);
+export function approach(p,actor,target,t0,{distance=.9,run=false,speed,note,keepArms}={}){let l=evalLocal(p,actor,t0),q=targetPoint(p,target,t0),w=worldAt(p,actor,t0).pos.hips,dx=q[0]-w[0],dz=q[2]-w[2],d=Math.hypot(dx,dz),travel=d-distance;if(travel<.03)return {start:t0,end:t0,travel:0,...faceTarget(p,actor,target,t0)};
+ let dir=((Math.atan2(dx,dz)/R-l.yaw)%360+540)%360-180,r=applyMotion(p,actor,run?'run':'walk',t0,{distance:+travel.toFixed(3),direction:+dir.toFixed(2),speed,note,skip:(keepArms??holdsProp(p,actor,t0))?ARM_JOINTS:undefined});let f=faceTarget(p,actor,target,r.end,{duration:.2});return {...r,travel:+travel.toFixed(3),end:f.end}}
 export function allowContact(p,{from,to,actors}){p.intendedContacts=p.intendedContacts||[];p.intendedContacts.push({from:snap(p,from),to:snap(p,to),...(actors?{actors}:{})})}
 // Snapshot for agents: world joint positions, facing, contacts and closest approach between characters at time t.
 export function inspect(p,t,{joints=['hips','head','chest','L_wrist','R_wrist','L_ankle','R_ankle']}={}){let out={time:t,characters:{}},ws={};for(let c of p.characters){let l=evalPose(p,c.id,t),w=fk(l);ws[c.id]=w;out.characters[c.id]={root:l.pos.map(v=>+v.toFixed(3)),yaw:+l.yaw.toFixed(2),contact:{L:contactValueAt(p,c.id,'L',t),R:contactValueAt(p,c.id,'R',t)},joints:Object.fromEntries(joints.map(j=>[j,w.pos[j].map(v=>+v.toFixed(3))]))}}
@@ -393,8 +387,8 @@ const PART={'hips→spine':'pelvis','spine→chest':'torso','chest→neck':'uppe
 const partName=seg=>{if(PART[seg])return PART[seg];if(/^[LR]_wrist→[LR]_finger$/.test(seg))return (seg[0]==='L'?'left':'right')+' hand';let m=/^([LR])_(\w+?)→[LR]_(\w+?)(?:\d_\d)?$/.exec(seg);if(!m)return seg;let s=m[1]==='L'?'left':'right',k=m[2]+'→'+m[3].replace(/\d.*$/,'');return `${s} ${({'shoulder→elbow':'upper arm','elbow→wrist':'forearm','hip→knee':'thigh','knee→ankle':'shin','ankle→toe':'foot'})[k]||k}`};
 const r3=v=>+v.toFixed(3),r1=v=>+v.toFixed(1),wrapDeg=a=>((a%360)+540)%360-180;
 // clip-time of the decisive moment of each library motion (scaled by the real beat length)
-const PEAK={punch:.38,heavy_punch:.44,uppercut:.42,jump_punch:.72,kick:.5,swing_sword:.55,dodge:.26,block:.14,skid_back:.12,hit_stagger:.14,knockback:'apex',counter:1.06,spin:.55,draw_sword:.75,sheathe_sword:.7,sit_down:1,stand_up:1.05,fall:1.1,land:.18,jump:'apex'};
-const ATTACK=new Set(['punch','heavy_punch','uppercut','jump_punch','kick','swing_sword','counter']),DEFENSE={dodge:'evade',block:'guard',skid_back:'guard recoil',hit_stagger:'staggered',counter:'evade then strike'};
+export const PEAK={punch:.38,kick:.5,swing_sword:.55,sword_slash:.55,dodge:.26,block:.14,sword_parry:.14,counter:1.06,spin:.55,draw_sword:.75,sheathe_sword:.7,sit_down:1,stand_up:1.05,fall:1.1,land:.18,jump:'apex'};
+const ATTACK=new Set(['punch','kick','swing_sword','sword_slash','counter']),DEFENSE={dodge:'evade',block:'guard',sword_parry:'guard',counter:'evade then strike'};
 function facingWords(p,actor,t,yaw){let me=evalLocal(p,actor,t),out=[];for(let c of p.characters){if(c.id===actor)continue;let o=evalLocal(p,c.id,t),d=Math.atan2(o.pos[0]-me.pos[0],o.pos[2]-me.pos[2])*180/Math.PI,diff=Math.abs(wrapDeg(d-yaw));out.push(diff<30?`faces ${c.id}`:diff>150?`back to ${c.id}`:`${c.id} is on his ${wrapDeg(d-yaw)>0?'left':'right'} (${Math.round(diff)}°)`)}return out.join(', ')||`facing ${Math.round(yaw)}°`}
 export function makeAiBrief(input,{level='detailed'}={}){const L=BRIEF_LEVELS[level]||BRIEF_LEVELS.detailed,p=migrate(input),fps=p.fps,dt=L.dt||1/fps,N=Math.floor(p.duration/dt+1e-9),T=i=>r3(i*dt);
  const W=(id,t)=>{let l=evalPose(p,id,t);return {l,w:fk(l)}};
@@ -404,7 +398,7 @@ export function makeAiBrief(input,{level='detailed'}={}){const L=BRIEF_LEVELS[le
  const cast=p.characters.map(c=>{let {l}=W(c.id,0);return {id:c.id,...(c.name?{name:c.name}:{}),...(c.desc?{desc:c.desc}:{}),color:c.color,heightM:1.79198*(c.bodyScale||1),start:{position:l.pos.map(r3),facingDeg:r1(l.yaw),facing:facingWords(p,c.id,0,l.yaw)}}});
  const propTrack=(i,ax)=>p.tracks.find(t=>t.actor==='@object:'+i&&t.axis===ax);
  const props=(p.objects||[]).map((o,i)=>{let tr=p.tracks.filter(t=>t.actor==='@object:'+i&&t.keys.length>1&&!isAttachTrack(t)&&varies(t)),anim=null;if(tr.length){let ts=tr.flatMap(t=>t.keys.map(k=>k[0]));anim={from:r3(Math.min(...ts)),to:r3(Math.max(...ts)),changes:[...new Set(tr.map(t=>({p:'position',r:'rotation',s:'size'})[t.axis[0]]))]}}
-  let holds=propHolds(p,i),u=objectUnit(o);return {index:i,name:objectName(o,i),...(o.desc?{desc:o.desc}:{}),...(holds.length?{holds:holds.map(h=>({from:h.from,to:h.to,by:h.by,part:h.joint}))}:{}),shape:o.shape||'box',unit:u,...(o.structure?{structure:o.structure}:{}),...(o.terrain?{terrain:true}:{}),...(()=>{let t0=propTransform(p,i,0);return {sizeM:t0.size.map(r3),sizeInUnit:metersToUnit(t0.size,u).map(r3),dimensionsText:formatDimensions(t0.size,u),position:t0.pos.map(r3),rotationDeg:t0.rotDeg.map(r1)}})(),color:o.color,...(anim?{animated:anim}:{})}});
+  let holds=propHolds(p,i);return {index:i,name:objectName(o,i),...(o.desc?{desc:o.desc}:{}),...(holds.length?{holds:holds.map(h=>({from:h.from,to:h.to,by:h.by,part:h.joint}))}:{}),shape:o.shape||'box',...(()=>{let t0=propTransform(p,i,0);return {sizeM:t0.size.map(r3),position:t0.pos.map(r3),rotationDeg:t0.rotDeg.map(r1)}})(),color:o.color,...(anim?{animated:anim}:{})}});
  // camera
  const cams=(p.cameraKeys?.length?p.cameraKeys:[[0,...DEFAULT_CAMERA.slice(0,3),'smooth',...DEFAULT_CAMERA.slice(3)]]).map((k,i,a)=>{let tgt=[k[5]??0,k[6]??1,k[7]??0],A=k[1]*Math.PI/180,E=k[2]*Math.PI/180,pos=[tgt[0]+Math.sin(A)*Math.cos(E)*k[3],tgt[1]+Math.sin(E)*k[3],tgt[2]+Math.cos(A)*Math.cos(E)*k[3]],prev=a[i-1],move='static';
   if(prev){let da=k[1]-prev[1],dd=k[3]-prev[3];move=[Math.abs(da)>5?`orbit ${da>0?'left':'right'} ${Math.abs(Math.round(da))}°`:'',dd<-.4?'push in':dd>.4?'pull out':''].filter(Boolean).join(' + ')||'hold'}

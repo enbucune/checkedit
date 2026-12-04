@@ -1,6 +1,6 @@
 // Lightweight stylized scenery props. Geometry is shared by WebGL and GLB export.
 // These are visual animation assets, not manufacturing drawings.
-export const PROP_MODELS = ['sword','saber','katana','dagger','knife','scissors','scissors_open','cleaver','greatsword','spear','staff','axe','hammer','wrench','screwdriver','flashlight','shovel','chair','table','rock','tree','house'];
+export const PROP_MODELS = ['sword','saber','katana','dagger','knife','scissors','scissors_open','cleaver','greatsword','spear','staff','axe','hammer','wrench','screwdriver','flashlight','shovel','rock','tree','house'];
 const colors={steel:'#aabaca',edge:'#e4edf6',dark:'#25303a',gold:'#bba06c',wood:'#805139',accent:'#536f92',black:'#20252c'};
 export function propModel(shape,accent){
  if(!PROP_MODELS.includes(shape))return null;
@@ -28,8 +28,6 @@ export function propModel(shape,accent){
  case 'rock':plate('accent',[[0,-.2],[.15,-.5],[.8,-.5],[1,-.1],[.75,.5],[.25,.35]],.7);break;
  case 'tree':box('wood',.44,.56,-.5,.1,.12);plate('accent',[[0,-.05],[.5,.5],[1,-.05]],.65);break;
  case 'house':box('accent',0,1,-.5,.15,.8);plate('wood',[[0,.15],[.5,.5],[1,.15]],.9);break;
- case 'table':box('accent',0,1,.38,.5,1,0);for(let [x0,x1] of [[.04,.14],[.86,.96]])for(let cz of [-.42,.42])box('wood',x0,x1,-.5,.38,.12,cz);break;
- case 'chair':box('accent',0,1,-.05,.05,1,0);box('accent',0,1,.05,.5,.12,-.44);for(let [x0,x1] of [[.04,.16],[.84,.96]])for(let cz of [-.42,.42])box('wood',x0,x1,-.5,-.05,.12,cz);break;
  case 'shovel':grip(.04,.72,.026,'wood');ring('accent',.08,0,.075,.12,.025,.05);plate('steel',[[.68,-.09],[.86,-.13],[1,-.055],[1,.055],[.86,.13],[.68,.09]],.04);break;
  }
  let out=[...parts.values()],lo=[Infinity,Infinity,Infinity],hi=[-Infinity,-Infinity,-Infinity];for(let p of out)for(let i=0;i<p.positions.length;i++){let a=i%3;lo[a]=Math.min(lo[a],p.positions[i]);hi[a]=Math.max(hi[a],p.positions[i])}let size=hi.map((v,i)=>Math.max(1e-6,v-lo[i]));for(let p of out){p.positions=p.positions.map((v,i)=>(v-(lo[i%3]+hi[i%3])/2)/size[i%3]);for(let i=0;i<p.normals.length;i+=3){let n=p.normals.slice(i,i+3).map((v,k)=>v*size[k]),l=Math.hypot(...n);p.normals.splice(i,3,...n.map(v=>v/l))}}return out;

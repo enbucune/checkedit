@@ -1,18 +1,17 @@
 import {loadModel,makeCharacterRig,disposeRig,rigKey,scaleRig,tintRig} from './3d/character-models.js';
 import {modelId,modelName} from './character-model-id.js';
 import {ANIME_PRESETS,ANIME_SOURCE,isAnimeEase} from './anime-curves.js';
-import {bodyOffset,bodyShape,estimateHeightM} from './body-proportions.js';
+import {bodyOffset,bodyShape} from './body-proportions.js';
 import {readAssets,syncAssets} from './asset-library.js';
 import {linkSceneCharacters,syncCharacters} from './character-library.js';
-import {metricScene,setFloorCm,floorSize,toMeters,UNITS,UNIT_META,isValidUnit,objectUnit,metersToUnit,unitToMeters,formatScalar,formatDimensions,objectMetrics} from './metric.js';
+import {metricScene,setFloorCm,floorSize,toMeters} from './metric.js';
 import {planTouch} from './semantic-motion.js';
+import {contactsAt,contactReport,PART_LABEL} from './contact.js';
 import {limb,readGoal,storeGoal,setPrecisionGoal,timelineGroups,groupFrames,transferKeys,comparePoses,scanStrike} from './precision.js';
 import {independentEdits,poseEdits,detachActorConstraints} from './independent-keys.js';
 import {checkBudget,maxOf,budget} from './work-budget.js';
 import {RigWebGPU} from './webgpu-preview.js';
-import {blendBridge,collisionAt,sceneCollisionsAt,objectColliders,bakeAvoidance,scanCollisionRange} from './motion-polish.js';
-import {WORLD_SPECS} from './studio-production.js';
-import {Choreographer,compileChoreography,evaluateChoreographyCode,AI_CHOREO_PROMPT} from './choreography.js';
+import {blendBridge,collisionAt,bakeAvoidance,scanCollisionRange} from './motion-polish.js';
 import {warpRoot,addLivePin,removeLivePin,pinErrors,followCamera} from './target-motion.js';
 import {resizeTimeline,lastEvent,walkWaypoints,importPoseFrames} from './capture-motion.js';
 import {captureVideo} from './video-mocap.js';
@@ -133,7 +132,7 @@ function evaluate(t=time){pose(t);props.forEach((o,i)=>{let spec=project.objects
 // v0.13 foot lock: planted feet stay fixed; FK values are kept so K never bakes the IK result.
 const fkRot=new Map(),fkRoot=new Map();
 function pose(t=time){poseTracks(t);fkRot.clear();fkRoot.clear();for(let a of actors){let e=actorTracks(project,a.spec.id);if(!e.contacts.L&&!e.contacts.R&&!project.livePins?.some(c=>c.actor===a.spec.id))continue;let local={pos:a.root.position.toArray(),yaw:a.root.rotation.y/rad,bodyScale:a.spec.bodyScale||1,bodyProportions:a.spec.bodyProportions,rot:{}};for(let [n,g] of Object.entries(a.joints))local.rot[n]=[g.rotation.x/rad,g.rotation.y/rad,g.rotation.z/rad];let ch={...footLock(project,a.spec.id,t,local),...livePinLock(project,a.spec.id,t,local)};if(a.root.position.distanceToSquared(new T.Vector3(...local.pos))>1e-16){fkRoot.set(a.root,a.root.position.clone());a.root.position.fromArray(local.pos)}for(let j in ch){let g=a.joints[j];fkRot.set(g,g.rotation.clone());g.rotation.set(ch[j][0]*rad,ch[j][1]*rad,ch[j][2]*rad)}}}
-function draw(){evaluate();applyDraft();applyPins();if(actors.map(a=>a.spec.id).join(',')!==pinsKey)renderPins();let state=viewState();camera.position.fromArray(cameraPosition(state));camera.lookAt(state[3],state[4],state[5]);setLens(state[6]);camera.updateMatrixWorld(true);if(!gpuPreviewFrame()){if(sceneGPU&&!globalThis.__amsP3D?.on)sceneGPU.canvas.hidden=true;(globalThis.__amsP3D?.on?globalThis.__amsP3D.render():renderOutlined());renderGuides();renderGizmo();renderIKHandles();}$('time').value=time;$('clock').textContent=`${time.toFixed(2)}s / ${project.duration}s`;$('play').textContent=playing?'❚❚ Dừng':'▶ Phát'; $('cursor').style.left=(time/project.duration*100)+'%';updateActiveMarker();}
+function draw(){evaluate();applyDraft();applyPins();if(actors.map(a=>a.spec.id).join(',')!==pinsKey)renderPins();let state=viewState();camera.position.fromArray(cameraPosition(state));camera.lookAt(state[3],state[4],state[5]);setLens(state[6]);camera.updateMatrixWorld(true);if(!gpuPreviewFrame()){if(sceneGPU&&!globalThis.__amsP3D?.on)sceneGPU.canvas.hidden=true;(globalThis.__amsP3D?.on?globalThis.__amsP3D.render():renderOutlined());renderGuides();renderGizmo();renderIKHandles();updateContacts();}$('time').value=time;$('clock').textContent=`${time.toFixed(2)}s / ${project.duration}s`;$('play').textContent=playing?'❚❚ Dừng':'▶ Phát'; $('cursor').style.left=(time/project.duration*100)+'%';updateActiveMarker();}
 function resize(){let w=$('view').clientWidth,h=$('view').clientHeight;if(w<1||h<1)return;if(recordSize){renderer.setPixelRatio(1);renderer.setSize(recordSize[0],recordSize[1],false);w=recordSize[0];h=recordSize[1]}else{let ratio=ecoPreview()?0.75:$('detailResolution').checked?Math.max(1,Math.min(1.5,1920/w,1080/h)):1;renderer.setPixelRatio(ratio);renderer.setSize(w,h)}let size=renderer.getDrawingBufferSize(new T.Vector2());colorRT.setSize(size.x,size.y);maskRT.setSize(size.x,size.y);outlineFX.uniforms.pixel.value.set(1/size.x,1/size.y);camera.aspect=w/h;camera.updateProjectionMatrix();invalidate()}$('detailResolution').onchange=resize;new ResizeObserver(resize).observe($('view'));let last=0;function tick(now){requestAnimationFrame(tick);if(!project)return;let cap=Number(document.getElementById('v1PreviewFPS')?.value)||60;if(playing&&!recording&&last&&now-last<1000/cap-1)return;let dt=Math.min(.1,(now-(last||now))/1000);last=now;if(!(playing||recording||held.size||dirty))return;dirty=false;navigateKeyboard(dt);if(playing){time+=dt*(recording?1:Number($('speed').value));if(!recording&&$('loopSel').checked){let ts=selTimes();if(ts.length>1&&time>=ts.at(-1))time=ts[0]}if(time>=project.duration){time=recording?project.duration:0;if(recording){playing=false;rec.stop()}}}draw()}requestAnimationFrame(tick);function save(blob,name){let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}$('download').onclick=()=>{save(new Blob([stringifyProject(project)],{type:'application/json'}),'project.json');$('status').textContent='Đã lưu nguyên JSON · giữ mọi key độc lập'};$('upload').onchange=async e=>{try{load(JSON.parse(await e.target.files[0].text()));history=[];future=[];autoSave()}catch(err){$('status').textContent=err.message}};let rec;$('record').onclick=()=>{if(recording)return;try{let mime=['video/webm;codecs=vp9','video/webm','video/mp4'].find(x=>MediaRecorder.isTypeSupported(x));if(!mime)throw Error('Trình duyệt không hỗ trợ ghi video');recordSize=VIDEO_SIZES[$('videoSize').value]||null;resize();rec=new MediaRecorder(renderer.domElement.captureStream(project.fps),{mimeType:mime});let chunks=[];rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};rec.onstop=()=>{recording=false;$('detailResolution').disabled=false;recordSize=null;resize();if($('withPrompt').checked)save(new Blob([makePrompt(project,{aspect:aspectLabel()})],{type:'text/plain'}),'prompt.txt');save(new Blob(chunks,{type:mime}),mime.includes('mp4')?'preview.mp4':'preview.webm');$('status').textContent='Đã xuất video'};held.clear();clearPins();draft.clear();camDraft=null;time=0;recording=true;$('detailResolution').disabled=true;playing=true;rec.start();$('status').textContent='Đang ghi video theo thời gian thực'}catch(e){recording=false;recordSize=null;resize();$('detailResolution').disabled=false;$('status').textContent=e.message}}; 
 function seek(t){if(!project||!Number.isFinite(t))return;ikDraftGoals.clear();let next=Math.max(0,Math.min(project.duration,t));if(frameOf(next)!==frameOf(time))clearPins();time=next;playing=false;draft.clear();camDraft=null;draw();refreshMarkers()}
 $('exactSeek').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();if(e.target.value!=='')seek(Number(e.target.value));e.target.blur()}};
@@ -425,7 +424,7 @@ function lineGuide(points,mat,segments=false){if(points.length<2)return;let geo=
 function ghostPoints(){let points=[];for(let a of actors){if(selected?.actor&&selected.actor!==a.spec.id)continue;for(let [n,g] of Object.entries(a.joints)){if(/finger|toe/.test(n)||g.parent===a.root)continue;points.push(worldPos(g.parent),worldPos(g))}}return points}
 function guidePoint(t){if(!selected)return new T.Vector3().fromArray(cameraPosition(cameraState(t)));return worldPos(selected.g)}
 function renderGuides(){if(recording||playing||(!$('ghost').checked&&!$('trail').checked))return;let gap=Number($('ghostGap').value),key=[revision,time,selected?JSON.stringify([selected.kind,selected.actor,selected.name,selected.index]):'camera',$('ghost').checked,$('trail').checked,gap].join('|');if(key!==guideCache){guideCache=key;clearGuides();try{if($('ghost').checked){for(let [sign,mat] of [[-1,guideMaterials[0]],[1,guideMaterials[1]]]){let t=Math.max(0,Math.min(project.duration,time+sign*gap));if(t===time)continue;evaluate(t);scene.updateMatrixWorld(true);lineGuide(ghostPoints(),mat,true)}}if($('trail').checked){let lo=Math.max(0,time-1),hi=Math.min(project.duration,time+1),pts=[];for(let i=0;i<=24;i++){let t=lo+(hi-lo)*i/24;if(selected){evaluate(t);scene.updateMatrixWorld(true)}pts.push(guidePoint(t))}lineGuide(pts,guideMaterials[2])}}finally{evaluate();applyDraft();scene.updateMatrixWorld(true)}}if(guideScene.children.length){let old=renderer.autoClear;renderer.autoClear=false;renderer.clearDepth();renderer.render(guideScene,camera);renderer.autoClear=old}}
-{const sp=new URLSearchParams(location.search).get('scene'),initUrl=/^[a-zA-Z0-9_.-]+\.json$/.test(sp||'')?'./'+sp:'./project.json';fetch(initUrl,{cache:'no-store'}).then(r=>r.json()).then(p=>{load(p);if(sp)$('status').textContent=`Đã nạp cảnh ${sp} · bấm Space hoặc ▶ Phát để xem`}).catch(e=>$('status').textContent=e.message)}
+fetch('./project.json',{cache:'no-store'}).then(r=>r.json()).then(p=>load(p)).catch(e=>$('status').textContent=e.message);
 
 // ---------- v0.12: version check, validator panel, JSON optimizer, hand presets ----------
 {let meta=document.querySelector('meta[name=app-version]')?.content;if(meta!==APP_VERSION)$('status').textContent=`Cảnh báo: giao diện v${meta} nhưng engine v${APP_VERSION} · tải lại cứng (Cmd+Shift+R)`}
@@ -452,8 +451,23 @@ function syncGizmo(){let mode=$('tool').value,s=selected,show=!recording&&!playi
 // orange = wrists/ankles (2-bone IK), blue = elbows/knees/head/chest, green = hips (whole body).
 const ikHandleScene=new T.Scene(),ikHandleGeo=new T.SphereGeometry(1,16,12),ikHandleMats=new Map();
 const IK_HANDLE={L_wrist:[.045,0xffa63d],R_wrist:[.045,0xffa63d],L_ankle:[.05,0xffa63d],R_ankle:[.05,0xffa63d],L_elbow:[.03,0x6fd3ff],R_elbow:[.03,0x6fd3ff],L_knee:[.032,0x6fd3ff],R_knee:[.032,0x6fd3ff],head:[.05,0x6fd3ff],chest:[.04,0x6fd3ff],hips:[.055,0x9dff7a]};
-function ikHandleMat(c,sel){let k=c+'|'+sel;if(!ikHandleMats.has(k))ikHandleMats.set(k,new T.MeshBasicMaterial({color:sel?0xffffff:c,transparent:true,opacity:sel?.95:.75,depthTest:false,depthWrite:false}));return ikHandleMats.get(k)}
-function renderIKHandles(){if(!project||recording||exporting||$('tool').value!=='ik'||workspace()==='film')return;let i=0;scene.updateMatrixWorld(true);for(const a of actors){let s=a.spec.bodyScale||1;for(const [n,[r,c]] of Object.entries(IK_HANDLE)){let g=a.joints[n];if(!g)continue;let m=ikHandleScene.children[i]||ikHandleScene.add(new T.Mesh(ikHandleGeo)).children[i];i++;let sel=selected?.actor===a.spec.id&&(selected.name===n||n==='hips'&&selected.kind==='actor');m.visible=true;m.position.copy(worldPos(g));m.scale.setScalar(r*s*(sel?1.35:1));m.material=ikHandleMat(c,sel)}}for(;i<ikHandleScene.children.length;i++)ikHandleScene.children[i].visible=false;let old=renderer.autoClear;renderer.autoClear=false;renderer.clearDepth();renderer.render(ikHandleScene,camera);renderer.autoClear=old}
+const ikRingMat=new T.MeshBasicMaterial({color:0x0b1118,transparent:true,opacity:.8,depthTest:false,depthWrite:false});
+function ikHandleMesh(){let m=new T.Mesh(ikHandleGeo),ring=new T.Mesh(ikHandleGeo,ikRingMat);ring.scale.setScalar(1.4);ring.renderOrder=0;m.renderOrder=1;m.add(ring);ikHandleScene.add(m);return m}
+function ikHandleMat(c,sel){let k=c+'|'+sel;if(!ikHandleMats.has(k))ikHandleMats.set(k,new T.MeshBasicMaterial({color:sel?0xffffff:c,transparent:true,opacity:sel?1:.92,depthTest:false,depthWrite:false}));return ikHandleMats.get(k)}
+// Contact readout: who touches whom at the playhead (capsule bodies, gap in cm), plus a whole-scene scan.
+let ctKey='';const ctTouch=()=>{let v=Number($('ctTouch')?.value);return Number.isFinite(v)&&v>=0?v/100:.01};
+const ctName=(id,part)=>id+'.'+(PART_LABEL[part]||part),ctCm=g=>(g*100).toFixed(1)+' cm';
+function updateContacts(){let el=$('ctNow');if(!el||!project||!el.offsetParent)return;let k=time+'|'+revision+'|'+ctTouch()+'|'+project.characters.length;if(k===ctKey)return;ctKey=k;
+ if(project.characters.length<2){el.textContent='Cần ít nhất 2 nhân vật.';return}
+ try{el.replaceChildren(...contactsAt(project,time,{touch:ctTouch()}).map(r=>{let d=document.createElement('div'),n=r.nearest;
+  d.textContent=r.touching?`${r.a}–${r.b}: ĐANG CHẠM · `+r.contacts.slice(0,3).map(c=>`${ctName(r.a,c.partA)} ↔ ${ctName(r.b,c.partB)} (khe ${ctCm(c.gap)})`).join(' · ')+(r.contacts.length>3?` · +${r.contacts.length-3} cặp`:''):`${r.a}–${r.b}: chưa chạm · gần nhất ${ctCm(n.gap)} (${ctName(r.a,n.partA)} ↔ ${ctName(r.b,n.partB)})`;
+  d.className=r.touching?'ctOn':'';return d}))}catch(e){el.textContent=e.message}}
+$('ctTouch')?.addEventListener('input',()=>{ctKey='';updateContacts()});
+$('ctScan')?.addEventListener('click',()=>{if(!project)return;let box=$('ctHits');box.textContent='Đang quét…';setTimeout(()=>{try{let r=contactReport(project,{touch:ctTouch()});box.replaceChildren();
+ for(const P of r.pairs){let h=document.createElement('div');h.className='hint';h.textContent=`${P.a}–${P.b}: ${P.touched?r.hits.filter(x=>x.a===P.a&&x.b===P.b).length+' lần chạm':'không chạm'} · gần nhất ${ctCm(P.nearest.gap)} lúc ${P.nearest.t}s`;box.append(h)}
+ for(const h of r.hits){let b=document.createElement('button');b.type='button';b.textContent=h.text;b.title='Tới lúc bắt đầu chạm';b.onclick=()=>seek(h.from);box.append(b)}
+ if(!r.pairs.length)box.textContent='Cần ít nhất 2 nhân vật.'}catch(e){box.textContent=e.message}},30)});
+function renderIKHandles(){if(!project||recording||exporting||$('tool').value!=='ik'||workspace()==='film')return;let i=0;scene.updateMatrixWorld(true);for(const a of actors){let s=a.spec.bodyScale||1;for(const [n,[r,c]] of Object.entries(IK_HANDLE)){let g=a.joints[n];if(!g)continue;let m=ikHandleScene.children[i]||ikHandleMesh();i++;let sel=selected?.actor===a.spec.id&&(selected.name===n||n==='hips'&&selected.kind==='actor');m.visible=true;m.position.copy(worldPos(g));m.scale.setScalar(r*s*(sel?1.35:1));m.material=ikHandleMat(c,sel)}}for(;i<ikHandleScene.children.length;i++)ikHandleScene.children[i].visible=false;let old=renderer.autoClear;renderer.autoClear=false;renderer.clearDepth();renderer.render(ikHandleScene,camera);renderer.autoClear=old}
 function renderGizmo(){syncGizmo();if(!gizmo.object)return;let old=renderer.autoClear;renderer.autoClear=false;renderer.clearDepth();renderer.render(gizmoScene,camera);renderer.autoClear=old}
 // --- shared helpers ---
 function afterEdit(msg){revision++;$('time').max=project.duration;$('duration').value=project.duration;$('quickDuration').value=+project.duration.toFixed(3);refreshMarkers();autoSave();invalidate();if(msg)$('status').textContent=msg}
@@ -529,20 +543,18 @@ function syncPicker(){let el=$('jointPick'),s=selected;el.replaceChildren();if(!
 function pickJoint(actorId,name){let a=actors.find(a=>a.spec.id===actorId);if(!a)return;if(name!=='$root'&&!a.joints[name])name='$root';if(name==='$root'||!name)select({kind:'actor',actor:a.spec.id,g:a.root,label:a.spec.id});else select({kind:'joint',actor:a.spec.id,name,g:a.joints[name],label:a.spec.id+' / '+name});if($('tool').value==='camera')setTool('rotate');invalidate()}
 $('jointPick').onchange=()=>{if(selected?.actor)pickJoint(selected.actor,$('jointPick').value);$('jointPick').blur()};
 {let _sel=select;select=function(s){_sel(s);syncPicker();renderInspector()}}
-// --- inspector: exact numbers for the selection (wheel = small step, Shift+wheel = big step, object uses its unit mm/cm/m) ---
-function inspectorRows(){let s=selected;if(!s)return [];let g=s.g;const deg=(obj,ax)=>({get:()=>obj[ax]/rad,set:v=>{obj[ax]=v*rad},step:1,fine:.1,decimals:1,unit:'°'}),m=(obj,ax)=>({get:()=>obj[ax],set:v=>{obj[ax]=v},step:.01,fine:.005,decimals:3,unit:'m'});
+// --- inspector: exact numbers for the selection (wheel = small step, Shift+wheel = big step) ---
+function inspectorRows(){let s=selected;if(!s)return [];let g=s.g;const deg=(obj,ax)=>({get:()=>obj[ax]/rad,set:v=>{obj[ax]=v*rad},step:1,unit:'°'}),m=(obj,ax)=>({get:()=>obj[ax],set:v=>{obj[ax]=v},step:.01,unit:'m'});
  if(s.kind==='joint')return [['Xoay',['x','y','z'].map(ax=>({ax,...deg(g.rotation,ax)}))]];
- if(s.kind==='actor')return [['Vị trí (m)',['x','y','z'].map(ax=>({ax,...m(g.position,ax)}))],['Hướng',[{ax:'yaw',...deg(g.rotation,'y')}]]];
- let o=project?.objects?.[s.index],u=objectUnit(o),um=UNIT_META[u]||UNIT_META.cm;
- const uField=(obj,ax,minM)=>({get:()=>metersToUnit(obj[ax],u),set:v=>{let vm=unitToMeters(v,u);obj[ax]=minM!=null?Math.max(minM,vm):vm},step:um.step,fine:um.fine,decimals:um.decimals,unit:u});
- return [[`Vị trí (${u})`,['x','y','z'].map(ax=>({ax,...uField(g.position,ax,null)}))],['Xoay (°)',['x','y','z'].map(ax=>({ax,...deg(g.rotation,ax)}))],[`Kích thước (${u})`,['x','y','z'].map(ax=>({ax,...uField(g.scale,ax,.001)}))]]}
+ if(s.kind==='actor')return [['Vị trí',['x','y','z'].map(ax=>({ax,...m(g.position,ax)}))],['Hướng',[{ax:'yaw',...deg(g.rotation,'y')}]]];
+ return [['Vị trí',['x','y','z'].map(ax=>({ax,...m(g.position,ax)}))],['Xoay',['x','y','z'].map(ax=>({ax,...deg(g.rotation,ax)}))],['Kích thước',['x','y','z'].map(ax=>({ax,...m(g.scale,ax),set:v=>{g.scale[ax]=Math.max(.01,v)}}))]]}
 let inspInputs=[];
-function renderInspector(){let el=$('inspector');el.replaceChildren();inspInputs=[];for(let [title,fields] of inspectorRows()){let lab=document.createElement('div');lab.className='inspTitle';lab.textContent=title;el.append(lab);for(let f of fields){let w=document.createElement('label');w.className='insp';w.textContent=f.ax.toUpperCase();let i=document.createElement('input');i.type='number';i.step=f.step;i.title=f.unit==='°'?'độ · cuộn chuột: ±1° (Shift ±10°)':`đơn vị ${f.unit} · cuộn chuột: ±${f.step}${f.unit}`;
+function renderInspector(){let el=$('inspector');el.replaceChildren();inspInputs=[];for(let [title,fields] of inspectorRows()){let lab=document.createElement('div');lab.className='inspTitle';lab.textContent=title;el.append(lab);for(let f of fields){let w=document.createElement('label');w.className='insp';w.textContent=f.ax.toUpperCase();let i=document.createElement('input');i.type='number';i.step=f.step;i.title=f.unit==='°'?'độ · cuộn chuột: ±1° (Shift ±10°)':'mét · cuộn chuột: ±1cm (Shift ±10cm)';
   const apply=v=>{if(!Number.isFinite(v)||!selected)return;playing=false;f.set(v);if(selected.kind==='joint')clampJoint(selected.g);rememberNode(selected.g);invalidate();draw()};
   i.onchange=()=>{apply(parseFloat(i.value));autoCommit()};i.onkeydown=e=>{if(e.key==='Enter')i.blur()};
-  i.addEventListener('wheel',e=>{e.preventDefault();let v=f.get()+(e.deltaY<0?1:-1)*f.step*(e.shiftKey?10:1),dec=f.decimals??(f.unit==='°'?1:3);apply(+v.toFixed(4));i.value=+v.toFixed(dec);clearTimeout(i._t);i._t=setTimeout(autoCommit,400)},{passive:false});
+  i.addEventListener('wheel',e=>{e.preventDefault();let v=f.get()+(e.deltaY<0?1:-1)*f.step*(e.shiftKey?10:1);apply(+v.toFixed(4));i.value=+v.toFixed(f.unit==='°'?1:3);clearTimeout(i._t);i._t=setTimeout(autoCommit,400)},{passive:false});
   w.append(i);el.append(w);inspInputs.push([i,f])}}updateInspector()}
-function updateInspector(){for(let [i,f] of inspInputs)if(document.activeElement!==i)i.value=+f.get().toFixed(f.decimals??(f.unit==='°'?1:3))}
+function updateInspector(){for(let [i,f] of inspInputs)if(document.activeElement!==i)i.value=+f.get().toFixed(f.unit==='°'?1:3)}
 {let _draw=draw;draw=function(){_draw();updateInspector()}}
 // --- keyboard: [ parent, ] child, Tab next character, R reset joint ---
 window.addEventListener('keydown',e=>{if(workspace()!=='animation'||!project||recording||editingText(e)||e.ctrlKey||e.metaKey||e.altKey||$('helpDlg').open)return;let c=e.code;
@@ -590,16 +602,7 @@ window.addEventListener('keydown',e=>{if(!$('helpDlg').open)return;if(e.key==='E
 // ======================= v0.16: named props =======================
 // Name / description of the selected prop (one undo step per edit, autosaved, exported in JSON + prompt)
 let objEditSnap=false;const selObj=()=>selected?.kind==='object'?selected.index:null;
-function updateObjMetricsUI(){
- let i=selObj(),box=$('objMetricsBox');if(i==null||!box||!project?.objects?.[i])return;
- let o=project.objects[i],g=props[i],u=objectUnit(o),sz=g?g.scale.toArray():o.size,pos=g?g.position.toArray():o.position;
- let bBox=g?new T.Box3().setFromObject(g):null,botM=bBox?bBox.min.y:pos[1]-sz[1]/2,topM=bBox?bBox.max.y:pos[1]+sz[1]/2;
- let hits=playing?[]:sceneCollisionsAt(project,time,{self:false}).filter(h=>h.target===i||h.viaProp===i||h.objectIndex===i||h.otherObjectIndex===i);
- let hitHtml=hits.length?`<div class="hitWarn">⚡ Đang va chạm: ${hits.slice(0,2).map(h=>h.label).join(' · ')}</div>`:'<div class="hitOk">✓ Không va chạm tại mốc hiện tại</div>';
- box.innerHTML=`<div>Kích thước (${u}): <b>${formatDimensions(sz,u)}</b>${u!=='m'?` <span class="hint">(${formatDimensions(sz,'m')})</span>`:''}</div>`+
-  `<div>Đáy → sàn: <b>${formatScalar(botM,u)}</b> · Đỉnh: <b>${formatScalar(topM,u)}</b> · Đáy: <b>${(Math.abs(sz[0]*sz[2])).toFixed(2)} m²</b></div>`+hitHtml;
-}
-function syncObjCard(){let i=selObj(),card=$('objCard');card.hidden=i==null;$('handCard').hidden=i!=null;$('jointPick').hidden=i!=null;$('jointCardTitle').textContent=i!=null?`Vị trí · xoay · kích thước (${objectUnit(project?.objects?.[i])})`:'Khớp';if(i==null)return;let o=project.objects[i];if(document.activeElement!==$('objName'))$('objName').value=objectName(o,i);if(document.activeElement!==$('objDesc'))$('objDesc').value=o.desc||'';$('objShape').value=PROP_SHAPES[o.shape]?o.shape:'';if($('objUnit'))$('objUnit').value=objectUnit(o);if($('objTerrain'))$('objTerrain').checked=!!o.terrain;updateObjMetricsUI()}
+function syncObjCard(){let i=selObj(),card=$('objCard');card.hidden=i==null;$('handCard').hidden=i!=null;$('jointPick').hidden=i!=null;$('jointCardTitle').textContent=i!=null?'Vị trí · xoay · kích thước':'Khớp';if(i==null)return;let o=project.objects[i];if(document.activeElement!==$('objName'))$('objName').value=objectName(o,i);if(document.activeElement!==$('objDesc'))$('objDesc').value=o.desc||'';$('objShape').value=PROP_SHAPES[o.shape]?o.shape:''}
 function editObj(field,v){let i=selObj();if(i==null)return;if(!objEditSnap){snapshot();objEditSnap=true}let o=project.objects[i];if(field==='desc'){v=v.trim();if(v)o.desc=v;else delete o.desc}else o.name=v;renderLegend();renderLabels(true)}
 function finishObjEdit(){let i=selObj();if(i!=null){let o=project.objects[i];if(!(o.name||'').trim())o.name=`Vật thể ${i+1}`;o.name=o.name.trim();selected.label=o.name;$('selection').textContent=o.name;syncObjCard();renderLegend();renderLabels(true)}if(objEditSnap){objEditSnap=false;autoSave();$('status').textContent='Đã lưu tên / mô tả vật thể · Ctrl+Z để hoàn tác'}}
 $('objName').addEventListener('input',()=>editObj('name',$('objName').value));$('objDesc').addEventListener('input',()=>editObj('desc',$('objDesc').value));
@@ -616,8 +619,8 @@ function renderLabels(force){let box=$('labels');if(!project||!box)return;let sh
  let w=$('view').clientWidth,h=$('view').clientHeight,v=new T.Vector3(),c=new T.Vector3();
  const place=(d,anchorTop,anchorMid,text,tip,on)=>{if(d.textContent!==text)d.textContent=text;d.title=tip||'';let p=anchorTop.project(camera),m=anchorMid.project(camera),vis=m.z<1&&m.z>-1&&Math.abs(m.x)<1.05&&Math.abs(m.y)<1.05;d.style.display=vis?'':'none';if(!vis)return;
   let x=((p.z<1?p.x:m.x)+1)/2*w,y=(1-(p.z<1?p.y:m.y))/2*h;d.style.left=Math.min(w-60,Math.max(60,x)).toFixed(1)+'px';d.style.top=Math.min(h-4,Math.max(24,y)).toFixed(1)+'px';d.classList.toggle('on',!!on)};
- props.forEach((g,i)=>{let o=project.objects[i],u=objectUnit(o),dimOn=$('showDims')?.checked;g.getWorldPosition(c);v.copy(c);v.y+=Math.abs(g.scale.y)/2;let txt=objectName(o,i)+(dimOn?` · ${formatDimensions(g.scale.toArray(),u)}`:'');place(labelEls[i],v.clone(),c.clone(),txt,o.desc,selected?.kind==='object'&&selected.index===i)});
- actors.forEach((a,k)=>{a.joints.head.getWorldPosition(c);v.copy(c);v.y+=.24;let sp=a.spec,dimOn=$('showDims')?.checked,hCm=(estimateHeightM(sp.bodyScale||1,sp.bodyProportions)*100).toFixed(0);let base=sp.name?`${sp.id} · ${sp.name}`:sp.id;place(labelEls[props.length+k],v.clone(),c.clone(),base+(dimOn?` · ${hCm} cm`:''),sp.desc,selected?.actor===sp.id)})}
+ props.forEach((g,i)=>{g.getWorldPosition(c);v.copy(c);v.y+=Math.abs(g.scale.y)/2;place(labelEls[i],v.clone(),c.clone(),objectName(project.objects[i],i),project.objects[i].desc,selected?.kind==='object'&&selected.index===i)});
+ actors.forEach((a,k)=>{a.joints.head.getWorldPosition(c);v.copy(c);v.y+=.24;let sp=a.spec;place(labelEls[props.length+k],v.clone(),c.clone(),sp.name?`${sp.id} · ${sp.name}`:sp.id,sp.desc,selected?.actor===sp.id)})}
 {let _d=draw;draw=function(){_d();renderLabels()}}
 $('showLabels').addEventListener('change',()=>{pref('labels',$('showLabels').checked?'1':'0');renderLabels(true);invalidate()});if(pref('labels')==='0')$('showLabels').checked=false;
 {let _load=load;load=function(p,...options){_load(p,...options);renderLabels(true);syncObjCard()}}
@@ -637,7 +640,7 @@ $('addObj').onclick=()=>{doAddObject();$('addObj').blur()};$('addObj2').onclick=
 {let sel=$('objShape'),groups={};sel.append(new Option('Hộp',''));for(let [k,d] of Object.entries(PROP_SHAPES))(groups[d.group]??=[]).push([k,d]);
  for(let [g,items] of Object.entries(groups)){let og=document.createElement('optgroup');og.label=g;for(let [k,d] of items)og.append(new Option(d.label,k));sel.append(og)}
  sel.onchange=()=>{let i=selObj();if(i==null||recording)return;snapshot();let o=project.objects[i];if(sel.value)o.shape=sel.value;else delete o.shape;rebuildScene();selectObjIndex(i);autoSave();invalidate();sel.blur();$('status').textContent='Đã đổi hình dáng · kích thước giữ nguyên, chỉnh bằng Co giãn nếu cần'};
- let host=$('propLib');for(let [g,items] of Object.entries(groups)){let h=document.createElement('div');h.className='proplabel';h.textContent=g;let grid=document.createElement('div');grid.className='propgrid';for(let [k,d] of items){let b=document.createElement('button'),u=d.unit||'cm',dim=formatDimensions(d.size,u);b.innerHTML=`<span>${d.label}</span><small>${dim}</small>`;b.title=`Thêm ${d.label} (${dim}) theo lựa chọn tay hoặc đặt vào cảnh`;b.onclick=()=>{doAddProp(k);b.blur()};grid.append(b)}host.append(h,grid)}}$('delObj').onclick=doDeleteObject;
+ let host=$('propLib');for(let [g,items] of Object.entries(groups)){let h=document.createElement('div');h.className='proplabel';h.textContent=g;let grid=document.createElement('div');grid.className='propgrid';for(let [k,d] of items){let b=document.createElement('button');b.textContent=d.label;b.title=`Thêm ${d.label} theo lựa chọn tay hoặc đặt vào cảnh`;b.onclick=()=>{doAddProp(k);b.blur()};grid.append(b)}host.append(h,grid)}}$('delObj').onclick=doDeleteObject;
 // Character display name / description (id stays the key used by tracks)
 let charEditSnap=false;const selChar=()=>selected?.actor?project.characters.find(c=>c.id===selected.actor):null;
 function syncCharCard(){let c=selChar();$('charCard').hidden=!c;if(!c)return;if(c.name&&selected){let t=`${c.id} · ${c.name}`+(selected.kind==='joint'?' / '+selected.name:'');if($('selection').textContent!==t)$('selection').textContent=t}$('charId').textContent='mã '+c.id;if(document.activeElement!==$('charName'))$('charName').value=c.name||'';if(document.activeElement!==$('charDesc'))$('charDesc').value=c.desc||''}
@@ -1009,7 +1012,7 @@ CAM_HINT.orbit+=' · bấm khớp để chỉnh';
 
  // ---- Ống kính: xoá phông + mờ chuyển động (chỉ khi nhìn qua camera quay và khi xuất video) ----
  // Lấy nét = khoảng cách camera → điểm nhìn, tiêu cự = ống kính: cả hai đã nằm trong key camera nên nét chạy theo key.
- const ZKEY='ams-3d-lens',ZDEF={dof:true,fstop:2.8,shift:0,mb:true,shutter:180,samples:8};
+ const ZKEY='ams-3d-lens',ZDEF={dof:true,fstop:2.8,shift:0,mb:true,shutter:180,samples:8,preview:'settle'};
  let ZS={...ZDEF,...(()=>{try{return JSON.parse(localStorage.getItem(ZKEY))||{}}catch{return {}}})()};
  const saveZ=()=>{try{localStorage.setItem(ZKEY,JSON.stringify(ZS))}catch{}};
  let lens=null;
@@ -1020,9 +1023,15 @@ CAM_HINT.orbit+=' · bấm khớp để chỉnh';
   stage.updateProps(props.map(o=>({pos:o.position.toArray(),q:o.quaternion.toArray(),size:o.scale.toArray()})))}
  function placeCamera(st){camera.position.fromArray(cameraPosition(st));camera.lookAt(st[3],st[4],st[5]);setLens(st[6]);camera.updateMatrixWorld(true)}
  function lensActive(){return !!lens&&(shotView||recording)&&(ZS.dof||ZS.mb)}
- function blurActive(){return ZS.mb&&ZS.samples>1&&(recording||(!playing&&!draft.size&&!drag&&!pins.size))}
+ function blurActive(){return ZS.mb&&ZS.samples>1&&(recording||(ZS.preview==='full'&&!playing&&!draft.size&&!drag&&!pins.size))}   // mờ chuyển động = n lần dựng cảnh: chỉ khi ghi/xuất hoặc chọn Luôn đầy đủ
+ // Xem trước nhẹ: khi đang kéo/tua/phát chỉ vẽ cảnh thường; dừng tay ~0.25 s mới vẽ đủ ống kính một lần.
+ // Ghi video / xuất phim luôn vẽ đầy đủ. preview: 'settle' (mặc định) · 'record' (chỉ khi ghi) · 'full' (luôn, nặng).
+ let lensSettle=false,lensTimer=0;
+ function lensQuick(){if(recording||exporting||ZS.preview==='full')return false;if(ZS.preview==='record')return true;
+  if(lensSettle&&!playing){lensSettle=false;return false}
+  clearTimeout(lensTimer);lensTimer=setTimeout(()=>{lensSettle=true;invalidate()},250);return true}
  function drawLens(){
-  if(ecoPreview()||!lensActive()){renderer.setRenderTarget(null);renderer.render(scene,camera);return}
+  if(ecoPreview()||!lensActive()||lensQuick()){renderer.setRenderTarget(null);renderer.render(scene,camera);return}
   const st=viewState(),dof=ZS.dof?lensFor(st):null;
   if(!blurActive()){lens.render(scene,camera,[()=>null],dof);return}
   const n=Math.round(ZS.samples),span=ZS.shutter/360/project.fps,keyed=!camDraft,camPos=camera.position.clone(),camQ=camera.quaternion.clone(),mm=st[6];
@@ -1033,7 +1042,7 @@ CAM_HINT.orbit+=' · bấm khớp để chỉnh';
   finally{evaluate();applyDraft();applyPins();repose();camera.position.copy(camPos);camera.quaternion.copy(camQ);setLens(mm);camera.updateMatrixWorld(true)}}
  const lensBtn=document.createElement('button');lensBtn.id='p3dLensBtn';lensBtn.textContent='🎞 Ống kính';lensBtn.title='Xoá phông và mờ chuyển động cho camera quay';
  const zpanel=document.createElement('div');zpanel.id='p3dLens';zpanel.hidden=true;
- css.textContent+='#p3dLens{position:fixed;top:52px;right:340px;z-index:50;width:280px;background:var(--panel);border:1px solid var(--line2);border-radius:8px;padding:10px 12px;display:grid;gap:7px;box-shadow:0 8px 24px #0008}#p3dLens label{display:grid;grid-template-columns:110px 1fr 44px;align-items:center;gap:6px;font-size:12px}#p3dLens label.chk{grid-template-columns:auto 1fr}#p3dLens input[type=range]{width:100%;height:auto;padding:0}#p3dLens output{text-align:right;color:var(--muted);font-variant-numeric:tabular-nums}#p3dLens b{font-size:12px}#p3dLens .hint{font-size:11px;color:var(--muted);line-height:1.4}';
+ css.textContent+='#p3dLens{position:fixed;top:52px;right:340px;z-index:50;width:300px;max-height:calc(100vh - 70px);overflow:auto;box-sizing:border-box;background:var(--panel);border:1px solid var(--line2);border-radius:8px;padding:10px 12px;display:grid;gap:7px;box-shadow:0 8px 24px #0008}#p3dLens label{display:grid;grid-template-columns:96px minmax(0,1fr) 40px;align-items:center;gap:6px;font-size:12px}#p3dLens label.chk{grid-template-columns:auto 1fr}#p3dLens input[type=range]{width:100%;height:auto;padding:0}#p3dLens output{text-align:right;color:var(--muted);font-variant-numeric:tabular-nums}#p3dLens b{font-size:12px}#p3dLens .hint{font-size:11px;color:var(--muted);line-height:1.4}#p3dLens select{width:100%;min-width:0}#p3dLens .lensMM{display:flex;flex-wrap:wrap;gap:4px;align-items:center}#p3dLens .lensMM span{width:100%;font-size:12px}#p3dLens .lensMM button{flex:1 0 32px;padding:3px 0;font-size:11px}#p3dLens .lensMM button.on{background:var(--accent);color:#06101a}';
  const zin={},zinfo=document.createElement('div');zinfo.className='hint';
  const ZFIELDS=[['dof','Xoá phông (DOF)'],['fstop','Khẩu độ f/',[1.4,2,2.8,4,5.6,8,11,16,22]],['shift','Dời nét (m)',-3,3,.05],['mb','Mờ chuyển động'],['shutter','Màn trập (°)',45,360,15],['samples','Số mẫu',2,16,1]];
  zpanel.append(Object.assign(document.createElement('b'),{textContent:'Ống kính camera quay'}));
@@ -1042,11 +1051,15 @@ CAM_HINT.orbit+=' · bấm khớp để chỉnh';
   else if(Array.isArray(a)){i=document.createElement('select');for(let v of a)i.append(new Option('f/'+v,v));l.append(label,i);i.onchange=()=>{ZS[k]=+i.value;saveZ();syncZ();invalidate()}}
   else{i=document.createElement('input');i.type='range';i.min=a;i.max=b;i.step=step;l.append(label,i,o);i.oninput=()=>{ZS[k]=+i.value;saveZ();syncZ();invalidate()}}
   zin[k]={i,o};zpanel.append(l)}
+ {const l=document.createElement('label'),i=document.createElement('select');for(const [v,t] of [['settle','Nhẹ · chi tiết khi dừng tay'],['record','Chỉ khi ghi / xuất video'],['full','Luôn đầy đủ (nặng)']])i.append(new Option(t,v));l.append('Xem trước',i);i.onchange=()=>{ZS.preview=i.value;saveZ();syncZ();invalidate()};zin.preview={i};zpanel.append(l)}
+ {const row=document.createElement('div');row.className='lensMM';row.append(Object.assign(document.createElement('span'),{textContent:'Tiêu cự (mm)'}));
+  for(const mm of [14,18,24,35,50,85,135]){const b=document.createElement('button');b.type='button';b.textContent=mm;b.title=`Ống kính ${mm}mm cho key camera hiện tại · ống dài (85–135) xoá phông rõ hơn`;b.onclick=()=>{[...document.querySelectorAll('#camInsp button')].find(x=>x.title.startsWith(`Ống kính ${mm}mm`))?.click();syncZ()};row.append(b)}
+  zpanel.append(row)}
  const resetZ=document.createElement('button');resetZ.textContent='Về mặc định';resetZ.onclick=()=>{ZS={...ZDEF};saveZ();syncZ();invalidate()};
  zpanel.append(zinfo,resetZ);
  function syncZ(){for(let [k,{i,o}] of Object.entries(zin)){let v=ZS[k];if(i.type==='checkbox')i.checked=!!v;else i.value=v;if(o)o.textContent=k==='shift'?(v>0?'+':'')+(+v).toFixed(2):String(v)}
   let st=project?(camDraft||cameraState()):null,f=st&&lensFor(st);
-  zinfo.textContent=(f?`Đang lấy nét ở ${f.focus.toFixed(2)} m (điểm nhìn của camera${ZS.shift?' + dời nét':''}) · ống ${(+f.focal).toFixed(0)}mm f/${ZS.fstop}. `:'')+'Chỉ hiện khi nhìn qua camera quay (phím 0) và khi xuất video. Mờ chuyển động hiện khi dừng phát; lúc đang phát chỉ có xoá phông cho nhẹ máy.'}
+  zinfo.textContent=(f?`Đang lấy nét ở ${f.focus.toFixed(2)} m (điểm nhìn của camera${ZS.shift?' + dời nét':''}) · ống ${(+f.focal).toFixed(0)}mm f/${ZS.fstop}. `:'')+'Hiệu ứng chỉ có khi nhìn qua camera quay (phím 0) và khi ghi/xuất video. '+({settle:'Đang kéo, tua hoặc phát: vẽ nhẹ không hiệu ứng; dừng tay là hiện xoá phông. Mờ chuyển động chỉ vẽ khi ghi/xuất video.',record:'Lúc chỉnh không vẽ hiệu ứng; chỉ khi ghi/xuất video mới vẽ đầy đủ.',full:'Luôn vẽ đầy đủ, có thể giật trên máy yếu.'}[ZS.preview]||'')+(f&&f.focal<40&&ZS.dof?' Ống góc rộng (<40mm) gần như không xoá phông; chọn 85–135mm để thấy rõ.':'');for(const b of zpanel.querySelectorAll('.lensMM button'))b.classList.toggle('on',!!f&&Math.abs(+b.textContent-f.focal)<.3)}
  document.body.append(zpanel);
  lensBtn.onclick=()=>{if(workspace()!=='film')return;zpanel.hidden=!zpanel.hidden;if(!zpanel.hidden)panel.hidden=true;lensBtn.blur();syncZ()};
  {const _lb=lightBtn.onclick;lightBtn.onclick=()=>{_lb();if(!panel.hidden)zpanel.hidden=true}}
@@ -1115,24 +1128,23 @@ CAM_HINT.orbit+=' · bấm khớp để chỉnh';
 /* ======================= v0.24.7: thanh kéo cho khớp, nhân vật, vật thể, camera, chuyển động ======================= */
 {
  const SPAN={full:null,'40':40,'10':10};let spanMode=pref('sliderSpan')||'full';if(!(spanMode in SPAN))spanMode='full';
- const fmt=(v,unit)=>+(+v).toFixed(unit==='°'?1:unit==='mm'?0:unit==='cm'?1:3);
- /* phạm vi gốc của một trường: góc khớp theo giới hạn sinh học, còn lại theo loại và đơn vị mm/cm/m */
- function baseRange(kind,group,ax,name,v,unit='m'){
+ const fmt=(v,unit)=>+(+v).toFixed(unit==='°'?1:3);
+ /* phạm vi gốc của một trường: góc khớp theo giới hạn sinh học, còn lại theo loại */
+ function baseRange(kind,group,ax,name,v){
   if(kind==='joint'){let l=jointLimit(name,ax);return l?[l[0],l[1]]:[-180,180]}
-  let fac=(UNIT_META[unit]?.factor)||1;
-  if(/^Kích thước/.test(group)){let lo=unit==='mm'?5:unit==='cm'?.5:.01;return [lo,Math.max(5*fac,Math.ceil(v*2))]}
-  if(group==='Hướng'||/^Xoay/.test(group))return [Math.floor((v-180)/90)*90,Math.ceil((v+180)/90)*90];
-  if(ax==='y'&&kind!=='cam')return [Math.min(0,Math.floor(v-1*fac)),Math.max(3*fac,Math.ceil(v+2*fac))];
-  return [Math.floor(v-8*fac),Math.ceil(v+8*fac)]}
+  if(group==='Kích thước')return [.01,Math.max(5,Math.ceil(v*2))];
+  if(group==='Hướng'||group==='Xoay')return [Math.floor((v-180)/90)*90,Math.ceil((v+180)/90)*90];
+  if(ax==='y'&&kind!=='cam')return [Math.min(0,Math.floor(v-1)),Math.max(3,Math.ceil(v+2))];
+  return [Math.floor(v-8),Math.ceil(v+8)]}
  /* chế độ mịn: thanh chỉ phủ ±N quanh giá trị lúc bắt đầu, nên mỗi pixel nhích rất ít */
- function windowRange(b,v,unit,fixed){let n=SPAN[spanMode];if(!n||fixed)return b;let fac=(UNIT_META[unit]?.factor)||1,w=unit==='°'?n:(n/40)*fac;let lo=Math.max(b[0],v-w),hi=Math.min(b[1],v+w);if(hi-lo<1e-6){lo=b[0];hi=b[1]}return [lo,hi]}
+ function windowRange(b,v,unit,fixed){let n=SPAN[spanMode];if(!n||fixed)return b;let w=unit==='°'?n:n/40;let lo=Math.max(b[0],v-w),hi=Math.min(b[1],v+w);if(hi-lo<1e-6){lo=b[0];hi=b[1]}return [lo,hi]}
  const sliders=[];
  function makeRow(host,label,f,meta,onLive,onDone){
   let row=document.createElement('div');row.className='slrow'+(label.length>2?' wide':'');let lab=document.createElement('span');lab.textContent=label;
   let r=document.createElement('input');r.type='range';let n=document.createElement('input');n.type='number';n.step=meta.step;
   let lim=document.createElement('div');lim.className='lim';let lo=document.createElement('span'),hi=document.createElement('span');lim.append(lo,hi);
   let s={r,n,f,meta,lo,hi,drag:false};
-  const bounds=()=>{let v=f.get(),b=baseRange(meta.kind,meta.group,meta.ax,meta.name,v,meta.unit);if(meta.range)b=meta.range(v);let [a,c]=windowRange(b,v,meta.unit,meta.fixed);r.min=a;r.max=c;r.step=meta.fine;lo.textContent=fmt(a,meta.unit)+meta.unit;hi.textContent=fmt(c,meta.unit)+meta.unit;s.base=b};
+  const bounds=()=>{let v=f.get(),b=baseRange(meta.kind,meta.group,meta.ax,meta.name,v);if(meta.range)b=meta.range(v);let [a,c]=windowRange(b,v,meta.unit,meta.fixed);r.min=a;r.max=c;r.step=meta.fine;lo.textContent=fmt(a,meta.unit)+meta.unit;hi.textContent=fmt(c,meta.unit)+meta.unit;s.base=b};
   s.bounds=bounds;
   const live=v=>{if(!Number.isFinite(v))return;v=Math.max(s.base[0],Math.min(s.base[1],v));onLive(v);n.value=fmt(v,meta.unit);if(!s.drag)r.value=v};
   r.addEventListener('pointerdown',()=>{s.drag=true});
@@ -1155,7 +1167,7 @@ CAM_HINT.orbit+=' · bấm khớp để chỉnh';
   sel.onchange=()=>{spanMode=sel.value;pref('sliderSpan',spanMode);sel.blur();for(let s of sliders)if(s.r.isConnected){s.bounds();s.r.value=s.f.get()}};
   el.append(bar);
   for(let [title,fields] of rows){let lab=document.createElement('div');lab.className='inspTitle';lab.textContent=title;el.append(lab);
-   for(let f of fields){let unit=f.unit,meta={kind:s0.kind,group:title,ax:f.ax,name:s0.name,unit,step:f.step,fine:f.fine??(unit==='°'?.1:.005)};
+   for(let f of fields){let unit=f.unit,meta={kind:s0.kind,group:title,ax:f.ax,name:s0.name,unit,step:f.step,fine:unit==='°'?.1:.005};
     let s=makeRow(el,f.ax.toUpperCase(),f,meta,v=>{if(!selected)return;playing=false;f.set(v);if(selected.kind==='joint')clampJoint(selected.g);rememberNode(selected.g);invalidate();draw()},()=>autoCommit());s.host=el;
     if(s0.kind==='joint'){s.r.title=`Giới hạn khớp ${f.ax.toUpperCase()}: ${s.base[0]}° → ${s.base[1]}°`}}}
   return res};
@@ -1432,14 +1444,13 @@ function solveCoordinatedIK(ik,target){
  $('targetDynamic').onclick=()=>apply(()=>{let [from,to]=bounds(),id=actorId(),joint=$('targetJoint').value,ref,w;if(selected?.kind==='object'){ref={kind:'object',index:selected.index};w=propTransform(project,selected.index,from)}else if(selected?.kind==='joint'||selected?.kind==='actor'){let j=selected.kind==='actor'?'$root':selected.name;ref={kind:'actor',actor:selected.actor,joint:j};let f=fk(evalPose(project,selected.actor,from));w={pos:f.pos[j],q:f.q[j]}}else throw Error('Chọn khớp nhân vật khác hoặc vật thể trong viewport');let current=fk(evalPose(project,id,from)).pos[joint];ref.offset=$('targetKeepOffset').checked?Q.rot(Q.inv(w.q),V.sub(current,w.pos)):[0,0,0];return addLivePin(project,{actor:id,joint,from,to,target:current,reference:ref,fade:+$('targetFade').value,orientation:$('targetOrientation').checked,assist:$('targetAssist').checked,fullBody:$('targetFullBody').checked})},'Đã thêm khóa động · phát timeline để kiểm tra');
  const polishSay=m=>{$('polishInfo').textContent=m;say(m)};
  $('polishBlend').onclick=()=>apply(()=>blendBridge(project,actorId(),...bounds(),{mask:$('polishMask').value,root:$('polishRoot').checked}),'Đã nối tư thế bằng quaternion · Ctrl+Z hoàn tác');
- $('polishScan').onclick=()=>run(()=>{let all=sceneCollisionsAt(project,time);polishSay(all.length?all.map(x=>x.label).join(' · '):'Không phát hiện va chạm giữa nhân vật, vũ khí và vật thể tại playhead')});
+ $('polishScan').onclick=()=>run(()=>{let h=collisionAt(project,actorId(),time);polishSay(h.length?h.map(x=>`${x.kind==='floor'?'Sàn':x.kind==='actor'?x.target:x.kind==='self'?'Tự xuyên '+x.joint+' / '+x.target:objectName(project.objects[x.target],x.target)}: ${(x.depth*100).toFixed(1)} cm`).join(' · '):'Không phát hiện xuyên tại playhead (xấp xỉ)')});
  // Collision scans and root repair run off the UI thread. Stale results cannot overwrite edits.
  let polishJob=null;
- function stopPolish(message){if(polishJob){polishJob.terminate();polishJob=null}for(let id of ['polishRange','polishScanAll','polishAvoid'])if($(id))$(id).disabled=false;$('polishCancel').disabled=true;if(message)polishSay(message)}
- function startPolish(kind,options,onDone){run(()=>{if(draft.size||camDraft)throw Error('Lưu hoặc bỏ chỉnh sửa đang dở trước');stopPolish();let [a,b]=bounds(),id=actorId(),rev=revision;playing=false;let worker=new Worker(new URL('./motion-worker.js?v=1.0.0-rc.22',import.meta.url),{type:'module'});polishJob=worker;for(let key of ['polishRange','polishScanAll','polishAvoid'])if($(key))$(key).disabled=true;$('polishCancel').disabled=false;polishSay(kind==='avoid'?'Đang tính sửa đường đi…':'Đang quét va chạm…');worker.onmessage=({data})=>{if(polishJob!==worker)return;stopPolish();if(!data.ok){polishSay(data.error);return}if(revision!==rev||recording||draft.size||camDraft){polishSay('Dự án đã thay đổi; bỏ kết quả cũ. Chạy lại nếu cần.');return}run(()=>onDone(data.result))};worker.onerror=e=>{if(polishJob===worker)stopPolish('Không khởi chạy được worker: '+(e.message||'kiểm tra localhost/HTTPS'))};worker.postMessage({kind,project,id,a,b,options})})}
+ function stopPolish(message){if(polishJob){polishJob.terminate();polishJob=null}for(let id of ['polishRange','polishAvoid'])$(id).disabled=false;$('polishCancel').disabled=true;if(message)polishSay(message)}
+ function startPolish(kind,options,onDone){run(()=>{if(draft.size||camDraft)throw Error('Lưu hoặc bỏ chỉnh sửa đang dở trước');stopPolish();let [a,b]=bounds(),id=actorId(),rev=revision;playing=false;let worker=new Worker(new URL('./motion-worker.js?v=1.0.0-rc.21.5',import.meta.url),{type:'module'});polishJob=worker;for(let key of ['polishRange','polishAvoid'])$(key).disabled=true;$('polishCancel').disabled=false;polishSay(kind==='scan'?'Đang quét va chạm…':'Đang tính sửa đường đi…');worker.onmessage=({data})=>{if(polishJob!==worker)return;stopPolish();if(!data.ok){polishSay(data.error);return}if(revision!==rev||recording||draft.size||camDraft){polishSay('Dự án đã thay đổi; bỏ kết quả cũ. Chạy lại nếu cần.');return}run(()=>onDone(data.result))};worker.onerror=e=>{if(polishJob===worker)stopPolish('Không khởi chạy được worker: '+(e.message||'kiểm tra localhost/HTTPS'))};worker.postMessage({kind,project,id,a,b,options})})}
  $('polishCancel').onclick=()=>stopPolish('Đã hủy tác vụ · không thay đổi dự án');
- $('polishRange').onclick=()=>startPolish('scan',{substeps:+$('polishDensity').value},r=>{let el=$('polishEvents');el.replaceChildren(...r.events.slice(0,150).map(h=>{let b=document.createElement('button');b.textContent=`${h.from.toFixed(2)}–${h.to.toFixed(2)}s · ${h.kind==='floor'?'Sàn':h.kind==='self'?'Tự xuyên':h.kind==='actor'?h.target:objectName(project.objects[h.target],h.target)} · ${(h.depth*100).toFixed(1)} cm${h.joint?' · '+h.joint:''}`;b.onclick=()=>{if(draft.size||camDraft){polishSay('Lưu hoặc bỏ chỉnh sửa đang dở trước');return}playing=false;seek(h.peakTime);if(h.kind==='object'&&props[h.target])selectObjIndex(h.target)};return b}));polishSay(`${r.frames}/${r.samples} mẫu có va chạm · sâu nhất ${(r.worst*100).toFixed(1)} cm · ${r.events.length} nhóm lỗi${r.events.length>150?' (hiện 150)':''}`)});
- $('polishScanAll')?.addEventListener('click',()=>startPolish('scanAll',{substeps:+$('polishDensity').value},r=>{let el=$('polishEvents');el.replaceChildren(...r.events.slice(0,150).map(h=>{let b=document.createElement('button');b.textContent=`${h.from.toFixed(2)}–${h.to.toFixed(2)}s · ${h.label}`;b.onclick=()=>{if(draft.size||camDraft){polishSay('Lưu hoặc bỏ chỉnh sửa đang dở trước');return}playing=false;seek(h.peakTime);if(h.kind==='object'&&props[h.target])selectObjIndex(h.target);else if(h.objectIndex!=null&&props[h.objectIndex])selectObjIndex(h.objectIndex);else if(h.actor)pickJoint(h.actor,'$root')};return b}));polishSay(`Toàn cảnh: ${r.frames}/${r.samples} mẫu va chạm · sâu nhất ${(r.worst*100).toFixed(1)} cm · ${r.events.length} cụm va chạm`)}));
+ $('polishRange').onclick=()=>startPolish('scan',{substeps:+$('polishDensity').value},r=>{let el=$('polishEvents');el.replaceChildren(...r.events.slice(0,150).map(h=>{let b=document.createElement('button');b.textContent=`${h.from.toFixed(2)}–${h.to.toFixed(2)}s · ${h.kind==='floor'?'Sàn':h.kind==='self'?'Tự xuyên':h.kind==='actor'?h.target:objectName(project.objects[h.target],h.target)} · ${(h.depth*100).toFixed(1)} cm${h.joint?' · '+h.joint:''}`;b.onclick=()=>{if(draft.size||camDraft){polishSay('Lưu hoặc bỏ chỉnh sửa đang dở trước');return}playing=false;seek(h.peakTime)};return b}));polishSay(`${r.frames}/${r.samples} mẫu có va chạm · sâu nhất ${(r.worst*100).toFixed(1)} cm · ${r.events.length} nhóm lỗi${r.events.length>150?' (hiện 150)':''}`)});
  $('polishAvoid').onclick=()=>startPolish('avoid',{maxShift:+$('polishShift').value},result=>{if(!result.changed){polishSay(`Không chỉnh được frame nào · còn ${result.remaining} frame lỗi, bảo vệ ${result.skipped}`);return}apply(()=>result.project,()=>{let m=`Đã chỉnh ${result.changed} frame · còn ${result.remaining} frame va chạm · bảo vệ ${result.skipped} · sâu nhất ${(result.worst*100).toFixed(1)} cm`;$('polishInfo').textContent=m;return m})});
  $('targetRemove').onclick=()=>apply(()=>removeLivePin(project,Number($('targetPins').value)),'Đã xóa khóa điểm');
  $('targetMeasure').onclick=()=>run(()=>{let e=pinErrors(project,time);say(e.length?e.map(x=>`${x.actor}/${jointVN(x.joint)}: ${(x.error*100).toFixed(2)} cm`).join(' · '):'Không có khóa điểm tại playhead')});
@@ -1455,7 +1466,7 @@ function solveCoordinatedIK(ik,target){
  function stop(message){if(job){job.terminate();job=null}for(let b of document.querySelectorAll('[data-v1-work]'))b.disabled=false;$('v1Cancel').disabled=true;if(message)say(message)}
  function guard(){if(!project||recording||exporting)throw Error('Đợi xuất/ghi hình kết thúc');if(draft.size||camDraft)throw Error('Lưu hoặc bỏ chỉnh sửa đang dở trước')}
  function commitProject(q,message){let errors=validate(q).errors;if(errors.length)throw Error(errors[0]);let t=time,a=id(),range=['prodStart','prodEnd'].map(k=>Number($(k).value)||0),old=selected&&{kind:selected.kind,actor:selected.actor,name:selected.name,index:selected.index};snapshot();load(q);seek(Math.min(t,project.duration));$('prodStart').value=Math.min(range[0],project.duration);$('prodEnd').value=Math.min(range[1],project.duration);if(project.characters.some(c=>c.id===a))$('prodActor').value=a;$('v1ReadIdentity').click();if(old?.actor&&project.characters.some(c=>c.id===old.actor))pickJoint(old.actor,old.name||'$root');else if(old?.kind==='object'&&props[old.index])selectObjIndex(old.index);afterEdit();if(project.studio?.lighting&&globalThis.__amsP3D?.setEnvironment)globalThis.__amsP3D.setEnvironment(project.studio.lighting);say(message)}
- function work(kind,args,done){try{guard();stop();playing=false;let rev=revision;let w=new Worker(new URL('./studio-worker.js?v=1.0.0-rc.22',import.meta.url),{type:'module'});job=w;for(let b of document.querySelectorAll('[data-v1-work]'))b.disabled=true;$('v1Cancel').disabled=false;say('Đang xử lý '+kind+'…');w.onmessage=({data})=>{if(job!==w)return;stop();if(!data.ok){say(data.error);return}if(rev!==revision||recording||exporting||draft.size||camDraft){say('Dự án đã thay đổi; kết quả cũ bị bỏ qua');return}try{done(data.result)}catch(e){say(e.message)}};w.onerror=e=>{if(job===w)stop('Không chạy được Worker: '+(e.message||'mở qua localhost/HTTPS'))};w.postMessage({kind,project,args})}catch(e){stop(e.message)}}
+ function work(kind,args,done){try{guard();stop();playing=false;let rev=revision;let w=new Worker(new URL('./studio-worker.js?v=1.0.0-rc.21.5',import.meta.url),{type:'module'});job=w;for(let b of document.querySelectorAll('[data-v1-work]'))b.disabled=true;$('v1Cancel').disabled=false;say('Đang xử lý '+kind+'…');w.onmessage=({data})=>{if(job!==w)return;stop();if(!data.ok){say(data.error);return}if(rev!==revision||recording||exporting||draft.size||camDraft){say('Dự án đã thay đổi; kết quả cũ bị bỏ qua');return}try{done(data.result)}catch(e){say(e.message)}};w.onerror=e=>{if(job===w)stop('Không chạy được Worker: '+(e.message||'mở qua localhost/HTTPS'))};w.postMessage({kind,project,args})}catch(e){stop(e.message)}}
  const bind=(el,kind,args,msg,after)=>{$(el).onclick=()=>{try{work(kind,args(),r=>{commitProject(r.project||r,typeof msg==='function'?msg(r):msg);after?.(r)})}catch(e){say(e.message)}}};
  $('v1All').onclick=()=>{if(project){$('prodStart').value=0;$('prodEnd').value=project.duration;say('Chọn toàn cảnh')}};$('v1Cancel').onclick=()=>stop('Đã hủy · dự án không đổi');
  bind('rc2Ragdoll','ragdoll',()=>[id(),...bounds(),{impulse:num('rc2Impulse'),direction:num('rc2Direction'),vertical:num('rc2Vertical'),drive:num('rc2Drive'),damping:num('rc2Damping'),recovery:num('rc2Recovery'),hit:text('rc2Hit')}],r=>`Đã bake ragdoll · ${r.frames} mẫu · ${r.contacts} bước chạm sàn · dịch chuyển tối đa ${r.peak.toFixed(2)}m`);
@@ -1469,8 +1480,7 @@ function solveCoordinatedIK(ik,target){
  bind('v1Insert','insert',()=>[id(),nowT(),matchOpts()],r=>`Chèn ${r.name} @ ${r.phase.toFixed(2)}s · đến ${r.end.toFixed(2)}s`);
  bind('v1Ambient','ambient',()=>[id(),...bounds(),{strength:num('v1AmbientStrength')}],'Đã thêm chuyển động nhẹ');
  bind('v1Grip','grip',()=>[id(),...bounds(),{side:text('v1Hand'),diameter:num('v1Diameter')}],'Đã bake độ cong ngón tay');
- bind('v1Build','world',()=>[text('v1World'),{x:num('v1WorldX'),z:num('v1WorldZ'),scale:num('v1WorldScale')}],r=>`Thêm ${r.added} cấu trúc (${WORLD_SPECS[text('v1World')]?.label||text('v1World')})`);
- {const syncWorldSpec=()=>{let sp=WORLD_SPECS[$('v1World')?.value],sc=Number($('v1WorldScale')?.value)||1,el=$('v1WorldInfo');if(sp&&el){let sz=sp.baseSize.map(v=>v*sc);el.textContent=`Kích thước bao: ${formatDimensions(sz,'m')} (${formatDimensions(sz,'cm')}) · ${sp.parts} cấu kiện · ${sp.desc}`}};$('v1World')?.addEventListener('change',syncWorldSpec);$('v1WorldScale')?.addEventListener('input',syncWorldSpec);syncWorldSpec()}
+ bind('v1Build','world',()=>[text('v1World'),{x:num('v1WorldX'),z:num('v1WorldZ'),scale:num('v1WorldScale')}],r=>`Thêm ${r.added} vật thể bối cảnh`);
  bind('v1Terrain','terrain',()=>[id(),...bounds(),{maxLift:num('v1Lift')}],r=>`Đã sửa ${r.changed} mẫu · bỏ qua ${r.skipped} · sai số ${(100*r.worst).toFixed(2)}cm`);
  bind('v1Route','route',()=>[id(),nowT(),num('v1RouteSeconds'),vec('v1Dest',2),{run:$('v1Run').checked}],r=>`A* ${r.points.length} waypoint · ${r.distance.toFixed(2)}m · đến ${r.end.toFixed(2)}s`);
  bind('v1Camera','camera',()=>[...bounds(),{mode:text('v1CameraMode'),actor:id(),azimuth:num('v1Azimuth'),orbit:num('v1Orbit'),aspect:(canvas.width||960)/(canvas.height||540)}],'Đã tạo camera tracking · Ctrl+Z hoàn tác',()=>setShotView(true));
@@ -1555,293 +1565,9 @@ $('record').addEventListener('click',hideGPU,true);document.addEventListener('cl
  Object.assign(window.ams,{precisionGoal:(id,j,t,g,o)=>setPrecisionGoal(project,id,j,t,g,o),getIKGoal:(id,j,t)=>readGoal(project,id,j,t),scanStrike:(...args)=>scanStrike(project,...args),transferKeys:(...args)=>transferKeys(project,...args)});
 }
 
-// RC22: Metric UI, Per-Object Units, 3D Collision & Dimension Overlays, and Choreography-as-Code Studio.
-Object.assign(window.ams,{
- metricScene:(t=time)=>metricScene(project,t),
- sceneCollisionsAt:(t=time)=>sceneCollisionsAt(project,t),
- Choreographer,
- compileChoreography,
- runChoreo:code=>{const res=evaluateChoreographyCode(code);snapshot();load(res.project);seek(0);autoSave();return res},
- setFloorCm:size=>{snapshot();setFloorCm(project,size);rebuildScene();autoSave()},
- addObjectCm:({name,positionCm,sizeCm,unit='cm'})=>{let size=toMeters(sizeCm),position=toMeters(positionCm);if(size.some(x=>x<=0))throw Error('Positive dimensions required');snapshot();let i=addObject(project,{name,position,size,unit});rebuildScene();autoSave();return i}
-});
-
-// Object unit, terrain flag, and 1-click drop-to-floor controls
-$('objUnit')?.addEventListener('change',()=>{
- let i=selObj();if(i==null||recording)return;
- snapshot();project.objects[i].unit=$('objUnit').value;
- syncObjCard();renderInspector();renderLabels(true);autoSave();invalidate();
- $('objUnit').blur();
- $('status').textContent=`Đã đổi đơn vị đo của "${objectName(project.objects[i],i)}" sang ${$('objUnit').value}`;
-});
-$('objTerrain')?.addEventListener('change',()=>{
- let i=selObj();if(i==null||recording)return;
- snapshot();if($('objTerrain').checked)project.objects[i].terrain=true;else delete project.objects[i].terrain;
- updateObjMetricsUI();autoSave();invalidate();
- $('status').textContent=$('objTerrain').checked?'Đã bật bề mặt địa hình (terrain) · chân nhân vật đứng trên đỉnh không tính xuyên':'Đã tắt bề mặt địa hình';
-});
-$('objDropFloorBtn')?.addEventListener('click',()=>{
- let i=selObj();if(i==null||recording)return;
- playing=false;let g=props[i],bBox=new T.Box3().setFromObject(g),dy=-bBox.min.y;
- if(Math.abs(dy)<1e-5){$('status').textContent='Đáy vật thể đã chạm mặt sàn (0)';return}
- g.position.y+=dy;g.updateMatrixWorld(true);rememberNode(g);
- if($('autoKey').checked)commit('selected');else{draw();$('status').textContent='Đã hạ đáy chạm sàn · bấm K để lưu key'}
- updateObjMetricsUI();renderLabels(true);
-});
-
-// Live 3D Dimension Wireframe & Real-Time Collision Spheres / Normals / Badges (excluded from video export)
-const overlay3DScene=new T.Scene();
-const dimLineMat=new T.LineBasicMaterial({color:0x65d6ff,transparent:true,opacity:.85,depthTest:false});
-const floorDropMat=new T.LineBasicMaterial({color:0xffd166,transparent:true,opacity:.8,depthTest:false});
-const hitWireMat=new T.LineBasicMaterial({color:0xff4d6d,transparent:true,opacity:.92,depthTest:false});
-const hitNormMat=new T.LineBasicMaterial({color:0xffe066,transparent:true,opacity:.95,depthTest:false});
-const hitSphereGeo=new T.SphereGeometry(1,14,10),hitSphereMat=new T.MeshBasicMaterial({color:0xff2e55,transparent:true,opacity:.88,depthTest:false,depthWrite:false});
-const badgeHost=document.createElement('div');badgeHost.id='collisionBadges';badgeHost.setAttribute('aria-hidden','true');badgeHost.style.cssText='position:absolute;inset:0;pointer-events:none;overflow:hidden';$('view')?.append(badgeHost);
-let overlaySig='';
-
-function clear3DOverlay(){
- for(const ch of [...overlay3DScene.children]){
-  overlay3DScene.remove(ch);
-  if(ch.geometry&&ch.geometry!==hitSphereGeo&&ch.geometry!==boxEdges)ch.geometry.dispose();
- }
- badgeHost.replaceChildren();
-}
-function renderStudioOverlays(){
- if(!project||recording||exporting){if(overlay3DScene.children.length||badgeHost.childElementCount)clear3DOverlay();return}
- if(selected?.kind==='object')updateObjMetricsUI();
- const showD=!!$('showDims')?.checked,showC=!!$('showCollisions')?.checked&&workspace()!=='film';
- if(!showD&&!showC){if(overlay3DScene.children.length||badgeHost.childElementCount){clear3DOverlay();overlaySig=''}return}
- clear3DOverlay();
- // 1. Selected object 3D CAD bounding box + floor elevation drop-line
- if(showD&&selected?.kind==='object'&&props[selected.index]){
-  const g=props[selected.index],cad=new T.LineSegments(boxEdges,dimLineMat);
-  cad.position.copy(g.position);cad.quaternion.copy(g.quaternion);cad.scale.copy(g.scale).multiplyScalar(1.01);
-  overlay3DScene.add(cad);
-  const bBox=new T.Box3().setFromObject(g);
-  if(Math.abs(bBox.min.y)>.005){
-   const cx=(bBox.min.x+bBox.max.x)/2,cz=(bBox.min.z+bBox.max.z)/2;
-   const dropGeo=new T.BufferGeometry().setFromPoints([new T.Vector3(cx,bBox.min.y,cz),new T.Vector3(cx,0,cz)]);
-   overlay3DScene.add(new T.Line(dropGeo,floorDropMat));
-  }
- }
- // 2. Live 3D Collision Contact Points, Push-Out Normals, Collider Boxes & Badges
- if(showC){
-  const hits=sceneCollisionsAt(project,time,{self:false}).slice(0,12);
-  const w=$('view').clientWidth,h=$('view').clientHeight,highlightedObjs=new Set();
-  for(const hit of hits){
-   if(hit.point){
-    const sp=new T.Mesh(hitSphereGeo,hitSphereMat);
-    sp.position.fromArray(hit.point);
-    sp.scale.setScalar(Math.max(.024,Math.min(.075,hit.depth*.8+.02)));
-    overlay3DScene.add(sp);
-    if(hit.normal){
-     const p0=new T.Vector3().fromArray(hit.point),p1=p0.clone().addScaledVector(new T.Vector3().fromArray(hit.normal),.18+hit.depth);
-     overlay3DScene.add(new T.Line(new T.BufferGeometry().setFromPoints([p0,p1]),hitNormMat));
-    }
-    const proj=new T.Vector3().fromArray(hit.point).project(camera);
-    if(proj.z>-1&&proj.z<1&&Math.abs(proj.x)<1.02&&Math.abs(proj.y)<1.02){
-     const tag=document.createElement('div');tag.className='collisionBadge';tag.textContent='⚡ '+hit.label;
-     tag.style.left=((proj.x+1)/2*w).toFixed(1)+'px';tag.style.top=((1-proj.y)/2*h).toFixed(1)+'px';
-     badgeHost.append(tag);
-    }
-   }
-   for(const oi of [hit.kind==='object'?hit.target:null,hit.viaProp,hit.objectIndex,hit.otherObjectIndex]){
-    if(Number.isInteger(oi)&&props[oi]&&!highlightedObjs.has(oi)){
-     highlightedObjs.add(oi);
-     const tf=propTransform(project,oi,time);
-     for(const col of objectColliders(project.objects[oi],tf)){
-      const wf=new T.LineSegments(boxEdges,hitWireMat);
-      wf.position.fromArray(col.pos);wf.quaternion.fromArray(col.q);wf.scale.fromArray(col.size);
-      overlay3DScene.add(wf);
-     }
-    }
-   }
-  }
- }
- if(overlay3DScene.children.length){
-  let old=renderer.autoClear;renderer.autoClear=false;renderer.clearDepth();renderer.render(overlay3DScene,camera);renderer.autoClear=old;
- }
-}
-for(const id of ['showDims','showCollisions']){
- if(pref(id)==='0'&&$(id))$(id).checked=false;
- $(id)?.addEventListener('change',()=>{pref(id,$(id).checked?'1':'0');renderLabels(true);invalidate()});
-}
-{const _d=draw;draw=function(...a){let r=_d.apply(this,a);if(!exporting)try{renderStudioOverlays()}catch(e){}return r}}
-
-// Interactive Measurement & Collision Modal (replaces raw JSON-only dump while keeping JSON toggle)
-const metricButton=document.createElement('button');metricButton.className='rc9Metric';metricButton.textContent='📐 Đo lường & Va chạm';metricButton.style.cssText='position:fixed;bottom:12px;right:12px;z-index:90';document.body.append(metricButton);
-metricButton.onclick=()=>{
- let d=document.createElement('dialog');d.className='metricDlg';
- let viewUnit='auto';
- const renderModal=()=>{
-  let report=metricScene(project,time),hits=sceneCollisionsAt(project,time);
-  d.replaceChildren();
-  let head=document.createElement('div');head.className='dlghead';head.style.padding='0 0 10px';
-  let title=document.createElement('h3');title.textContent=`📐 Đo lường & Va chạm Cảnh (${time.toFixed(2)}s)`;
-  let close=document.createElement('button');close.className='icon';close.textContent='✕';close.onclick=()=>d.close();
-  head.append(title,close);d.append(head);
-
-  let bar=document.createElement('div');bar.className='rc5Toolbar';
-  let flInput=document.createElement('input');flInput.style.width='155px';flInput.value=report.floor.sizeCm.join(', ');
-  let flApply=document.createElement('button');flApply.textContent='Áp dụng sàn (cm)';
-  flApply.onclick=()=>{try{window.ams.setFloorCm(flInput.value.split(',').map(Number));renderModal()}catch(e){alert(e.message)}};
-  let uSel=document.createElement('select');
-  for(const [val,lbl] of [['auto','Theo đơn vị riêng từng vật'],['cm','Xem tất cả theo cm'],['m','Xem tất cả theo m'],['mm','Xem tất cả theo mm']])uSel.append(new Option(lbl,val));
-  uSel.value=viewUnit;uSel.onchange=()=>{viewUnit=uSel.value;renderModal()};
-  bar.append('Sàn X,Y,Z (cm): ',flInput,flApply,' · Đơn vị bảng: ',uSel);d.append(bar);
-
-  // Characters table
-  let cTitle=document.createElement('h4');cTitle.style.margin='8px 0 4px';cTitle.textContent=`Nhân vật (${report.characters.length})`;d.append(cTitle);
-  let cTbl=document.createElement('table');cTbl.className='metricTable';
-  cTbl.innerHTML='<thead><tr><th>Mã / Tên</th><th>Chiều cao đứng</th><th>Bao hiện tại (Rộng×Cao×Sâu)</th><th>Vị trí Root</th></tr></thead><tbody></tbody>';
-  for(const c of report.characters){
-   let u=viewUnit==='auto'?'cm':viewUnit,tr=document.createElement('tr');
-   tr.innerHTML=`<td><b>${c.id}</b> · ${c.name}</td><td>${formatScalar(c.estimatedHeightCm/100,u)}</td><td>${formatDimensions(c.bounds.sizeCm.map(v=>v/100),u)}</td><td>${c.rootCm.map(v=>formatScalar(v/100,u,{withUnit:false})).join(', ')} ${u}</td>`;
-   cTbl.tBodies[0].append(tr);
-  }
-  d.append(cTbl);
-
-  // Objects & Structures table with live per-object unit selector
-  let oTitle=document.createElement('h4');oTitle.style.margin='10px 0 4px';oTitle.textContent=`Đồ vật & Cấu trúc (${report.objects.length})`;d.append(oTitle);
-  if(report.objects.length){
-   let oTbl=document.createElement('table');oTbl.className='metricTable';
-   oTbl.innerHTML='<thead><tr><th>Tên</th><th>Loại</th><th>Đơn vị gốc</th><th>Kích thước (X×Y×Z)</th><th>Đáy → sàn</th></tr></thead><tbody></tbody>';
-   for(const o of report.objects){
-    let u=viewUnit==='auto'?o.unit:viewUnit,tr=document.createElement('tr');
-    let tdName=document.createElement('td');tdName.innerHTML=`<b>${o.name}</b> <small class="hint">(${o.shape})</small>`;
-    let tdKind=document.createElement('td');tdKind.textContent=o.terrain?'Địa hình (terrain)':o.isStructure?'Cấu trúc':'Đồ vật / Đạo cụ';
-    let tdUnit=document.createElement('td'),sel=document.createElement('select');
-    for(const uu of UNITS)sel.append(new Option(uu,uu));sel.value=o.unit;
-    sel.onchange=()=>{snapshot();project.objects[o.index].unit=sel.value;syncObjCard();renderInspector();renderLabels(true);autoSave();renderModal()};
-    tdUnit.append(sel);
-    let tdSize=document.createElement('td');tdSize.textContent=formatDimensions(o.sizeM,u);
-    let tdBot=document.createElement('td');tdBot.textContent=formatScalar(o.bottomElevationM,u);
-    tr.append(tdName,tdKind,tdUnit,tdSize,tdBot);oTbl.tBodies[0].append(tr);
-   }
-   d.append(oTbl);
-  }else{let p=document.createElement('p');p.className='hint';p.textContent='Chưa có vật thể hoặc cấu trúc trong cảnh.';d.append(p)}
-
-  // Collisions summary
-  let hTitle=document.createElement('h4');hTitle.style.margin='10px 0 4px';hTitle.textContent=`Va chạm tại ${time.toFixed(2)}s (${hits.length})`;d.append(hTitle);
-  let hBox=document.createElement('div');hBox.className='hint';
-  hBox.textContent=hits.length?hits.map(x=>'⚡ '+x.label).join(' · '):'✓ Không có va chạm xuyên vật thể / nhân vật / sàn tại mốc hiện tại.';
-  d.append(hBox);
-
-  let rawDet=document.createElement('details');rawDet.style.marginTop='10px';
-  let sum=document.createElement('summary');sum.style.cursor='pointer';sum.textContent='Xem JSON đo lường chi tiết (metricScene)';
-  let pre=document.createElement('pre');pre.style.cssText='max-height:220px;overflow:auto;background:#0e1620;padding:8px;border-radius:6px;font-size:11px';pre.textContent=JSON.stringify(report,null,2);
-  rawDet.append(sum,pre);d.append(rawDet);
- };
- renderModal();
- d.addEventListener('close',()=>d.remove());document.body.append(d);d.showModal();
-};
-
-// Choreography-as-Code Presets & Studio Dialog (`</> AI Code` + `▶ Thử cảnh A đấm B`)
-const CHOREO_PRESETS={
- '10cm':`// Cảnh theo đúng yêu cầu của anh (bản chuẩn 10 cm):
-// A chạy tới đấm B -> B thủ thế đỡ, trượt văng ra xa đúng 10 cm -> B chạy lại bật nhảy đấm A!
-const scene = new Choreographer({ fps: 30 })
-  .cast('A', { name: 'Võ sĩ A (Xanh)', pos: ['-2.6m', 0, 0], face: 'B', pose: 'guard', color: '#65caff' })
-  .cast('B', { name: 'Võ sĩ B (Cam)',  pos: ['80cm', 0, 0],  face: 'A', pose: 'block', color: '#ff9865' })
-  .prop('Mốc đứng đầu B (80 cm)',   { shape: 'box', pos: ['80cm', '1cm', '-55cm'], size: [3, 2, 30], unit: 'cm', color: '#4ea8de', terrain: true })
-  .prop('Mốc sau văng +10 cm (90 cm)', { shape: 'box', pos: ['90cm', '1cm', '-55cm'], size: [3, 2, 30], unit: 'cm', color: '#ff6b6b', terrain: true })
-  .wait(0.25)
-
-  // Pha 1: A chạy tới đấm toàn lực -> B thủ thế đỡ cứng, văng trượt lùi đúng 10 cm!
-  // Sau cú đấm bị chặn, A bật lùi chiến thuật 2.15 m giữ thế thủ.
-  .strike({
-    attacker: 'A', defender: 'B',
-    approach: 'run', move: 'heavy_punch', side: 'R',
-    defense: 'block', hitstop: 0.06,
-    reaction: { type: 'skid_back', distance: '10cm' },
-    afterStrike: { type: 'retreat', distance: '2.15m', speed: 1.85 }
-  })
-  .wait(0.12)
-
-  // Pha 2: B chạy bứt tốc lại gần, bật nhảy cao 52 cm và đấm trên không trúng ngực A!
-  .strike({
-    attacker: 'B', defender: 'A',
-    approach: 'run', approachSpeed: 3.6,
-    move: 'jump_punch', side: 'R', jumpHeight: '52cm', jumpDistance: '1.35m',
-    target: 'chest', defense: 'hit', hitstop: 0.06,
-    reaction: { type: 'hit_stagger', distance: '65cm' }
-  })
-  .autoCamera({ mode: 'combat_dynamic' })
-  .compile({ tail: 0.6 });`,
- '10m':`// Bản Đại chiến Anime (trường hợp văng xa 10 m = 1000 cm):
-// A lao tới đấm B -> B khóa tay thủ thế nhưng bị đẩy văng xa 10 m -> B chạy nước rút quay lại nhảy đấm A!
-const scene = new Choreographer({ fps: 30, floorCm: [2800, 2, 1600] })
-  .cast('A', { name: 'Võ sĩ A (Xanh)', pos: ['-3.2m', 0, 0], face: 'B', pose: 'guard', color: '#65caff' })
-  .cast('B', { name: 'Võ sĩ B (Cam)',  pos: ['0.8m', 0, 0],  face: 'A', pose: 'block', color: '#ff9865' })
-  .wait(0.25)
-  .strike({
-    attacker: 'A', defender: 'B',
-    approach: 'dash', move: 'heavy_punch', side: 'R',
-    defense: 'block', hitstop: 0.08,
-    reaction: { type: 'skid_back', distance: '10m' }
-  })
-  .wait(0.2)
-  .strike({
-    attacker: 'B', defender: 'A',
-    approach: 'dash', move: 'jump_punch', side: 'R', jumpHeight: '65cm', jumpDistance: '1.6m',
-    target: 'chest', defense: 'hit', hitstop: 0.08,
-    reaction: { type: 'knockback', distance: '3.2m', height: '75cm' }
-  })
-  .autoCamera({ mode: 'combat_dynamic' })
-  .compile({ tail: 0.7 });`,
- 'clash':`// Hai nhân vật lao vào giữa sân đọ lực (Clash), giữ căng 0.45s rồi nổ xung lực bật văng mỗi người 2.2 m!
-const scene = new Choreographer({ fps: 30 })
-  .cast('A', { name: 'Chiến binh A', pos: ['-3m', 0, 0], face: 'B', pose: 'guard', color: '#65caff' })
-  .cast('B', { name: 'Chiến binh B', pos: ['3m', 0, 0],  face: 'A', pose: 'guard', color: '#ff9865' })
-  .wait(0.2)
-  .clash({ a: 'A', b: 'B', hold: 0.45, pushApart: '2.2m' })
-  .wait(0.15)
-  .strike({
-    attacker: 'A', defender: 'B',
-    approach: 'dash', move: 'jump_punch', jumpHeight: '55cm',
-    target: 'chest', defense: 'hit',
-    reaction: { type: 'knockback', distance: '3m', height: '70cm' }
-  })
-  .autoCamera({ mode: 'combat_dynamic' })
-  .compile({ tail: 0.6 });`
-};
-
-{
- const dlg=$('choreoDlg'),txt=$('choreoText'),info=$('choreoInfo');
- const sayChoreo=(m,cls='')=>{if(!info)return;info.textContent=m;info.className='hint'+(cls?' '+cls:'')};
- const formatTelemetry=res=>{
-  const t=res.telemetry;if(!t)return `✓ Project hợp lệ (${res.project.duration}s)`;
-  const beats=t.beats.filter(b=>b.kind==='strike').map(b=>`${b.attacker}→${b.defender} @${b.impactTime.toFixed(2)}s (IK ${b.ikErrorMm}mm, dời ${b.defenderDisplacementCm}cm)`).join(' · ');
-  return `✓ ${res.project.duration}s @ ${res.project.fps}fps · ${t.validation.errors} lỗi, ${t.validation.warnings} cảnh báo`+(beats?' · '+beats:'');
- };
- if(txt&&!txt.value)txt.value=CHOREO_PRESETS['10cm'];
- $('choreoBtn')?.addEventListener('click',()=>{if(recording)return;playing=false;if(txt&&!txt.value.trim())txt.value=CHOREO_PRESETS['10cm'];dlg.showModal();$('choreoBtn').blur()});
- $('choreoClose')?.addEventListener('click',()=>dlg.close());
- dlg?.addEventListener('click',e=>{if(e.target===dlg)dlg.close()});
- window.addEventListener('keydown',e=>{if(!dlg?.open)return;if(e.key==='Escape'){e.preventDefault();dlg.close()}e.stopImmediatePropagation()},true);
- for(const b of document.querySelectorAll('[data-choreo-preset]')){
-  b.addEventListener('click',()=>{txt.value=CHOREO_PRESETS[b.dataset.choreoPreset]||'';try{sayChoreo(formatTelemetry(evaluateChoreographyCode(txt.value)),'ok')}catch(e){sayChoreo(e.message,'err')}});
- }
- $('choreoCopyPrompt')?.addEventListener('click',async()=>{
-  try{await navigator.clipboard.writeText(AI_CHOREO_PROMPT);sayChoreo('✓ Đã sao chép System Prompt chuẩn dạy AI viết code vào clipboard!','ok')}
-  catch{txt.value=AI_CHOREO_PROMPT;txt.focus();txt.select();sayChoreo('Đã đưa Prompt dạy AI vào ô soạn thảo · bấm Cmd/Ctrl+C để copy','ok')}
- });
- $('choreoCheck')?.addEventListener('click',()=>{
-  try{sayChoreo(formatTelemetry(evaluateChoreographyCode(txt.value)),'ok')}catch(e){sayChoreo('✖ '+e.message,'err')}
- });
- const applyChoreoCode=(code,closeAfter=false)=>{
-  if(recording)return;
-  const res=evaluateChoreographyCode(code);
-  snapshot();
-  if(workspace()!=='animation')document.querySelector('#rc8Nav button[data-workspace="animation"]')?.click();
-  load(res.project);seek(0);autoSave();
-  if(closeAfter&&dlg?.open)dlg.close();
-  playing=true;last=0;invalidate();
-  $('status').textContent='▶ Đang phát cảnh tạo bằng Code · '+formatTelemetry(res);
- };
- $('choreoRun')?.addEventListener('click',()=>{try{applyChoreoCode(txt.value,true)}catch(e){sayChoreo('✖ '+e.message,'err')}});
- $('tryDemoFightBtn')?.addEventListener('click',e=>{e.currentTarget.blur();try{if(txt)txt.value=CHOREO_PRESETS['10cm'];applyChoreoCode(CHOREO_PRESETS['10cm'],false)}catch(err){$('status').textContent=err.message}});
-}
+// Metric UI and AI interface (no timeline edits).
+Object.assign(window.ams,{metricScene:(t=time)=>metricScene(project,t),setFloorCm:size=>{snapshot();setFloorCm(project,size);rebuildScene();autoSave()},addObjectCm:({name,positionCm,sizeCm})=>{let size=toMeters(sizeCm),position=toMeters(positionCm);if(size.some(x=>x<=0))throw Error('Positive dimensions required');snapshot();let i=addObject(project,{name,position,size});rebuildScene();autoSave();return i}});
+const metricButton=document.createElement('button');metricButton.className='rc9Metric';metricButton.textContent='Kích thước (cm)';metricButton.style.cssText='position:fixed;bottom:12px;right:12px;z-index:90';document.body.append(metricButton);metricButton.onclick=()=>{let d=document.createElement('dialog');d.style.cssText='max-width:90vw;max-height:85vh;overflow:auto';let report=metricScene(project,time);let title=document.createElement('h3');title.textContent='Kích thước cảnh — cm (X, Y, Z)';d.append(title);let input=document.createElement('input');input.value=report.floor.sizeCm.join(', ');d.append('Sàn X, Y, Z: ',input);let apply=document.createElement('button');apply.textContent='Áp dụng sàn';apply.onclick=()=>{try{window.ams.setFloorCm(input.value.split(',').map(Number));d.close()}catch(e){alert(e.message)}};d.append(apply);let pre=document.createElement('pre');pre.textContent=JSON.stringify(report,null,2);d.append(pre);let close=document.createElement('button');close.textContent='Đóng';close.onclick=()=>d.close();d.append(close);d.addEventListener('close',()=>d.remove());document.body.append(d);d.showModal()};
 
 // RC8: reusable character definitions; animation tracks remain scene-local.
 Object.assign(window.ams,{workspaceActors:()=>structuredClone(project?.characters||[]),workspaceSelect:id=>{if(id)pickJoint(id,'$root');else select(null);if(id){$('prodActor').value=id;$('v1ReadIdentity').click()}},workspaceAdd:template=>{if(workspace()!=='animation')throw Error('Chỉ thêm nhân vật trong Animation Studio');if(!project||recording||exporting||draft.size||camDraft)throw Error('Dừng ghi/phát và lưu chỉnh sửa trước');let q=structuredClone(project),i=1;while(q.characters.some(c=>c.id==='C'+i))i++;let id='C'+i,c={...structuredClone(template),id,position:[q.characters.length*.9,0,0],yaw:0,color:template.color||'#65caff'};q.characters.push(c);let errors=validate(q).errors;if(errors.length)throw Error(errors[0]);snapshot();let t=time;load(q);seek(Math.min(t,q.duration));pickJoint(id,'$root');afterEdit('Đã thêm '+id);return id}});
@@ -1852,6 +1578,9 @@ Object.assign(window.ams,{workspacePropPreview:(host,a)=>makePropMesh({...a,posi
 
 // RC12: single playhead, independent workspace editing cameras and selections.
 Object.assign(window.ams,{
+ workspaceHasDraft:()=>!!(draft.size||camDraft)&&!recording&&!exporting&&!drag&&!dotDrag&&!railDrag,
+ workspaceSaveDraft:()=>{commit();if(draft.size||camDraft)throw Error('Không lưu được key ở Studio này · tua để bỏ chỉnh sửa');},
+ workspaceDiscardDraft:()=>{seek(time)},
  workspaceCanSwitch:()=>{if(recording||exporting)throw Error('Dừng xuất phim trước');if(draft.size||camDraft)throw Error('Lưu key bằng K hoặc tua để bỏ chỉnh sửa trước khi đổi Studio');if(drag||dotDrag||railDrag)throw Error('Kết thúc thao tác kéo trước');},
  workspaceEnter:mode=>{if(!project)return;revision++;playing=false;held.clear();clearPins();ikDraftGoals.clear();selFrames.clear();selLayer=workspaceLayer();clipboard=null;$('pastePose').disabled=true;$('loopSel').checked=false;gizmo.detach();select(null);setTool('camera');setShotView(mode==='film');$('segScope').dataset.sig='';refreshMarkers();invalidate();},
  workspaceLinkExisting:library=>{if(!project)return library;const r=linkSceneCharacters(project,library,()=>crypto.randomUUID());if(r.changed){let t=time;load(r.project,{syncLibrary:false});seek(t);autoSave()}return r.library;}
