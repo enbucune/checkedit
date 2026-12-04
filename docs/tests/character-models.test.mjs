@@ -15,9 +15,16 @@ test('RC21.9: unrigged GLB passes the import check so auto-rig can bind a Mixamo
   assert.equal(checkGLB(glb({skins:[{}]}),{allowUnrigged:true}),true);
   assert.throws(()=>checkGLB(glb({meshes:[{}]})),/rig/);
   const cm=source('3d/character-models.js'),ar=source('3d/auto-rig.js'),ws=source('workspaces.js');
-  assert.match(cm,/if\(!hasMixamoRig\(scene\)\)\{let rigged=autoRig\(scene,await loadModel\(DEFAULT_MODEL\)\)/);
+  assert.match(cm,/if\(rec\.rerig\|\|rec\.joints\|\|!hasMixamoRig\(scene\)\)\{let rigged=autoRig\(scene,await loadModel\(DEFAULT_MODEL\),\{joints:rec\.joints\|\|null\}\)/);
   assert.match(cm,/MODEL_EXT=\/\\\.\(glb\|fbx\|obj\)\$\/i/);
-  assert.match(ar,/export function autoRig\(source, template\)/);
+  assert.match(ar,/export function autoRig\(source, template, \{ joints = null \} = \{\}\)/);
   assert.match(ws,/accept="\.glb,\.fbx,\.obj"/);
   assert.match(ws,/new T\.SkeletonHelper\(preview\.rig\.model\)/);
 });
+test('RC21.11: accessories validate, survive library sync, and rebuild the rig; joint edits re-skin the model',()=>{let p=newProject({duration:2});p.characters=[{id:'A',name:'A',position:[0,0,0],accessories:[{uid:'u1',assetId:'acc:x',name:'Áo',mode:'skin',bone:'Spine2',pos:[0,0,0],rot:[0,0,0],scale:1,hidden:false}]}];assert.deepEqual(validate(p).errors,[]);
+  let bad=structuredClone(p);bad.characters[0].accessories=[{mode:'glue',pos:[1,2],scale:0}];let e=validate(bad).errors.join('\n');assert.match(e,/assetId/);assert.match(e,/mode/);assert.match(e,/pos/);assert.match(e,/scale/);
+  let i=0,{project:q,library}=linkSceneCharacters(p,[],()=>String(++i));library[0].accessories=[{uid:'u2',assetId:'acc:y',mode:'bone',bone:'Neck'}];syncCharacters(q,library);assert.equal(q.characters[0].accessories[0].assetId,'acc:y');library[0].accessories=[];syncCharacters(q,library);assert.equal(q.characters[0].accessories,undefined);
+  let m=source('3d/character-models.js'),a=source('3d/accessories.js'),r=source('3d/auto-rig.js'),w=source('workspaces.js'),e2=source('engine.js');
+  assert.match(m,/accessoryList\(spec\)\]\)/);assert.match(m,/attachAccessories\(model,source,spec,accReady\)/);assert.match(m,/createObjectStore\(s,\{keyPath:'id'\}\)/);
+  assert.match(a,/export function attachAccessories/);assert.match(a,/userData\.accessory/);assert.match(r,/export const EDIT_JOINTS/);
+  assert.match(w,/saveModelJoints/);assert.match(w,/id="accPanel"|'accPanel'/);assert.match(e2,/ams-model-changed/)});

@@ -19,6 +19,14 @@ export function hasMixamoRig(obj) {
 }
 
 
+// Khớp người dùng kéo được trong "Chỉnh xương". Kéo một khớp thì các xương phụ phía dưới nó
+// (ngón tay, đầu ngón chân, đỉnh đầu…) đi theo, còn khớp chỉnh được khác thì đứng yên.
+export const EDIT_JOINTS = ['Hips', 'Spine', 'Spine1', 'Spine2', 'Neck', 'Head', 'HeadTop_End',
+  ...['Left', 'Right'].flatMap(S => [S + 'Shoulder', S + 'Arm', S + 'ForeArm', S + 'Hand', S + 'UpLeg', S + 'Leg', S + 'Foot', S + 'ToeBase'])];
+const EDIT = new Set(EDIT_JOINTS);
+// Con chính của mỗi xương: dùng để xoay hướng xương theo chiều mới sau khi kéo khớp.
+const PRIMARY = { Hips: 'Spine', Spine2: 'Neck', LeftHand: 'LeftHandMiddle1', RightHand: 'RightHandMiddle1' };
+
 function templateSkeleton(template) {
   template.updateMatrixWorld(true);
   // Xbot có 2 lưới (Beta_Surface + Beta_Joints): đo hộp bao của cả hai, lấy xương từ skeleton đầy đủ nhất.
@@ -73,7 +81,7 @@ function armFit(meshes, center, side, shoulder, height) {
  * @param {THREE.Object3D} template  scene Xbot (khung xương Mixamo chuẩn)
  * @returns {THREE.Group} model đã gắn xương, có userData.autoRig = {bones, vertices, armAngle}
  */
-export function autoRig(source, template) {
+export function autoRig(source, template, { joints = null } = {}) {
   const meshes = worldMeshes(source);
   const box = new T.Box3();
   for (const m of meshes) { m.geometry.computeBoundingBox(); box.union(m.geometry.boundingBox); }
@@ -100,6 +108,27 @@ export function autoRig(source, template) {
     // Đầu tay đi xuống (giảm Y) khi ang > 0.
     const rot = new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 0, 1), -side * fit.ang);
     for (const j of desc(ai)) { const b = bones[j]; b.pos.sub(shoulder).multiplyScalar(stretch).applyQuaternion(rot).add(shoulder); b.quat.premultiply(rot); }
+  }
+
+  // Khớp người dùng đã kéo (toạ độ của model, lưu cùng file model).
+  const fitted = bones.map(b => b.pos.clone());
+  if (joints) {
+    const carry = i => { const out = [i]; for (let q = 0; q < out.length; q++) bones.forEach((b, j) => { if (b.parent === out[q] && !EDIT.has(b.key)) out.push(j); }); return out; };
+    for (const [key, xyz] of Object.entries(joints)) {
+      const i = byKey[key];
+      if (i == null || !EDIT.has(key) || !Array.isArray(xyz) || xyz.length !== 3 || !xyz.every(Number.isFinite)) continue;
+      const d = new T.Vector3(...xyz).sub(bones[i].pos);
+      for (const j of carry(i)) bones[j].pos.add(d);
+    }
+    // Xoay mỗi xương sao cho trục của nó vẫn chỉ về con chính như trước khi kéo.
+    bones.forEach((b, i) => {
+      const kids = bones.map((c, j) => c.parent === i ? j : -1).filter(j => j >= 0);
+      if (!kids.length) return;
+      const c = kids.find(j => bones[j].key === PRIMARY[b.key]) ?? kids[0];
+      const d0 = fitted[c].clone().sub(fitted[i]), d1 = bones[c].pos.clone().sub(b.pos);
+      if (d0.lengthSq() < 1e-12 || d1.lengthSq() < 1e-12) return;
+      b.quat.premultiply(new T.Quaternion().setFromUnitVectors(d0.normalize(), d1.normalize()));
+    });
   }
 
   // Dựng xương mới, không còn scale 0.01 của Armature: world = T(pos)·R(quat).
@@ -164,6 +193,9 @@ export function autoRig(source, template) {
   root.add(out);
   root.updateMatrixWorld(true);
   out.children.forEach(mesh => mesh.bind(skeleton, mesh.matrixWorld));
-  root.userData.autoRig = { bones: made.length, vertices, armAngle: +(armAngle * 180 / Math.PI).toFixed(1) };
+  const r5 = x => Math.round(x * 1e5) / 1e5;
+  root.userData.autoRig = { bones: made.length, vertices, armAngle: +(armAngle * 180 / Math.PI).toFixed(1), height: size.y, centerX: base.x,
+    edited: !!(joints && Object.keys(joints).length),
+    joints: Object.fromEntries(bones.filter(b => EDIT.has(b.key)).map(b => [b.key, b.pos.toArray().map(r5)])) };
   return root;
 }

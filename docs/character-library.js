@@ -1,8 +1,8 @@
 import {modelFields} from './character-model-id.js';
 import {bodyValues} from './body-proportions.js';
 export const KEY='ams-rc9-library';
-export function syncCharacters(project,library){for(const c of project.characters){const a=library.find(x=>x.libraryId===c.libraryId);if(a)for(const k of ['name','desc','color','bodyScale'])c[k]=a[k];if(a){c.bodyProportions=bodyValues(a.bodyProportions??c.bodyProportions);Object.assign(c,modelFields(a))}}return project}
-export function template(c,id){return {...modelFields(c),libraryId:id,name:c.name||c.id||'Nhân vật',desc:c.desc||'',color:c.color||'#65caff',bodyScale:c.bodyScale||1,bodyProportions:bodyValues(c.bodyProportions)}}
+export function syncCharacters(project,library){for(const c of project.characters){const a=library.find(x=>x.libraryId===c.libraryId);if(a)for(const k of ['name','desc','color','bodyScale'])c[k]=a[k];if(a){c.bodyProportions=bodyValues(a.bodyProportions??c.bodyProportions);Object.assign(c,modelFields(a));if(Array.isArray(a.accessories)&&a.accessories.length)c.accessories=structuredClone(a.accessories);else delete c.accessories}}return project}
+export function template(c,id){return {...modelFields(c),libraryId:id,name:c.name||c.id||'Nhân vật',desc:c.desc||'',color:c.color||'#65caff',bodyScale:c.bodyScale||1,bodyProportions:bodyValues(c.bodyProportions),...(Array.isArray(c.accessories)&&c.accessories.length?{accessories:structuredClone(c.accessories)}:{})}}
 // Existing scene instances retain their actor IDs, keys, root transforms and camera data.
 // An unlinked character reuses the library entry with the same name and model (first unclaimed one):
 // reopening the default scene or an older JSON must not add another copy of "A" each time.

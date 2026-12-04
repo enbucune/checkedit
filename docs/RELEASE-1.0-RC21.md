@@ -166,3 +166,23 @@ Hai ý học từ [wrong-nebula/forma](https://github.com/wrong-nebula/forma) (c
 2. **Chế độ strict** (`runCommands(p, cmds, {strict:true})`, CLI `build … --strict`): lệnh chạy được nhưng làm `fullReport` có thêm lỗi hoặc cảnh báo cũng bị hoàn tác, kèm `newErrors`. `{strict:'errors'}` chỉ chặn lỗi. Chậm hơn khoảng 0,2 s mỗi lệnh. Thử: cho A đi 2,5 m vào B → bản thường để lại 2 cảnh báo xuyên người, bản strict hoàn tác lệnh đó và dự án còn 0 lỗi, 0 cảnh báo.
 3. **Bảng tiếp xúc theo cặp** (`contactGraph(p)` trong `contact.js`, CLI `graph <project.json> [nearCm] [out.json]`): mỗi cặp nhân vật được chia thành các đoạn thời gian INTERSECTING (xuyên > 1 cm) / CONTACT (khe ≤ 1 cm) / NEAR_GAP (khe ≤ 5 cm) / DISJOINT, mỗi đoạn có khe nhỏ nhất, bộ phận và cờ có chủ đích. Cặp chỉ có DISJOINT gộp thành một dòng. CLI thoát mã 1 khi có đoạn xuyên ngoài ý đồ. Trên `song-dau.json` (21,7 s) mất khoảng 0,4 s và chỉ ra một đoạn chạm ngoài ý đồ lúc 8,5 s, ngay trước vùng `allowContact` (8,517 s).
 4. `agent-guide.md` mục 2 hướng dẫn dùng `--strict` và `graph`. Test mới trong `tests/contact.test.mjs` (98 test qua). Phiên bản module `?v=1.0.0-rc.21.10`.
+
+## RC21.11 — Chỉnh xương bằng tay · trang phục & trang sức tự nhập
+
+1. **"✋ Chỉnh xương"** (Character Studio, chỉ với model đã nhập):
+   - Kéo các chấm khớp trên viewport; khớp di chuyển trên mặt phẳng hướng về camera, xoay camera để kéo theo chiều sâu.
+   - "Đối xứng trái/phải" kéo luôn khớp bên kia; khớp giữa thân bị khoá vào trục giữa.
+   - **Áp dụng**: lưu khớp cùng model (IndexedDB) rồi gắn lại trọng số skin theo khớp mới. Mọi nhân vật dùng model đó ở cả ba studio được dựng lại.
+   - **Về tự động**: xoá khớp đã kéo. **Huỷ**: bỏ thay đổi chưa lưu.
+   - Model đã có xương Mixamo cũng chỉnh được; khi đó xương được gắn lại tự động trước.
+2. **Trang phục & trang sức** (`3d/accessories.js`, mục mới dưới "Model 3D"). Nhập file GLB / FBX / OBJ, lưu riêng trong kho `accessories`. Mỗi phụ kiện có một trong hai chế độ:
+   - **Bám theo da** (áo, quần, váy): mỗi đỉnh lấy trọng số của đỉnh cơ thể gần nhất nên co giãn theo thân và tay. Phụ kiện đã có xương Mixamo thì ghép xương theo tên.
+   - **Gắn xương** (vòng cổ, nhẫn, mũ, kính, vũ khí): gắn vào một xương (đầu, cổ, ngực, cổ tay, ngón tay, …), tự căn giữa và tự co giãn theo kích thước.
+   - Mỗi phụ kiện chỉnh được dời (cm), xoay (độ), tỉ lệ; có thể ẩn hoặc bỏ. Màu Xbot không nhuộm phụ kiện.
+3. Dự án lưu `characters[].accessories` (`assetId`, `mode`, `bone`, `pos`, `rot`, `scale`, `hidden`), được kiểm tra trong `validate`. File phụ kiện nằm trong trình duyệt như model: mở dự án trên máy khác thì phải nhập lại.
+4. Đã thử trên trình duyệt:
+   - Model A-pose với áo bám da: tay áo đi theo tay khi kéo IK.
+   - Vòng cổ gắn xương cổ.
+   - Kéo khớp tay có đối xứng → Áp dụng → lưu 22 khớp; Về tự động thì xoá khớp.
+   - Animation Studio hiện đúng phụ kiện sau "Lưu thay đổi". Console không có lỗi.
+5. Test mới trong `tests/character-models.test.mjs` (99 test qua). Phiên bản module `?v=1.0.0-rc.21.11`.

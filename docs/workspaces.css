@@ -48,3 +48,23 @@ body[data-workspace=character] #p3dBar,body:not([data-workspace=film]) #p3dLensB
 .propgrid button small{display:block;font-size:9.5px;color:#93abc4;font-variant-numeric:tabular-nums}
 #libIKBar #libBones{border-color:#4b6178;color:#d8e4f0}
 #libIKBar #libBones[aria-pressed=true]{background:#4cb3ff;color:#06121d;border-color:#4cb3ff}
+/* RC21.11 · chỉnh xương + trang phục */
+#libIKBar #libRigEdit{border-color:#4b6178;color:#d8e4f0}
+#libIKBar #libRigEdit:disabled{opacity:.45}
+#rigEditBar{position:absolute;left:10px;right:10px;bottom:10px;z-index:3;display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 10px;background:rgba(16,25,35,.94);border:1px solid #4cb3ff;border-radius:9px;box-shadow:0 4px 16px rgba(0,0,0,.4)}
+#rigEditBar b{color:#9fd8ff}
+#rigEditBar button{height:28px}
+#rigHint{flex:1 1 180px;color:var(--muted);font-size:12px;text-align:right}
+#accPanel{margin-top:12px;border:1px solid var(--line);border-radius:8px;padding:6px 8px}
+#accPanel>summary{cursor:pointer;font-weight:600;font-size:12px;padding:2px 0}
+#accList{display:grid;gap:6px;margin:6px 0}
+.accItem{border:1px solid var(--line);border-radius:7px;padding:6px;display:grid;gap:5px;background:var(--panel2)}
+.accItem.off{opacity:.55}
+.accHead{display:flex;align-items:center;gap:4px}
+.accHead span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.accHead span.bad{color:var(--err)}
+.accHead button{width:26px;height:24px;padding:0}
+.accItem select{height:26px;min-width:0}
+.accGrid{display:grid;grid-template-columns:62px repeat(3,minmax(0,1fr));gap:3px;align-items:center;font-size:11px;color:var(--muted)}
+.accGrid input{height:24px;font-size:12px;padding:0 4px}
+.accAdd{display:grid;gap:5px}

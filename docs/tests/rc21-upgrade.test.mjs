@@ -127,7 +127,7 @@ test('RC21: O(1) rig scaling/tinting, IK orientation auto-unlock, live IK previe
   const ws = fs.readFileSync(path.join(docsDir, 'workspaces.js'), 'utf8');
 
   // rigKey excludes bodyScale and color so dragging scale/color updates in O(1)
-  assert.match(cm, /export function rigKey\(spec\)\{return JSON\.stringify\(\[modelId\(spec\),bodyValues\(spec\.bodyProportions\)\]\)\}/);
+  assert.match(cm, /export function rigKey\(spec\)\{return JSON\.stringify\(\[modelId\(spec\),bodyValues\(spec\.bodyProportions\),accessoryList\(spec\)\]\)\}/);
   assert.match(rt, /export function scaleRig\(rig, bodyScale = 1\)/);
   assert.match(rt, /geomBoundsCache/);
   assert.match(eng, /if\(r&&r\.key===key\)\{scaleRig\(r\.rig,a\.spec\.bodyScale\|\|1\);tintRig\(r\.rig,a\.spec\);return r\.rig\}/);
