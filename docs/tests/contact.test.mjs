@@ -45,3 +45,23 @@ test('switching Studio with an unsaved key asks save / discard / stay instead of
  assert.match(w,/function apply\(next\)\{if\(ready&&next!==mode\)\{if\(window\.ams\.workspaceHasDraft\?\.\(\)\)\{askDraft\(next\);return\}/);for(const id of ['draftSave','draftDrop','draftStay'])assert(w.includes(`id="${id}"`),id);
  assert.match(w,/let st=\$\('status'\);if\(st\)st\.textContent='⚠ '\+e\.message/,'errors show in the top bar of every Studio');
  assert.match(e,/workspaceSaveDraft:\(\)=>\{commit\(\);/);assert.match(e,/workspaceDiscardDraft:\(\)=>\{seek\(time\)\}/)});
+
+test('RC21.10: commands are transactions; strict rolls back new errors/warnings; contactGraph classifies spans',async()=>{
+  const L=await import('../library.js'),K=await import('../contact.js'),C=await import('../core.js');
+  const base=[{op:'character',id:'A',position:[0,0,0]},{op:'character',id:'B',position:[0,0,1.2],yaw:180},{op:'motion',actor:'A',name:'walk',at:0,distance:1}];
+  const ok=L.runCommands(null,base),broken=L.runCommands(null,[...base,{op:'motion',actor:'A',name:'walk',at:'end',distance:'x?'}]);
+  assert.equal(broken.results.at(-1).ok,false);assert.equal(broken.results.at(-1).rolledBack,true);
+  assert.equal(JSON.stringify(broken.project),JSON.stringify(ok.project),'failed command leaves no partial edits');
+  const bump=[...base.slice(0,2),{op:'motion',actor:'A',name:'walk',at:0,distance:2.5}];
+  const loose=L.runCommands(null,bump),strict=L.runCommands(null,bump,{strict:true}),errOnly=L.runCommands(null,bump,{strict:'errors'});
+  assert.ok(loose.results.at(-1).ok);assert.ok(C.fullReport(loose.project).summary.warnings>0);
+  assert.equal(strict.results.at(-1).ok,false);assert.match(strict.results.at(-1).error,/^strict:/);assert.ok(strict.results.at(-1).newErrors.length>0);
+  assert.equal(C.fullReport(strict.project).summary.warnings,0);
+  assert.ok(errOnly.results.at(-1).ok,'strict:"errors" lets warnings through');
+  const g=K.contactGraph(loose.project),P=g.pairs[0];
+  assert.deepEqual([P.a,P.b],['A','B']);assert.equal(P.worst,'INTERSECTING');assert.equal(P.unintended,'INTERSECTING');
+  for(let i=1;i<P.spans.length;i++){assert.notEqual(P.spans[i].kind,P.spans[i-1].kind);assert.ok(P.spans[i].from>P.spans[i-1].to)}
+  assert.equal(P.spans[0].kind,'DISJOINT');assert.equal(P.spans[0].from,0);assert.equal(P.spans.at(-1).to,loose.project.duration);
+  const far=K.contactGraph(L.runCommands(null,[base[0],{op:'character',id:'B',position:[0,0,4],yaw:180},base[2]]).project);assert.equal(far.pairs[0].worst,'DISJOINT');assert.match(far.text,/luôn DISJOINT/);
+  assert.throws(()=>K.contactGraph(ok.project,{touch:.05,near:.01}),/near/);
+});

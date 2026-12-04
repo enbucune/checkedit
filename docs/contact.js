@@ -99,3 +99,29 @@ export function contactHits(report,{gapTime=.05}={}){let out=[];
    if(cur)out.push(cur);cur={a:P.a,b:P.b,from:e.from,to:e.to,first:{partA:e.partA,partB:e.partB,labelA:e.labelA,labelB:e.labelB,impactSpeed:e.impactSpeed,point:e.point},depth:e.depth,deepest:e.labelA+' ↔ '+e.labelB,intended:e.intended,parts:[e.labelA+' ↔ '+e.labelB]}}
   if(cur)out.push(cur)}
  return out.sort((x,y)=>x.from-y.from).map(h=>({...h,parts:[...new Set(h.parts)],text:`${h.from}–${h.to}s: ${h.a}.${h.first.labelA} chạm ${h.b}.${h.first.labelB}`+(h.first.impactSpeed>.05?` (va ${h.first.impactSpeed.toFixed(2)} m/s)`:'')+(h.depth>0?` · xuyên sâu nhất ${(h.depth*100).toFixed(1)} cm (${h.deepest})`:'')+(h.intended?' · có chủ đích':'')}))}
+
+// Bảng tiếp xúc theo cặp (RC21.10). Mỗi cặp nhân vật được chia thành các đoạn thời gian liền nhau, mỗi đoạn một loại:
+//   INTERSECTING khe < −touch (xuyên vào nhau) · CONTACT |khe| ≤ touch · NEAR_GAP khe ≤ near · DISJOINT xa hơn near.
+// Đoạn có thêm khe nhỏ nhất, lúc nào, bộ phận nào và intended (nằm trong p.intendedContacts).
+// text gọn cho agent: cặp chỉ có DISJOINT gộp thành một dòng; chỉ liệt kê các đoạn không phải DISJOINT.
+export const CONTACT_KINDS=['INTERSECTING','CONTACT','NEAR_GAP','DISJOINT'];
+export function contactGraph(p,{touch=.01,near=.05,step,from=0,to=p.duration,actors}={}){
+ if(!(near>touch))throw Error('near phải lớn hơn touch');
+ let ids=(actors||p.characters.map(c=>c.id)).filter(id=>p.characters.some(c=>c.id===id)),dt=step||1/(p.fps*2);
+ if(!(dt>0))throw Error('step phải > 0');
+ const kindOf=g=>g< -touch-EPS?'INTERSECTING':g<=touch+EPS?'CONTACT':g<=near+EPS?'NEAR_GAP':'DISJOINT';
+ const intended=(a,b,t0,t1)=>(p.intendedContacts||[]).some(ic=>t1>=ic.from-1e-9&&t0<=ic.to+1e-9&&(!ic.actors||(ic.actors.includes(a)&&ic.actors.includes(b))));
+ let pairs=new Map(),n=Math.max(1,Math.ceil((to-from)/dt-1e-9));
+ for(let i=0;i<=n;i++){let t=Math.min(to,from+i*dt),bodies=bodiesAt(p,t,ids);
+  for(let x=0;x<ids.length;x++)for(let y=x+1;y<ids.length;y++){let a=ids[x],b=ids[y];if(!bodies[a]||!bodies[b])continue;
+   let best={gap:Infinity};pairGaps(bodies[a],bodies[b],(ca,cb,k,gap)=>{if(gap<best.gap)best={gap,partA:ca.id,partB:cb.id}});
+   let key=a+'|'+b;if(!pairs.has(key))pairs.set(key,{a,b,spans:[]});let P=pairs.get(key),kind=kindOf(best.gap),last=P.spans.at(-1);
+   if(last&&last.kind===kind){last.to=t;if(best.gap<last.minGap)Object.assign(last,{minGap:best.gap,at:t,partA:best.partA,partB:best.partB})}
+   else P.spans.push({kind,from:t,to:t,minGap:best.gap,at:t,partA:best.partA,partB:best.partB})}}
+ const fmt=s=>`${r3(s.from)}–${r3(s.to)}s ${s.kind} ${s.minGap<0?'xuyên '+(-s.minGap*100).toFixed(1):'khe '+(s.minGap*100).toFixed(1)} cm (${partLabel(p,s.partA)} ↔ ${partLabel(p,s.partB)})`+(s.intended?' · có chủ đích':'');
+ let list=[...pairs.values()].map(P=>{let spans=P.spans.map(s=>({...s,from:r3(s.from),to:r3(s.to),at:r3(s.at),minGap:r4(s.minGap),labelA:partLabel(p,s.partA),labelB:partLabel(p,s.partB),intended:s.kind!=='DISJOINT'&&intended(P.a,P.b,s.from,s.to)}));
+  let worst=CONTACT_KINDS.find(k=>spans.some(s=>s.kind===k))||'DISJOINT',unintended=CONTACT_KINDS.find(k=>k!=='DISJOINT'&&spans.some(s=>s.kind===k&&!s.intended))||null,nearest=spans.reduce((m,s)=>!m||s.minGap<m.minGap?s:m,null);
+  let busy=spans.filter(s=>s.kind!=='DISJOINT');
+  let text=`${P.a}↔${P.b}: `+(busy.length?busy.map(fmt).join(' · '):`luôn DISJOINT (gần nhất ${(nearest.minGap*100).toFixed(1)} cm lúc ${nearest.at}s, ${nearest.labelA} ↔ ${nearest.labelB})`);
+  return {a:P.a,b:P.b,worst,unintended,spans,text}});
+ return {touch,near,step:r4(dt),from,to,rule:`xuyên > ${touch*100} cm = INTERSECTING · |khe| ≤ ${touch*100} cm = CONTACT · khe ≤ ${near*100} cm = NEAR_GAP · xa hơn = DISJOINT`,pairs:list,text:list.map(P=>P.text).join('\n')}}

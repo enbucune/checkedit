@@ -157,3 +157,12 @@ AI không xem được video, nên đòn đánh giờ được dựng và kiểm
    - Dòng hướng dẫn chuột ẩn sau nút "?"; chú thích chế độ ở thanh studio chuyển thành tooltip.
    - Timeline: công cụ vùng chọn (Sao chép vùng, Co giãn, Xoá vùng, Lưu chuyển động) chỉ hiện khi đã chọn vùng.
 4. Test mới trong `tests/character-models.test.mjs` (97 test qua). Phiên bản module `?v=1.0.0-rc.21.9`.
+
+## RC21.10 — Lệnh là giao dịch · bảng tiếp xúc theo cặp
+
+Hai ý học từ [wrong-nebula/forma](https://github.com/wrong-nebula/forma) (chỉ học cách làm, không lấy code; forma dùng GPL-3.0).
+
+1. **Lệnh hỏng tự quay về.** `runCommands` chụp lại dự án trước mỗi lệnh. Lệnh lỗi giữa chừng thì dự án trở về đúng như trước lệnh đó (`rolledBack: true`), các lệnh sau vẫn chạy. Trước đây lệnh lỗi có thể để lại phần đã sửa dở.
+2. **Chế độ strict** (`runCommands(p, cmds, {strict:true})`, CLI `build … --strict`): lệnh chạy được nhưng làm `fullReport` có thêm lỗi hoặc cảnh báo cũng bị hoàn tác, kèm `newErrors`. `{strict:'errors'}` chỉ chặn lỗi. Chậm hơn khoảng 0,2 s mỗi lệnh. Thử: cho A đi 2,5 m vào B → bản thường để lại 2 cảnh báo xuyên người, bản strict hoàn tác lệnh đó và dự án còn 0 lỗi, 0 cảnh báo.
+3. **Bảng tiếp xúc theo cặp** (`contactGraph(p)` trong `contact.js`, CLI `graph <project.json> [nearCm] [out.json]`): mỗi cặp nhân vật được chia thành các đoạn thời gian INTERSECTING (xuyên > 1 cm) / CONTACT (khe ≤ 1 cm) / NEAR_GAP (khe ≤ 5 cm) / DISJOINT, mỗi đoạn có khe nhỏ nhất, bộ phận và cờ có chủ đích. Cặp chỉ có DISJOINT gộp thành một dòng. CLI thoát mã 1 khi có đoạn xuyên ngoài ý đồ. Trên `song-dau.json` (21,7 s) mất khoảng 0,4 s và chỉ ra một đoạn chạm ngoài ý đồ lúc 8,5 s, ngay trước vùng `allowContact` (8,517 s).
+4. `agent-guide.md` mục 2 hướng dẫn dùng `--strict` và `graph`. Test mới trong `tests/contact.test.mjs` (98 test qua). Phiên bản module `?v=1.0.0-rc.21.10`.

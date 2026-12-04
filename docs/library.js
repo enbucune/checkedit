@@ -291,8 +291,13 @@ export function makePrompt(p,{aspect='16:9',style=''}={}){let L=[],cam=p.cameraK
 export const COMMANDS=['character','object','duration','fps','pose','joints','motion','hand','key','contact','camera','frame','note','mirror','saveMotion','retime','moveKeys','optimize','face','reach','approach','allowContact','removeObject','rename','grab','release','drop','snapToHand','touch','hit','evade','expect','equip'];
 export function newProject({fps=30,duration=10}={}){return {schemaVersion:SCHEMA_VERSION,app:APP_VERSION,fps,duration,characters:[],objects:[],tracks:[],cameraKeys:[[0,0,15,5,'smooth',0,1,0]],notes:[]}}
 // at: number | "end" | "end+0.2" | "end-0.1" (relative to the end of this actor's previous motion/command).
-export function runCommands(input,commands){let p=input?migrate(input):newProject(),ends={},results=[];let at=(c)=>{let a=c.at??0;if(typeof a==='string'){let m=/^end([+-][\d.]+)?$/.exec(a.trim());if(!m)throw Error('at không hợp lệ: '+a);a=(ends[c.actor]??0)+(m[1]?+m[1]:0)}return Math.max(0,+a)};
- commands.forEach((c,i)=>{try{let r=null,t;switch(c.op){
+// Mỗi lệnh là một giao dịch: lỗi giữa chừng thì dự án quay về đúng như trước lệnh đó (rolledBack:true).
+// strict:true còn huỷ cả lệnh chạy được nhưng làm fullReport có thêm lỗi hoặc cảnh báo (va chạm ngoài ý đồ…);
+// strict:'errors' chỉ chặn lỗi. Chạm có chủ đích: khai báo allowContact / dùng hit TRƯỚC lệnh gây chạm. ~0.2 s mỗi lệnh.
+const issueKey=i=>typeof i==='string'?i:[i.code,i.actor,i.other,i.joint,i.from,i.to].join('|');
+function reportIssues(p,strict){let r=fullReport(p),w=strict!=='errors';return [...r.validation.errors,...(w?r.validation.warnings:[]),...r.motion.filter(i=>i.severity==='error'||(w&&i.severity==='warning'))]}
+export function runCommands(input,commands,{strict=false}={}){let p=input?migrate(input):newProject(),ends={},results=[],known=strict?new Set(reportIssues(p,strict).map(issueKey)):null;let at=(c)=>{let a=c.at??0;if(typeof a==='string'){let m=/^end([+-][\d.]+)?$/.exec(a.trim());if(!m)throw Error('at không hợp lệ: '+a);a=(ends[c.actor]??0)+(m[1]?+m[1]:0)}return Math.max(0,+a)};
+ commands.forEach((c,i)=>{let before=clone(p),endsBefore={...ends};try{let r=null,t;switch(c.op){
   case 'touch':{r=planTouch(p,c);p=r.project;ends[c.actor]=c.to;break}
   case 'character':{if(p.characters.some(x=>x.id===c.id))throw Error('Trùng id '+c.id);p.characters.push({id:c.id,...(c.name?{name:c.name}:{}),...(c.desc?{desc:c.desc}:{}),position:c.position||[0,0,0],yaw:c.yaw||0,color:c.color||['#65caff','#ff9865','#84ed83','#bf9aff'][p.characters.length%4]});break}
   case 'object':r=addObject(p,{name:c.name||c.id,desc:c.desc,position:c.position||[0,.5,0],size:c.size||(PROP_SHAPES[c.shape]?.size.slice())||[1,1,1],color:c.color,shape:c.shape,unit:c.unit});if(c.terrain)p.objects[r].terrain=true;if(c.id)p.objects[r].id=c.id;break;
@@ -324,11 +329,13 @@ export function runCommands(input,commands){let p=input?migrate(input):newProjec
   case 'release':t=at(c);r=releaseObject(p,c.object,t,c);break;
   case 'drop':t=at(c);r=dropObject(p,c.object,t,c);break;
   case 'snapToHand':t=at(c);r=snapToHand(p,c.object,t);break;
-  default:throw Error('op không có: '+c.op+' (dùng '+COMMANDS.join('/')+')')}results.push({i,op:c.op,ok:true,...(r&&typeof r==='object'?r:r!=null?{result:r}:{})})}catch(e){results.push({i,op:c.op,ok:false,error:e.message})}});
+  default:throw Error('op không có: '+c.op+' (dùng '+COMMANDS.join('/')+')')}
+  if(strict){let errs=reportIssues(p,strict),fresh=errs.filter(x=>!known.has(issueKey(x)));if(fresh.length){let e=Error(`strict: lệnh tạo thêm ${fresh.length} lỗi/cảnh báo · `+fresh.slice(0,3).map(x=>typeof x==='string'?x:x.message).join(' · '));e.newErrors=fresh;throw e}known=new Set(errs.map(issueKey))}
+  results.push({i,op:c.op,ok:true,...(r&&typeof r==='object'?r:r!=null?{result:r}:{})})}catch(e){p=before;Object.keys(ends).forEach(k=>delete ends[k]);Object.assign(ends,endsBefore);results.push({i,op:c.op,ok:false,error:e.message,rolledBack:true,...(e.newErrors?{newErrors:e.newErrors}:{})})}});
  return {project:p,results}}
 // Fluent wrapper for JS agents: new Studio().character('A',{...}).motion('A','walk',{at:0,distance:2}).toJSON()
 export class Studio{constructor(project){this.p=project?migrate(project):newProject();this.log=[]}
- run(cmds){let r=runCommands(this.p,cmds);this.p=r.project;this.log.push(...r.results);let bad=r.results.filter(x=>!x.ok);if(bad.length)throw Error(bad.map(b=>`#${b.i} ${b.op}: ${b.error}`).join('\n'));return this}
+ run(cmds,opts){let r=runCommands(this.p,cmds,opts);this.p=r.project;this.log.push(...r.results);let bad=r.results.filter(x=>!x.ok);if(bad.length)throw Error(bad.map(b=>`#${b.i} ${b.op}: ${b.error}`).join('\n'));return this}
  character(id,o={}){return this.run([{op:'character',id,...o}])}object(o={}){return this.run([{op:'object',...o}])}
  pose(actor,name,o={}){return this.run([{op:'pose',actor,name,...o}])}motion(actor,name,o={}){return this.run([{op:'motion',actor,name,...o}])}
  hand(actor,side,preset,o={}){return this.run([{op:'hand',actor,side,preset,...o}])}camera(o){return this.run([{op:'camera',...o}])}frame(o){return this.run([{op:'frame',...o}])}

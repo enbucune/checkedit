@@ -23,7 +23,8 @@ Dùng cho Claude Code, GPT, Gemini hoặc AI khác. Bạn là animation engineer
 
 ```bash
 node ams-cli.mjs catalog                        # tư thế, chuyển động, ease, lệnh, tên khớp
-node ams-cli.mjs build lenh.json project.json   # chạy lệnh → project + tự kiểm tra
+node ams-cli.mjs build lenh.json project.json --strict  # chạy lệnh; lệnh nào thêm lỗi/cảnh báo bị hoàn tác
+node ams-cli.mjs graph project.json             # bảng tiếp xúc theo cặp: INTERSECTING / CONTACT / NEAR_GAP / DISJOINT
 node ams-cli.mjs check project.json bao-cao.json
 node ams-cli.mjs inspect project.json 3.5       # toạ độ, hướng, contact, khoảng hở giữa nhân vật
 node ams-cli.mjs bake project.json project-v011.json   # chỉ khi người dùng còn dùng web v0.11/v0.12
@@ -40,10 +41,15 @@ L.worldAt(p,'A',t).pos.R_wrist   // toạ độ thế giới của một khớp
 L.inspect(p,t)                   // ảnh chụp nhanh cho agent
 C.fullReport(p)                  // validator + kiểm tra chuyển động
 K.contactReport(p)               // ai chạm ai, bộ phận nào, lúc nào, lún bao sâu
+K.contactGraph(p).text           // mỗi cặp: các đoạn thời gian xuyên / chạm / sát / xa, gọn để đọc nhanh
 K.gapBetween(p,t,'A','B',{partsA:['R_hand']})   // khe nhỏ nhất giữa hai người tại t
 ```
 
 ⚠ `runCommands(p, cmds)` **trả về project mới** (`r.project`) và không sửa `p`. Luôn gán lại: `p = L.runCommands(p, cmds).project`. Nếu quên, lệnh sẽ âm thầm không có tác dụng. Các hàm trực tiếp như `L.reach`, `L.allowContact`, `L.setKey` thì sửa ngay trên `p`.
+
+**Lệnh là giao dịch.** Lệnh nào lỗi giữa chừng thì dự án quay về đúng như trước lệnh đó (`results[i].rolledBack === true`), các lệnh sau vẫn chạy tiếp. Với `runCommands(p, cmds, {strict:true})` (CLI: `--strict`), lệnh chạy được nhưng làm `fullReport` có thêm lỗi **hoặc cảnh báo** (ví dụ đi xuyên người) cũng bị hoàn tác, kèm `results[i].newErrors`. `{strict:'errors'}` chỉ chặn lỗi. Va chạm có chủ đích: dùng `hit` hoặc khai báo `allowContact` **trước** lệnh gây chạm, nếu không strict sẽ chặn. Strict chậm hơn khoảng 0,2 s mỗi lệnh, nên bật khi dựng cảnh hành động.
+
+**Đọc `graph` trước `contacts`.** `graph` cho biết mỗi cặp nhân vật lúc nào xuyên, chạm, sát (≤ 5 cm) hay xa, và đoạn nào có chủ đích. Cặp chỉ có DISJOINT gộp thành một dòng. Thoát mã 1 nếu có đoạn INTERSECTING ngoài ý đồ. Đoạn CONTACT ngoài ý đồ sát ngay trước vùng `allowContact` thường là vùng khai báo bắt đầu trễ một hai frame.
 
 Trong trình duyệt có sẵn `window.ams.run([...])`, `ams.inspect(t)`, `ams.report()`, `ams.bake()`, `ams.prompt()`. Các lệnh này dùng chung JSON với web.
 
