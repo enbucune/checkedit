@@ -300,3 +300,23 @@ Cột **Kho tài nguyên** có thêm hai nút:
   - Bấm mũ → chọn nhánh tai thỏ; bấm bông tai → chọn đốt bông tai; bấm mặt → vẫn chọn khớp cơ thể.
   - Nhân vật mới vào cảnh có 16 key dáng thả lỏng.
 - 111 test qua (thêm `tests/idle-stand.test.mjs`). Phiên bản module `?v=1.0.0-rc.21.19`.
+
+## RC21.15 — Cảnh "Hành lang pha lê" theo storyboard 10 shot, mở cảnh bằng link
+
+- **Cảnh mới `hanh-lang-pha-le.json`** (10 s, 30 fps), dựng 100% bằng SDK theo storyboard 10 khung của anh:
+  - 0–2 s: cô gái chạy 8 m vào hành lang đá có đuốc (shot rộng sau lưng, rồi máy thấp bám bước chạy).
+  - 2–3 s: dừng trước đại sảnh, pha lê tím lơ lửng xoay trên bệ đá.
+  - 3–4 s: cận mặt, ngước nhìn cảnh giác.
+  - 4–5 s: quái (Xbot phóng to 1.45×) ngồi trên gờ trần rồi lao xuống trước mặt cô.
+  - 5–6 s: cô xoay người, rút katana đeo bên hông trái; quái gầm rú.
+  - 6–7 s: quái lao tới, vồ móng vào đầu.
+  - 7–8 s: cô né trái 10 cm (`evade`: nếu đứng yên thì trúng), lùi nửa bước, kiếm giơ sau đầu.
+  - 8–9 s: chém trúng ngực quái lúc 8.767 s (lún 3 mm), quái bị đẩy lùi đúng 35 cm.
+  - 9–10 s: cô về thế thủ kiếm, cận mặt.
+- **Đã kiểm:** `fullReport` 0 lỗi, 0 cảnh báo; 5 `expect` phủ kín 0–10 s (chỉ nhát chém chạm ngực, ngoài ra không ai chạm ai).
+- **Mở cảnh bằng link:** `index.html?scene=hanh-lang-pha-le.json&env=night`.
+  - Chỉ nhận file `.json` cùng thư mục. `env` (tuỳ chọn) chọn ánh sáng: studio / dojo / day / dusk / night.
+  - Tự chuyển sang Camera Studio để nhìn qua camera quay; bấm Space để xem.
+  - Cảnh mở bằng link tự lưu vào ngăn riêng (`…?scene=<file>:backup`), nên cảnh anh đang làm không bị ghi đè. Mở lại link thì thấy bản đã chỉnh.
+- Hạn chế: nhân vật vẫn là Xbot (chưa có tóc, mặt, móng vuốt); màu Xbot bị app pha 25% trắng nên quái màu đen hiện xám. Máu, vệt sáng kiếm, ánh pha lê là việc của bước dựng hình / AI video.
+- 114 test qua (thêm `tests/scene-link.test.mjs`, cập nhật test mở cảnh khi khởi động). Phiên bản module `?v=1.0.0-rc.21.23`.
