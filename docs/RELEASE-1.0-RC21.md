@@ -90,3 +90,16 @@ AI không xem được video, nên đòn đánh giờ được dựng và kiểm
 4. Test mới cho `push` (91 test qua).
 
 5. Phiên bản module `?v=1.0.0-rc.21.5`.
+
+## RC21.6 — Đơn vị đo mm / cm / m cho từng vật thể
+
+Ý tưởng lấy từ bản thử RC22 của Gemini, viết lại gọn trên RC21.5 (không kéo theo các phần làm lùi code).
+
+1. **Mỗi vật thể có `unit` (`mm` / `cm` / `m`)**: chỉ là đơn vị hiển thị và nhập số. `position`/`size` trong JSON vẫn là mét, nên cảnh cũ mở ra không đổi gì. Bỏ trống thì tự chọn: bối cảnh hoặc vật ≥ 2 m → m, điện thoại → mm, còn lại → cm. Kho đạo cụ (`PROP_SHAPES`) có `unit` cho từng món; `buildWorld` tạo cấu trúc theo m; nhân bản giữ đơn vị; `validate` báo lỗi nếu `unit` khác mm/cm/m.
+2. **Animation Studio**: thẻ Vật thể có ô **Đơn vị đo**; ô số và thanh kéo của Vị trí / Kích thước hiện và nhận số theo đơn vị đó (dải thanh, bước cuộn chuột, số lẻ đổi theo). Khung số đo trực tiếp: kích thước, **đáy cách sàn**, đỉnh — chạy theo khi kéo vật. Nút trong kho đạo cụ ghi kích thước (vd. "Điện thoại 75×155×9 mm").
+3. **Character Studio**: tài nguyên bối cảnh / phụ kiện có ô Đơn vị đo; đổi đơn vị thì số tự quy đổi, kích thước thật giữ nguyên; danh sách ghi kích thước.
+4. `metric.js`: `UNITS`, `UNIT_META`, `objectUnit`, `metersToUnit`, `unitToMeters`, `formatScalar`, `formatDimensions`, `objectMetrics`; `metricScene` có thêm `objects`. Lệnh `object` nhận `shape`, `unit`, `terrain`.
+5. Sửa lỗi lộ ra nhờ đơn vị mm: thêm đạo cụ vào cảnh từng làm tròn độ cao tới 1 mm nên vật mỏng chìm 0.5 mm xuống sàn; giờ đặt đúng đáy chạm sàn.
+6. Test mới `tests/units.test.mjs` (92 test qua).
+
+7. Phiên bản module `?v=1.0.0-rc.21.6`.

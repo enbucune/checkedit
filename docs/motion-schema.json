@@ -250,6 +250,11 @@
             "type": "boolean",
             "description": "Use the top face of this box as terrain for the optional terrain bake."
           },
+          "unit": {
+            "type": "string",
+            "enum": ["mm", "cm", "m"],
+            "description": "Đơn vị hiển thị và nhập số cho vật thể (mm, cm, m). position/size trong JSON luôn là mét."
+          },
           "assetId": {
             "type": "string"
           }

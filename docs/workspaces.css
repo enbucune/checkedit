@@ -41,3 +41,8 @@ body[data-workspace=character] #p3dBar,body:not([data-workspace=film]) #p3dLensB
 /* RC21.1: contact readout */
 #ctNow{display:grid;gap:3px}#ctNow .ctOn{color:#ffb35c;font-weight:600}.ctHits{display:grid;gap:4px}.ctHits button{text-align:left;white-space:normal;height:auto;padding:5px 8px;font-size:12px;line-height:1.35}
 #draftAsk{max-width:420px;border:1px solid #46596d;border-radius:12px;padding:16px;background:#182431;color:#e5edf6;box-shadow:0 20px 60px #0008}#draftAsk::backdrop{background:#0008}#draftAsk p{margin:0 0 12px;line-height:1.45}#draftAsk .row{display:flex;flex-wrap:wrap;gap:8px}
+
+/* RC21.6: per-object unit (mm / cm / m) */
+#objMetricsBox{background:#121b26;border:1px solid #2c3e52;border-radius:7px;padding:6px 9px;font-size:11.5px;line-height:1.5;color:#cde0f2;font-variant-numeric:tabular-nums}
+#objMetricsBox:empty{display:none}#objMetricsBox b{color:#8fd8ff}#objMetricsBox .hint{color:#8aa0b6}
+.propgrid button small{display:block;font-size:9.5px;color:#93abc4;font-variant-numeric:tabular-nums}
