@@ -320,3 +320,12 @@ Cột **Kho tài nguyên** có thêm hai nút:
   - Cảnh mở bằng link tự lưu vào ngăn riêng (`…?scene=<file>:backup`), nên cảnh anh đang làm không bị ghi đè. Mở lại link thì thấy bản đã chỉnh.
 - Hạn chế: nhân vật vẫn là Xbot (chưa có tóc, mặt, móng vuốt); màu Xbot bị app pha 25% trắng nên quái màu đen hiện xám. Máu, vệt sáng kiếm, ánh pha lê là việc của bước dựng hình / AI video.
 - 114 test qua (thêm `tests/scene-link.test.mjs`, cập nhật test mở cảnh khi khởi động). Phiên bản module `?v=1.0.0-rc.21.23`.
+
+## RC21.16 — Dọn repo: tách ghi chú phát hành và cảnh mẫu khỏi thư mục gốc
+
+- Thư mục `docs/` gốc từ 130 xuống 65 mục, chỉ còn mã nguồn, `index.html`, `project.json` (cảnh mẫu mặc định) và tài liệu chính (`README.md`, `agent-guide.md`).
+- `docs/releases/`: 21 file `RELEASE-1.0-RC*.md` và 20 file `TEST-RESULTS*.txt`. Changelog hiện hành: `docs/releases/RELEASE-1.0-RC21.md`.
+- `docs/samples/`: 25 cảnh mẫu / demo (`don-phan`, `song-dau`, `kiem-roi` + bản v0.11 và script dựng, các `*-demo.json`, `touch.example.json`, `commands.example.json`, `production-package-example.zip`, `hanh-lang-pha-le.json`).
+- Đã sửa mọi chỗ trỏ tới: test, `previs/scenes.json`, danh sách cảnh của Previs Studio khi chạy dev (`vite.config.js` đọc thêm `samples/`), link trong `README.md` và `agent-guide.md`.
+- Link `index.html?scene=<file>.json` giờ tìm trong `samples/` trước, rồi mới tới thư mục gốc, nên link cũ vẫn mở được.
+- 114 test qua. Phiên bản module `?v=1.0.0-rc.21.24`.

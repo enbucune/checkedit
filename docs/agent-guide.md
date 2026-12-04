@@ -313,4 +313,4 @@ Người dùng mở file trên web, bấm Space để xem, chỉnh bằng vòng 
 - Khung va chạm là các hình trụ bo tròn (capsule) quanh xương, không phải mesh: khe ±1 cm là đúng theo hình trụ.
 - `approach` lấy vị trí mục tiêu tại thời điểm bắt đầu đi. Mục tiêu đang di chuyển thì phải đo lại.
 
-RC6: xem RELEASE-1.0-RC6.md và touch.example.json.
+RC6: xem releases/RELEASE-1.0-RC6.md và samples/touch.example.json.

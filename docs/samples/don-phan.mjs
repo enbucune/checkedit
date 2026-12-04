@@ -1,5 +1,5 @@
 // "Đòn phản" — built ONLY with AI Motion Studio v0.13 SDK commands + SDK measurements (no hand-set joint angles).
-// Usage (from the app folder): node examples/don-phan.mjs . out
+// Usage (from the app folder): node samples/don-phan.mjs . out
 import fs from 'fs';import path from 'path';import {pathToFileURL} from 'url';
 const [ROOT='.',OUT='out']=process.argv.slice(2);const U=pathToFileURL(path.resolve(ROOT)).href;const C=await import(U+'/core.js'),L=await import(U+'/library.js');
 const log=(...a)=>console.log(...a),R=Math.PI/180;

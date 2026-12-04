@@ -34,7 +34,7 @@ test('first touch time is bisected between samples, not rounded to the sample gr
  let r=contactReport(p,{step:1/10}),first=Math.min(...r.events.map(e=>e.from)),g0=contactsAt(two(1.2),0)[0].nearest.gap,expect=(g0-.01)/.5;
  assert(Math.abs(first-expect)<.005,`${first} vs ${expect}`)});
 
-test('CLI: contacts command prints the rule, the pair summary and accepts a threshold in cm',()=>{let out=execFileSync(process.execPath,[fileURLToPath(new URL('../ams-cli.mjs',import.meta.url)),'contacts',fileURLToPath(new URL('../touch-demo.json',import.meta.url)),'1'],{encoding:'utf8'});assert.match(out,/gap ≤ 1 cm = chạm/);assert.match(out,/A–B: \d+ lần chạm/)});
+test('CLI: contacts command prints the rule, the pair summary and accepts a threshold in cm',()=>{let out=execFileSync(process.execPath,[fileURLToPath(new URL('../ams-cli.mjs',import.meta.url)),'contacts',fileURLToPath(new URL('../samples/touch-demo.json',import.meta.url)),'1'],{encoding:'utf8'});assert.match(out,/gap ≤ 1 cm = chạm/);assert.match(out,/A–B: \d+ lần chạm/)});
 
 test('Animation Studio has a contact card; lens preview is light while editing and full when recording',()=>{const e=readFileSync(new URL('../engine.js',import.meta.url),'utf8'),h=readFileSync(new URL('../index.html',import.meta.url),'utf8'),w=readFileSync(new URL('../index-webgpu.html',import.meta.url),'utf8'),l=readFileSync(new URL('../3d/lens.js',import.meta.url),'utf8');
  for(const x of [h,w]){assert.match(x,/id="ctNow"/);assert.match(x,/"\.\/contact\.js":"\.\/contact\.js\?v=1\.0\.0-rc\.\d+(\.\d+)?"/);assert.match(x,/"\.\/choreo\.js":"\.\/choreo\.js\?v=/)}

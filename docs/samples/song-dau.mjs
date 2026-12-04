@@ -1,6 +1,6 @@
 // "Song đấu" — trận đánh 5 pha, dựng 100% bằng SDK v0.13: đo → đặt → kiểm tra → sửa.
 import fs from 'fs';import path from 'path';import {pathToFileURL} from 'url';
-// Usage (from the app folder): node examples/song-dau.mjs . out
+// Usage (from the app folder): node samples/song-dau.mjs . out
 const [ROOT='.',OUT='out']=process.argv.slice(2);const U=pathToFileURL(path.resolve(ROOT)).href;const C=await import(U+'/core.js'),L=await import(U+'/library.js');
 const log=(...a)=>console.log(...a);
 const run=(p,cmds)=>{let r=L.runCommands(p,cmds),bad=r.results.filter(x=>!x.ok);if(bad.length)throw Error(JSON.stringify(bad));return r};

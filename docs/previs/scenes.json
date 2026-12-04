@@ -1,14 +1,14 @@
 [
  {
   "label": "don-phan.json",
-  "url": "../don-phan.json"
+  "url": "../samples/don-phan.json"
  },
  {
   "label": "kiem-roi.json",
-  "url": "../kiem-roi.json"
+  "url": "../samples/kiem-roi.json"
  },
  {
   "label": "song-dau.json",
-  "url": "../song-dau.json"
+  "url": "../samples/song-dau.json"
  }
 ]

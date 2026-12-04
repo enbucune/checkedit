@@ -1,5 +1,5 @@
 // "Kiếm rơi" — A chém, B lách, chặt vào cổ tay cầm kiếm, kiếm văng rơi xuống sàn. 100% SDK v0.19.
-// Usage (from the app folder): node examples/kiem-roi.mjs . out
+// Usage (from the app folder): node samples/kiem-roi.mjs . out
 import fs from 'fs';import path from 'path';import {pathToFileURL} from 'url';
 const [ROOT='.',OUT='out']=process.argv.slice(2);const U=pathToFileURL(path.resolve(ROOT)).href;const C=await import(U+'/core.js'),L=await import(U+'/library.js');
 const run=(p,cmds)=>{let r=L.runCommands(p,cmds),bad=r.results.filter(x=>!x.ok);if(bad.length)throw Error(JSON.stringify(bad));return r};

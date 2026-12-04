@@ -13,7 +13,7 @@ function amsScenes() {
     configureServer(server) {
       server.middlewares.use('/ams/list', (req, res) => {
         const out = [];
-        for (const dir of ['', 'scenes']) {
+        for (const dir of ['', 'samples', 'scenes']) {
           const abs = path.join(AMS_DIR, dir);
           if (!fs.existsSync(abs)) continue;
           for (const f of fs.readdirSync(abs)) if (isScene(f) && fs.statSync(path.join(abs, f), { throwIfNoEntry: false })?.isFile()) out.push(dir ? `${dir}/${f}` : f);

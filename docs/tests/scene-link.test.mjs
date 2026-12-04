@@ -2,7 +2,7 @@
 import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';
 import {fullReport} from '../core.js';import {runCommands} from '../library.js';
 const here=new URL('..',import.meta.url),read=f=>fs.readFileSync(new URL(f,here),'utf8');
-const scene=JSON.parse(read('hanh-lang-pha-le.json'));
+const scene=JSON.parse(read('samples/hanh-lang-pha-le.json'));
 test('hanh-lang-pha-le.json: 0 lỗi, 0 cảnh báo, đủ 10 shot camera cắt cứng',()=>{
  let r=fullReport(scene);assert.equal(r.summary.errors,0);assert.equal(r.summary.warnings,0);
  assert.equal(scene.duration,10);let cuts=scene.cameraKeys.filter(k=>k[4]==='hold').map(k=>Math.round(k[0]));
