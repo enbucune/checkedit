@@ -382,3 +382,16 @@ Sửa 5 lỗi review đợt 4:
   - Đổi tên, mô tả, trang phục rồi lưu: cảnh và kho đều giữ giá trị mới, Ctrl+Z trả lại cả hai.
   - Bake với layer đang tắt: chuyển động không đổi, layer vẫn còn và vẫn tắt.
 - Test mới: `tests/production-layers-rc21-18.test.mjs`. Cả 6 test fail trên code cũ. 132 test qua. Phiên bản module `?v=1.0.0-rc.21.27`.
+
+### RC21.18 (tiếp) — Mocap, Studio SDK, bake v0.11, AI brief
+
+Sửa 5 lỗi review đợt 5:
+
+- **Nhập mocap vào giữa cảnh:** tư thế ngoài đoạn mocap giữ nguyên. Thêm key giữ giá trị cũ ở frame ngay trước điểm chèn. Trước đây, với kênh chưa có key (ví dụ hướng quay người), key đầu của mocap bị dùng cho cả đoạn trước, nên nhân vật quay 90° ngay từ giây 0. Đoạn nội suy cũ bị cắt ngang (trước và sau đoạn mocap) được lấy mẫu từng frame, nên đường cong cũ không đổi.
+- **Studio SDK:** `new Studio()` nhớ mốc kết thúc của từng nhân vật giữa các lần gọi. `.motion(...)` rồi `.motion(..., {at:'end'})` nối tiếp đúng như gửi chung một `runCommands`. `runCommands` nhận thêm `{ends}` và trả về `ends`.
+- **Bake / xuất v0.11:**
+  - Giữ `bodyScale` và `bodyProportions`. Trước đây khớp đọc lại bị thấp đi: cảnh "Hành lang pha lê" (quái scale 1,45) lệch 779 mm, giờ còn 3 mm.
+  - Nếu bản bake lệch quá 20 mm so với cảnh gốc thì báo lỗi, không xuất file sai.
+- **Bake camera:** tiêu cự là một kênh khi rút gọn key. Camera đứng yên nhưng zoom 24 → 85 → 24 mm vẫn giữ key 85 mm.
+- **AI brief:** định dạng gọn theo cấu trúc dữ liệu (mảng số viết trên một dòng), không sửa chuỗi bằng regex nữa. Ghi chú "Hold [ camera left ] until cue" giữ nguyên, kể cả trong `sourceProject`.
+- Test mới: `tests/mocap-sdk-bake-rc21-18.test.mjs`. Cả 6 test fail trên code cũ. 138 test qua. Phiên bản module `?v=1.0.0-rc.21.28`.

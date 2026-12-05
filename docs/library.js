@@ -319,7 +319,7 @@ export function newProject({fps=30,duration=10}={}){return {schemaVersion:SCHEMA
 // strict:'errors' chỉ chặn lỗi. Chạm có chủ đích: khai báo allowContact / dùng hit TRƯỚC lệnh gây chạm. ~0.2 s mỗi lệnh.
 const issueKey=i=>typeof i==='string'?i:[i.code,i.actor,i.other,i.joint,i.from,i.to].join('|');
 function reportIssues(p,strict){let r=fullReport(p),w=strict!=='errors';return [...r.validation.errors,...(w?r.validation.warnings:[]),...r.motion.filter(i=>i.severity==='error'||(w&&i.severity==='warning'))]}
-export function runCommands(input,commands,{strict=false}={}){let p=input?migrate(input):newProject(),ends={},results=[],known=strict?new Set(reportIssues(p,strict).map(issueKey)):null;let at=(c)=>{let a=c.at??0;if(typeof a==='string'){let m=/^end([+-][\d.]+)?$/.exec(a.trim());if(!m)throw Error('at không hợp lệ: '+a);a=(ends[c.actor]??0)+(m[1]?+m[1]:0)}return Math.max(0,+a)};
+export function runCommands(input,commands,{strict=false,ends:startEnds}={}){let p=input?migrate(input):newProject(),ends={...(startEnds||{})},results=[],known=strict?new Set(reportIssues(p,strict).map(issueKey)):null;let at=(c)=>{let a=c.at??0;if(typeof a==='string'){let m=/^end([+-][\d.]+)?$/.exec(a.trim());if(!m)throw Error('at không hợp lệ: '+a);a=(ends[c.actor]??0)+(m[1]?+m[1]:0)}return Math.max(0,+a)};
  commands.forEach((c,i)=>{let before=clone(p),endsBefore={...ends};try{let r=null,t;switch(c.op){
   case 'touch':{r=planTouch(p,c);p=r.project;ends[c.actor]=c.to;break}
   case 'character':{if(p.characters.some(x=>x.id===c.id))throw Error('Trùng id '+c.id);p.characters.push({id:c.id,...(c.name?{name:c.name}:{}),...(c.desc?{desc:c.desc}:{}),position:c.position||[0,0,0],yaw:c.yaw||0,color:c.color||['#65caff','#ff9865','#84ed83','#bf9aff'][p.characters.length%4]});break}
@@ -355,10 +355,11 @@ export function runCommands(input,commands,{strict=false}={}){let p=input?migrat
   default:throw Error('op không có: '+c.op+' (dùng '+COMMANDS.join('/')+')')}
   if(strict){let errs=reportIssues(p,strict),fresh=errs.filter(x=>!known.has(issueKey(x)));if(fresh.length){let e=Error(`strict: lệnh tạo thêm ${fresh.length} lỗi/cảnh báo · `+fresh.slice(0,3).map(x=>typeof x==='string'?x:x.message).join(' · '));e.newErrors=fresh;throw e}known=new Set(errs.map(issueKey))}
   results.push({i,op:c.op,ok:true,...(r&&typeof r==='object'?r:r!=null?{result:r}:{})})}catch(e){p=before;Object.keys(ends).forEach(k=>delete ends[k]);Object.assign(ends,endsBefore);results.push({i,op:c.op,ok:false,error:e.message,rolledBack:true,...(e.newErrors?{newErrors:e.newErrors}:{})})}});
- return {project:p,results}}
+ return {project:p,results,ends}}
 // Fluent wrapper for JS agents: new Studio().character('A',{...}).motion('A','walk',{at:0,distance:2}).toJSON()
-export class Studio{constructor(project){this.p=project?migrate(project):newProject();this.log=[]}
- run(cmds,opts){let r=runCommands(this.p,cmds,opts);this.p=r.project;this.log.push(...r.results);let bad=r.results.filter(x=>!x.ok);if(bad.length)throw Error(bad.map(b=>`#${b.i} ${b.op}: ${b.error}`).join('\n'));return this}
+// RC21.18 · Studio nhớ mốc kết thúc của từng nhân vật giữa các lần gọi: .motion(...) rồi .motion(..., {at:'end'}) nối tiếp đúng như gửi chung một runCommands.
+export class Studio{constructor(project){this.p=project?migrate(project):newProject();this.log=[];this.ends={}}
+ run(cmds,opts){let r=runCommands(this.p,cmds,{...opts,ends:this.ends});this.p=r.project;this.ends=r.ends;this.log.push(...r.results);let bad=r.results.filter(x=>!x.ok);if(bad.length)throw Error(bad.map(b=>`#${b.i} ${b.op}: ${b.error}`).join('\n'));return this}
  character(id,o={}){return this.run([{op:'character',id,...o}])}object(o={}){return this.run([{op:'object',...o}])}
  pose(actor,name,o={}){return this.run([{op:'pose',actor,name,...o}])}motion(actor,name,o={}){return this.run([{op:'motion',actor,name,...o}])}
  hand(actor,side,preset,o={}){return this.run([{op:'hand',actor,side,preset,...o}])}camera(o){return this.run([{op:'camera',...o}])}frame(o){return this.run([{op:'frame',...o}])}
@@ -414,10 +415,12 @@ export function bakeProject(input,{tolDeg=.1,tolPos=.0005}={}){let p=migrate(inp
  (p.objects||[]).forEach((o,i)=>{let mine=p.tracks.filter(tr=>tr.actor==='@object:'+i);if(!mine.some(isAttachTrack)){for(let tr of mine)tracks.push(clone(tr));return}
   let tfs=[];for(let f=0;f<=F;f++)tfs.push(propTransform(p,i,f/fps));let add=(axis,vals,tol)=>{let idx=vals.every(v=>Math.abs(v-vals[0])<tol)?[0]:rdp([vals],[tol]);tracks.push({actor:'@object:'+i,joint:'$root',axis,keys:idx.map((j,k)=>k?[T(j),+vals[j].toFixed(4),'linear']:[T(j),+vals[j].toFixed(4)])})};
   for(let k=0;k<3;k++){add('p'+'xyz'[k],tfs.map(x=>x.pos[k]),tolPos);add('r'+'xyz'[k],unwrap(tfs.map(x=>x.rotDeg[k])),tolDeg)}for(let tr of mine)if(tr.joint!=='$root'||/^s[xyz]$/.test(tr.axis))tracks.push(clone(tr))});
- let cams=p.cameraKeys?.length?[1,2,3,5,6,7].map(i=>{let ch=cameraChannel(p.cameraKeys,i),a=[];for(let f=0;f<=F;f++)a.push(sample(ch,f/fps));return a}):null,cameraKeys=cams?rdp(cams,[tolDeg,tolDeg,.002,.002,.002,.002]).map(i=>[T(i),...[0,1,2].map(c=>+cams[c][i].toFixed(4)),'linear',...[3,4,5].map(c=>+cams[c][i].toFixed(4))]):[];if(p.cameraKeys?.some(k=>Number.isFinite(k[8])))cameraKeys=cameraKeys.map(k=>[...k,+cameraLens(p.cameraKeys,k[0]).toFixed(2)]);
- let out={version:'0.3',fps,duration:p.duration,characters:p.characters.map(c=>({id:c.id,...(c.name?{name:c.name}:{}),...(c.desc?{desc:c.desc}:{}),position:c.position,yaw:c.yaw||0,...(c.color?{color:c.color}:{}),...(c.accessories?.length?{accessories:clone(c.accessories)}:{})})),objects:(p.objects||[]).map(o=>clone(o)),tracks,cameraKeys};
+ // RC21.18 · tiêu cự là một kênh khi rút gọn key: camera đứng yên nhưng zoom 24 → 85 → 24 mm vẫn giữ key 85 mm.
+ let hasLens=p.cameraKeys?.some(k=>Number.isFinite(k[8])),cams=p.cameraKeys?.length?[1,2,3,5,6,7].map(i=>{let ch=cameraChannel(p.cameraKeys,i),a=[];for(let f=0;f<=F;f++)a.push(sample(ch,f/fps));return a}):null;if(cams&&hasLens){let a=[];for(let f=0;f<=F;f++)a.push(cameraLens(p.cameraKeys,f/fps));cams.push(a)}let cameraKeys=cams?rdp(cams,[tolDeg,tolDeg,.002,.002,.002,.002,...(hasLens?[.05]:[])]).map(i=>[T(i),...[0,1,2].map(c=>+cams[c][i].toFixed(4)),'linear',...[3,4,5].map(c=>+cams[c][i].toFixed(4)),...(hasLens?[+cams[6][i].toFixed(2)]:[])]):[];
+ let out={version:'0.3',fps,duration:p.duration,characters:p.characters.map(c=>({id:c.id,...(c.name?{name:c.name}:{}),...(c.desc?{desc:c.desc}:{}),position:c.position,yaw:c.yaw||0,...(c.color?{color:c.color}:{}),/* RC21.18 · giữ tỷ lệ cơ thể, nếu không khớp đọc lại bị thấp / ngắn đi */...(Number.isFinite(c.bodyScale)&&c.bodyScale!==1?{bodyScale:c.bodyScale}:{}),...(c.bodyProportions?{bodyProportions:clone(c.bodyProportions)}:{}),...(c.accessories?.length?{accessories:clone(c.accessories)}:{})})),objects:(p.objects||[]).map(o=>clone(o)),tracks,cameraKeys};
  // verify through the plain (contact-free) evaluator
  let maxErr=0;for(let f=0;f<=F;f++)for(let c of p.characters){let a=fk(evalLocal(out,c.id,f/fps)).pos,b=fk(poses[c.id][f]).pos;for(let j in a)maxErr=Math.max(maxErr,Math.hypot(a[j][0]-b[j][0],a[j][1]-b[j][1],a[j][2]-b[j][2]))}
+ if(maxErr>.02)throw Error(`Bake lệch ${(maxErr*1000).toFixed(1)} mm so với cảnh gốc · không xuất file sai`);
  return {project:out,intendedContacts:p.intendedContacts||[],report:{tracks:tracks.length,keys:tracks.reduce((n,t)=>n+t.keys.length,0),cameraKeys:cameraKeys.length,maxJointError_mm:+(maxErr*1000).toFixed(2),notes:p.notes||[]}}}
 
 // ================= v0.18: ai-brief.json — the scene written for another AI to understand and reproduce =================
@@ -490,7 +493,10 @@ export function makeAiBrief(input,{level='detailed'}={}){const L=BRIEF_LEVELS[le
  if(L.source)brief.sourceProject=p;
  return brief}
 // Readable but compact: one line per joint series / list item
-export function stringifyBrief(b){return JSON.stringify(b,(k,v)=>v,1).replace(/\[\s+([-\d.,\s"a-zA-Z_]+?)\s+\]/g,(m,inner)=>'['+inner.replace(/\s+/g,'')+']').replace(/\[\s*\n\s*(\[[^\[\]]*\](?:,\s*\n\s*\[[^\[\]]*\])*)\s*\n\s*\]/g,(m,inner)=>'['+inner.replace(/\s*\n\s*/g,'')+']')}
+// RC21.18 · Định dạng gọn theo cấu trúc (mảng số / mảng các mảng số viết trên một dòng), không sửa chuỗi bằng regex:
+// trước đây ghi chú "Hold [ camera left ] until cue" bị đổi thành "Hold [cameraleft] until cue".
+export function stringifyBrief(b){const prim=x=>x===null||typeof x!=='object',flat=v=>v.every(x=>prim(x)||(Array.isArray(x)&&x.every(prim)));
+ const ser=(v,ind)=>{if(v&&typeof v.toJSON==='function')v=v.toJSON();if(prim(v))return JSON.stringify(v)??'null';let pad=ind+' ';if(Array.isArray(v)){if(!v.length)return '[]';if(flat(v))return JSON.stringify(v);return '[\n'+v.map(x=>pad+(x===undefined||typeof x==='function'?'null':ser(x,pad))).join(',\n')+'\n'+ind+']'}let ks=Object.keys(v).filter(k=>v[k]!==undefined&&typeof v[k]!=='function');if(!ks.length)return '{}';return '{\n'+ks.map(k=>pad+JSON.stringify(k)+': '+ser(v[k],pad)).join(',\n')+'\n'+ind+'}'};return ser(b,'')}
 
 // ================= v0.19: grab / release / drop props =================
 const varies=t=>{let v=t.keys.map(k=>k[1]).filter(Number.isFinite);return v.length>1&&Math.max(...v)-Math.min(...v)>1e-6};

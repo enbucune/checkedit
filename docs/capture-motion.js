@@ -1,6 +1,6 @@
 import {checkBudget,maxOf} from './work-budget.js';
 // v0.43: timeline length, waypoint locomotion and single-person landmark retargeting.
-import {Q,V,fk,evalLocal,solveHinge,jointLimit,validate} from './core.js';
+import {Q,V,fk,evalLocal,solveHinge,jointLimit,validate,sample} from './core.js';
 import {applyMotion,addNote,setKey} from './library.js';
 const rad=Math.PI/180,clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),clone=structuredClone;
 export function lastEvent(p){let max=0;const take=t=>{if(Number.isFinite(t))max=Math.max(max,t)};for(let tr of p.tracks)for(let k of tr.keys)take(k[0]);for(let k of p.cameraKeys||[])take(k[0]);for(let n of p.notes||[]){take(n.t);take(n.until)}for(let c of p.intendedContacts||[]){take(c.from);take(c.to)}for(let s of p.production?.shots||[])take(s.end);for(let c of p.livePins||[])take(c.to);for(let k of p.production?.baseCameraKeys||[])take(k[0]);return max}
@@ -30,7 +30,15 @@ export function importPoseFrames(p,id,start,frames,{smoothing=.35}={}){
  for(let [s,sh,el,wr,hip,kn,an] of chain)for(let [j,k,e,pi,mi,ei,sign,L1,L2] of [[s+'_shoulder',s+'_elbow',s+'_wrist',sh,el,wr,-1,.29,.26],[s+'_hip',s+'_knee',s+'_ankle',hip,kn,an,1,.44,.44]]){let u=V.norm(V.sub(point(a,mi),point(a,pi))),v=V.norm(V.sub(point(a,ei),point(a,mi)));if(V.len(u)<.5||V.len(v)<.5)continue;if(sign<0)assign(s+'_forearm',[0,0,0]);let w=fk(l),target=V.add(w.pos[j],V.add(V.mul(u,V.len(V.sub(w.pos[k],w.pos[j]))),V.mul(v,V.len(V.sub(w.pos[e],w.pos[k]))))),sol=solveHinge(w,l,j,k,e,target,null,u,sign);if(sol){assign(j,sol[j]);assign(k,sol[k])}}
  valid++;
  }if(valid<2)throw Error('Không đủ frame nhận diện toàn thân rõ');
- for(let [key,arr] of keys){let [joint,axis]=key.split('|'),tr=q.tracks.find(tr=>tr.actor===id&&tr.joint===joint&&tr.axis===axis);if(!tr){tr={actor:id,joint,axis,keys:[]};q.tracks.push(tr)}tr.keys=[...tr.keys.filter(k=>k[0]<arr[0][0]-1e-8||k[0]>end+1e-8),...arr].sort((a,b)=>a[0]-b[0])}
+ // RC21.18 · Giữ nguyên tư thế ngoài đoạn mocap. Trước điểm chèn: thêm key giữ giá trị cũ ở frame ngay trước
+ // (kênh chưa có key thì trước đây key đầu của mocap bị dùng cho cả đoạn trước, ví dụ nhân vật quay 90° ngay từ giây 0).
+ // Đoạn nội suy cũ bị cắt ngang (trước hoặc sau) được lấy mẫu từng frame để đường cong cũ không đổi.
+ const dt=1/p.fps,eps=1e-8,orig=(joint,axis,t)=>{let l=evalLocal(p,id,t);return joint==='$root'?(axis==='yaw'?l.yaw:l.pos['xyz'.indexOf(axis)]):(l.rot[joint]?.['xyz'.indexOf(axis)]||0)};
+ const bake=(old,from,to)=>{let out=[];for(let f=Math.floor(from*p.fps+1e-6)+1;f/p.fps<=to+eps;f++)out.push([f/p.fps,+sample(old,f/p.fps).toFixed(4),'linear']);return out};
+ const before=(old,t,joint,axis)=>{if(t<-eps)return [];let prev=old.filter(k=>k[0]<=t+eps).at(-1),next=old.find(k=>k[0]>t+eps);if(prev&&Math.abs(prev[0]-t)<eps)return [];if(!prev||!next)return [[Math.max(0,t),+orig(joint,axis,Math.max(0,t)).toFixed(4),'linear']];return bake(old,prev[0],t)};
+ const after=(old,t)=>{if(t>p.duration+eps)return [];let next=old.find(k=>k[0]>Math.max(end,t-dt)+eps),prev=old.filter(k=>k[0]<t-eps).at(-1);if(!next||Math.abs(next[0]-t)<eps)return [];if(!prev)return [[t,next[1],'linear']];return [[t,+sample(old,t).toFixed(4),'linear'],...bake(old,t,next[0]-dt)]};
+ for(let [key,arr] of keys){let [joint,axis]=key.split('|'),tr=q.tracks.find(tr=>tr.actor===id&&tr.joint===joint&&tr.axis===axis);if(!tr){tr={actor:id,joint,axis,keys:[]};q.tracks.push(tr)}let old=tr.keys.map(k=>k.slice()),a0=arr[0][0],a1=arr.at(-1)[0],pre=a0>eps?before(old,a0-dt,joint,axis):[],post=after(old,a1+dt);
+  let merged=[...old.filter(k=>k[0]<a0-eps&&!pre.some(x=>Math.abs(x[0]-k[0])<eps)||k[0]>end+eps&&!post.some(x=>Math.abs(x[0]-k[0])<eps)),...pre,...arr,...post].sort((a,b)=>a[0]-b[0]);tr.keys=merged.filter((k,i)=>!i||Math.abs(k[0]-merged[i-1][0])>eps)}
  // Disable old authored foot contacts during capture, preserving their state afterward.
  for(let tr of q.tracks.filter(tr=>tr.actor===id&&tr.axis==='contact')){let old=tr.keys.filter(k=>k[0]<=end).at(-1)?.[1]??0;tr.keys=tr.keys.filter(k=>k[0]<start-1e-8||k[0]>end+1e-8);tr.keys.push([Math.round(start*p.fps)/p.fps,0]);let after=end+1/p.fps;if(after<=p.duration&&!tr.keys.some(k=>Math.abs(k[0]-after)<1e-8))tr.keys.push([after,old]);tr.keys.sort((a,b)=>a[0]-b[0])}q.duration=Math.max(q.duration,end);let errors=validate(q).errors;if(errors.length)throw Error(errors[0]);return {project:q,valid,skipped,end}
 }
