@@ -426,3 +426,14 @@ Sửa 4 lỗi review đợt 7:
   - Đổi tên khi giả lập bộ nhớ đầy.
   - Lưu tư thế ở giây 1 (bàn tay đang chuyển mở → nắm, ngón chân 20°), rồi áp sang nhân vật B: ra đúng 47,5° và 20°.
 - Test mới: `tests/pose-library-rc21-18.test.mjs`. 150 test qua. Phiên bản module `?v=1.0.0-rc.21.30`.
+
+### RC21.18 (tiếp) — Clip phụ kiện / lưu lại tư thế / hoàn tác đòn cá nhân
+
+Sửa 4 lỗi review đợt 8:
+
+- **Clip dịch chuyển phụ kiện ghi key đầu `undefined`:** giá trị đầu đoạn của kênh phụ kiện lấy từ track của chính phụ kiện đó tại mốc chèn (xoay x/y/z, dịch px..pz, tỷ lệ sx..sz). Chưa có track thì dùng giá trị nghỉ (tỷ lệ 1, còn lại 0). Trước đây kênh `py` nhận `undefined`, còn kênh xoay luôn bắt đầu từ 0 dù phụ kiện đang xoay sẵn.
+- **Uid phụ kiện có dấu chấm (`ear.left`):** tên kênh tách ở dấu chấm cuối, nên `acc:ear.left.z` là khớp `acc:ear.left`, trục `z`. Đã sửa trong `applyClip` / `mirrorClip` (từ rc.21.30) và trong tìm động tác tương thích (`studio-motion.js`).
+- **Lưu lại tư thế / đòn trùng tên khi ghi lỗi:** nếu ghi lỗi, thư viện trả về đúng như trước khi lưu, nên tư thế `Test` đã có vẫn còn. Trước đây nhánh lỗi xoá luôn bản cũ.
+- **Hoàn tác lần đầu thêm đòn cá nhân:** đòn được chép vào thư viện của cảnh sau khi ghi lịch sử hoàn tác. Ctrl+Z bỏ cả key lẫn đòn trong thư viện cảnh. Nếu thêm đòn thất bại thì thư viện cảnh cũng trả về như cũ.
+- Đã thử trên trình duyệt: thêm đòn "Xbot · Gật đầu" vào cảnh mới rồi hoàn tác thì thư viện cảnh trống lại; lưu lại tư thế `Test` khi giả lập bộ nhớ đầy thì `Test` vẫn còn.
+- Test mới: `tests/acc-clip-undo-rc21-18.test.mjs`. Cả 3 test fail trên code cũ. 153 test qua. Phiên bản module `?v=1.0.0-rc.21.31`.
