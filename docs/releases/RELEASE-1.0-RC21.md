@@ -743,3 +743,21 @@ Tìm thấy khi rà Animation Studio. Thêm vật thể, chọn giây 2, gõ v�
 - Test mới `tests/terrain-rc21-20.test.mjs` (5): cảnh không địa hình y như cũ, `groundAt` với bậc và dốc, leo 6 bậc (hông +0,84 m, chân đặt đúng mặt bậc, không lún, không giật, 0 lỗi 0 cảnh báo, không xuyên), đứng trên bục và đi xuống dốc, bake.
 - 202 test qua. Có địa hình thì mỗi lần tính tư thế mất ~0,66 ms (không có thì 0,08 ms); `fullReport` cảnh cầu thang 0,14 s.
 - Phiên bản module `?v=1.0.0-rc.21.49`.
+
+### RC21.21 — Bàn chân nghiêng theo mặt dốc, tính địa hình nhanh gấp đôi
+
+**Vì sao:** RC21.20 cho đi lên dốc nhưng lòng bàn chân vẫn nằm ngang. Trên dốc 15°, mũi chân cắm vào mặt dốc tới 5 cm, gót thì hổng.
+
+**Bàn chân theo mặt nghiêng**
+- `groundHit` trả cả pháp tuyến của mặt dưới chân. Gót và mũi cùng một mặt thì lấy mặt đó (bàn chân nghiêng theo); khác mặt (mép bậc) thì lấy mặt cao hơn như cũ.
+- Chân khoá: hướng bàn chân xoay theo mặt dốc. Cổ chân cách mặt dốc 8,7 cm theo phương vuông góc (theo phương đứng là 8,7 / cos góc dốc).
+- Lúc xoay trên mũi chân, lúc vừa nhả khoá và lúc đứng nghỉ sau khi bước xong cũng giữ nghiêng theo dốc, chuyển liền mạch giữa các pha.
+- Thêm một lượt chặn mũi chân: ngón cắm vào mặt nghiêng quá 1 cm thì đẩy cổ chân lên đúng phần lún. Trên dốc 15°, suốt cảnh mũi chân lún tối đa 1,2 cm, bằng lúc đi sàn phẳng (trước khi sửa là 5,3 cm).
+
+**Nhanh hơn**
+- Trong một lần tính tư thế, khối địa hình và tư thế ở các mốc đặt chân chỉ tính một lần, rồi bỏ ngay sau lần tính đó nên không bao giờ bị cũ (có test dời bậc rồi đo lại).
+- Cảnh cầu thang: mỗi lần tính tư thế 0,66 → 0,37 ms; `fullReport` 138 → 93 ms.
+
+**Kiểm tra**
+- Thêm 4 test vào `tests/terrain-rc21-20.test.mjs`: chân nghiêng đúng 15° ±1,5° và mũi chạm mặt dốc ở mọi lần đặt chân, người chỉ có `pose` đứng trên dốc, bộ nhớ tạm không làm kết quả cũ, mũi chân suốt cảnh không lún quá 1,5 cm.
+- 206 test qua. Hướng dẫn 5f.8 / 5f.9 cập nhật. Phiên bản module `?v=1.0.0-rc.21.50`.

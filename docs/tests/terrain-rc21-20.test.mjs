@@ -46,3 +46,27 @@ test('bake giữ độ cao một lần (bỏ cờ terrain ở bản bake)',()=>{
  let p=build(stairs),b=bakeProject(p).project;assert.ok(!b.objects.some(o=>o.terrain));
  assert.ok(Math.abs(fk(evalPose(b,'A',4.5)).pos.hips[1]-hipsY(p,'A',4.5))<.005);
 });
+
+// RC21.21 · bàn chân nghiêng theo mặt dốc; bộ nhớ tạm không làm kết quả cũ khi sửa cảnh.
+const slope=(rx,extra=[])=>{let a=-rx*Math.PI/180;return build([{op:'duration',value:5},{op:'object',name:'Dốc',size:[2,.1,6],position:[0,3.5*Math.sin(a)-.05/Math.cos(a),3.5],rotation:[rx,0,0],terrain:true},{op:'character',id:'A',position:[0,0,0],yaw:0},{op:'motion',actor:'A',name:'walk',distance:3.5,at:.3},...extra])};
+const footPitch=(w,s)=>{let a=w.pos[s+'_ankle'],b=w.pos[s+'_toe2_1'];return Math.atan2(b[1]-a[1],Math.hypot(b[0]-a[0],b[2]-a[2]))*180/Math.PI};
+test('dốc 15°: bàn chân đặt nằm theo mặt dốc, mũi chạm mặt dốc, cổ chân cách mặt 8,7/cos15° cm',()=>{
+ let flat=slope(0),p=slope(-15),n=0;assert.ok(hipsY(p,'A',4)-hipsY(flat,'A',4)>.5,'đã thật sự đi lên dốc');
+ for(let tr of p.tracks.filter(t=>t.actor==='A'&&t.axis==='contact'))for(let k of tr.keys){if(!(k[1]>=.5&&k[0]>.9&&k[0]<3.5))continue;let t=k[0]+.05,s=tr.joint[0],w=fk(evalPose(p,'A',t)),wf=fk(evalPose(flat,'A',t)),a=w.pos[s+'_ankle'],b=w.pos[s+'_toe2_1'];
+  let d=footPitch(w,s)-footPitch(wf,s),ga=groundAt(p,t,a[0],a[2]),gb=groundAt(p,t,b[0],b[2]);
+  assert.ok(Math.abs(Math.abs(d)-15)<1.5,`chân ${s} @${t}: nghiêng ${d.toFixed(1)}°`);assert.ok(Math.abs(b[1]-gb-(wf.pos[s+'_toe2_1'][1]))<.006,`mũi chân cách mặt dốc ${(b[1]-gb).toFixed(3)}`);assert.ok(Math.abs(a[1]-ga-ANK/Math.cos(15*Math.PI/180))<.006);n++}
+ assert.ok(n>=5);let rep=fullReport(p);assert.equal(rep.summary.errors,0);
+});
+test('người đứng yên (chỉ pose) trên dốc cũng đặt bàn chân theo mặt dốc',()=>{
+ let p=build([{op:'duration',value:1},{op:'object',name:'Dốc',size:[3,.1,3],position:[0,.4,0],rotation:[-12,0,0],terrain:true},{op:'character',id:'B',position:[0,0,0],yaw:0},{op:'pose',actor:'B',name:'stand',at:0}]);
+ let w=fk(evalPose(p,'B',.5));for(let s of ['L','R']){let a=w.pos[s+'_ankle'],b=w.pos[s+'_toe2_1'];assert.ok(b[1]-groundAt(p,.5,b[0],b[2])<.01&&b[1]-groundAt(p,.5,b[0],b[2])>-.01,`mũi ${s}`)}
+});
+test('bộ nhớ tạm chỉ sống trong một lần tính: dời bậc thì kết quả đổi ngay',()=>{
+ let p=build(stairs),h=hipsY(p,'A',4.5);for(let o of p.objects)o.position[1]+=.1,o.size[1]+=.2;
+ assert.ok(Math.abs(hipsY(p,'A',4.5)-h-.2)<.01);
+ let flat=build(stairs.map(c=>c.op==='world'?{op:'duration',value:5}:c)),t0=performance.now();for(let i=0;i<300;i++)evalPose(p,'A',i/60);let tt=(performance.now()-t0)/300;assert.ok(tt<2,`${tt} ms / lần`);
+});
+test('dốc 15°: suốt cảnh mũi chân không lún vào mặt dốc quá 1,5 cm (như trên sàn phẳng), check sạch',()=>{
+ let p=slope(-15),worst=0;for(let i=0;i<=300;i++){let t=i/60,w=fk(evalPose(p,'A',t));for(let s of ['L','R']){let b=w.pos[s+'_toe2_1'],h=groundAt(p,t,b[0],b[2]);worst=Math.min(worst,b[1]-h)}}
+ assert.ok(worst>-.016,`mũi chân lún ${worst.toFixed(3)} m`);let rep=fullReport(p);assert.equal(rep.summary.errors+rep.summary.warnings,0);
+});

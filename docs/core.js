@@ -252,17 +252,29 @@ export const FOOT_BLEND=.15;
 // RC21.20 · Địa hình: khối có terrain:true là mặt đất. groundAt = mặt trên cao nhất (kể cả khối xoay/dốc) dưới (x,z).
 // Không có khối terrain thì mọi thứ y như cũ (sàn Y=0).
 export function hasTerrain(p){let o=p?.objects;if(!o)return false;for(let i=0;i<o.length;i++)if(o[i]?.terrain)return true;return false}
-export function groundAt(p,t,x,z){let best=0;for(let i=0;i<(p.objects||[]).length;i++){let o=p.objects[i];if(!o?.terrain)continue;let tf=propTransform(p,i,t);if(tf.held)continue;let up=Q.rot(tf.q,[0,1,0]);if(up[1]<.3)continue;let top=V.add(tf.pos,V.mul(up,tf.size[1]/2)),y=top[1]-(up[0]*(x-top[0])+up[2]*(z-top[2]))/up[1],lc=Q.rot(Q.inv(tf.q),V.sub([x,y,z],tf.pos));if(Math.abs(lc[0])<=tf.size[0]/2+1e-7&&Math.abs(lc[2])<=tf.size[2]/2+1e-7)best=Math.max(best,y)}return best}
+// RC21.21 · bộ nhớ tạm trong MỘT lần footLock (đồng bộ, không giữ qua lần gọi sau → không bao giờ cũ): khối terrain theo t, FK theo t.
+let _tm=null;
+function terrainBoxes(p,t){let m=_tm&&_tm.p===p?_tm.boxes:null,k=+t.toFixed(6);if(m&&m.has(k))return m.get(k);let out=[];for(let i=0;i<(p.objects||[]).length;i++){let o=p.objects[i];if(!o?.terrain)continue;let tf=propTransform(p,i,t);if(tf.held)continue;let up=Q.rot(tf.q,[0,1,0]);if(up[1]<.3)continue;out.push({i,tf,up,inv:Q.inv(tf.q),top:V.add(tf.pos,V.mul(up,tf.size[1]/2))})}if(m)m.set(k,out);return out}
+// mặt đất tại (x,z): độ cao + pháp tuyến + khối nào (-1 = sàn)
+export function groundHit(p,t,x,z){let best=0,n=[0,1,0],box=-1;for(let b of terrainBoxes(p,t)){let y=b.top[1]-(b.up[0]*(x-b.top[0])+b.up[2]*(z-b.top[2]))/b.up[1],lc=Q.rot(b.inv,V.sub([x,y,z],b.tf.pos));if(Math.abs(lc[0])<=b.tf.size[0]/2+1e-7&&Math.abs(lc[2])<=b.tf.size[2]/2+1e-7&&y>best){best=y;n=b.up;box=b.i}}return {y:best,n,box}}
+export function groundAt(p,t,x,z){return groundHit(p,t,x,z).y}
 // mặt đất dưới bàn chân = cao nhất dưới gót (cổ chân) và mũi (ngón giữa)
-export function footGround(p,t,w,s){let a=w.pos[s+'_ankle'],b=w.pos[s+'_toe2_1']||w.pos[s+'_toe2_0']||a;return Math.max(groundAt(p,t,a[0],a[2]),groundAt(p,t,b[0],b[2]))}
+// Gót và mũi cùng nằm trên một mặt → lấy mặt đó tại gót (bàn chân sẽ nghiêng theo); khác mặt (mép bậc) → lấy mặt cao hơn.
+export function footHit(p,t,w,s){let a=w.pos[s+'_ankle'],b=w.pos[s+'_toe2_1']||w.pos[s+'_toe2_0']||a,A=groundHit(p,t,a[0],a[2]),B=groundHit(p,t,b[0],b[2]);return A.box===B.box||A.y>=B.y?A:{y:B.y,n:[0,1,0],box:B.box}}
+export function footGround(p,t,w,s){return footHit(p,t,w,s).y}
+// cổ chân cách mặt nghiêng một đoạn = ankle / cos(nghiêng)
+const ankleOver=(h,n)=>h/Math.max(.5,n[1]);
+const tiltQ=n=>n[1]>.9999?null:Q.fromUnit([0,1,0],n);
+function poseMemo(p,id,a){if(!_tm||_tm.p!==p){let l=evalLocal(p,id,a);return {l,w:fk(l)}}let k=id+'|'+(+a.toFixed(6));if(!_tm.fk.has(k)){let l=evalLocal(p,id,a);_tm.fk.set(k,{l,w:fk(l)})}return _tm.fk.get(k)}
+const fkMemo=(p,id,a)=>poseMemo(p,id,a).w;
 function plantSpans(keys){let out=[],on=false,start=0;for(let k of keys||[]){let v=k[1]>=.5;if(v&&!on){start=out.length||k!==keys[0]?k[0]:-Infinity;on=true}else if(!v&&on){out.push([start,k[0]]);on=false}}if(on)out.push([start,Infinity]);return out}
 // Độ cao mặt đất "của" một bàn chân theo thời gian: lúc đặt = mặt dưới chỗ đặt; lúc vung = chuyển mượt từ bậc cũ sang bậc mới.
-function sideGround(p,id,t,e,s,raw){let tr=e.contacts[s];if(!tr)return footGround(p,t,raw(),s);let pl=plantSpans(tr.keys);if(!pl.length)return footGround(p,t,raw(),s);let g=i=>{let a=Math.max(pl[i][0],tr.keys[0][0]);return footGround(p,a,fk(evalLocal(p,id,a)),s)};let k=-1;for(let i=0;i<pl.length;i++)if(pl[i][0]<=t+1e-9)k=i;if(k<0)return footGround(p,t,raw(),s);/* trước lần đặt chân đầu: chân đứng yên ở đâu thì lấy mặt đất ở đó */if(t<pl[k][1]||k===pl.length-1)return g(k);let a=pl[k][1],b=pl[k+1][0],u=Math.min(1,Math.max(0,(t-a)/Math.max(1e-6,b-a)));u=u*u*(3-2*u);let g0=g(k),g1=g(k+1);return g0+(g1-g0)*u}
+function sideGround(p,id,t,e,s,raw){let tr=e.contacts[s];if(!tr)return footGround(p,t,raw(),s);let pl=plantSpans(tr.keys);if(!pl.length)return footGround(p,t,raw(),s);let g=i=>{let a=Math.max(pl[i][0],tr.keys[0][0]);return footGround(p,a,fkMemo(p,id,a),s)};let k=-1;for(let i=0;i<pl.length;i++)if(pl[i][0]<=t+1e-9)k=i;if(k<0)return footGround(p,t,raw(),s);/* trước lần đặt chân đầu: chân đứng yên ở đâu thì lấy mặt đất ở đó */if(t<pl[k][1]||k===pl.length-1)return g(k);let a=pl[k][1],b=pl[k+1][0],u=Math.min(1,Math.max(0,(t-a)/Math.max(1e-6,b-a)));u=u*u*(3-2*u);let g0=g(k),g1=g(k+1);return g0+(g1-g0)*u}
 // Nâng gốc nhân vật theo địa hình. Mốc = mỗi lần đặt chân; giá trị mốc = mặt đất thấp nhất trong các chân đang đặt
 // (hông không bao giờ cao hơn chân trụ). Giữa hai mốc chuyển mượt → hông lên đều theo từng bước, không giật.
 export function terrainLift(p,id,t,local){let e=actorTracks(p,id),w=null,raw=()=>w||(w=fk(local)),L=sideGround(p,id,t,e,'L',raw),R=sideGround(p,id,t,e,'R',raw);
  if(!e.contacts.L||!e.contacts.R)return {lift:Math.min(L,R),L,R};
- let spans={L:plantSpans(e.contacts.L.keys),R:plantSpans(e.contacts.R.keys)},t0={L:e.contacts.L.keys[0]?.[0]??0,R:e.contacts.R.keys[0]?.[0]??0},memo=new Map(),fkAt=a=>{let k=+a.toFixed(6);if(!memo.has(k))memo.set(k,fk(evalLocal(p,id,a)));return memo.get(k)};
+ let spans={L:plantSpans(e.contacts.L.keys),R:plantSpans(e.contacts.R.keys)},t0={L:e.contacts.L.keys[0]?.[0]??0,R:e.contacts.R.keys[0]?.[0]??0},memo=new Map(),fkAt=a=>{let k=+a.toFixed(6);if(!memo.has(k))memo.set(k,fkMemo(p,id,a));return memo.get(k)};
  let ev=[...new Set([...spans.L,...spans.R].map(x=>Math.max(x[0],0)).filter(Number.isFinite))].sort((a,b)=>a-b);if(!ev.length)return {lift:Math.min(L,R),L,R};
  const value=a=>{let v=Infinity;for(let s of ['L','R']){let sp=spans[s].find(x=>Math.max(x[0],0)<=a+1e-9&&a<=x[1]+1e-9);/* chân nhấc đúng lúc chân kia đặt vẫn đang trụ */if(!sp)continue;let at=Math.max(sp[0],t0[s]);v=Math.min(v,footGround(p,at,fkAt(at),s))}return v};
  let k=-1;for(let i=0;i<ev.length;i++)if(ev[i]<=t+1e-9)k=i;
@@ -270,21 +282,24 @@ export function terrainLift(p,id,t,local){let e=actorTracks(p,id),w=null,raw=()=
  let a=value(ev[k]);for(let i=k;!Number.isFinite(a)&&i>0;)a=value(ev[--i]);if(!Number.isFinite(a))a=Math.min(L,R);if(k===ev.length-1)return {lift:a,L,R};
  let b=value(ev[k+1]);if(!Number.isFinite(b))b=a;let u=(t-ev[k])/Math.max(1e-6,ev[k+1]-ev[k]);u=Math.min(1,Math.max(0,u));u=u*u*(3-2*u);return {lift:a+(b-a)*u,L,R}}
 // Vị trí khoá chân: chân đặt sát sàn (≤ 2 cm) thì hạ / nâng đúng lên mặt đất dưới nó.
-export function lockSnapY(p,t,lw,s,ankle){let y=lw.pos[s+'_ankle'][1];if(!hasTerrain(p))return y<ankle+.02?ankle:y;let g=footGround(p,t,lw,s);return y<ankle+.02?g+ankle:Math.max(y,g+ankle)}
-export function footLock(p,id,t,local){let e=actorTracks(p,id),changed={},ankle=ankleHeight(local),terr=hasTerrain(p),raise={L:0,R:0},done={};if(terr){let tl=terrainLift(p,id,t,local);if(tl.lift>1e-6)local.pos=[local.pos[0],local.pos[1]+tl.lift,local.pos[2]];raise.L=tl.L-tl.lift;raise.R=tl.R-tl.lift}for(let s of ['L','R']){let tr=e.contacts[s];if(!tr)continue;let st=contactAt(tr.keys,t);if(!st)continue;let w=1;if(!st.on){let dt=t-st.release;if(!(dt<FOOT_BLEND))continue;let u=dt/FOOT_BLEND;w=1-u*u*(3-2*u)}
-  let lockLocal=evalLocal(p,id,st.start),lw=fk(lockLocal),lockPos=lw.pos[s+'_ankle'].slice(),lockQ=lw.q[s+'_ankle'];lockPos[1]=lockSnapY(p,st.start,lw,s,ankle);
+export function lockSnapY(p,t,lw,s,ankle){let y=lw.pos[s+'_ankle'][1];if(!hasTerrain(p))return y<ankle+.02?ankle:y;let h=footHit(p,t,lw,s),g=h.y+ankleOver(ankle,h.n);return y<ankle+.02?g:Math.max(y,g)}
+export function footLock(p,id,t,local){if(!hasTerrain(p))return footLockCore(p,id,t,local);let outer=_tm;_tm={p,boxes:new Map(),fk:new Map()};try{return footLockCore(p,id,t,local)}finally{_tm=outer}}
+function footLockCore(p,id,t,local){let e=actorTracks(p,id),changed={},ankle=ankleHeight(local),terr=hasTerrain(p),raise={L:0,R:0},done={};if(terr){let tl=terrainLift(p,id,t,local);if(tl.lift>1e-6)local.pos=[local.pos[0],local.pos[1]+tl.lift,local.pos[2]];raise.L=tl.L-tl.lift;raise.R=tl.R-tl.lift}for(let s of ['L','R']){let tr=e.contacts[s];if(!tr)continue;let st=contactAt(tr.keys,t);if(!st)continue;let w=1;if(!st.on){let dt=t-st.release;if(!(dt<FOOT_BLEND))continue;let u=dt/FOOT_BLEND;w=1-u*u*(3-2*u)}
+  let lm=terr?poseMemo(p,id,st.start):null,lockLocal=lm?lm.l:evalLocal(p,id,st.start),lw=lm?lm.w:fk(lockLocal),lockPos=lw.pos[s+'_ankle'].slice(),lockQ=lw.q[s+'_ankle'];lockPos[1]=lockSnapY(p,st.start,lw,s,ankle);let tilt=null;if(terr&&lw.pos[s+'_ankle'][1]<ankle+.02){tilt=tiltQ(footHit(p,st.start,lw,s).n);if(tilt)lockQ=Q.mul(tilt,lockQ)}/* RC21.21 · chân đặt trên dốc: lòng bàn chân nằm theo mặt dốc */
   let turn=Math.abs((((local.yaw+(local.rot.hips?.[1]||0))-(lockLocal.yaw+(lockLocal.rot.hips?.[1]||0)))%360+540)%360-180),ow=st.mode===2?0:Math.min(1,Math.max(0,1-(turn-15)/25));
   let cw=fk(local),cur=V.add(cw.pos[s+'_ankle'],[0,raise[s],0]),target=V.lerp(cur,lockPos,w),fwd=Q.rot(cw.q.hips,[0,0,1]);
   // out of reach (lunge): lift the heel up to 8 cm instead of sliding the foot
   {let hp=cw.pos[s+'_hip'],Lmax=Math.max(1e-5,V.len(V.sub(cw.pos[s+'_knee'],hp))+V.len(V.sub(cw.pos[s+'_ankle'],cw.pos[s+'_knee']))-.001*(local.bodyScale||1)),hx=Math.hypot(target[0]-hp[0],target[2]-hp[2]);if(V.len(V.sub(target,hp))>Lmax&&hx<Lmax){let y=hp[1]-Math.sqrt(Lmax*Lmax-hx*hx);target=[target[0],Math.min(Math.max(target[1],y),lockPos[1]+.08*(local.bodyScale||1)),target[2]]}}
   let r=solveHinge(cw,local,s+'_hip',s+'_knee',s+'_ankle',target,null,fwd,1);if(!r)continue;
   // ankle: locked orientation blended with the orientation the leg gives (pivot on the ball of the foot)
-  let tmp={...local,rot:{...local.rot,...r}},tw=fk(tmp),tq=Q.slerp(tw.q[s+'_ankle'],lockQ,w*ow);r[s+'_ankle']=Q.toEuler(Q.mul(Q.inv(tw.q[s+'_knee']),tq)).map(v=>v/R);
-  for(let j in r){local.rot[j]=r[j];changed[j]=r[j]}done[s]=1}
+  let tmp={...local,rot:{...local.rot,...r}},tw=fk(tmp),cq=tilt?Q.slerp(tw.q[s+'_ankle'],Q.mul(tilt,tw.q[s+'_ankle']),w):tw.q[s+'_ankle'],tq=Q.slerp(cq,lockQ,w*ow);/* RC21.21 · xoay trên mũi chân (ow<1) vẫn giữ lòng bàn chân theo dốc */r[s+'_ankle']=Q.toEuler(Q.mul(Q.inv(tw.q[s+'_knee']),tq)).map(v=>v/R);
+  for(let j in r){local.rot[j]=r[j];changed[j]=r[j]}done[s]=w}
  // RC21.20 · chân đang vung (hoặc không có contact) trên địa hình: nâng thêm phần chênh giữa bậc của chân đó và hông
  if(terr)for(let s of ['L','R']){if(done[s]||Math.abs(raise[s])<1e-4)continue;let cw=fk(local),cur=cw.pos[s+'_ankle'],r=solveHinge(cw,local,s+'_hip',s+'_knee',s+'_ankle',[cur[0],cur[1]+raise[s],cur[2]],cw.q[s+'_ankle'],Q.rot(cw.q.hips,[0,0,1]),1);if(r)for(let j in r){local.rot[j]=r[j];changed[j]=r[j]}}
  // Ground clamp (only for actors using contact tracks, so older projects render unchanged).
- let gw=null;if(e.contacts.L||e.contacts.R||terr)for(let s of ['L','R']){gw=gw||fk(local);let a=gw.pos[s+'_ankle'],floor=ankle+(terr?footGround(p,t,gw,s):0);if(a[1]>=floor-1e-4)continue;let r=solveHinge(gw,local,s+'_hip',s+'_knee',s+'_ankle',[a[0],floor,a[2]],gw.q[s+'_ankle'],Q.rot(gw.q.hips,[0,0,1]),1);if(!r)continue;for(let j in r){local.rot[j]=r[j];changed[j]=r[j]}gw=null}
+ let gw=null;if(e.contacts.L||e.contacts.R||terr)for(let s of ['L','R']){gw=gw||fk(local);let a=gw.pos[s+'_ankle'],fh=terr?footHit(p,t,gw,s):null,floor=terr?fh.y+ankleOver(ankle,fh.n):ankle,tw=fh?Math.min(1,Math.max(0,1-(a[1]-floor)/.05))*(1-(done[s]||0)):0,tq=tw>0?tiltQ(fh.n):null;/* RC21.21 · chân không khoá mà nằm sát mặt dốc: nghiêng theo dốc, càng gần mặt càng nghiêng đủ */if(a[1]>=floor-1e-4&&!tq)continue;let r=solveHinge(gw,local,s+'_hip',s+'_knee',s+'_ankle',[a[0],Math.max(a[1],floor),a[2]],tq?Q.slerp(gw.q[s+'_ankle'],Q.mul(tq,gw.q[s+'_ankle']),tw):gw.q[s+'_ankle'],Q.rot(gw.q.hips,[0,0,1]),1);if(!r)continue;for(let j in r){local.rot[j]=r[j];changed[j]=r[j]}gw=null}
+ // RC21.21 · mũi chân không cắm vào mặt nghiêng (xoay trên mũi chân lúc đẩy gót): đẩy cổ chân lên đúng phần lún, chừa 1 cm như trên sàn
+ if(terr)for(let s of ['L','R']){let w2=fk(local),tip=w2.pos[s+'_toe2_1'];if(!tip)continue;let h=groundHit(p,t,tip[0],tip[2]);if(h.n[1]>.9999)continue;let d=(tip[1]-h.y)*h.n[1];if(d>=-.01)continue;let a=w2.pos[s+'_ankle'],r=solveHinge(w2,local,s+'_hip',s+'_knee',s+'_ankle',[a[0],a[1]+(-.01-d)/h.n[1],a[2]],w2.q[s+'_ankle'],Q.rot(w2.q.hips,[0,0,1]),1);if(r)for(let j in r){local.rot[j]=r[j];changed[j]=r[j]}}
  return changed}
 // Runtime world-space wrist/ankle constraints, evaluated identically by viewport and exporters.
 // Live reference targets. Cyclic references fall back to the stored world anchor.

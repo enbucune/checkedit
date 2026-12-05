@@ -256,7 +256,7 @@ Khối không thuộc loại nào ở trên: bỏ `shape`, cho `size` thật và
 | `alley` | 2 tường dài 7 m ở x = ±2 + 6 khối kiến trúc | Hẻm rộng ~3,7 m chạy dọc trục Z |
 | `stairs` | 6 bậc, mỗi bậc cao 14 cm, sâu 32 cm, đi lên theo +Z; bậc cuối cao 0,84 m | Đi lên được: bậc 1 bắt đầu ở `z` của lệnh, nhân vật đứng trước đó ≥ 0,5 m, nhìn +Z, `walk` 2,4–2,8 m (5f.8) |
 | `platform` | Bục 2,4 × 2,4 × 0,3 m | Đứng trên bục được (đặt người trong vùng bục), hoặc bước lên từ ngoài |
-| `ramp` | Dốc 1,6 × 2,2 m nghiêng 12°, cao dần theo +Z | Đi lên được (bàn chân vẫn đặt phẳng, không nghiêng theo dốc) |
+| `ramp` | Dốc 1,6 × 2,2 m nghiêng 12°, cao dần theo +Z | Đi lên được; lòng bàn chân nghiêng theo mặt dốc |
 
 Sau `world`, kết quả lệnh có `objects:[{index,name}]`. Tên mặc định chung chung ("Tường -1", "Tán cây 3") — **luôn `rename` để thêm `desc`** cho model video, ví dụ `{"op":"rename","index":3,"name":"Tán cây 2","desc":"tán phong đỏ mùa thu"}`. `scale: 2` nhân đôi mọi kích thước và khoảng cách.
 
@@ -300,7 +300,7 @@ Sau `world`, kết quả lệnh có `objects:[{index,name}]`. Tên mặc định
 ### 5f.8 Địa hình: đứng và đi trên bậc, bục, dốc
 
 **Cơ chế (tự động, không cần lệnh riêng).** Khối có `terrain:true` là mặt đất. Mỗi frame engine tìm **mặt trên cao nhất** của các khối terrain dưới gót và mũi mỗi bàn chân (khối xoay / dốc cũng tính đúng). Sau đó:
-- **Chân đang đặt** (contact = 1): khoá đúng lên mặt khối dưới chỗ đặt (cổ chân cao hơn mặt khối 8,7 cm, như trên sàn).
+- **Chân đang đặt** (contact = 1): khoá đúng lên mặt khối dưới chỗ đặt (cổ chân cao hơn mặt khối 8,7 cm, như trên sàn). Trên mặt nghiêng (dốc, khối xoay), lòng bàn chân nằm theo mặt nghiêng và cổ chân cách mặt 8,7 cm theo phương vuông góc; mũi chân không cắm vào dốc kể cả lúc đẩy gót.
 - **Hông (gốc nhân vật)**: nâng theo **chân thấp hơn**; chân đặt trên bậc cao hơn thì gập gối.
 - **Chân đang vung**: chuyển mượt từ độ cao bậc cũ sang bậc sắp đặt, không cắm vào mép bậc.
 - Người chỉ có `pose` (không bước) đứng trong vùng một khối terrain thì được nâng lên mặt khối.
@@ -335,7 +335,7 @@ Ví dụ — A đi lên cầu thang 6 bậc tới bục, B đứng chờ trên b
 
 ### 5f.9 Hạn chế phải biết (đừng hứa điều app chưa làm)
 
-- Bàn chân luôn **đặt phẳng**, không nghiêng theo mặt dốc; dốc > 15° nhìn sẽ hơi gượng.
+- Dốc tới ~20° trông tự nhiên; dốc dựng hơn vẫn đặt chân đúng nhưng cổ chân phải gập nhiều, nhìn gượng. Bàn chân chỉ nghiêng theo mặt trước/sau và trái/phải của khối, ngón chân không tự uốn theo mép bậc.
 - Chỉ khối `terrain:true` mới là mặt đất. Thùng, bàn, ghế, xe… mặc định là vật cản: muốn đứng lên thùng thì thêm `"terrain":true` cho thùng đó.
 - Nút "Địa hình: tự động" trên web (trước là "IK thích nghi địa hình") giờ chỉ báo là đã tự động, không ghi thêm gì.
 - `check` / `fullReport` / `graph` chỉ xét **nhân vật ↔ nhân vật** và đạo cụ cầm tay. **Nhân vật ↔ bối cảnh chỉ có `scenery` kiểm.**
