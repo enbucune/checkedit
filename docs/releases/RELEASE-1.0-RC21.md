@@ -692,3 +692,30 @@ Tìm thấy khi rà Animation Studio. Thêm vật thể, chọn giây 2, gõ v�
   - Chọn "Quỳ gối, giơ tay" rồi Áp dụng: đúng như ảnh mẫu của Topview.
   - Kiểm tra khung hình trên cảnh mẫu: 2 cảnh báo, 9 lưu ý. Tua tới "A mất đầu" (1,4 s) thì qua camera chỉ thấy chân, đúng như báo.
 - 191 test Studio qua, `npm test` của Previs qua. Phiên bản module `?v=1.0.0-rc.21.47`.
+
+### RC21.19 — Hướng dẫn dựng bối cảnh cho AI khác + lệnh `lighting` / `world`
+
+**Vì sao:** `agent-guide.md` chỉ dạy dựng nhân vật, đòn đánh và camera. Model khác được giao dựng phong cảnh / môi trường không biết đặt khối thế nào, chọn ánh sáng ở đâu, kiểm tra ra sao.
+
+**Hướng dẫn (`agent-guide.md` mục 5f, 11 phần)**
+- Việc của model: bối cảnh là khối hộp có tên + mô tả; hình ảnh cuối do model video vẽ từ `desc`.
+- Hệ toạ độ, `position` là tâm khối (`y = cao/2`), thước đo tham khảo (cửa, trần, bậc, xe…).
+- Bảng lệnh bối cảnh, bảng `shape` kèm cỡ mẫu, bảng bộ cảnh dựng sẵn.
+- Quy trình 11 bước: vùng diễn trống ≥ 1,5 m (đánh nhau ≥ 2 m), khối lớn ở sau / hai bên camera, tiền – trung – hậu cảnh, `desc` 5–15 từ.
+- Keyframe vật thể (cửa, thùng trượt), công thức cửa xoay theo bản lề.
+- Hạn chế ghi thẳng: nhân vật luôn đứng ở Y = 0 nên không bước lên bậc / bục / dốc được; `check` không xét nhân vật ↔ bối cảnh; khối nghiêng cắm góc xuống sàn.
+- Hai ví dụ JSON đầy đủ (hẻm phố đêm mưa, cổng + thùng trượt), test chạy lại cả hai.
+
+**Lệnh mới (Bảng JSON, `ams-cli build`, `ams.run`)**
+- `{"op":"lighting","value":"night"}`: `studio` / `dojo` / `day` / `dusk` / `night`, ghi vào `studio.lighting`, web tự áp khi nạp.
+- `{"op":"world","kind":"forest","x":0,"z":-3,"scale":1}`: 6 bộ cảnh của World Builder, trả `objects:[{index,name}]`. Lõi chuyển sang `library.addWorld`, nút trên web dùng chung.
+- `object` nhận `rotation`: một số = xoay đứng (ry), hoặc `[rx,ry,rz]`.
+- `catalog()` có thêm `lightings`, `worlds`, `objectShapes`.
+
+**CLI `node ams-cli.mjs scenery project.json [out.json]`**
+- In danh sách vật thể (tâm, cỡ, đáy, đỉnh) và mọi lần nhân vật xuyên vật thể theo thời gian; thoát mã 1 nếu có.
+- Nền phẳng `terrain` có đỉnh ≤ 2 cm được bỏ qua.
+
+**Kiểm tra**
+- Test mới `tests/scenery-rc21-19.test.mjs` (6): lighting, world khớp nút World Builder, rotation, catalog, scenery bắt người đi xuyên tường mà `check` bỏ sót, hai ví dụ trong hướng dẫn chạy sạch.
+- Phiên bản module `?v=1.0.0-rc.21.48`.

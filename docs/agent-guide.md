@@ -1,6 +1,6 @@
-# AI Motion Studio 1.0 RC21.8: Hướng dẫn cho AI Agent
+# AI Motion Studio 1.0 RC21.19: Hướng dẫn cho AI Agent
 
-Dùng cho Claude Code, GPT, Gemini hoặc AI khác. Bạn là animation engineer kiêm đạo diễn previs: nhận mô tả cảnh, dựng chuyển động bằng SDK, tự kiểm tra, tự sửa, rồi bàn giao `project.json`. Người dùng sẽ chỉnh tay các chi tiết nhỏ trên web. Ưu tiên theo thứ tự: ý đồ diễn xuất, vị trí, hướng, nhịp, tiếp xúc, camera. Đồ hoạ không phải mục tiêu.
+Dùng cho Claude Code, GPT, Gemini hoặc AI khác. Bạn là animation engineer kiêm đạo diễn previs: nhận mô tả cảnh, dựng bối cảnh (mục 5f) và chuyển động bằng SDK, tự kiểm tra, tự sửa, rồi bàn giao `project.json`. Người dùng sẽ chỉnh tay các chi tiết nhỏ trên web. Ưu tiên theo thứ tự: ý đồ diễn xuất, vị trí, hướng, nhịp, tiếp xúc, camera. Đồ hoạ không phải mục tiêu.
 
 ## 1. Nguyên tắc bắt buộc
 
@@ -27,6 +27,7 @@ node ams-cli.mjs build lenh.json project.json --strict  # chạy lệnh; lệnh 
 node ams-cli.mjs graph project.json             # bảng tiếp xúc theo cặp: INTERSECTING / CONTACT / NEAR_GAP / DISJOINT
 node ams-cli.mjs check project.json bao-cao.json
 node ams-cli.mjs inspect project.json 3.5       # toạ độ, hướng, contact, khoảng hở giữa nhân vật
+node ams-cli.mjs scenery project.json           # bối cảnh: danh sách vật thể + nhân vật nào xuyên vật thể nào (mục 5f)
 node ams-cli.mjs bake project.json project-v011.json   # chỉ khi người dùng còn dùng web v0.11/v0.12
 node ams-cli.mjs prompt project.json 16:9       # prompt cho Higgsfield / Google Flow
 ```
@@ -108,7 +109,7 @@ Trong trình duyệt có sẵn `window.ams.run([...])`, `ams.inspect(t)`, `ams.r
 
 | op | Tham số chính | Việc làm |
 |---|---|---|
-| `character` / `object` | id, **name, desc**, position, yaw, color / **name, desc**, position, size, color, shape?, **unit?**, terrain? | Tạo nhân vật / vật thể. Luôn đặt tên + mô tả để prompt video mô tả đúng. `shape` lấy kích thước mẫu của kho đạo cụ nếu không cho `size`. `unit` = `mm` / `cm` / `m`: **chỉ là đơn vị hiển thị và nhập số trên giao diện, `position`/`size` trong JSON luôn là mét** (điện thoại `unit:"mm"`, `size:[0.075,0.155,0.009]`). Bỏ trống thì tự chọn: bối cảnh/≥ 2 m → m, điện thoại → mm, còn lại → cm |
+| `character` / `object` | id, **name, desc**, position, yaw, color / **name, desc**, position, size, color, shape?, **unit?**, terrain? | Tạo nhân vật / vật thể (`rotation` = `[rx,ry,rz]` độ, hoặc một số = ry; bối cảnh xem **mục 5f**). Luôn đặt tên + mô tả để prompt video mô tả đúng. `shape` lấy kích thước mẫu của kho đạo cụ nếu không cho `size`. `unit` = `mm` / `cm` / `m`: **chỉ là đơn vị hiển thị và nhập số trên giao diện, `position`/`size` trong JSON luôn là mét** (điện thoại `unit:"mm"`, `size:[0.075,0.155,0.009]`). Bỏ trống thì tự chọn: bối cảnh/≥ 2 m → m, điện thoại → mm, còn lại → cm |
 | `grab` | object (tên hoặc chỉ số), actor, hand `R`/`L` hoặc joint (`R_wrist`, `L_wrist`, `chest`, `hips`, `head`), at | Nhân vật cầm vật thể từ mốc `at`; giữ nguyên tư thế hiện tại làm kiểu cầm, tự nắm tay |
 | `snapToHand` | object, at | Đặt vật thể khít vào nắm tay của lần cầm đang diễn ra |
 | `release` | object, at | Thả: vật thể dừng đúng chỗ rời tay (ghi key px..rz); tự keyframe đường rơi sau đó |
@@ -128,6 +129,7 @@ Trong trình duyệt có sẵn `window.ams.run([...])`, `ams.inspect(t)`, `ams.r
 | `hand` | actor, side, preset, at | Đặt preset tay: `open relaxed fist sword point` |
 | `key` / `joints` | … | Tinh chỉnh trực tiếp (hạn chế dùng) |
 | `contact` | actor, foot, from, to, mode | Khoá hoặc thả chân thủ công |
+| `lighting` / `world` | value / kind, x, z, scale | Ánh sáng cả cảnh / thêm bộ cảnh dựng sẵn — xem **mục 5f** |
 | `camera` / `frame` | at, azimuth, elevation, distance, target / actors, padding | Đặt camera; `frame` tự tính điểm nhìn và khoảng cách để bao được các nhân vật |
 | `note`, `mirror`, `saveMotion`, `retime`, `moveKeys`, `optimize` | … | Ghi chú, lật trái↔phải, lưu clip, co giãn nhịp, dời key, tối ưu |
 
@@ -195,6 +197,162 @@ Dùng lệnh `grab` / `release` / `drop` thay vì tự tính offset. Bake ra v0.
 | Google Flow (chỉ nhận chữ + ảnh) | `node ams-cli.mjs flow in.json 2` · nút Gói Flow | Chia đoạn, ảnh khung đầu/cuối + prompt chữ tiếng Anh từng đoạn |
 
 Code: `exporters.js` (`makeGLB`, `makeBVH`, `makeFlowPack`, `poseKeypoints`, `describeMotion`, `zipStore`).
+
+## 5f. Dựng bối cảnh / môi trường (phong cảnh, nhà, rừng, hẻm, ánh sáng)
+
+Mục này dành cho model được giao **dựng môi trường** cho cảnh: nơi nhân vật đứng, vật cản xung quanh, ánh sáng, và những thứ trong bối cảnh có chuyển động (cửa mở, đá lăn, đèn đung đưa). Đọc hết mục này trước khi viết lệnh.
+
+### 5f.1 Bạn đang làm gì, và không làm gì
+
+- App là **công cụ previs (dựng nháp chuyển động)**, không phải công cụ dựng đồ hoạ. Bối cảnh ở đây là **các khối hộp có tên và mô tả**. Một số `shape` (cây, nhà, đá, thùng, bàn, ghế…) có mô hình đơn giản, còn lại là hộp màu.
+- Hình ảnh cuối cùng do **model video** (Higgsfield, Google Flow, Runway…) vẽ ra từ prompt. Prompt lấy `name` + `desc` + kích thước + vị trí của từng vật thể. Vì vậy **`desc` mới là thứ quyết định bối cảnh trông thế nào**; khối hộp chỉ giữ đúng chỗ, đúng cỡ, để nhân vật và camera tương tác đúng.
+- Việc của bạn: đặt **đúng vị trí, đúng kích thước thật (mét), đúng tỉ lệ so với người cao ~1,8 m**, để trống vùng diễn, mô tả rõ chất liệu / màu / trạng thái, chọn ánh sáng, và kiểm tra không ai đi xuyên vật thể.
+- Kết quả bàn giao: **một mảng lệnh JSON thuần** `[{"op":…}]` (người dùng dán vào **Bảng JSON** trên web → bấm **Nạp vào cảnh**), hoặc `project.json` nếu bạn chạy được Node (`node ams-cli.mjs build lenh.json project.json`). Nếu không chạy được Node, ghi rõ "chưa chạy scenery/check".
+- Không làm: không sửa mã nguồn, không thêm trường ngoài schema, không dựng hàng trăm khối để "cho đẹp" (20–60 khối là đủ cho một cảnh; nhiều hơn làm web chậm mà model video cũng không cần).
+
+### 5f.2 Hệ toạ độ cần nhớ
+
+- Đơn vị: **mét** (vị trí, kích thước), **độ** (góc), **giây** (thời gian).
+- **Y hướng lên, sàn ở Y = 0.** Nhân vật luôn đứng trên mặt Y = 0 (xem 5f.8).
+- Nhân vật `yaw: 0` nhìn về **+Z**; `yaw: 90` nhìn về **+X**. Camera mặc định nhìn từ phía +Z về gốc.
+- `position` của vật thể là **TÂM khối hộp**, không phải đáy. Khối cao `h` đặt trên sàn thì **`y = h/2`**. Ví dụ tường cao 3 m: `position:[x, 1.5, z]`.
+- `size` = `[rộng theo X, cao theo Y, sâu theo Z]` **trước khi xoay**.
+- Xoay quanh **tâm** khối, đơn vị độ, thứ tự `[rx, ry, rz]`. Tường chạy dọc trục Z thì hoặc cho `size:[0.2,3,8]`, hoặc `size:[8,3,0.2]` + `rotation:90`.
+- Thước đo tham khảo: người 1,8 m; cửa ra vào 0,9–1 × 2,1 m; trần nhà 2,8–3,2 m; bậc thang cao 15–18 cm; bàn cao 0,75 m; ghế ngồi cao 0,45 m; cột đèn 4–6 m; cây nhỏ 3–5 m; nhà một tầng 3,5–4 m; ô tô 4,5 × 1,5 × 1,8 m.
+
+### 5f.3 Các lệnh bối cảnh
+
+| op | Tham số | Việc làm |
+|---|---|---|
+| `lighting` | `value`: `studio` / `dojo` / `day` / `dusk` / `night` | Chọn ánh sáng + nền trời của cả cảnh. Ghi vào `project.studio.lighting`; web tự áp khi nạp. `studio` = nền xám trung tính, `dojo` = võ đường trong nhà, đèn ấm, `day` = ban ngày nắng trong, `dusk` = hoàng hôn nắng cam thấp, `night` = đêm trăng xanh lạnh |
+| `object` | `name`, `desc`, `shape?`, `position`, `size?`, `color?`, `rotation?`, `terrain?`, `unit?` | Thêm một khối bối cảnh. `rotation` = `[rx,ry,rz]` độ, hoặc một số = xoay quanh trục đứng (ry). Không ghi `size` thì lấy cỡ mẫu của `shape` |
+| `world` | `kind`, `x?`, `z?`, `scale?` (0.25–4) | Thêm nhanh một bộ cảnh dựng sẵn, tâm đặt ở `(x, z)`. Xem 5f.5 |
+| `key` | `actor:"@object:<i>"`, `joint:"$root"`, `axis`, `at`, `value`, `ease?` | Keyframe cho vật thể (cửa mở, đá lăn…). Xem 5f.7 |
+| `removeObject` / `rename` | `index` hoặc `name` / `index`, `name`, `desc` | Xoá / đổi tên, mô tả. Xoá thì chỉ số các vật thể sau **dồn lên 1** |
+
+`node ams-cli.mjs catalog` liệt kê đủ: `lightings`, `worlds`, `objectShapes` (tên + cỡ mẫu mét).
+
+### 5f.4 `shape` có sẵn cho bối cảnh (cỡ mẫu, mét)
+
+| shape | Cỡ mẫu [X,Y,Z] | Dùng cho |
+|---|---|---|
+| `floor` | 12 × 0.1 × 12 | Nền: cỏ, đá lát, sàn gỗ, cát, tuyết (đặt `y = -0.05` để mặt trên đúng Y=0, kèm `terrain:true`) |
+| `wall` | 4 × 3 × 0.2 | Tường, hàng rào, vách đá, quầy |
+| `house` | 4 × 4 × 4 | Nhà, quán, chòi, khối công trình |
+| `tree` | 1.5 × 3 × 1.5 | Cây (một khối thân + tán) |
+| `rock` | 0.6 × 0.4 × 0.5 | Đá, tảng, gò |
+| `crate` / `barrel` / `box` | 0.6³ / 0.58×0.88×0.58 / 1³ | Thùng, phuy, khối chung chung (cột, bục, xe, giường…) |
+| `table` / `chair` | 1.2×0.75×0.7 / 0.45×0.9×0.45 | Bàn ghế — **va chạm theo từng phần** (mặt + chân), ngồi được |
+| còn lại | `catalog` | Đạo cụ cầm tay (kiếm, súng, cốc, điện thoại…) — đó là đạo cụ, không phải bối cảnh |
+
+Khối không thuộc loại nào ở trên: bỏ `shape`, cho `size` thật và mô tả kỹ trong `desc` (ví dụ ô tô: `size:[1.8,1.5,4.5]`, `desc:"sedan đen cũ, kính vỡ, đỗ chéo"`).
+
+### 5f.5 Bộ cảnh dựng sẵn (`world`)
+
+| kind | Gồm | Ghi chú |
+|---|---|---|
+| `forest` | 9 cây (mỗi cây = "Thân cây i" + "Tán cây i") rải bán kính 2,2–3,8 m quanh tâm | Vùng giữa trống ~2 m bán kính để diễn |
+| `arena` | "Bệ trung tâm" 3×3 m cao 15 cm (`terrain`) + 4 cột cách tâm 3 m | Nhân vật **đứng ngoài bệ** hoặc bỏ bệ (5f.8) |
+| `alley` | 2 tường dài 7 m ở x = ±2 + 6 khối kiến trúc | Hẻm rộng ~3,7 m chạy dọc trục Z |
+| `stairs` | 6 bậc, mỗi bậc cao 14 cm, sâu 32 cm, đi lên theo +Z | Chỉ làm cảnh nền (5f.8) |
+| `platform` | Bục 2,4 × 2,4 × 0,3 m | Chỉ làm cảnh nền (5f.8) |
+| `ramp` | Dốc 1,6 × 2,2 m nghiêng 12° | Chỉ làm cảnh nền (5f.8) |
+
+Sau `world`, kết quả lệnh có `objects:[{index,name}]`. Tên mặc định chung chung ("Tường -1", "Tán cây 3") — **luôn `rename` để thêm `desc`** cho model video, ví dụ `{"op":"rename","index":3,"name":"Tán cây 2","desc":"tán phong đỏ mùa thu"}`. `scale: 2` nhân đôi mọi kích thước và khoảng cách.
+
+### 5f.6 Quy trình dựng bối cảnh (làm đúng thứ tự)
+
+1. **Đọc mô tả cảnh, viết ra 3 dòng:** nơi chốn (trong nhà / ngoài trời, ở đâu), thời điểm (→ `lighting`), không khí (màu chủ đạo, chất liệu chính).
+2. **Vẽ sơ đồ nhìn từ trên xuống bằng số:** vùng diễn của nhân vật ở đâu (thường quanh gốc toạ độ), họ đi theo hướng nào, camera nhìn từ phía nào. **Vùng diễn phải trống**: cách mọi đường đi/vị trí của nhân vật ≥ 1,5 m (cảnh đánh nhau ≥ 2 m, vì tay chân vung ra).
+3. **Lệnh đầu tiên:** `duration`, rồi `lighting`.
+4. **Nền** (`floor`, `y:-0.05`, `terrain:true`) nếu cần màu/chất liệu nền khác sàn mặc định.
+5. **Khối lớn** định hình không gian: tường, nhà, vách đá, hàng cây. Đặt **phía sau và hai bên** so với hướng camera để không che nhân vật. Cái gì nằm giữa camera và nhân vật phải thấp hơn ~0,8 m hoặc ở xa ngoài khung.
+6. **Khối vừa / nhỏ** tạo chiều sâu: thùng, đá, bàn ghế, cột đèn, xe. Đặt lệch, không thẳng hàng, ở nhiều khoảng cách (gần – vừa – xa) để khung hình có tiền cảnh / trung cảnh / hậu cảnh.
+7. **Mỗi khối có `name` riêng, ngắn, không trùng** (web tự thêm số nếu trùng) và **`desc` 5–15 từ**: chất liệu, màu, tình trạng, chi tiết đáng chú ý. Tốt: `"tường gạch đỏ cũ, rêu ở chân, áp phích rách"`. Kém: `"tường"`.
+8. **Màu `color`** gần màu thật (web hiện màu này; ảnh tham chiếu cho model video cũng dùng màu này).
+9. **Nhân vật, chuyển động, đòn, camera** theo các mục trước (5, 7).
+10. **Kiểm tra:** `node ams-cli.mjs build lenh.json project.json`, rồi `node ams-cli.mjs scenery project.json` (5f.9). Sửa tới khi `0 lần nhân vật xuyên vật thể` và `check` 0 lỗi.
+11. **Đọc lại prompt:** `node ams-cli.mjs prompt project.json 16:9` — mục `PROPS / SET` phải đọc lên được đúng bối cảnh bạn hình dung.
+
+### 5f.7 Bối cảnh có chuyển động (keyframe vật thể)
+
+- Vật thể thứ `i` (đếm từ 0 theo thứ tự tạo, **kể cả các khối do `world` thêm**) là actor `"@object:i"`, joint `"$root"`.
+- Trục: `px py pz` (vị trí tâm, m), `rx ry rz` (góc, độ), `sx sy sz` (hệ số co giãn, 1 = nguyên cỡ).
+- Lệnh: `{"op":"key","actor":"@object:4","joint":"$root","axis":"ry","at":2.5,"value":-100,"ease":"easeOut"}`.
+- Đặt **key giữ ở đầu chuyển động** (giá trị cũ, tại lúc bắt đầu), rồi key đích. Trước key đầu vật thể giữ nguyên giá trị key đầu.
+- Ease: `smooth`, `linear`, `easeIn`, `easeOut`, `easeInOut`, `hold` (nhảy cóc), `strike`, `overshoot`.
+- Xoay quanh **tâm** khối. Cửa xoay quanh bản lề: thêm key `px`/`pz` để tâm cửa đi theo cung tròn (bản lề ở mép −X của cửa, tâm cửa cách bản lề `rộng/2`; góc `ry = a` → tâm dịch `(rộng/2)·(cos a − 1)` theo X, `−(rộng/2)·sin a` theo Z), hoặc cho cửa trượt.
+- Vật thể bị nhân vật cầm / ném thì dùng `grab` / `release` / `drop` (mục 5c), đừng tự keyframe.
+- Ví dụ — cổng xoay giữa (quanh tâm) mở lúc 1–2,5 s, thùng gỗ bị đẩy trượt 3 m từ giây 3:
+
+```json
+[{"op":"duration","value":6},
+ {"op":"object","name":"Cổng gỗ","desc":"cổng gỗ lim hai cánh, đinh sắt","size":[1.6,2.4,0.12],"position":[0,1.2,-4],"color":"#5b3a22"},
+ {"op":"key","actor":"@object:0","joint":"$root","axis":"ry","at":1,"value":0},
+ {"op":"key","actor":"@object:0","joint":"$root","axis":"ry","at":2.5,"value":-95,"ease":"easeOut"},
+ {"op":"object","name":"Thùng gỗ trượt","desc":"thùng gỗ thông nặng, cạnh sứt, để lại vệt bụi","shape":"crate","position":[4,0.3,-2]},
+ {"op":"key","actor":"@object:1","joint":"$root","axis":"px","at":3,"value":4},
+ {"op":"key","actor":"@object:1","joint":"$root","axis":"px","at":5,"value":1,"ease":"easeOut"}]
+```
+
+- **Khối hộp xoay quanh tâm nên góc sẽ cắm xuống sàn** khi nghiêng (`rx`/`rz`). `check` báo `PROP_UNDER_FLOOR`; sửa bằng cách nâng `py` cùng lúc (tâm cao ≥ nửa đường chéo khi nghiêng 45°) hoặc đừng cho lăn — hãy để model video vẽ "lăn" qua `desc`.
+
+### 5f.8 Hạn chế phải biết (đừng hứa điều app chưa làm)
+
+- **Nhân vật luôn đứng trên Y = 0.** `pose` / `motion` tự hạ chân xuống sàn; ghi `position:[x,0.3,z]` cho nhân vật không làm họ đứng trên bục. Vì vậy **không cho nhân vật bước lên cầu thang, bục, dốc, mái nhà**: chân sẽ xuyên khối (lệnh `scenery` sẽ báo). `stairs` / `platform` / `ramp` / `arena` chỉ để làm cảnh nền, nhân vật đứng ngoài. Cần cảnh "đứng trên cao" thì hạ cả bối cảnh: để nhân vật ở Y = 0, các khối xung quanh đặt **thấp hơn** (tâm âm) — ví dụ mái nhà là khối `size:[6,4,6]` tâm `y:-2`.
+- Nút "IK thích nghi địa hình" trên web chỉ nâng được những frame **không khoá chân**; với đi bộ thường gần như không có tác dụng. Đừng dựa vào nó.
+- `check` / `fullReport` / `graph` chỉ xét **nhân vật ↔ nhân vật** và đạo cụ cầm tay. **Nhân vật ↔ bối cảnh chỉ có `scenery` kiểm.**
+- Va chạm bối cảnh tính theo **khối hộp** (trừ bàn/ghế), không theo mô hình cây/nhà. Cây là một hộp 1,5 × 3 × 1,5 m: đứng sát gốc cây cũng bị tính là xuyên.
+- Ánh sáng chỉ có 5 kiểu ở trên, chưa có đèn điểm / đèn màu riêng. Muốn "đèn neon tím" thì đặt một khối mỏng tên "Biển neon" với `desc` rõ màu — model video sẽ vẽ ánh sáng đó.
+- `rotation` và keyframe đều xoay quanh tâm khối.
+
+### 5f.9 Kiểm tra bối cảnh: `scenery`
+
+```bash
+node ams-cli.mjs scenery project.json [scenery.json]
+```
+
+In danh sách vật thể (chỉ số, tên, tâm, cỡ, **đáy, đỉnh**) rồi mọi lần nhân vật xuyên vật thể: `✖ A xuyên "Tường" 22.0 cm (chest→neck) 0.90–1.40s`. Thoát mã 1 nếu có. Nền phẳng `terrain` có đỉnh ≤ 2 cm được bỏ qua (bàn chân vốn ở Y=0).
+
+Cách sửa:
+- Người đi vào tường / cây / nhà → **dời vật thể** ra xa đường đi (thường đúng hơn), hoặc rút ngắn `distance` của `walk` / đổi `direction`.
+- Tay/chân vung vào vật lúc đánh → nới vùng diễn, đừng sửa đòn.
+- Chân xuyên bục / bậc / dốc → nhân vật không đứng lên đó được (5f.8): dời khối ra hoặc hạ khối xuống dưới Y = 0.
+- Sau khi dời vật thể thì chạy lại `scenery`; `index` không đổi trừ khi `removeObject`.
+
+### 5f.10 Ví dụ đầy đủ: "Đêm, hẻm phố cũ sau mưa, A đi tới gặp B đang đứng chờ dưới đèn"
+
+```json
+[
+ {"op":"duration","value":6},
+ {"op":"lighting","value":"night"},
+ {"op":"object","name":"Mặt đường","desc":"đường nhựa ướt sau mưa, vũng nước phản chiếu ánh đèn","shape":"floor","size":[8,0.1,16],"position":[0,-0.05,-2],"color":"#26282e","terrain":true},
+ {"op":"object","name":"Tường trái","desc":"tường gạch đỏ cũ, rêu ở chân, áp phích rách","shape":"wall","size":[0.3,4,14],"position":[-2.4,2,-2],"color":"#6b3b32"},
+ {"op":"object","name":"Tường phải","desc":"tường vữa xám loang, ống nước rỉ sét chạy dọc","shape":"wall","size":[0.3,5,14],"position":[2.4,2.5,-2],"color":"#5c5f66"},
+ {"op":"object","name":"Cột đèn","desc":"cột đèn sắt cũ, bóng vàng ấm, có thiêu thân bay quanh","size":[0.15,4.5,0.15],"position":[1.7,2.25,-3.5],"color":"#2f3136"},
+ {"op":"object","name":"Biển neon","desc":"biển hiệu neon hồng chữ 'BAR', nhấp nháy","size":[1.2,0.5,0.08],"position":[2.2,3.2,-1],"rotation":-90,"color":"#ff4fa3"},
+ {"op":"object","name":"Thùng rác","desc":"thùng rác nhựa xanh lá, nắp hé, túi rác tràn ra","shape":"barrel","position":[-1.9,0.44,0.8],"color":"#2f6b3a"},
+ {"op":"object","name":"Chồng thùng gỗ","desc":"ba thùng gỗ chồng lệch, ẩm mốc","shape":"crate","size":[0.6,1.2,0.6],"position":[-1.8,0.6,-5.5],"rotation":12,"color":"#7a5a3a"},
+ {"op":"object","name":"Xe máy","desc":"xe máy cũ màu đỏ đỗ nghiêng sát tường","size":[0.7,1.1,1.9],"position":[1.8,0.55,2.5],"rotation":8,"color":"#8c2a2a"},
+ {"op":"character","id":"A","name":"Người đàn ông áo khoác","desc":"áo khoác da đen, mũ lưỡi trai","position":[0,0,3],"yaw":180},
+ {"op":"character","id":"B","name":"Cô gái ô đỏ","desc":"áo măng tô be, cầm ô đỏ cụp","position":[0.6,0,-3.3],"yaw":0},
+ {"op":"pose","actor":"B","name":"stand","at":0},
+ {"op":"approach","actor":"A","target":"B","at":0.5,"distance":1.2},
+ {"op":"face","actor":"B","target":"A","at":"end"},
+ {"op":"frame","actors":["A","B"],"at":0}
+]
+```
+
+Thứ tự vật thể ở ví dụ: 0 Mặt đường, 1 Tường trái, 2 Tường phải, 3 Cột đèn, 4 Biển neon, 5 Thùng rác, 6 Chồng thùng gỗ, 7 Xe máy. Đường đi của A (z: 3 → −2) cách tường ≥ 2 m, thùng rác và xe máy nằm sát tường ngoài đường đi. Kiểm: `build` → `scenery` (0 lần xuyên) → `check` → `prompt`.
+
+### 5f.11 Bàn giao phần bối cảnh
+
+Kèm theo `project.json`:
+- bảng vật thể: chỉ số, tên, `desc`, cỡ, vị trí (lấy từ `scenery`);
+- kiểu ánh sáng đã chọn và lý do;
+- vật thể nào có keyframe, chạy từ giây nào tới giây nào;
+- kết quả `scenery` (số lần xuyên) và `check`;
+- những gì app không thể hiện được (ví dụ "đèn neon chỉ là khối màu, ánh sáng hồng do model video vẽ").
 
 ## 6. Đọc báo cáo kiểm tra và cách sửa
 

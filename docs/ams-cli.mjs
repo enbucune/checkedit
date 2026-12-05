@@ -16,13 +16,15 @@ import {metricScene} from './metric.js';
 //   node ams-cli.mjs flow <in.json> [seconds]        → Google Flow prompts (text-only, per segment)
 //   node ams-cli.mjs contacts <in.json> [touchCm] [out.json] → who touches whom: part ↔ part, first-touch time, gap/depth (cm), impact m/s
 //   node ams-cli.mjs graph <in.json> [nearCm] [out.json] → contact graph per pair: INTERSECTING / CONTACT / NEAR_GAP / DISJOINT spans
+//   node ams-cli.mjs scenery <in.json> [out.json]   → scenery list + every character ↔ object / floor collision (exit 1 if a body goes into an object)
 import fs from 'fs';import path from 'path';
 import {migrate,validate,optimize,stringifyProject,fullReport} from './core.js';
 import {runCommands,makePrompt,catalog,inspect,bakeProject,makeAiBrief,stringifyBrief} from './library.js';
 import {makeGLB,makeBVH,makeFlowPack} from './exporters.js';
 import {contactReport,contactGraph} from './contact.js';
+import {scanCollisionRange} from './motion-polish.js';import {objectName,propTransform} from './core.js';
 const argv=process.argv.slice(2),flags=argv.filter(x=>x.startsWith('--')),args=argv.filter(x=>!x.startsWith('--')),[cmd,a,b]=args,read=f=>JSON.parse(fs.readFileSync(f,'utf8'));
-const usage=()=>{console.log(fs.readFileSync(new URL(import.meta.url),'utf8').split('\n').slice(1,18).join('\n').replace(/^\/\/ ?/gm,''));process.exit(2)};
+const usage=()=>{console.log(fs.readFileSync(new URL(import.meta.url),'utf8').split('\n').slice(1,19).join('\n').replace(/^\/\/ ?/gm,''));process.exit(2)};
 switch(cmd){
  case 'metric':{if(!a)usage();console.log(JSON.stringify(metricScene(migrate(read(a)),b===undefined?0:Number(b)),null,2));break}
  case 'catalog':console.log(JSON.stringify(catalog(),null,1));break;
@@ -47,4 +49,8 @@ switch(cmd){
  case 'bvh':{let out=args[3];if(!a||!b||!out)usage();let p=migrate(read(a));fs.writeFileSync(out,makeBVH(p,b));console.log(`→ ${out} · ${b} · ${Math.round(p.duration*p.fps)+1} frame`);break}
  case 'contacts':{if(!a)usage();let touch=b===undefined?1:Number(b);if(!(touch>=0))usage();let r=contactReport(migrate(read(a)),{touch:touch/100}),out=args[3];if(out)fs.writeFileSync(out,JSON.stringify(r,null,1));console.log(r.rule);for(let P of r.pairs)console.log(`${P.a}–${P.b}: ${P.touched?r.hits.filter(h=>h.a===P.a&&h.b===P.b).length+' lần chạm':'không chạm'} · gần nhất ${(P.nearest.gap*100).toFixed(1)} cm lúc ${P.nearest.t}s (${P.a}.${P.nearest.partA} ↔ ${P.b}.${P.nearest.partB})`);for(let h of r.hits)console.log('  ',h.text);if(out)console.log('→',out);break}
  case 'flow':{if(!a)usage();let fp=makeFlowPack(migrate(read(a)),{seg:+b||2});console.log(fp.text);break}
+ case 'scenery':{if(!a)usage();let p=migrate(read(a)),out={objects:(p.objects||[]).map((o,i)=>{let tf=propTransform(p,i,0);return {index:i,name:objectName(o,i),shape:o.shape||'box',terrain:!!o.terrain,center:tf.pos.map(v=>+v.toFixed(3)),size:tf.size.map(v=>+v.toFixed(3)),bottom:+(tf.pos[1]-tf.size[1]/2).toFixed(3),top:+(tf.pos[1]+tf.size[1]/2).toFixed(3)}}),collisions:[]};
+  for(let o of out.objects)console.log(`  [${o.index}] ${o.name}${o.terrain?' (terrain)':''} · tâm ${o.center.join(', ')} · ${o.size.join('×')} m · đáy ${o.bottom} đỉnh ${o.top}`);
+  for(let c of p.characters){let r=scanCollisionRange(p,c.id,0,p.duration);for(let e of r.events){if(e.kind==='floor'&&e.depth<.02)continue;let ob=e.kind==='object'&&out.objects[e.target];if(ob&&ob.terrain&&ob.top<=.02)continue;/* nền phẳng đặt dưới sàn (đỉnh ≤ 2 cm): bàn chân vốn ở Y=0 */let name=e.kind==='object'?objectName(p.objects[e.target],e.target):e.kind;out.collisions.push({actor:c.id,kind:e.kind,object:e.kind==='object'?name:undefined,index:e.target,joint:e.joint,depthCm:+(e.depth*100).toFixed(1),from:+e.from.toFixed(3),to:+e.to.toFixed(3)});console.log(`  ✖ ${c.id} xuyên ${e.kind==='object'?'"'+name+'"':e.kind} ${(e.depth*100).toFixed(1)} cm (${e.joint||''}) ${e.from.toFixed(2)}–${e.to.toFixed(2)}s`)}}
+  let hard=out.collisions.filter(x=>x.kind==='object');console.log(`${out.objects.length} vật thể · ${hard.length} lần nhân vật xuyên vật thể`);if(b)fs.writeFileSync(b,JSON.stringify(out,null,1));process.exit(hard.length?1:0)}
  default:usage()}
