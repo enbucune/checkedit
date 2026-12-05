@@ -522,3 +522,18 @@ Tìm thấy khi rà Animation Studio. Thêm vật thể, chọn giây 2, gõ v�
   - Camera Studio · tab Studio: lưu 2 camera tĩnh, thêm 2 shot, ghép vào timeline (301 key, cắt cảnh đúng ở 2 s), hoàn tác.
   - Kiểm tra chuyển động.
 - Test mới: thêm vào `tests/character-form-dirty-rc21-18.test.mjs` và `tests/segment-retime-rc21-18.test.mjs`. 168 test qua. Phiên bản module `?v=1.0.0-rc.21.36`.
+
+### RC21.18 (tiếp) — Giãn / dời key không bỏ quên ghim, tiếp xúc và khoá key
+
+- **Nhanh hơn / Chậm hơn / Giãn vùng chọn ở Animation Studio:** key sau đoạn được dời, nhưng ghim tay / chân, tiếp xúc dự kiến, khoá key ("Bảo vệ key") và mục tiêu IK đã lưu vẫn nằm ở mốc cũ.
+  - Ví dụ: giãn đoạn 1–2 s lên gấp đôi thì key 4 s sang 5 s, nhưng khoá vẫn ở 4 s (khoá một frame trống, key thật mất bảo vệ). Ghim chân vẫn 3–4 s, tiếp xúc vẫn 3–3,5 s.
+  - Giờ tất cả dời cùng key. Nếu ghim / tiếp xúc vượt cuối cảnh thì thời lượng tự mở rộng. Lớp camera không đụng tới dữ liệu này.
+- **Kéo key trên timeline chính:**
+  - Dời key đang khoá thì khoá ở lại frame cũ. Giờ khoá đi theo key.
+  - Kéo hoặc sao chép đè lên key đang khoá thì key đó bị xoá không báo. Giờ bị chặn với thông báo "Đích có key đang được bảo vệ · mở khoá trước", giống Timeline chi tiết, và không tạo bước hoàn tác thừa.
+- Đã thử trên trình duyệt:
+  - Khoá key 7,13 s của B, bấm Chậm hơn ở đoạn 6,1 s: khoá dời 214 → 215 cùng key.
+  - Kéo key 7,27 s đè lên key khoá: bị chặn.
+  - Kéo chính key khoá: khoá dời 214 → 228.
+  - Hoàn tác đúng từng bước, console không lỗi.
+- Test mới thêm vào `tests/segment-retime-rc21-18.test.mjs` (2, đều fail trên code cũ). 170 test qua. Phiên bản module `?v=1.0.0-rc.21.37`.

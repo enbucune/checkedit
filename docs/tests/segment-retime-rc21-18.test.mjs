@@ -44,3 +44,34 @@ test('Timeline chi tiết: copy một lần, dán được nhiều lần (mã ng
   const e=readFileSync(new URL('../engine.js',import.meta.url),'utf8');
   assert.match(e,/apply\(q,'Đã dán các key vào track gốc'\);copy\.revision=revision/);
 });
+
+test('giãn đoạn chuyển động: ghim, tiếp xúc dự kiến, khoá key đi theo key',()=>{
+  const p={...newProject({duration:6}),fps:30,characters:[{id:'A',name:'A',position:[0,0,0],yaw:0,color:'#ffffff'}],
+    tracks:[{actor:'A',joint:'$root',axis:'x',keys:[[0,0],[1,0.5],[2,1],[4,2]]}],
+    intendedContacts:[{from:3,to:3.5,actors:['A']},{from:0.2,to:0.5}],
+    livePins:[{actor:'A',joint:'L_ankle',from:3,to:5.8,target:[0,0,0],fade:0.1}],
+    studio:{manualLocks:[{actor:'A',frame:120},{actor:'A',frame:15}]}};
+  scaleRange(p,1,2,2,{layer:'motion'});
+  assert.deepEqual(p.tracks[0].keys.map(k=>k[0]),[0,1,3,5]);
+  assert.deepEqual(p.intendedContacts.map(c=>[c.from,c.to]),[[4,4.5],[0.2,0.5]]);
+  assert.deepEqual(p.livePins.map(c=>[c.from,c.to]),[[4,6.8]]);
+  assert.deepEqual(p.studio.manualLocks.map(l=>l.frame).sort((a,b)=>a-b),[15,150],'khoá đi theo key 4 s → 5 s');
+  assert.equal(p.duration,7,'thời lượng mở rộng đủ chứa ghim');
+  // Lớp camera không đụng dữ liệu chuyển động.
+  const q={...p,cameraKeys:[[0,0,10,4,'smooth',0,1,0],[3,0,10,4,'smooth',0,1,0]]},before=JSON.stringify([q.livePins,q.intendedContacts,q.studio]);
+  scaleRange(q,0,3,2,{layer:'camera'});assert.equal(JSON.stringify([q.livePins,q.intendedContacts,q.studio]),before);
+});
+
+test('kéo key trên timeline: khoá đi theo key, không đè lên key đang khoá',async()=>{
+  const {moveKeys}=await import('../library.js');
+  const mk=()=>({...newProject({duration:6}),fps:30,characters:[{id:'A',name:'A',position:[0,0,0],yaw:0,color:'#ffffff'}],
+    tracks:[{actor:'A',joint:'$root',axis:'x',keys:[[0,0],[1,1],[2,2],[3,3]]}],studio:{manualLocks:[{actor:'A',frame:60}]}});
+  let p=mk();moveKeys(p,[60],0.5,{layer:'motion'});
+  assert.deepEqual(p.tracks[0].keys.map(k=>k[0]),[0,1,2.5,3]);assert.deepEqual(p.studio.manualLocks,[{actor:'A',frame:75}]);
+  p=mk();const before=JSON.stringify(p);
+  assert.throws(()=>moveKeys(p,[30],1,{layer:'motion'}),/bảo vệ/);assert.equal(JSON.stringify(p),before,'không đổi gì khi bị chặn');
+  assert.throws(()=>moveKeys(p,[30],1,{copy:true,layer:'motion'}),/bảo vệ/);
+  p=mk();moveKeys(p,[30],1.5,{copy:true,layer:'motion'});assert.deepEqual(p.studio.manualLocks,[{actor:'A',frame:60}],'sao chép không dời khoá');
+  const e=readFileSync(new URL('../engine.js',import.meta.url),'utf8');
+  assert.match(e,/snapshot\(\);try\{moveKeys\(project,d\.frames[^}]*\}\)\}catch\(e\)\{dropSnapshot\(\)/);
+});

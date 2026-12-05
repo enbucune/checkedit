@@ -1,5 +1,6 @@
 import {planTouch,LANDMARKS} from './semantic-motion.js';
 import {checkBudget,maxOf} from './work-budget.js';
+import {remapStudioKeys} from './precision.js';
 import {hit,evade,expect} from './choreo.js';
 import {isValidUnit,defaultObjectUnit,objectUnit,formatDimensions,metersToUnit} from './metric.js';
 // AI Motion Studio library: poses, motion clips, timeline ops, notes, prompt, agent API.
@@ -227,17 +228,26 @@ export function extractClip(p,actor,t1,t2,{name,label}={}){let st=evalLocal(p,ac
 function eachKeyList(p,fn,layer){if(layer!=='camera')for(let tr of p.tracks)tr.keys=fn(tr.keys,tr);if(layer!=='motion'&&p.cameraKeys)p.cameraKeys=fn(p.cameraKeys,null)}
 // Move (or copy) every key whose frame is in `frames` by deltaSeconds. Collisions at the destination are overwritten.
 export function moveKeys(p,frames,delta,{copy=false,layer}={}){let F=new Set(frames),df=Math.round(delta*p.fps);if(!df)return 0;let n=0;
+ // RC21.18 · Key đang được bảo vệ: không cho đè lên (giống Timeline chi tiết); dời key thì khoá đi theo key.
+ const locks=layer!=='camera'?p.studio?.manualLocks:null,keyAt=(actor,f)=>p.tracks.some(t=>t.actor===actor&&t.keys.some(k=>frameOf(p,k[0])===f));
+ if(locks?.length&&locks.some(l=>!(F.has(l.frame)&&!copy)&&keyAt(l.actor,l.frame)&&[...F].some(f=>Math.max(0,f+df)===l.frame&&keyAt(l.actor,f))))throw Error('Đích có key đang được bảo vệ · mở khoá trước');
  eachKeyList(p,keys=>{let sel=keys.filter(k=>F.has(frameOf(p,k[0])));if(!sel.length)return keys;n+=sel.length;let moved=sel.map(k=>{let c=k.slice();c[0]=Math.max(0,(frameOf(p,k[0])+df)/p.fps);return c}),dest=new Set(moved.map(k=>frameOf(p,k[0])));let rest=(copy?keys:keys.filter(k=>!F.has(frameOf(p,k[0])))).filter(k=>!dest.has(frameOf(p,k[0])));let out=[...rest,...moved].sort((a,b)=>a[0]-b[0]);return out.filter((k,i)=>i===out.length-1||frameOf(p,k[0])!==frameOf(p,out[i+1][0]))},layer);
+ if(locks?.length&&!copy){let seen=new Set();p.studio={...p.studio,manualLocks:locks.map(l=>F.has(l.frame)?{...l,frame:Math.max(0,l.frame+df)}:l).filter(l=>{let id=l.actor+'|'+l.frame;return !seen.has(id)&&seen.add(id)})}}
  let mx=maxOf(sceneKeyTimes(p));if(mx>p.duration)p.duration=Math.ceil(mx);return n}
 // Stretch keys in [t1,t2] by factor around t1; later keys ripple so the rest keeps its timing.
 export function scaleRange(p,t1,t2,factor,{layer}={}){if(!(factor>0))throw Error('Hệ số phải > 0');if(t2<t1)[t1,t2]=[t2,t1];let f1=frameOf(p,t1),f2=frameOf(p,t2),shift=Math.round((f2-f1)*(factor-1));
  // RC21.18 · Chỉ key TRONG đoạn bị giãn/nén; key trước đoạn giữ nguyên, key sau đoạn chỉ dời đúng shift, không bị làm tròn về lưới frame
  // (trước đây key lệch lưới như 8.98s bị kéo thành 8.967s, và ở 24fps key cắt cảnh 0.98s trùng frame với 1s nên bị xoá luôn).
  const E=1e-9,r6=t=>Math.round(t*1e6)/1e6,end=t2+shift/p.fps,inSeg=t=>t>=t1-E&&t<=t2+E;
+ const before=layer!=='camera'&&(p.studio?.ikKeys||p.studio?.manualLocks)?structuredClone(p):null;
  let move=t=>{if(t<t1-E)return t;if(t>t2+E)return r6(t+shift/p.fps);if(t<=t1+E)return t1;if(t>=t2-E)return r6(end);let u=t1+(t-t1)*(end-t1)/(t2-t1),f=t*p.fps;return Math.abs(f-Math.round(f))<1e-6?Math.round(u*p.fps)/p.fps:r6(u)};
  eachKeyList(p,keys=>{let out=keys.map(k=>{let c=k.slice();c[0]=move(k[0]);return c});return out.filter((k,i)=>i===out.length-1||!(inSeg(keys[i][0])&&inSeg(keys[i+1][0])&&frameOf(p,k[0])===frameOf(p,out[i+1][0])))},layer);
- if(layer!=='camera')for(let n of p.notes||[]){n.t=move(n.t);if(n.until!==undefined)n.until=move(n.until)}
- let mx=maxOf(sceneKeyTimes(p));if(mx>p.duration)p.duration=Math.ceil(mx);return {shift:shift/p.fps}}
+ if(layer!=='camera'){for(let n of p.notes||[]){n.t=move(n.t);if(n.until!==undefined)n.until=move(n.until)}
+  // RC21.18 · Ghim chân / tay, tiếp xúc dự kiến, key khoá và mục tiêu IK đã lưu cũng đi theo chuyển động (trước đây ở lại mốc cũ).
+  for(let c of p.intendedContacts||[]){c.from=move(c.from);c.to=move(c.to)}
+  for(let c of p.livePins||[]){c.from=move(c.from);c.to=Math.max(move(c.to),c.from+1/p.fps)}
+  if(before)remapStudioKeys(before,p,move)}
+ let mx=maxOf([...sceneKeyTimes(p),...(layer!=='camera'?[...(p.livePins||[]).map(c=>c.to),...(p.intendedContacts||[]).map(c=>c.to)]:[])]);if(mx>p.duration)p.duration=Math.ceil(mx);return {shift:shift/p.fps}}
 export function deleteFrames(p,frames,{layer}={}){let F=new Set(frames);eachKeyList(p,keys=>keys.filter(k=>!F.has(frameOf(p,k[0]))),layer);p.tracks=p.tracks.filter(t=>t.keys.length)}
 
 // ---------------------------------------------------------------- notes & camera helpers
