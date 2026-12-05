@@ -152,8 +152,52 @@ function tabNames() {
   sync();
 }
 
+// ---------- Đợt 2 · Vùng thời gian dùng chung ----------
+// Kéo chọn vùng trên thanh thời gian là đủ: mọi công cụ làm theo đoạn nhận luôn đầu / cuối, không phải gõ lại.
+const RANGE_PAIRS = [['prodStart', 'prodEnd'], ['smartStart', 'smartEnd'], ['mixFrom', 'mixTo'], ['rc5From', 'rc5To']];
+function sharedRange() {
+  document.addEventListener('ams:range', e => {
+    const r = e.detail; if (!r) return;
+    const fmt = v => String(Math.round(v * 1000) / 1000);
+    for (const [a, b] of RANGE_PAIRS) {
+      const s = $(a), t = $(b); if (!s || !t) continue;
+      s.value = fmt(r.start); t.value = fmt(r.end);
+      for (const el of [s, t]) el.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+    const info = $('selInfo'); if (info && !/công cụ theo đoạn/.test(info.textContent)) info.textContent += ' · đã điền cho công cụ theo đoạn';
+  });
+  for (const [a, b] of RANGE_PAIRS) for (const id of [a, b]) { const el = $(id); if (el && !/vùng chọn/.test(el.title)) el.title = (el.title ? el.title + ' · ' : '') + 'Tự điền khi kéo chọn vùng trên thanh thời gian' }
+}
+
+// ---------- Đợt 2 · Một nút "＋ Thêm ▾" trên thanh công cụ ----------
+// Gộp "👥 Nhân vật" và "＋ Vật thể": nhân vật (trong cảnh / từ kho / tạo mới), vật thể trống, tài nguyên trong kho, đạo cụ có sẵn.
+function addMenu() {
+  const btn = $('addChar'), pop = $('addCharPop');
+  if (!btn || !pop || btn.dataset.wf) return;
+  btn.dataset.wf = '1'; btn.textContent = '＋ Thêm ▾'; btn.title = 'Thêm nhân vật, vật thể, bối cảnh / phụ kiện, đạo cụ vào cảnh';
+  const open = btn.onclick;
+  const head = t => Object.assign(document.createElement('div'), { className: 'addCharHead', textContent: t });
+  const extra = () => {
+    for (const h of pop.querySelectorAll('.addCharHead')) if (h.textContent === 'Thêm từ kho') h.textContent = 'Nhân vật từ kho';
+    const rows = [head('Vật thể & bối cảnh')];
+    const close = () => { pop.hidden = true };
+    if ($('addObj')) rows.push(item('＋ Vật thể trống (chỗ camera đang nhìn)', '', ev => { ev.stopPropagation(); close(); $('addObj').click() }));
+    const picker = $('assetPicker');
+    for (const o of picker ? [...picker.options].filter(o => o.value) : []) rows.push(item('＋ ' + o.textContent, '', ev => { ev.stopPropagation(); close(); picker.value = o.value; $('assetAdd')?.click() }));
+    if ($('propLib')) rows.push(item('🧰 Đạo cụ có sẵn (thư viện)…', '', ev => {
+      ev.stopPropagation(); close();
+      const tab = $('propLib').closest('.tab[data-tab]'), d = $('propLib').closest('details');
+      document.querySelector(`.tabs button[data-tab="${tab?.dataset.tab}"]`)?.click(); if (d) { d.open = true; d.scrollIntoView({ block: 'start' }) }
+    }));
+    for (const r of rows) r.classList?.add('wfAddExtra');
+    // Nhóm vật thể ngắn nên đặt trên cùng; danh sách nhân vật trong kho có thể rất dài.
+    pop.prepend(...rows); pop.scrollTop = 0;
+  };
+  btn.onclick = e => { open?.(e); if (!pop.hidden) extra() };
+}
+
 export function workflow() {
   document.body.classList.add('wf');
-  keyBar(); exportMenu(); tabNames();
+  keyBar(); exportMenu(); tabNames(); sharedRange(); addMenu();
 }
 workflow();

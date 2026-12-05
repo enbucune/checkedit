@@ -47,3 +47,20 @@ test('chọn cả nhân vật: phạm vi không có joint:null để nút Xoá k
   const fs=globalThis.process.getBuiltinModule('node:fs'),e=fs.readFileSync(new URL('../engine.js',import.meta.url),'utf8');
   assert.match(e,/function scope\(\)\{if\(workspace\(\)==='film'\)return \{camera:true\};[^\n]*if\(selected\?\.actor\)return selected\.kind==='joint'\?\{actor:selected\.actor,joint:selected\.name\}:\{actor:selected\.actor\};return null\}/);
 });
+
+test('đợt 2: vùng thời gian dùng chung, C/V theo vùng dán nhiều lần, một nút ＋ Thêm (mã nguồn)',()=>{
+  const fs=globalThis.process.getBuiltinModule('node:fs'),src=f=>fs.readFileSync(new URL('../'+f,import.meta.url),'utf8');
+  const w=src('workflow-ui.js'),c=src('workflow.css'),e=src('engine.js');
+  // vùng chọn trên thanh thời gian phát sự kiện, các cặp đầu/cuối nhận giá trị
+  assert.match(e,/document\.dispatchEvent\(new CustomEvent\('ams:range',\{detail:ts\.length>1\?\{start:ts\[0\],end:ts\.at\(-1\),layer:selLayer\}:null\}\)\)/);
+  assert.match(w,/RANGE_PAIRS = \[\['prodStart', 'prodEnd'\], \['smartStart', 'smartEnd'\], \['mixFrom', 'mixTo'\], \['rc5From', 'rc5To'\]\]/);
+  // C có vùng chọn: nhớ vùng (theo Studio); V dán vào playhead, giữ vùng nguồn để dán tiếp; Undo một bước mỗi lần dán
+  assert.match(e,/function copyPose\(\)\{if\(project&&!recording&&workspace\(\)!=='character'&&selFrames\.size&&allowsLayer\(selLayer\)\)\{let ts=selTimes\(\);if\(ts\.length\)\{[^}]*rangeClip=\{layer:selLayer,frames:ts\.map\(fr\),ws:workspace\(\)\}/);
+  assert.match(e,/function pasteRangeClip\(\)\{let c=rangeClip,[^\n]*\n[^\n]*\n playing=false;snapshot\(\);try\{moveKeys\(project,frames,delta,\{copy:true,layer:LAYER_LIB\[c\.layer\]\}\)\}catch\(e\)\{dropSnapshot\(\)/);
+  assert.doesNotMatch(/function pasteRangeClip\(\)[^]*?\n\$\('copyPose'\)/.exec(e)[0],/rangeClip=null;\$\('status'\)\.textContent=`Đã dán/,'dán xong vẫn giữ vùng để dán tiếp');
+  // đổi Studio / mở cảnh khác thì bỏ vùng đã sao chép
+  assert.equal((e.match(/clipboard=null;rangeClip=null;\$\('pastePose'\)\.disabled=true;/g)||[]).length,2);
+  // ＋ Thêm ▾ gộp nút ＋ Vật thể; nút "Dán vùng tới đây" thay bằng C / V
+  assert.match(w,/btn\.textContent = '＋ Thêm ▾'/);assert.match(w,/\$\('addObj'\)\.click\(\)/);assert.match(w,/picker\.value = o\.value; \$\('assetAdd'\)\?\.click\(\)/);
+  assert.match(c,/body\.wf\.wf \.viewport \.toolbar #addObj,body\.wf\.wf #pasteRange\{display:none!important\}/);
+});

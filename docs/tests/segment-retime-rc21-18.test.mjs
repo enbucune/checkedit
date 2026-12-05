@@ -33,8 +33,9 @@ test('key nằm trong đoạn vẫn giãn theo tỉ lệ và gộp khi nén trù
 
 test('Camera Studio: C/V sao chép và dán góc máy thành key camera (mã nguồn)',()=>{
   const e=readFileSync(new URL('../engine.js',import.meta.url),'utf8'),w=readFileSync(new URL('../workspaces.js',import.meta.url),'utf8');
-  assert.match(e,/function copyPose\(\)\{if\(project&&!recording&&workspace\(\)==='film'\)\{[^}]*camClip=\[\.\.\.\(camDraft\|\|cameraState\(\)\)\]/);
-  assert.match(e,/function pastePose\(\)\{if\(project&&!recording&&workspace\(\)==='film'\)\{[^]*?camDraft=camClip\.slice\(\);commit\('c'\)/);
+  // RC21.18 đợt 2: có vùng chọn trên timeline thì C / V làm việc với cả vùng, không thì góc máy như cũ
+  assert.match(e,/function copyPose\(\)\{[^\n]*?rangeClip=null;[^\n]*?if\(project&&!recording&&workspace\(\)==='film'\)\{[^}]*camClip=\[\.\.\.\(camDraft\|\|cameraState\(\)\)\]/);
+  assert.match(e,/function pastePose\(\)\{if\(rangeClip&&[^\n]*?if\(project&&!recording&&workspace\(\)==='film'\)\{[^]*?camDraft=camClip\.slice\(\);commit\('c'\)/);
   const block=/mode==='film'&&\[([^\]]*)\]/.exec(w)[1];
   assert.doesNotMatch(block,/'KeyC'|'KeyV'/,'Camera Studio không chặn phím C / V nữa');
   assert.match(block,/'KeyO'/);

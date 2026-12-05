@@ -564,3 +564,26 @@ Tìm thấy khi rà Animation Studio. Thêm vật thể, chọn giây 2, gõ v�
   - Camera Studio: lưu / xoá key camera 21 → 22 → 21.
   - Menu Xuất gọi đúng nút .bvh. Menu không bị khung timeline cắt.
 - Test mới thêm vào `tests/workflow-redesign-rc21-18.test.mjs` (4). 174 test qua. Phiên bản module `?v=1.0.0-rc.21.40`.
+
+### RC21.18 (tiếp) — Thiết kế lại nút bấm theo quy trình · đợt 2
+
+- **Vùng thời gian dùng chung:** kéo chọn vùng trên thanh thời gian là các công cụ làm theo đoạn tự nhận đầu / cuối, không phải gõ lại.
+  - Các công cụ: Phạm vi dùng chung của Studio (Ragdoll, Combat, Polish…), Smart Motion, Layers, quét va chạm Combat.
+  - Dòng thông tin vùng chọn báo "đã điền cho công cụ theo đoạn". Video điều khiển / gói Flow vẫn có lựa chọn "Vùng đang chọn" như trước.
+- **Sao chép / dán thống nhất ở mọi Studio:**
+  - Đang chọn vùng trên timeline: **C** sao chép cả vùng, tua tới chỗ cần rồi **V** dán. Dán nhiều lần được, mỗi lần một bước hoàn tác.
+  - Không chọn vùng: C / V như cũ (toàn cảnh ở Animation Studio, góc máy ở Camera Studio).
+  - Nút "Sao chép" đổi thành "Sao chép vùng", "Dán" thành "Dán vùng" khi đang ở chế độ vùng.
+  - Bỏ nút "Dán vùng tới đây" vì C / V đã làm việc này. Alt + kéo dấu key vẫn sao chép như cũ.
+  - Đổi Studio hoặc mở cảnh khác thì vùng đã sao chép tự bỏ.
+- **Một nút "＋ Thêm ▾" trên thanh công cụ** thay cho "👥 Nhân vật" và "＋ Vật thể":
+  - Vật thể trống, bối cảnh / phụ kiện trong kho, đạo cụ có sẵn (mở thư viện).
+  - Nhân vật trong cảnh, nhân vật từ kho, tạo nhân vật mới.
+  - Nhóm vật thể nằm trên cùng vì danh sách nhân vật trong kho có thể rất dài.
+- Đã thử trên trình duyệt:
+  - Kéo chọn 1–1,5 s (10 mốc) thì 4 cặp ô đầu / cuối thành 1 → 1,5.
+  - Phím C, tua 3 s, V, tua 5 s, V: dán 2 lần. Ctrl+Z 2 lần thì dữ liệu trùng khớp bản gốc.
+  - Camera Studio: chọn 4 key camera, C, tua 5,4 s, V: thêm 4 key. Hoàn tác về đúng 21 key.
+  - ＋ Thêm → Vật thể trống: 14 → 15 vật thể.
+  - Console không lỗi.
+- Test mới thêm vào `tests/workflow-redesign-rc21-18.test.mjs`. Đã sửa regex của test C/V Camera Studio cũ. 175 test qua. Phiên bản module `?v=1.0.0-rc.21.42`.

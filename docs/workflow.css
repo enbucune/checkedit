@@ -21,3 +21,7 @@ body[data-workspace=film] .wfKeys .wfAuto{display:none!important}
 .wfPop button.on{box-shadow:inset 3px 0 0 var(--accent)}
 .wfPop button kbd{font-size:11px;color:var(--muted)}
 .wfSep{height:1px;margin:4px 2px;background:var(--line2)}
+
+/* Đợt 2: "＋ Thêm ▾" gộp nút ＋ Vật thể; C / V thay cho nút "Dán vùng tới đây" */
+body.wf.wf .viewport .toolbar #addObj,body.wf.wf #pasteRange{display:none!important}
+#addCharPop .wfAddExtra{display:flex;justify-content:flex-start}
