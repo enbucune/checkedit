@@ -49,7 +49,7 @@ test('CLI scenery: bắt người đi xuyên tường (check không bắt), bỏ
 test('agent-guide mục 5f: có đủ các phần, hai ví dụ JSON chạy sạch (check + scenery)',()=>{
  let g=src('agent-guide.md');for(let h of ['5f.1','5f.2','5f.3','5f.4','5f.5','5f.6','5f.7','5f.8','5f.9','5f.10','5f.11'])assert.ok(g.includes('### '+h),h);
  assert.match(g,/node ams-cli\.mjs scenery/);
- let ex=[...g.slice(g.indexOf('## 5f.'),g.indexOf('## 6.')).matchAll(/```json\n([\s\S]*?)```/g)].map(m=>JSON.parse(m[1]));assert.equal(ex.length,2);
+ let ex=[...g.slice(g.indexOf('## 5f.'),g.indexOf('## 6.')).matchAll(/```json\n([\s\S]*?)```/g)].map(m=>JSON.parse(m[1]));assert.equal(ex.length,3);
  for(let cmds of ex){let {project:p,results}=runCommands(null,cmds);assert.ok(results.every(r=>r.ok),JSON.stringify(results.find(r=>!r.ok)));let rep=fullReport(p);assert.equal(rep.summary.errors+rep.summary.warnings,0);
   let f=build(cmds);assert.equal(cli('scenery',f).code,0)}
 });

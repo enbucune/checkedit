@@ -719,3 +719,27 @@ Tìm thấy khi rà Animation Studio. Thêm vật thể, chọn giây 2, gõ v�
 **Kiểm tra**
 - Test mới `tests/scenery-rc21-19.test.mjs` (6): lighting, world khớp nút World Builder, rotation, catalog, scenery bắt người đi xuyên tường mà `check` bỏ sót, hai ví dụ trong hướng dẫn chạy sạch.
 - Phiên bản module `?v=1.0.0-rc.21.48`.
+
+### RC21.20 — Nhân vật đứng và đi trên bậc thang, bục, dốc
+
+**Vì sao:** trước đây chân luôn khoá ở sàn Y = 0. Đi vào cầu thang thì chân xuyên qua bậc, đặt người lên bục thì bị kéo xuống sàn. Nút "IK thích nghi địa hình" bỏ qua mọi frame đang khoá chân nên gần như không có tác dụng.
+
+**Cơ chế mới (tự động khi phát, `core.footLock`)**
+- Khối có `terrain:true` là mặt đất. `groundAt` tìm mặt trên cao nhất dưới gót và mũi bàn chân, tính cả khối xoay (dốc).
+- Chân đang đặt khoá đúng lên mặt khối (cổ chân cao 8,7 cm trên mặt khối, như trên sàn).
+- Hông nâng theo từng lần đặt chân, chuyển mượt giữa hai lần đặt và không cao hơn chân trụ. Đi lên 6 bậc: hông lên đều 0,84 m, mỗi frame tăng tối đa 4 cm (trước khi sửa là 6 cm trong 1 frame).
+- Chân đang vung chuyển mượt từ độ cao bậc cũ sang bậc mới, không cắm vào mép bậc. Đi xuống bậc / xuống dốc cũng được.
+- Người chỉ có `pose` đứng trong vùng bục thì được nâng lên mặt bục; khung 3D cũng áp cho người không có contact.
+- Không có khối terrain dưới chân thì tư thế giống hệt bản cũ (có test so từng khớp).
+- Kiểm tra chuyển động (`FOOT_LOCK_STRETCH`, `AIRBORNE`) đo theo mặt đất dưới chân, không theo Y = 0.
+
+**Đi kèm**
+- Bake v0.11: độ nâng đã nằm trong `$root`, nên bỏ cờ `terrain` ở bản bake để không nâng hai lần.
+- Nút "IK thích nghi địa hình" đổi thành "Địa hình: tự động". Bấm vào chỉ báo là đã tự động, không ghi thêm key (ghi thêm sẽ nâng hai lần).
+- `ams-cli scenery`: bàn chân đứng trên mặt khối terrain lún ≤ 6 cm (lớp đệm bàn chân) không còn bị tính là xuyên.
+- `agent-guide.md` 5f.8 viết lại: cơ chế, cách dựng bậc cho tự nhiên (bậc ≤ 30 cm; 40–60 cm vẫn đúng số đo nhưng trông như nhảy phắt lên), ví dụ cầu thang + bục đã đo. 5f.9 là hạn chế còn lại: bàn chân không nghiêng theo dốc.
+
+**Kiểm tra**
+- Test mới `tests/terrain-rc21-20.test.mjs` (5): cảnh không địa hình y như cũ, `groundAt` với bậc và dốc, leo 6 bậc (hông +0,84 m, chân đặt đúng mặt bậc, không lún, không giật, 0 lỗi 0 cảnh báo, không xuyên), đứng trên bục và đi xuống dốc, bake.
+- 202 test qua. Có địa hình thì mỗi lần tính tư thế mất ~0,66 ms (không có thì 0,08 ms); `fullReport` cảnh cầu thang 0,14 s.
+- Phiên bản module `?v=1.0.0-rc.21.49`.

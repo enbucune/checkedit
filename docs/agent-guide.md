@@ -213,7 +213,7 @@ Mục này dành cho model được giao **dựng môi trường** cho cảnh: n
 ### 5f.2 Hệ toạ độ cần nhớ
 
 - Đơn vị: **mét** (vị trí, kích thước), **độ** (góc), **giây** (thời gian).
-- **Y hướng lên, sàn ở Y = 0.** Nhân vật luôn đứng trên mặt Y = 0 (xem 5f.8).
+- **Y hướng lên, sàn ở Y = 0.** Khối có `terrain:true` cũng là mặt đất: nhân vật đứng / đi lên đó tự động (xem 5f.8).
 - Nhân vật `yaw: 0` nhìn về **+Z**; `yaw: 90` nhìn về **+X**. Camera mặc định nhìn từ phía +Z về gốc.
 - `position` của vật thể là **TÂM khối hộp**, không phải đáy. Khối cao `h` đặt trên sàn thì **`y = h/2`**. Ví dụ tường cao 3 m: `position:[x, 1.5, z]`.
 - `size` = `[rộng theo X, cao theo Y, sâu theo Z]` **trước khi xoay**.
@@ -252,11 +252,11 @@ Khối không thuộc loại nào ở trên: bỏ `shape`, cho `size` thật và
 | kind | Gồm | Ghi chú |
 |---|---|---|
 | `forest` | 9 cây (mỗi cây = "Thân cây i" + "Tán cây i") rải bán kính 2,2–3,8 m quanh tâm | Vùng giữa trống ~2 m bán kính để diễn |
-| `arena` | "Bệ trung tâm" 3×3 m cao 15 cm (`terrain`) + 4 cột cách tâm 3 m | Nhân vật **đứng ngoài bệ** hoặc bỏ bệ (5f.8) |
+| `arena` | "Bệ trung tâm" 3×3 m cao 15 cm (`terrain`) + 4 cột cách tâm 3 m | Nhân vật đứng / đánh nhau trên bệ được |
 | `alley` | 2 tường dài 7 m ở x = ±2 + 6 khối kiến trúc | Hẻm rộng ~3,7 m chạy dọc trục Z |
-| `stairs` | 6 bậc, mỗi bậc cao 14 cm, sâu 32 cm, đi lên theo +Z | Chỉ làm cảnh nền (5f.8) |
-| `platform` | Bục 2,4 × 2,4 × 0,3 m | Chỉ làm cảnh nền (5f.8) |
-| `ramp` | Dốc 1,6 × 2,2 m nghiêng 12° | Chỉ làm cảnh nền (5f.8) |
+| `stairs` | 6 bậc, mỗi bậc cao 14 cm, sâu 32 cm, đi lên theo +Z; bậc cuối cao 0,84 m | Đi lên được: bậc 1 bắt đầu ở `z` của lệnh, nhân vật đứng trước đó ≥ 0,5 m, nhìn +Z, `walk` 2,4–2,8 m (5f.8) |
+| `platform` | Bục 2,4 × 2,4 × 0,3 m | Đứng trên bục được (đặt người trong vùng bục), hoặc bước lên từ ngoài |
+| `ramp` | Dốc 1,6 × 2,2 m nghiêng 12°, cao dần theo +Z | Đi lên được (bàn chân vẫn đặt phẳng, không nghiêng theo dốc) |
 
 Sau `world`, kết quả lệnh có `objects:[{index,name}]`. Tên mặc định chung chung ("Tường -1", "Tán cây 3") — **luôn `rename` để thêm `desc`** cho model video, ví dụ `{"op":"rename","index":3,"name":"Tán cây 2","desc":"tán phong đỏ mùa thu"}`. `scale: 2` nhân đôi mọi kích thước và khoảng cách.
 
@@ -271,7 +271,7 @@ Sau `world`, kết quả lệnh có `objects:[{index,name}]`. Tên mặc định
 7. **Mỗi khối có `name` riêng, ngắn, không trùng** (web tự thêm số nếu trùng) và **`desc` 5–15 từ**: chất liệu, màu, tình trạng, chi tiết đáng chú ý. Tốt: `"tường gạch đỏ cũ, rêu ở chân, áp phích rách"`. Kém: `"tường"`.
 8. **Màu `color`** gần màu thật (web hiện màu này; ảnh tham chiếu cho model video cũng dùng màu này).
 9. **Nhân vật, chuyển động, đòn, camera** theo các mục trước (5, 7).
-10. **Kiểm tra:** `node ams-cli.mjs build lenh.json project.json`, rồi `node ams-cli.mjs scenery project.json` (5f.9). Sửa tới khi `0 lần nhân vật xuyên vật thể` và `check` 0 lỗi.
+10. **Kiểm tra:** `node ams-cli.mjs build lenh.json project.json`, rồi `node ams-cli.mjs scenery project.json` (5f.10). Sửa tới khi `0 lần nhân vật xuyên vật thể` và `check` 0 lỗi.
 11. **Đọc lại prompt:** `node ams-cli.mjs prompt project.json 16:9` — mục `PROPS / SET` phải đọc lên được đúng bối cảnh bạn hình dung.
 
 ### 5f.7 Bối cảnh có chuyển động (keyframe vật thể)
@@ -297,30 +297,67 @@ Sau `world`, kết quả lệnh có `objects:[{index,name}]`. Tên mặc định
 
 - **Khối hộp xoay quanh tâm nên góc sẽ cắm xuống sàn** khi nghiêng (`rx`/`rz`). `check` báo `PROP_UNDER_FLOOR`; sửa bằng cách nâng `py` cùng lúc (tâm cao ≥ nửa đường chéo khi nghiêng 45°) hoặc đừng cho lăn — hãy để model video vẽ "lăn" qua `desc`.
 
-### 5f.8 Hạn chế phải biết (đừng hứa điều app chưa làm)
+### 5f.8 Địa hình: đứng và đi trên bậc, bục, dốc
 
-- **Nhân vật luôn đứng trên Y = 0.** `pose` / `motion` tự hạ chân xuống sàn; ghi `position:[x,0.3,z]` cho nhân vật không làm họ đứng trên bục. Vì vậy **không cho nhân vật bước lên cầu thang, bục, dốc, mái nhà**: chân sẽ xuyên khối (lệnh `scenery` sẽ báo). `stairs` / `platform` / `ramp` / `arena` chỉ để làm cảnh nền, nhân vật đứng ngoài. Cần cảnh "đứng trên cao" thì hạ cả bối cảnh: để nhân vật ở Y = 0, các khối xung quanh đặt **thấp hơn** (tâm âm) — ví dụ mái nhà là khối `size:[6,4,6]` tâm `y:-2`.
-- Nút "IK thích nghi địa hình" trên web chỉ nâng được những frame **không khoá chân**; với đi bộ thường gần như không có tác dụng. Đừng dựa vào nó.
+**Cơ chế (tự động, không cần lệnh riêng).** Khối có `terrain:true` là mặt đất. Mỗi frame engine tìm **mặt trên cao nhất** của các khối terrain dưới gót và mũi mỗi bàn chân (khối xoay / dốc cũng tính đúng). Sau đó:
+- **Chân đang đặt** (contact = 1): khoá đúng lên mặt khối dưới chỗ đặt (cổ chân cao hơn mặt khối 8,7 cm, như trên sàn).
+- **Hông (gốc nhân vật)**: nâng theo **chân thấp hơn**; chân đặt trên bậc cao hơn thì gập gối.
+- **Chân đang vung**: chuyển mượt từ độ cao bậc cũ sang bậc sắp đặt, không cắm vào mép bậc.
+- Người chỉ có `pose` (không bước) đứng trong vùng một khối terrain thì được nâng lên mặt khối.
+
+Vì vậy **cứ dựng chuyển động như trên sàn phẳng** (`pose`, `walk`, `run`, `approach`, `hit`…) và đặt `position` của nhân vật với **y = 0**; độ cao do địa hình được cộng thêm lúc phát. **Đừng** tự cộng độ cao vào `position` hay track `$root y`, nếu không sẽ bị nâng hai lần.
+
+**Để đi lên trông tự nhiên:**
+- Bậc thật cao 15–20 cm, sâu 28–35 cm. Bậc ≤ 30 cm trông như bước lên; 40–60 cm vẫn đo đúng nhưng trông như nhảy phắt lên. Cao hơn thì dùng `motion` `jump` hoặc cho nhân vật trèo bằng `reach`.
+- Mỗi bậc là **một khối đặc từ sàn lên** (`y = cao/2`, `size[1] = cao`), các bậc nối liền nhau, không để khe. Khối mỏng lơ lửng vẫn đứng được nhưng nhìn như tấm ván.
+- Mỗi bước `walk` dài ~0,6 m, tức qua ~2 bậc sâu 32 cm một lần. Muốn bước từng bậc thì cho bậc sâu ~0,6 m.
+- Dựng bậc dọc theo hướng nhân vật đi.
+- Đi xuống cũng được (bậc thấp dần theo hướng đi).
+- Kiểm bằng `node ams-cli.mjs scenery`: chân đứng trên mặt khối không bị tính là xuyên; chân đá vào cạnh bậc hay đầu đụng trần thì có báo.
+
+Ví dụ — A đi lên cầu thang 6 bậc tới bục, B đứng chờ trên bục:
+
+```json
+[
+ {"op":"duration","value":6},
+ {"op":"lighting","value":"day"},
+ {"op":"world","kind":"stairs","z":1},
+ {"op":"object","name":"Bục đá","desc":"bục đá xám trước cổng đền, rêu ở mép","size":[3,0.84,2.4],"position":[0,0.42,4.12],"color":"#8793a0","terrain":true},
+ {"op":"character","id":"A","name":"Người leo","position":[0,0,0],"yaw":0},
+ {"op":"character","id":"B","name":"Người chờ","position":[0.4,0,4.6],"yaw":180},
+ {"op":"pose","actor":"B","name":"stand","at":0},
+ {"op":"motion","actor":"A","name":"walk","distance":3.0,"at":0.3},
+ {"op":"frame","actors":["A","B"],"at":0}
+]
+```
+
+`world` stairs ở z = 1: bậc 1 bắt đầu ở z = 1,0, bậc 6 kết thúc ở z = 2,92, bục nối liền từ z = 2,92. Kết quả đo: hông A từ 1,03 m lên 1,87 m, mỗi lần đặt chân cổ chân cao đúng 8,7 cm trên mặt bậc; B đứng trên bục ở hông 1,87 m; `check` 0 lỗi 0 cảnh báo, `scenery` 0 lần xuyên.
+
+### 5f.9 Hạn chế phải biết (đừng hứa điều app chưa làm)
+
+- Bàn chân luôn **đặt phẳng**, không nghiêng theo mặt dốc; dốc > 15° nhìn sẽ hơi gượng.
+- Chỉ khối `terrain:true` mới là mặt đất. Thùng, bàn, ghế, xe… mặc định là vật cản: muốn đứng lên thùng thì thêm `"terrain":true` cho thùng đó.
+- Nút "Địa hình: tự động" trên web (trước là "IK thích nghi địa hình") giờ chỉ báo là đã tự động, không ghi thêm gì.
 - `check` / `fullReport` / `graph` chỉ xét **nhân vật ↔ nhân vật** và đạo cụ cầm tay. **Nhân vật ↔ bối cảnh chỉ có `scenery` kiểm.**
 - Va chạm bối cảnh tính theo **khối hộp** (trừ bàn/ghế), không theo mô hình cây/nhà. Cây là một hộp 1,5 × 3 × 1,5 m: đứng sát gốc cây cũng bị tính là xuyên.
 - Ánh sáng chỉ có 5 kiểu ở trên, chưa có đèn điểm / đèn màu riêng. Muốn "đèn neon tím" thì đặt một khối mỏng tên "Biển neon" với `desc` rõ màu — model video sẽ vẽ ánh sáng đó.
 - `rotation` và keyframe đều xoay quanh tâm khối.
 
-### 5f.9 Kiểm tra bối cảnh: `scenery`
+### 5f.10 Kiểm tra bối cảnh: `scenery`
 
 ```bash
 node ams-cli.mjs scenery project.json [scenery.json]
 ```
 
-In danh sách vật thể (chỉ số, tên, tâm, cỡ, **đáy, đỉnh**) rồi mọi lần nhân vật xuyên vật thể: `✖ A xuyên "Tường" 22.0 cm (chest→neck) 0.90–1.40s`. Thoát mã 1 nếu có. Nền phẳng `terrain` có đỉnh ≤ 2 cm được bỏ qua (bàn chân vốn ở Y=0).
+In danh sách vật thể (chỉ số, tên, tâm, cỡ, **đáy, đỉnh**) rồi mọi lần nhân vật xuyên vật thể: `✖ A xuyên "Tường" 22.0 cm (chest→neck) 0.90–1.40s`. Thoát mã 1 nếu có. Nền phẳng `terrain` có đỉnh ≤ 2 cm được bỏ qua (bàn chân vốn ở Y=0); bàn chân đứng trên mặt khối `terrain` lún ≤ 6 cm (lớp đệm bàn chân) cũng được bỏ qua.
 
 Cách sửa:
 - Người đi vào tường / cây / nhà → **dời vật thể** ra xa đường đi (thường đúng hơn), hoặc rút ngắn `distance` của `walk` / đổi `direction`.
 - Tay/chân vung vào vật lúc đánh → nới vùng diễn, đừng sửa đòn.
-- Chân xuyên bục / bậc / dốc → nhân vật không đứng lên đó được (5f.8): dời khối ra hoặc hạ khối xuống dưới Y = 0.
+- Chân xuyên bục / bậc / dốc → khối đó thiếu `"terrain":true`, hoặc bậc cao quá (5f.8).
 - Sau khi dời vật thể thì chạy lại `scenery`; `index` không đổi trừ khi `removeObject`.
 
-### 5f.10 Ví dụ đầy đủ: "Đêm, hẻm phố cũ sau mưa, A đi tới gặp B đang đứng chờ dưới đèn"
+### 5f.11 Ví dụ đầy đủ: "Đêm, hẻm phố cũ sau mưa, A đi tới gặp B đang đứng chờ dưới đèn"
 
 ```json
 [
@@ -345,7 +382,7 @@ Cách sửa:
 
 Thứ tự vật thể ở ví dụ: 0 Mặt đường, 1 Tường trái, 2 Tường phải, 3 Cột đèn, 4 Biển neon, 5 Thùng rác, 6 Chồng thùng gỗ, 7 Xe máy. Đường đi của A (z: 3 → −2) cách tường ≥ 2 m, thùng rác và xe máy nằm sát tường ngoài đường đi. Kiểm: `build` → `scenery` (0 lần xuyên) → `check` → `prompt`.
 
-### 5f.11 Bàn giao phần bối cảnh
+### 5f.12 Bàn giao phần bối cảnh
 
 Kèm theo `project.json`:
 - bảng vật thể: chỉ số, tên, `desc`, cỡ, vị trí (lấy từ `scenery`);
