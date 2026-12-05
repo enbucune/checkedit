@@ -21,6 +21,8 @@ export function propSkinWeights(P,bones,span){let wp=bones.map(b=>b.pos.map((v,k
   top.forEach(([,b],k)=>{J[v*4+k]=b;W[v*4+k]=sum>0?ws[k]/sum:(k?0:1)})}
  return {J,W,wp}}
 const topoBones=list=>{let out=[],placed=new Set(),ids=new Set(list.map(b=>b.id));while(out.length<list.length){let moved=false;for(let b of list)if(!placed.has(b.id)&&(!b.parent||!ids.has(b.parent)||placed.has(b.parent))){out.push(b);placed.add(b.id);moved=true}if(!moved)for(let b of list)if(!placed.has(b.id)){out.push({...b,parent:null});placed.add(b.id)}}return out};
+// RC21.18 · Frame cho video: t0 + i/fps với mọi frame bắt đầu trước t1; frame cuối có thể ngắn hơn để video dài đúng t1 − t0.
+export function videoFrames(p,t0=0,t1=p.duration,fps=p.fps){let n=Math.max(1,Math.ceil((t1-t0)*fps-1e-6)),out=[];checkBudget(p,'frames',n+1);for(let i=0;i<n;i++){let t=+(t0+i/fps).toFixed(6),end=Math.min(t1,t0+(i+1)/fps);out.push({t,timestamp:Math.round(i*1e6/fps),duration:Math.max(1,Math.round((end-t0)*1e6)-Math.round(i*1e6/fps))})}return out}
 function needActor(p,id){if(!p.characters.some(c=>c.id===id))throw Error(`Không có nhân vật "${id}"`)}
 
 // ------------------------------------------------------------------ BVH (one file per character)
@@ -112,8 +114,9 @@ export const OPENPOSE={
  colors:[[255,0,0],[255,85,0],[255,170,0],[255,255,0],[170,255,0],[85,255,0],[0,255,0],[0,255,85],[0,255,170],[0,255,255],[0,170,255],[0,85,255],[0,0,255],[85,0,255],[170,0,255],[255,0,255],[255,0,170],[255,0,85]],
  handEdges:[[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[0,9],[9,10],[10,11],[11,12],[0,13],[13,14],[14,15],[15,16],[0,17],[17,18],[18,19],[19,20]]};
 // World keypoints from fk() output. Body order: nose, neck, R sho/elb/wri, L sho/elb/wri, R hip/knee/ankle, L hip/knee/ankle, R eye, L eye, R ear, L ear.
-export function poseKeypoints(w){let P=w.pos,hq=w.q.head,loc=v=>V.add(P.head,Q.rot(hq,v)),body=[loc([0,.05,.10]),V.lerp(P.L_shoulder,P.R_shoulder,.5),P.R_shoulder,P.R_elbow,P.R_wrist,P.L_shoulder,P.L_elbow,P.L_wrist,P.R_hip,P.R_knee,P.R_ankle,P.L_hip,P.L_knee,P.L_ankle,loc([-.035,.085,.088]),loc([.035,.085,.088]),loc([-.105,.06,0]),loc([.105,.06,0])],hands={};
- for(let s of ['L','R']){let h=[P[s+'_wrist']];for(let f=0;f<5;f++){for(let b=0;b<3;b++)h.push(P[`${s}_finger${f}_${b}`]);let n=`${s}_finger${f}_2`;h.push(V.add(P[n],Q.rot(w.q[n],[0,-.025,0])))}hands[s]=h}return {body,hands}}
+// RC21.18 · Điểm mặt và đầu ngón tay co theo tỷ lệ của rig (bodyScale), giống các khớp còn lại.
+export function poseKeypoints(w){let P=w.pos,hq=w.q.head,k=w.bodyScale||1,loc=v=>V.add(P.head,Q.rot(hq,V.mul(v,k))),body=[loc([0,.05,.10]),V.lerp(P.L_shoulder,P.R_shoulder,.5),P.R_shoulder,P.R_elbow,P.R_wrist,P.L_shoulder,P.L_elbow,P.L_wrist,P.R_hip,P.R_knee,P.R_ankle,P.L_hip,P.L_knee,P.L_ankle,loc([-.035,.085,.088]),loc([.035,.085,.088]),loc([-.105,.06,0]),loc([.105,.06,0])],hands={};
+ for(let s of ['L','R']){let h=[P[s+'_wrist']];for(let f=0;f<5;f++){for(let b=0;b<3;b++)h.push(P[`${s}_finger${f}_${b}`]);let n=`${s}_finger${f}_2`;h.push(V.add(P[n],Q.rot(w.q[n],[0,-.025*k,0])))}hands[s]=h}return {body,hands}}
 const hsv=h=>{let i=Math.floor(h*6),f=h*6-i,q=1-f,t=f,v=[[1,t,0],[q,1,0],[0,1,t],[0,q,1],[t,0,1],[1,0,q]][i%6];return v.map(x=>Math.round(x*255))};
 // Draw on a 2D canvas context. project(p3) → [x,y] in pixels or null when behind the camera.
 export function drawOpenPose(ctx,people,project,{width,height}){ctx.fillStyle='#000';ctx.fillRect(0,0,width,height);let s=Math.max(1,Math.min(width,height)/720),stick=4*s,rad=4*s;
@@ -131,20 +134,26 @@ function dirWords(v){let [f,u,l]=v,m=Math.hypot(f,u,l),w=[];if(Math.abs(f)>.4*m)
 export function describeMotion(p,id,a,b){let la=evalPose(p,id,a),lb=evalPose(p,id,b),yaw=la.yaw*R,F=[Math.sin(yaw),0,Math.cos(yaw)],Lf=[Math.cos(yaw),0,-Math.sin(yaw)],rel=v=>[V.dot(v,F),v[1],V.dot(v,Lf)],out=[];
  let d=rel(V.sub(lb.pos,la.pos));if(Math.abs(d[0])>.12)out.push(d[0]>0?`moves forward ${d[0].toFixed(1)} m`:`moves back ${(-d[0]).toFixed(1)} m`);if(Math.abs(d[2])>.12)out.push(`moves ${d[2]>0?'to its left':'to its right'} ${Math.abs(d[2]).toFixed(1)} m`);
  let dy=((lb.yaw-la.yaw+540)%360)-180;if(Math.abs(dy)>12)out.push(`turns ${Math.round(Math.abs(dy))}° to its ${dy>0?'left':'right'}`);
- let n=Math.max(2,Math.round((b-a)*p.fps)),hips=[],air=false,lim={};for(let k=0;k<=n;k++){let t=a+(b-a)*k/n,w=fk(evalPose(p,id,t));hips.push(w.pos.hips[1]);if(w.pos.L_ankle[1]>ANKLE_HEIGHT+.08&&w.pos.R_ankle[1]>ANKLE_HEIGHT+.08)air=true;for(let j in limbName)(lim[j]||(lim[j]=[])).push(rel(V.sub(w.pos[j],w.pos.hips)))}
+ /* RC21.18 · ngưỡng nhảy theo chiều cao cổ chân của chính rig (bodyScale / tỷ lệ chân), không phải của Xbot */let rest=fk({...la,pos:[0,0,0],yaw:0,rot:{}}).pos,sc=la.bodyScale||1,ankleRest=Math.min(rest.L_ankle[1],rest.R_ankle[1]),lift=.08*sc;
+ let n=Math.max(2,Math.round((b-a)*p.fps)),hips=[],air=false,lim={};for(let k=0;k<=n;k++){let t=a+(b-a)*k/n,w=fk(evalPose(p,id,t));hips.push(w.pos.hips[1]);if(w.pos.L_ankle[1]>ankleRest+lift&&w.pos.R_ankle[1]>ankleRest+lift)air=true;for(let j in limbName)(lim[j]||(lim[j]=[])).push(rel(V.sub(w.pos[j],w.pos.hips)))}
  if(air)out.push('jumps (both feet leave the ground)');else{let lo=Math.min(...hips)-hips[0],hi=Math.max(...hips)-hips[0];if(lo<-.12)out.push(`lowers its body ${(-lo).toFixed(1)} m${hips.at(-1)-hips[0]>lo+.08?' then rises':''}`);else if(hi>.1)out.push(`rises ${hi.toFixed(1)} m`)}
  let moves=Object.entries(lim).map(([j,s])=>{let pk=0,pv=[0,0,0];for(let v of s){let dv=V.sub(v,s[0]),m=V.len(dv);if(m>pk){pk=m;pv=dv}}let net=V.len(V.sub(s.at(-1),s[0]));return {j,pk,pv,net}}).filter(m=>m.pk>.18).sort((x,y)=>y.pk-x.pk).slice(0,3);
  for(let m of moves){let fast=m.pk/(b-a)>2.5;out.push(`${limbName[m.j]} ${fast?'snaps':'moves'} ${dirWords(m.pv)} (${m.pk.toFixed(1)} m)${m.net<m.pk*.45?' and pulls back':''}`)}
  return out}
+// Các thời điểm camera cắt cảnh: key 'hold' làm góc máy đổi (shot đã ghép cũng biên dịch thành key 'hold').
+export function cameraCutTimes(p){let k=p.cameraKeys||[],out=[];for(let i=1;i<k.length;i++){if(k[i][4]!=='hold')continue;let a=k[i-1],b=k[i];if([1,2,3,5,6,7,8].some(j=>Math.abs((+a[j]||0)-(+b[j]||0))>1e-6))out.push(b[0])}for(let s of p.production?.shots||[])out.push(s.start,s.end);return [...new Set(out.map(t=>+t.toFixed(6)))].sort((x,y)=>x-y)}
 function camText(p,a,b){let A=cameraAt(p,a).state,B=cameraAt(p,b).state,{shot,angle,side}=camWords,da=B[0]-A[0],dd=B[2]-A[2],de=B[1]-A[1],mv=[Math.abs(da)>5?`orbit ${da>0?'left':'right'} ${Math.abs(Math.round(da))}°`:'',dd<-.3?'push in':dd>.3?'pull out':'',Math.abs(de)>6?(de>0?'crane up':'crane down'):''].filter(Boolean);return `${shot(A[2])}, ${angle(A[1])}, ${side(A[0])}${mv.length?`; camera moves: ${mv.join(', ')}`:'; static camera'}`}
 export function makeFlowPack(p,{t0=0,t1=p.duration,seg=2,aspect='16:9'}={}){let fps=p.fps,snap=t=>Math.round(t*fps)/fps;t0=snap(Math.max(0,t0));t1=snap(Math.min(p.duration,t1));if(t1-t0<1/fps)throw Error('Vùng quá ngắn');
- let cuts=[t0];while(cuts.at(-1)+seg<t1-1e-6)cuts.push(snap(cuts.at(-1)+seg));if(t1-cuts.at(-1)<.25&&cuts.length>1)cuts.pop();cuts.push(t1);
+ // RC21.18 · điểm cắt camera (key 'hold' đổi góc máy, hoặc ranh giới shot) luôn là ranh giới đoạn, kể cả khi đoạn ngắn hơn seg.
+ let camCuts=cameraCutTimes(p).map(snap).filter(t=>t>t0+1e-6&&t<t1-1e-6),isCut=t=>camCuts.some(c=>Math.abs(c-t)<1e-6);
+ let cuts=[t0];for(;;){let cur=cuts.at(-1),nc=camCuts.find(t=>t>cur+1e-6),nx=snap(cur+seg);if(nc!==undefined&&nc<=nx+1e-6){cuts.push(nc);continue}if(nx<t1-1e-6)cuts.push(nx);else break}if(t1-cuts.at(-1)<.25&&cuts.length>1&&!isCut(cuts.at(-1)))cuts.pop();cuts.push(t1);
  let fname=(i,t)=>`k${String(i).padStart(2,'0')}_${t.toFixed(2)}s.png`,frames=cuts.map((t,i)=>({t,file:fname(i,t)}));
  let who=p.characters.map(c=>`${c.id}${c.name?` = "${c.name}"`:''}${c.desc?` (${c.desc})`:''}`).join('; '),props=(p.objects||[]).map((o,i)=>`"${objectName(o,i)}"${o.desc?` (${o.desc})`:''}`).join('; ');
  let segments=[];for(let i=0;i<cuts.length-1;i++){let a=cuts[i],b=cuts[i+1],L=[];
   L.push(`SHOT ${i+1}/${cuts.length-1} · ${a.toFixed(2)}–${b.toFixed(2)}s (${(b-a).toFixed(1)} s) · ${aspect}`);L.push(`First frame: ${frames[i].file} · Last frame: ${frames[i+1].file} (both redrawn as the final characters).`);
   L.push(`Camera: ${camText(p,a,b)}.`);L.push('Action (one continuous move from the first frame to the last frame, keep this timing):');
-  for(let n of (p.notes||[]).filter(n=>n.t<b-1e-6&&(n.until??n.t)>a+1e-6).sort((x,y)=>x.t-y.t))L.push(`- ${Math.max(a,n.t).toFixed(1)}–${Math.min(b,n.until??n.t).toFixed(1)}s: ${n.text}`);
+  /* RC21.18 · ghi chú đúng mốc chuyển đoạn thuộc đoạn bắt đầu tại mốc đó (ghi chú ở mốc cuối cùng thuộc đoạn cuối) */let last=i===cuts.length-2,inSeg=n=>{let u=n.until??n.t;return (n.t<b-1e-6||(last&&n.t<=b+1e-6))&&(u>a+1e-6||n.t>=a-1e-6)};
+  for(let n of (p.notes||[]).filter(inSeg).sort((x,y)=>x.t-y.t)){let s=Math.max(a,n.t),e=Math.min(b,n.until??n.t);L.push(`- ${e-s>1e-6?`${s.toFixed(1)}–${e.toFixed(1)}`:s.toFixed(1)}s: ${n.text}`)}
   for(let c of p.characters){let d=describeMotion(p,c.id,a,b);L.push(`- ${c.id}: ${d.length?d.join('; '):'holds the pose (small breathing only)'}.`)}
   (p.objects||[]).forEach((o,k)=>{for(let h of propHolds(p,k)){if(h.from>a+1e-6&&h.from<b-1e-6)L.push(`- ${h.by} takes "${objectName(o,k)}" at ${h.from.toFixed(1)}s.`);if(h.to>a+1e-6&&h.to<b-1e-6&&!attachAt(p,k,h.to+1e-3)){let e=propTransform(p,k,b);L.push(`- ${h.by} lets go of "${objectName(o,k)}" at ${h.to.toFixed(1)}s${propLowest(e)<.05?'; it falls and lands on the floor':''}.`)}}});
   for(let ic of (p.intendedContacts||[]).filter(c=>c.from<b&&c.to>a))L.push(`- Intended contact ${ic.from.toFixed(1)}–${ic.to.toFixed(1)}s${ic.note?`: ${ic.note}`:''} (the hit must visibly land).`);

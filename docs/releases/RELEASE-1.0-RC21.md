@@ -395,3 +395,16 @@ Sửa 5 lỗi review đợt 5:
 - **Bake camera:** tiêu cự là một kênh khi rút gọn key. Camera đứng yên nhưng zoom 24 → 85 → 24 mm vẫn giữ key 85 mm.
 - **AI brief:** định dạng gọn theo cấu trúc dữ liệu (mảng số viết trên một dòng), không sửa chuỗi bằng regex nữa. Ghi chú "Hold [ camera left ] until cue" giữ nguyên, kể cả trong `sourceProject`.
 - Test mới: `tests/mocap-sdk-bake-rc21-18.test.mjs`. Cả 6 test fail trên code cũ. 138 test qua. Phiên bản module `?v=1.0.0-rc.21.28`.
+
+### RC21.18 (tiếp) — Xuất Flow / video điều khiển / OpenPose
+
+Sửa 6 lỗi review đợt 6:
+
+- **Xuất làm mất bản nháp:** bản nháp tư thế và camera chưa ghi key chỉ được cất tạm trong lúc xuất, để video không dính bản nháp. Xuất xong hay lỗi đều trả lại, chờ anh chọn lưu hoặc bỏ.
+- **Flow, điểm cắt camera:** điểm cắt camera (key `hold` làm đổi góc máy, hoặc ranh giới shot) luôn là ranh giới đoạn, kể cả khi đoạn ngắn hơn độ dài đã chọn. Ví dụ "Hành lang pha lê" 0–2 s giờ thành hai đoạn 0–1 s và 1–2 s, mỗi đoạn đúng một cảnh quay liên tục. Hàm mới: `cameraCutTimes()`.
+- **Flow, ghi chú ở ranh giới:** ghi chú đúng mốc chuyển đoạn thuộc đoạn bắt đầu tại mốc đó. Ghi chú ở mốc cuối cùng thuộc đoạn cuối. Ghi chú một thời điểm hiện là `2.0s`, không còn `2.0–2.0s`.
+- **Video điều khiển dư frame:** frame cuối kết thúc đúng t1. Đoạn 1 s ở 30 fps có 30 frame, nên ghép hai đoạn liền nhau không lặp tư thế ranh giới. Với độ dài lẻ (1,01 s), frame cuối ngắn lại cho đúng thời lượng. Hàm mới: `videoFrames()`.
+- **Flow mô tả nhân vật to là đang nhảy:** ngưỡng nhảy tính theo chiều cao cổ chân của chính rig (bodyScale, tỷ lệ chân). Nhảy thật vẫn được nhận ra.
+- **OpenPose:** điểm mắt, tai, mũi và đầu ngón tay co theo bodyScale như các khớp khác.
+- Đã thử trên trình duyệt: chỉnh khuỷu tay (bản nháp) rồi xuất gói Flow; sau khi xuất, bấm lưu vẫn ghi được chỉnh sửa đó.
+- Test mới: `tests/export-flow-rc21-18.test.mjs`. 144 test qua. Phiên bản module `?v=1.0.0-rc.21.29`.
