@@ -761,3 +761,25 @@ Tìm thấy khi rà Animation Studio. Thêm vật thể, chọn giây 2, gõ v�
 **Kiểm tra**
 - Thêm 4 test vào `tests/terrain-rc21-20.test.mjs`: chân nghiêng đúng 15° ±1,5° và mũi chạm mặt dốc ở mọi lần đặt chân, người chỉ có `pose` đứng trên dốc, bộ nhớ tạm không làm kết quả cũ, mũi chân suốt cảnh không lún quá 1,5 cm.
 - 206 test qua. Hướng dẫn 5f.8 / 5f.9 cập nhật. Phiên bản module `?v=1.0.0-rc.21.50`.
+
+### RC21.22 — Hướng dẫn tự đủ cho GPT web: dán hướng dẫn, nhận code, dán vào app
+
+**Vì sao:** muốn nhờ ChatGPT / Gemini dựng cảnh thì không thể gửi cả dự án. Cần một bản hướng dẫn dán thẳng vào chat, model trả về mảng lệnh JSON, người dùng chỉ việc dán vào app.
+
+**`huong-dan-gpt.md` (mới)**
+- Phần A cho người dùng (5 bước). Phần B cho model: hợp đồng đầu ra (một khối ```json, mở đầu `{"op":"reset"}`), hệ toạ độ và kích thước thật, bảng toàn bộ lệnh, tư thế (21 chính + tư thế `tv:` hay dùng), chuyển động kèm thời lượng đo được, bối cảnh (`shape`, `world` kèm số khối thêm vào), địa hình, keyframe vật thể, cảnh đánh nhau (bộ phận, bảng tầm trúng, nhịp an toàn), camera (hướng `azimuth`), danh sách tự kiểm, cách sửa theo báo cáo, 3 ví dụ đã chạy 0 lỗi.
+
+**Bảng JSON**
+- Nút **📘 Hướng dẫn cho GPT**: chép cả bản hướng dẫn vào bộ nhớ tạm (không chép được thì đổ vào ô để tự chọn).
+- Dán **cả câu trả lời chat** cũng được: app tự lấy phần trong khối ```json, hoặc từ dấu `[` / `{` đầu tiên.
+- Lệnh mới `reset`: xoá cảnh, đặt độ dài, giữ thư viện đòn của người dùng. Ctrl+Z để quay lại cảnh cũ.
+- **Kiểm tra** chạy thử cả mảng lệnh rồi báo: lệnh lỗi, đòn không trúng / né hụt / `expect` không đạt kèm gợi ý, lỗi và cảnh báo chuyển động, nhân vật xuyên vật thể bối cảnh. Số lệnh đếm từ 1 cho khớp với mảng model gửi.
+- Nút **Sao chép báo cáo cho GPT**: chép báo cáo kèm lời dặn "sửa các mục ✖ và gửi lại toàn bộ mảng".
+- **Nạp vào cảnh** dùng lại kết quả vừa kiểm tra (không chạy lại); có mục ✖ thì vẫn nạp nhưng giữ bảng mở để chép báo cáo.
+
+**Sửa**
+- `frame` tính cả độ nâng địa hình: người đứng trên bục được camera bao đúng.
+
+**Kiểm tra**
+- `tests/gpt-guide-rc21-22.test.mjs` (9 test): 3 ví dụ trong hướng dẫn chạy 0 lỗi 0 vấn đề, mọi tên tư thế / chuyển động / bộ cảnh / lệnh nêu trong hướng dẫn có thật, số khối của `world` khớp, `reset`, lọc JSON từ câu trả lời chat, báo cáo bắt lệnh sai và xuyên vật thể, `frame` trên bục, nút có ở cả hai bản HTML.
+- 215 test qua. Phiên bản module `?v=1.0.0-rc.21.52`.
