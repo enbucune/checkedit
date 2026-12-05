@@ -458,3 +458,12 @@ Lỗi còn lại đã sửa:
   - `zoom in/out` khi tiêu cự đổi quá 15%.
   - Quay quanh (orbit) không bị tính nhầm thành tiến / lùi. Dời dưới 0,3 m vẫn là `static camera`.
 - Test mới: `tests/flow-camera-rc21-18.test.mjs`. Test camera fail trên code cũ. 155 test qua. Phiên bản module `?v=1.0.0-rc.21.32`.
+
+### RC21.18 (tiếp) — Xoá vật thể trong Animation Studio
+
+- **Thêm vật thể nhưng không tìm thấy chỗ xoá:** nút "Xoá vật thể" vẫn hoạt động, nhưng nằm trong nhóm "Vật thể" ở cuối tab Chỉnh khớp (nhóm thứ 11/13). Nhóm này mặc định đóng, và khi chọn vật thể app chỉ mở nhóm "Khớp", nên rất khó tìm. Phím Delete thì chỉ xoá key, không xoá vật thể.
+  - Giờ khi chọn vật thể, nút **Xoá vật thể** hiện ngay cạnh tên ở đầu bảng "Đang chọn". Chọn nhân vật, khớp hay camera thì nút ẩn đi.
+  - Nhóm "Vật thể" cũng tự mở.
+  - Xoá vẫn hoàn tác được bằng Ctrl+Z.
+- Đã thử trên trình duyệt: Animation Studio → ＋ Vật thể → bấm Xoá vật thể ở đầu bảng → vật thể biến mất → Hoàn tác lấy lại được.
+- Test mới: `tests/delete-object-ui-rc21-18.test.mjs`. 157 test qua. Phiên bản module `?v=1.0.0-rc.21.33`.
