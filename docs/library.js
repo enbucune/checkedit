@@ -230,10 +230,13 @@ export function moveKeys(p,frames,delta,{copy=false,layer}={}){let F=new Set(fra
  eachKeyList(p,keys=>{let sel=keys.filter(k=>F.has(frameOf(p,k[0])));if(!sel.length)return keys;n+=sel.length;let moved=sel.map(k=>{let c=k.slice();c[0]=Math.max(0,(frameOf(p,k[0])+df)/p.fps);return c}),dest=new Set(moved.map(k=>frameOf(p,k[0])));let rest=(copy?keys:keys.filter(k=>!F.has(frameOf(p,k[0])))).filter(k=>!dest.has(frameOf(p,k[0])));let out=[...rest,...moved].sort((a,b)=>a[0]-b[0]);return out.filter((k,i)=>i===out.length-1||frameOf(p,k[0])!==frameOf(p,out[i+1][0]))},layer);
  let mx=maxOf(sceneKeyTimes(p));if(mx>p.duration)p.duration=Math.ceil(mx);return n}
 // Stretch keys in [t1,t2] by factor around t1; later keys ripple so the rest keeps its timing.
-export function scaleRange(p,t1,t2,factor,{layer}={}){if(!(factor>0))throw Error('Hệ số phải > 0');let f1=frameOf(p,t1),f2=frameOf(p,t2),shift=Math.round((f2-f1)*(factor-1));
- let map=f=>f<f1?f:f<=f2?f1+Math.round((f-f1)*factor):f+shift;
- eachKeyList(p,keys=>{let out=keys.map(k=>{let c=k.slice();c[0]=map(frameOf(p,k[0]))/p.fps;return c});return out.filter((k,i)=>i===out.length-1||frameOf(p,k[0])!==frameOf(p,out[i+1][0]))},layer);
- if(layer!=='camera')for(let n of p.notes||[]){n.t=map(frameOf(p,n.t))/p.fps;if(n.until!==undefined)n.until=map(frameOf(p,n.until))/p.fps}
+export function scaleRange(p,t1,t2,factor,{layer}={}){if(!(factor>0))throw Error('Hệ số phải > 0');if(t2<t1)[t1,t2]=[t2,t1];let f1=frameOf(p,t1),f2=frameOf(p,t2),shift=Math.round((f2-f1)*(factor-1));
+ // RC21.18 · Chỉ key TRONG đoạn bị giãn/nén; key trước đoạn giữ nguyên, key sau đoạn chỉ dời đúng shift, không bị làm tròn về lưới frame
+ // (trước đây key lệch lưới như 8.98s bị kéo thành 8.967s, và ở 24fps key cắt cảnh 0.98s trùng frame với 1s nên bị xoá luôn).
+ const E=1e-9,r6=t=>Math.round(t*1e6)/1e6,end=t2+shift/p.fps,inSeg=t=>t>=t1-E&&t<=t2+E;
+ let move=t=>{if(t<t1-E)return t;if(t>t2+E)return r6(t+shift/p.fps);if(t<=t1+E)return t1;if(t>=t2-E)return r6(end);let u=t1+(t-t1)*(end-t1)/(t2-t1),f=t*p.fps;return Math.abs(f-Math.round(f))<1e-6?Math.round(u*p.fps)/p.fps:r6(u)};
+ eachKeyList(p,keys=>{let out=keys.map(k=>{let c=k.slice();c[0]=move(k[0]);return c});return out.filter((k,i)=>i===out.length-1||!(inSeg(keys[i][0])&&inSeg(keys[i+1][0])&&frameOf(p,k[0])===frameOf(p,out[i+1][0])))},layer);
+ if(layer!=='camera')for(let n of p.notes||[]){n.t=move(n.t);if(n.until!==undefined)n.until=move(n.until)}
  let mx=maxOf(sceneKeyTimes(p));if(mx>p.duration)p.duration=Math.ceil(mx);return {shift:shift/p.fps}}
 export function deleteFrames(p,frames,{layer}={}){let F=new Set(frames);eachKeyList(p,keys=>keys.filter(k=>!F.has(frameOf(p,k[0]))),layer);p.tracks=p.tracks.filter(t=>t.keys.length)}
 

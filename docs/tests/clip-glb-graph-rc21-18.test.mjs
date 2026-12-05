@@ -72,5 +72,5 @@ test('Graph Editor và tự lưu phụ kiện (mã nguồn)',()=>{
   assert.match(e,/!atFrame\(old,k\[0\]\)&&\(project\.studio\?\.manualLocks\|\|\[\]\)\.some/,'dời key kiểm tra khoá');
   assert.match(e,/function dropSnapshot\(\)\{history\.pop\(\);future=lastFuture/);assert.match(e,/if\(!setEase\(e\)\)dropSnapshot\(\)/);
   assert.match(w,/let owner=active;accSaveTimer=setTimeout\(\(\)=>\{accSaveTimer=0;if\(active===owner\)/);
-  assert.match(w,/function choose\(id\)\{[^\n]*if\(accSaveTimer&&active&&active!==id/);
+  assert.match(w,/function choose\(id\)\{[^\n]*if\(active&&active!==id&&mode==='character'&&!rigEdit&&\(accSaveTimer\|\|formDirty\(\)\)\)return keepThen/);
 });

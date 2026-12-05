@@ -486,3 +486,20 @@ Tìm thấy khi rà Animation Studio. Thêm vật thể, chọn giây 2, gõ v�
   - Xoá kiếm đang cầm, hoàn tác, làm lại.
   - Phím Delete khi đang chọn vật thể.
 - Test mới: `tests/independent-object-key-rc21-18.test.mjs`. Cả 3 test fail trên code cũ. 160 test qua. Phiên bản module `?v=1.0.0-rc.21.34`.
+
+### RC21.18 (tiếp) — Character Studio không mất chỉnh sửa chưa lưu; Camera Studio giãn đoạn chuẩn và sao chép góc máy
+
+- **Character Studio mất chỉnh sửa:** sửa tên, màu, scale, mô tả, tỷ lệ cơ thể hoặc model rồi bấm sang thẻ nhân vật khác (hoặc sang Animation / Camera Studio, hoặc tab Bối cảnh / Phụ kiện) thì mọi chỉnh sửa biến mất, không báo gì. Chỉ trang phục & trang sức là được tự lưu.
+  - Giờ app nhớ trạng thái form lúc vừa chọn nhân vật. Rời nhân vật khi form đã khác thì tự lưu vào kho trước, rồi báo "Đã tự lưu thay đổi của …".
+  - Giá trị không hợp lệ (vd. tỷ lệ đầu 200%) thì không chuyển, ở lại và báo lỗi để sửa.
+  - Không sửa gì thì không ghi kho. Nút Nhân bản cũng lưu bản đang sửa trước khi nhân bản.
+- **Camera Studio · Nhanh hơn / Chậm hơn / sửa độ dài đoạn:** key nằm TRƯỚC đoạn đang chỉnh cũng bị xê dịch, vì mọi key bị làm tròn về lưới frame (8.98 s → 8.967 s). Ở 24 fps, key cắt cảnh x.98 s trùng frame với x+1 s nên bị xoá luôn.
+  - Giờ chỉ key trong đoạn được giãn / nén. Key trước đoạn giữ nguyên, key sau đoạn dời đúng một lượng. Hai key cùng frame chỉ được gộp khi cả hai nằm trong đoạn bị nén.
+  - Sửa ở `scaleRange` nên nút "Giãn / nén vùng chọn" của Animation Studio cũng được.
+- **Camera Studio · C / V không làm gì:** bấm C / V bị chặn ở Camera Studio. Nhánh dán key camera trong code thì không bao giờ chạy tới.
+  - Giờ C sao chép góc máy đang xem (góc, khoảng cách, tâm nhìn, ống kính). Tua tới mốc khác bấm V để dán thành key camera; hoàn tác được.
+  - Animation Studio vẫn sao chép / dán toàn cảnh như cũ, không đụng key camera.
+- Đã thử trên trình duyệt:
+  - Đúng các flow ở trên: sửa tỷ lệ rồi bấm thẻ khác; sửa tên + đầu rồi sang Animation Studio và quay lại; Chậm hơn ở đoạn 9–10 s; C ở 5,5 s rồi V ở 7,5 s.
+  - Rà thêm Camera Studio, không thấy lỗi ở: hộp thoại hỏi khi đổi studio lúc góc máy chưa lưu (cả 3 nút), Key camera, Xoá cả lớp, ống kính 85 mm, hoàn tác / làm lại.
+- Test mới: `tests/character-form-dirty-rc21-18.test.mjs` (2), `tests/segment-retime-rc21-18.test.mjs` (4). Đều fail trên code cũ. 166 test qua. Phiên bản module `?v=1.0.0-rc.21.35`.
