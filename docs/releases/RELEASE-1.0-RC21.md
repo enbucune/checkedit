@@ -408,3 +408,21 @@ Sửa 6 lỗi review đợt 6:
 - **OpenPose:** điểm mắt, tai, mũi và đầu ngón tay co theo bodyScale như các khớp khác.
 - Đã thử trên trình duyệt: chỉnh khuỷu tay (bản nháp) rồi xuất gói Flow; sau khi xuất, bấm lưu vẫn ghi được chỉnh sửa đó.
 - Test mới: `tests/export-flow-rc21-18.test.mjs`. 144 test qua. Phiên bản module `?v=1.0.0-rc.21.29`.
+
+### RC21.18 (tiếp) — Thư viện tư thế / chuyển động
+
+Sửa 4 lỗi review đợt 7:
+
+- **Đòn sai tên khớp làm hỏng cảnh:** hàm mới `clipErrors()` kiểm tra từng kênh của đòn: tên khớp (ví dụ `left_elbow.x` thay vì `L_elbow.x`), trục, preset tay, giá trị chạm đất và giá trị số.
+  - Khi nạp thư viện, đòn lỗi bị bỏ qua. Thông báo ghi rõ tên đòn và lý do, các đòn đúng vẫn được nạp.
+  - Khi áp dụng (`applyClip`, `useLibMotion`), đòn lỗi báo lỗi trước khi ghi, nên cảnh không đổi gì và bản tự lưu vẫn mở lại được.
+  - Kênh phụ kiện mà nhân vật đích không đeo thì bỏ qua, không tạo track hỏng.
+  - Tên kênh tách ở dấu chấm cuối, để uid phụ kiện có dấu chấm vẫn đúng.
+- **Lưu tư thế giữa hai preset tay:** nếu góc ngón đang thấy không trùng preset nào (ví dụ đang chuyển từ mở sang nắm), tư thế lưu góc từng đốt ngón thay vì tên preset trước đó. Đúng mốc preset thì vẫn lưu tên như cũ.
+- **Tư thế bỏ sót ngón chân:** tư thế lưu cả ngón chân. Áp tư thế đầy đủ thì ngón chân không có trong tư thế được đưa về 0, giống các khớp thân.
+- **Đổi tên báo thành công dù không lưu được:** đổi tên, xoá và nạp thư viện chỉ báo thành công sau khi ghi được. Ghi lỗi (bộ nhớ đầy) thì thư viện trả về như cũ và vẫn giữ cảnh báo.
+- Đã thử trên trình duyệt:
+  - Nạp file thư viện có một đòn sai tên khớp và một đòn đúng.
+  - Đổi tên khi giả lập bộ nhớ đầy.
+  - Lưu tư thế ở giây 1 (bàn tay đang chuyển mở → nắm, ngón chân 20°), rồi áp sang nhân vật B: ra đúng 47,5° và 20°.
+- Test mới: `tests/pose-library-rc21-18.test.mjs`. 150 test qua. Phiên bản module `?v=1.0.0-rc.21.30`.

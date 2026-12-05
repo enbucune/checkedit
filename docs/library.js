@@ -4,7 +4,7 @@ import {hit,evade,expect} from './choreo.js';
 import {isValidUnit,defaultObjectUnit,objectUnit,formatDimensions,metersToUnit} from './metric.js';
 // AI Motion Studio library: poses, motion clips, timeline ops, notes, prompt, agent API.
 // Pure data functions on the project JSON. Used by the UI (engine.js), the CLI and AI agents alike.
-import {SEG,segDist,attachAt,propTransform,propLowest,isAttachTrack,objectName,characterName,ANKLE_HEIGHT as ANK,evalPose,solveTwoBone,solveHinge,jointLimit,cameraChannel,cameraLens,checkMotion,limbHit,Q as QT,APP_VERSION,SCHEMA_VERSION,JOINTS,BODY_JOINTS,OFFSET,HAND_PRESETS,presetAngles,fingerJoints,isPresetTrack,isContactTrack,sample,migrate,validate,optimize,fullReport,stringifyProject,evalLocal,fk,lowestPoint,contactAt,DEFAULT_CAMERA} from './core.js';
+import {SEG,segDist,attachAt,propTransform,propLowest,isAttachTrack,objectName,characterName,ANKLE_HEIGHT as ANK,evalPose,solveTwoBone,solveHinge,jointLimit,cameraChannel,cameraLens,checkMotion,limbHit,Q as QT,APP_VERSION,SCHEMA_VERSION,JOINTS,BODY_JOINTS,OFFSET,HAND_PRESETS,presetAngles,fingerJoints,isPresetTrack,isContactTrack,sample,migrate,validate,optimize,fullReport,stringifyProject,evalLocal,fk,lowestPoint,contactAt,DEFAULT_CAMERA,parseAccJoint,charHasAccJoint} from './core.js';
 
 const R=Math.PI/180;
 const snap=(p,t)=>Math.round(t*p.fps)/p.fps;
@@ -62,9 +62,11 @@ export function contactValueAt(p,actor,side,t){let tr=findTrack(p,actor,side+'_f
 // Hand preset: preset track, or explicit finger keys when the hand already has finger tracks.
 export function applyHand(p,actor,side,name,t,ease='smooth'){if(!HAND_PRESETS[name])throw Error('Preset tay không có: '+name);let joints=fingerJoints(side),explicit=p.tracks.some(tr=>tr.actor===actor&&joints.includes(tr.joint));
  if(explicit){let ang=presetAngles(name,side);for(let j of joints)for(let ax of ['x','y','z'])setKey(p,actor,j,ax,t,ang[j][ax],ease)}else setKey(p,actor,side+'_hand','preset',t,name,ease);return explicit?'fingers':'preset'}
-// Write a joint map {joint:[x,y,z]} at time t. Unlisted body joints get 0 when full=true.
+// RC21.18 · Khớp thân + ngón chân (mọi khớp trừ ngón tay; ngón tay đi theo preset / hands).
+export const POSE_JOINTS=JOINTS.filter(j=>!/_finger\d/.test(j));
+// Write a joint map {joint:[x,y,z]} at time t. Unlisted body + toe joints get 0 when full=true.
 export function applyJoints(p,actor,t,joints,{ease='smooth',full=false,ground=true,hands}={}){let cur=evalLocal(p,actor,t);if(!cur)throw Error('Không có nhân vật: '+actor);let target={};
- for(let j of BODY_JOINTS){let v=joints[j]??(full?[0,0,0]:null);if(v)target[j]=Array.isArray(v)?[v[0]||0,v[1]||0,v[2]||0]:[v.x||0,v.y||0,v.z||0]}
+ for(let j of POSE_JOINTS){let v=joints[j]??(full?[0,0,0]:null);if(v)target[j]=Array.isArray(v)?[v[0]||0,v[1]||0,v[2]||0]:[v.x||0,v.y||0,v.z||0]}
  for(let j in joints)if(!target[j]&&JOINTS.includes(j)){let v=joints[j];target[j]=Array.isArray(v)?[v[0]||0,v[1]||0,v[2]||0]:[v.x||0,v.y||0,v.z||0]}
  for(let j in target)for(let k=0;k<3;k++){let ax='xyz'[k],v=+target[j][k].toFixed(3),has=!!findTrack(p,actor,j,ax),now=(cur.rot[j]||[0,0,0])[k];if(has||Math.abs(v-now)>1e-6)setKey(p,actor,j,ax,t,v,ease)}
  if(hands)for(let s in hands)if(hands[s])applyHand(p,actor,s,hands[s],t,ease);
@@ -151,7 +153,19 @@ export const MOTIONS={
 export function concatClips(clips,overlap=0){let out={},t=0,root={fwd:0,side:0,up:0,turn:0};for(let c of clips){let base=t,last={};for(let k in c.channels){let rk=k.startsWith('$root.')?k.slice(6):null;for(let key of c.channels[k]){let v=key[1];if(rk){v=rk==='up'?v:v+root[rk];last[rk]=v}(out[k]||(out[k]=[])).push([+(base+key[0]).toFixed(4),v,...key.slice(2)])}}
   for(let r of ['fwd','side','turn'])if(last[r]!==undefined)root[r]=last[r];t=base+c.duration+overlap}
  for(let k in out){out[k].sort((a,b)=>a[0]-b[0]);out[k]=out[k].filter((x,i,a)=>!i||x[0]>a[i-1][0])}return {duration:Math.max(...Object.values(out).flat().map(k=>k[0])),channels:out}}
-export function mirrorClip(c){let ch={};for(let k in c.channels){let [j,ax]=k.split('.'),m=j.startsWith('L_')?'R_'+j.slice(2):j.startsWith('R_')?'L_'+j.slice(2):j,neg=(j!=='$root'&&(ax==='y'||ax==='z'))||(j==='$root'&&(ax==='side'||ax==='turn'));ch[m+'.'+ax]=c.channels[k].map(key=>neg?[key[0],-key[1],...key.slice(2)]:key.slice())}return {...c,channels:ch}}
+// RC21.18 · Tên kênh "<khớp>.<trục>": tách ở dấu chấm cuối (uid phụ kiện có thể chứa dấu chấm).
+export const splitChannel=k=>{let i=String(k).lastIndexOf('.');return i<0?[String(k),'']:[k.slice(0,i),k.slice(i+1)]};
+// RC21.18 · Kiểm tra từng kênh của clip trước khi nhập / áp dụng: khớp sai tên (left_elbow thay vì L_elbow), trục lạ,
+// preset tay không có, giá trị không phải số → trả về danh sách lỗi; clip lỗi không được ghi gì vào cảnh.
+export function clipErrors(clip){let errs=[],E=m=>{if(errs.length<10)errs.push(m)},fin=Number.isFinite;if(!clip||typeof clip!=='object')return ['không phải clip'];
+ if(!fin(clip.duration)||clip.duration<=0)E('duration phải là số giây > 0');if(!clip.channels||typeof clip.channels!=='object'||Array.isArray(clip.channels))return [...errs,'thiếu channels'];
+ for(let [k,keys] of Object.entries(clip.channels)){let [j,ax]=splitChannel(k),n=`kênh "${k}"`,ok;
+  if(j==='$root')ok=['fwd','side','up','turn'].includes(ax)?v=>fin(v):null;else if(ax==='preset')ok=/^[LR]_hand$/.test(j)?v=>!!HAND_PRESETS[v]:null;else if(ax==='contact')ok=/^[LR]_foot$/.test(j)?v=>v===0||v===1||v===2:null;
+  else if(j.startsWith('acc:')){let a=parseAccJoint(j);ok=a&&(['x','y','z'].includes(ax)||(!a.bone&&/^[ps][xyz]$/.test(ax)))?v=>fin(v):null}else if(!JOINTS.includes(j)){E(n+': khớp không tồn tại');continue}else ok=['x','y','z'].includes(ax)?v=>fin(v):null;
+  if(!ok){E(n+': trục không hợp lệ');continue}if(!Array.isArray(keys)){E(n+': keys phải là mảng');continue}
+  for(let key of keys){if(!Array.isArray(key)||key.length<2||!fin(key[0])||key[0]<0){E(n+': key phải là [t ≥ 0, giá trị, ease?]');break}if(!ok(key[1])){E(n+`: giá trị "${key[1]}" không hợp lệ`);break}}}
+ return errs}
+export function mirrorClip(c){let ch={};for(let k in c.channels){let [j,ax]=splitChannel(k),m=j.startsWith('L_')?'R_'+j.slice(2):j.startsWith('R_')?'L_'+j.slice(2):j,neg=(j!=='$root'&&(ax==='y'||ax==='z'))||(j==='$root'&&(ax==='side'||ax==='turn'));ch[m+'.'+ax]=c.channels[k].map(key=>neg?[key[0],-key[1],...key.slice(2)]:key.slice())}return {...c,channels:ch}}
 export function listMotions(p){return {...Object.fromEntries(Object.entries(MOTIONS).map(([k,m])=>[k,{label:m.label,params:m.params,builtIn:true}])),...Object.fromEntries(Object.entries(p?.library?.motions||{}).map(([k,m])=>[k,{label:m.label||k,params:['direction','side'],builtIn:false}]))}}
 // Insert a clip for one actor at t0. opts: speed (time ×), duration (s, overrides speed), direction (deg), side ('L'|'R' mirrors
 // a right-handed motion), distance/height (generators), note (string|false). Same JSON result as manual editing.
@@ -163,7 +177,7 @@ export function applyMotion(p,actor,name,t0,opts={}){if(!p.characters.some(c=>c.
  ctx.plant=pose=>{let l=evalLocal(p,actor,t0),w=fk({...l,pos:[0,0,0],yaw:0,rot:pose});return {fwd:+((ctx.feet.L+ctx.feet.R)/2-(w.pos.L_ankle[2]+w.pos.R_ankle[2])/2).toFixed(4),up:+ctx.groundUp(pose).toFixed(4)}};
  let clip=MOTIONS[name]?MOTIONS[name].make(opts,ctx):p.library?.motions?.[name]?clone(p.library.motions[name]):null;if(!clip)throw Error('Chuyển động không có: '+name);
  let defaultSide=name==='dodge'?'L':'R',sided=!MOTIONS[name]||MOTIONS[name].params.includes('side'),side=normSide(opts.side);if(opts.mirror||(sided&&side&&side!==defaultSide))clip=mirrorClip(clip);
- if(opts.skip?.length){const sk=new Set(opts.skip);for(const k of Object.keys(clip.channels))if(sk.has(k.split('.')[0]))delete clip.channels[k]}/* e.g. keep a sword arm as it is while dodging */
+ if(opts.skip?.length){const sk=new Set(opts.skip);for(const k of Object.keys(clip.channels))if(sk.has(splitChannel(k)[0]))delete clip.channels[k]}/* e.g. keep a sword arm as it is while dodging */
  let speed=opts.duration?clip.duration/opts.duration:(opts.speed||1),label=MOTIONS[name]?.label||clip.label||name;
  let loco=['walk','run'].includes(name),turnFirst=loco&&Math.abs(opts.direction||0)>1;
  if(turnFirst){// turn in place on the balls of both feet, then walk straight ahead
@@ -171,9 +185,9 @@ export function applyMotion(p,actor,name,t0,opts={}){if(!p.characters.some(c=>c.
   let r=applyMotion(p,actor,name,t0+.35,{...opts,direction:0,note:false});if(opts.note!==false)addNote(p,{t:t0,until:r.end,actor,text:opts.note||`${actor}: quay ${Math.round(opts.direction)}° rồi ${label}${opts.distance?` ${opts.distance}m`:''}`,motion:name});return {start:t0,end:r.end}}
  let r=applyClip(p,actor,t0,clip,{speed,direction:opts.direction||0,face:loco});
  if(opts.note!==false)addNote(p,{t:r.start,until:r.end,actor,text:opts.note||`${actor}: ${label}${opts.distance?` ${opts.distance}m`:''}${opts.direction?` hướng ${opts.direction}°`:''}`,motion:name});return r}
-export function applyClip(p,actor,t0,clip,{speed=1,direction=0,face=false}={}){t0=snap(p,Math.max(0,t0));let st=evalLocal(p,actor,t0);if(!st)throw Error('Không có nhân vật: '+actor);let T=dt=>snap(p,t0+dt/speed),end=T(clip.duration),ch=clip.channels,dirYaw=st.yaw+direction;
+export function applyClip(p,actor,t0,clip,{speed=1,direction=0,face=false}={}){t0=snap(p,Math.max(0,t0));let st=evalLocal(p,actor,t0);if(!st)throw Error('Không có nhân vật: '+actor);{let bad=clipErrors(clip);if(bad.length)throw Error('Đòn không hợp lệ, chưa áp dụng: '+bad.slice(0,3).join('; '))}let who=p.characters.find(c=>c.id===actor);let T=dt=>snap(p,t0+dt/speed),end=T(clip.duration),ch=clip.channels,dirYaw=st.yaw+direction;
  let writes=new Map(),W=(joint,axis,keys,anchor)=>writes.set(joint+'|'+axis,{joint,axis,keys,anchor});
- for(let k in ch){let [j,ax]=k.split('.');if(j==='$root'||!ch[k].length)continue;if(ax==='preset'){let side=j[0],cur=presetAt(p,actor,side,t0);if(p.tracks.some(tr=>tr.actor===actor&&fingerJoints(side).includes(tr.joint))){let names=ch[k];for(let fj of fingerJoints(side))for(let a of 'xyz')W(fj,a,names.map(n=>[n[0],presetAngles(n[1],side)[fj][a],n[2]||'smooth']),(st.rot[fj]||[0,0,0])['xyz'.indexOf(a)])}else{let first=ch[k].filter(x=>frameOf(p,T(x[0]))<=frameOf(p,t0)).at(-1);W(j,'preset',ch[k],first?first[1]:(cur||'open'))}continue}
+ for(let k in ch){let [j,ax]=splitChannel(k);if(j==='$root'||!ch[k].length)continue;if(j.startsWith('acc:')&&!charHasAccJoint(who,j))continue;/* phụ kiện nhân vật này không đeo */if(ax==='preset'){let side=j[0],cur=presetAt(p,actor,side,t0);if(p.tracks.some(tr=>tr.actor===actor&&fingerJoints(side).includes(tr.joint))){let names=ch[k];for(let fj of fingerJoints(side))for(let a of 'xyz')W(fj,a,names.map(n=>[n[0],presetAngles(n[1],side)[fj][a],n[2]||'smooth']),(st.rot[fj]||[0,0,0])['xyz'.indexOf(a)])}else{let first=ch[k].filter(x=>frameOf(p,T(x[0]))<=frameOf(p,t0)).at(-1);W(j,'preset',ch[k],first?first[1]:(cur||'open'))}continue}
   if(ax==='contact'){let first=ch[k].filter(x=>frameOf(p,T(x[0]))<=frameOf(p,t0)).at(-1);W(j,'contact',ch[k],first?first[1]:contactValueAt(p,actor,j[0],t0));continue}W(j,ax,ch[k],(st.rot[j]||[0,0,0])['xyz'.indexOf(ax)])}
  // root: facing-frame → world
  let rk=n=>ch['$root.'+n]||[],times=[...new Set([...rk('fwd'),...rk('side')].map(k=>k[0]))].sort((a,b)=>a-b),fs=Math.sin(dirYaw*R),fc=Math.cos(dirYaw*R);
@@ -550,18 +564,23 @@ const sameJSON=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 export function newLibrary(){return {type:'ams-my-library',version:1,poses:{},motions:{}}}
 export function normLibrary(x){if(!x||typeof x!=='object'||Array.isArray(x))throw Error('Không phải file thư viện');if(x.characters||x.tracks)throw Error('Đây là file cảnh (project), không phải thư viện');let L=newLibrary(),n=0;
  for(let [k,v] of Object.entries(x.poses||{}))if(v&&typeof v.joints==='object'){L.poses[k]={...v,label:v.label||k};n++}
- for(let [k,v] of Object.entries(x.motions||{}))if(Number.isFinite(v?.duration)&&v.duration>0&&v.channels&&typeof v.channels==='object'){L.motions[k]={...v,label:v.label||k};n++}
- if(!n&&(x.poses||x.motions)===undefined)throw Error('Không phải file thư viện');return L}
+ let rejected=[];for(let [k,v] of Object.entries(x.motions||{}))if(Number.isFinite(v?.duration)&&v.duration>0&&v.channels&&typeof v.channels==='object'){let bad=clipErrors(v);if(bad.length){rejected.push({name:k,errors:bad});continue}L.motions[k]={...v,label:v.label||k};n++}
+ Object.defineProperty(L,'rejected',{value:rejected});/* RC21.18 · đòn lỗi không vào thư viện */
+ if(!n&&!rejected.length&&(x.poses||x.motions)===undefined)throw Error('Không phải file thư viện');return L}
 // Put an item under a free name (never shadows a built-in; same content = same name). Returns the name used.
 export function libPut(lib,kind,name,item){let builtIn=kind==='poses'?POSES:MOTIONS,base=String(name||'').trim()||(kind==='poses'?'Tư thế':'Đòn'),n=base,i=2,body=it=>({...it,label:undefined});
  while(builtIn[n]||(lib[kind][n]&&!sameJSON(body(lib[kind][n]),body(item))))n=`${base} (${i++})`;lib[kind][n]={...clone(item),label:n};return n}
-export function mergeLibrary(dst,src){let L=normLibrary(src),added=0,same=0;for(let kind of ['poses','motions'])for(let [k,v] of Object.entries(L[kind])){let had=Object.keys(dst[kind]).length,n=libPut(dst,kind,k,v);Object.keys(dst[kind]).length>had?added++:same++}return {added,same}}
+export function mergeLibrary(dst,src){let L=normLibrary(src),added=0,same=0;for(let kind of ['poses','motions'])for(let [k,v] of Object.entries(L[kind])){let had=Object.keys(dst[kind]).length,n=libPut(dst,kind,k,v);Object.keys(dst[kind]).length>had?added++:same++}return {added,same,rejected:L.rejected}}
 // Snapshot a character's pose at t. rot (optional) = what the editor shows, {joint:[x,y,z]} in degrees.
-export function capturePose(p,actor,t,{rot,label}={}){let l=evalLocal(p,actor,t);if(!l)throw Error('Không có nhân vật: '+actor);rot=rot||l.rot;let joints={},hands={},put=j=>{let v=rot[j]||[0,0,0];if(v.some(x=>Math.abs(x)>1e-3))joints[j]=v.map(x=>+(+x).toFixed(2))};
- for(let j of BODY_JOINTS)put(j);
- for(let s of ['L','R']){let fj=fingerJoints(s),explicit=p.tracks.some(tr=>tr.actor===actor&&fj.includes(tr.joint));if(explicit)fj.forEach(put);else hands[s]=presetAt(p,actor,s,t)||'open'}
+// RC21.18 · Chụp đúng hình đang thấy: thêm ngón chân; tay đang chuyển giữa hai preset (góc ngón không trùng preset nào) thì lưu góc
+// từng đốt ngón thay vì tên preset trước đó. Ngón tay lưu đủ 15 đốt (kể cả 0°) để áp sang nhân vật khác ra đúng bàn tay.
+export function capturePose(p,actor,t,{rot,label}={}){let l=evalLocal(p,actor,t);if(!l)throw Error('Không có nhân vật: '+actor);rot=rot||l.rot;let joints={},hands={},val=j=>rot[j]||l.rot[j]||[0,0,0],put=(j,all)=>{let v=val(j);if(all||v.some(x=>Math.abs(x)>1e-3))joints[j]=v.map(x=>+(+x).toFixed(2))};
+ for(let j of POSE_JOINTS)put(j);
+ for(let s of ['L','R']){let fj=fingerJoints(s),explicit=p.tracks.some(tr=>tr.actor===actor&&fj.includes(tr.joint)),name=presetAt(p,actor,s,t);
+  if(!explicit&&name){let ang=presetAngles(name,s);if(!fj.every(j=>{let v=val(j);return Math.abs(v[0]-ang[j].x)<.01&&Math.abs(v[1]-ang[j].y)<.01&&Math.abs(v[2]-ang[j].z)<.01}))name=null}
+  if(!explicit&&(name||!findTrack(p,actor,s+'_hand','preset')))hands[s]=name||'open';else fj.forEach(j=>put(j,true))}
  return {label:label||'Tư thế',joints,...(Object.keys(hands).length?{hands}:{})}}
 // Copy a personal clip into the project library (so the exported JSON is self-contained). Returns the project key.
-export function useLibMotion(p,clip,name){p.library=p.library||{};p.library.motions=p.library.motions||{};let m=p.library.motions,base=String(name).trim(),n=base,i=2,body=c=>({...c,label:undefined});
+export function useLibMotion(p,clip,name){{let bad=clipErrors(clip);if(bad.length)throw Error('Đòn không hợp lệ, chưa áp dụng: '+bad.slice(0,3).join('; '))}p.library=p.library||{};p.library.motions=p.library.motions||{};let m=p.library.motions,base=String(name).trim(),n=base,i=2,body=c=>({...c,label:undefined});
  while(MOTIONS[n]||(m[n]&&!sameJSON(body(m[n]),body(clip))))n=`${base} (${i++})`;if(!m[n])m[n]={...clone(clip),label:n};return n}
 export const camWords={shot,angle,side};
