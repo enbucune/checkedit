@@ -140,14 +140,60 @@ function exportMenu() {
   wrap.append(btn, pop); grp.append(wrap); rec.before(grp);
 }
 
-// ---------- Tên tab theo Studio ----------
+// ---------- Đợt 3 · Tab theo trình tự làm việc của từng Studio ----------
+// Animation: Tạo dáng → Chuyển động → Vật lý & va chạm → Cảnh → Dự án. Camera: Camera → Phân cảnh → Xuất.
+// Chỉ chuyển nhóm (details.rc2Group) giữa các tab; không đụng tab Xuất vì luật ẩn / hiện của Camera Studio dựa vào nó.
+// Mỗi lần đổi Studio: trả mọi nhóm về chỗ gốc rồi áp kế hoạch của Studio đó, nên không lệch dần.
 const TAB_NAMES = {
+  animation: { edit: 'Tạo dáng', motionlab: 'Chuyển động', production: 'Vật lý & va chạm', scene: 'Cảnh', library: 'Dự án' },
   film: { edit: 'Camera', production: 'Phân cảnh', export: 'Xuất' }
 };
-function tabNames() {
-  const buttons = [...document.querySelectorAll('.tabs button[data-tab]')];
+const TAB_ORDER = {
+  animation: ['edit', 'motionlab', 'production', 'scene', 'library', 'export'],
+  film: ['edit', 'production', 'export', 'motionlab', 'scene', 'library']
+};
+// tab đích: [id có trong nhóm, ...] theo thứ tự; nhóm khác giữ nguyên tab gốc. Công cụ dùng chung ô "Nhân vật & nhóm khớp" ở lại tab Vật lý.
+const TAB_PLAN = {
+  animation: {
+    edit: ['poseSel'],
+    motionlab: ['segCard', 'motionSel', 'v1MatchGroup', 'v1MultiFile', 'polishMask', 'prodValidate'],
+    production: ['prodActor', 'rc12RangeCard', 'rc2RagdollCard', 'rc5CombatCard', 'v1Force', 'prodBalance', 'targetX', 'walkPoints', 'durationFit', 'mocapVideo', 'v1Panel'],
+    scene: ['prodTree', 'v1World', 'propLib'],
+    library: ['myLib', 'prodProjectSave', 'v1Eco']
+  }
+};
+function tabPlan() {
+  const body = document.querySelector('.tabbody'), buttons = [...document.querySelectorAll('.tabs button[data-tab]')];
+  if (!body || body.dataset.wf) return;
+  body.dataset.wf = '1';
   for (const b of buttons) b.dataset.wfBase ??= b.textContent;
-  const sync = () => { const map = TAB_NAMES[ws()] || {}; for (const b of buttons) { const t = map[b.dataset.tab] || b.dataset.wfBase; if (b.textContent !== t) b.textContent = t } };
+  const tabEl = k => body.querySelector(`:scope > .tab[data-tab="${k}"]`);
+  // dấu chỗ gốc của từng nhóm (sau khi rc16.js đã sắp nhóm tab Chỉnh)
+  const groups = [...body.querySelectorAll(':scope > .tab > details.rc2Group')].map(d => {
+    const mark = document.createComment('wf'); d.before(mark); return { d, mark, home: d.parentElement.dataset.tab };
+  });
+  const find = id => groups.find(g => g.home !== 'export' && (g.d.querySelector(':scope > .card')?.id === id || g.d.querySelector('#' + id)));
+  const visible = d => !d.classList.contains('rc8Off') && !!d.querySelector('.card');
+  let last = null;
+  const sync = () => {
+    const mode = ws();
+    if (mode === 'character') return;
+    if (mode !== last) {
+      last = mode;
+      for (const g of groups) if (g.d.previousSibling !== g.mark) g.mark.after(g.d);
+      for (const [tab, ids] of Object.entries(TAB_PLAN[mode] || {})) { const el = tabEl(tab); if (el) for (const id of ids) { const g = find(id); if (g) el.append(g.d) } }
+    }
+    const names = TAB_NAMES[mode] || {}, order = TAB_ORDER[mode] || [];
+    for (const b of buttons) {
+      const k = b.dataset.tab, t = names[k] || b.dataset.wfBase;
+      if (b.textContent !== t) b.textContent = t;
+      b.style.order = order.includes(k) ? order.indexOf(k) : 99;
+      const el = tabEl(k); if (el) b.classList.toggle('rc8Off', ![...el.querySelectorAll(':scope > details.rc2Group')].some(visible));
+    }
+    // tab đang mở bị trống sau khi chuyển nhóm: mở tab đầu tiên còn nội dung theo thứ tự mới
+    const on = buttons.find(b => b.classList.contains('on'));
+    if (!on || on.classList.contains('rc8Off')) buttons.filter(b => !b.classList.contains('rc8Off')).sort((a, b) => a.style.order - b.style.order)[0]?.click();
+  };
   new MutationObserver(sync).observe(document.body, { attributes: true, attributeFilter: ['data-workspace'] });
   sync();
 }
@@ -198,6 +244,6 @@ function addMenu() {
 
 export function workflow() {
   document.body.classList.add('wf');
-  keyBar(); exportMenu(); tabNames(); sharedRange(); addMenu();
+  keyBar(); exportMenu(); tabPlan(); sharedRange(); addMenu();
 }
 workflow();

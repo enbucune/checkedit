@@ -64,3 +64,23 @@ test('đợt 2: vùng thời gian dùng chung, C/V theo vùng dán nhiều lần
   assert.match(w,/btn\.textContent = '＋ Thêm ▾'/);assert.match(w,/\$\('addObj'\)\.click\(\)/);assert.match(w,/picker\.value = o\.value; \$\('assetAdd'\)\?\.click\(\)/);
   assert.match(c,/body\.wf\.wf \.viewport \.toolbar #addObj,body\.wf\.wf #pasteRange\{display:none!important\}/);
 });
+
+test('đợt 3: tab theo trình tự làm việc, không đụng tab Xuất, tìm công cụ theo tab hiện tại (mã nguồn)',()=>{
+  const fs=globalThis.process.getBuiltinModule('node:fs'),src=f=>fs.readFileSync(new URL('../'+f,import.meta.url),'utf8');
+  const w=src('workflow-ui.js'),u=src('workspace-ui.js'),e=src('engine.js');
+  assert.match(w,/animation: \{ edit: 'Tạo dáng', motionlab: 'Chuyển động', production: 'Vật lý & va chạm', scene: 'Cảnh', library: 'Dự án' \}/);
+  assert.match(w,/animation: \['edit', 'motionlab', 'production', 'scene', 'library', 'export'\]/);
+  assert.match(w,/film: \['edit', 'production', 'export'/);
+  const plan=/const TAB_PLAN = \{([^]*?)\n\};/.exec(w)[1];
+  assert.doesNotMatch(plan,/export:/,'không chuyển nhóm vào tab Xuất');
+  assert.doesNotMatch(plan,/film:/,'Camera Studio giữ nhóm ở chỗ gốc');
+  // công cụ đọc ô "Nhân vật & nhóm khớp" phải ở cùng tab với ô đó
+  const prod=/production: \[([^\]]*)\]/.exec(plan)[1];
+  for(const id of ['prodActor','targetX','walkPoints','durationFit','mocapVideo'])assert.match(prod,new RegExp(`'${id}'`));
+  // trả về chỗ gốc trước khi áp kế hoạch, không chọn nhóm của tab Xuất
+  assert.match(w,/for \(const g of groups\) if \(g\.d\.previousSibling !== g\.mark\) g\.mark\.after\(g\.d\);/);
+  assert.match(w,/g\.home !== 'export'/);
+  assert.match(u,/const tabOf=r=>r\.d\.closest\('\.tab'\)\?\.dataset\.tab\|\|r\.tab/);
+  assert.match(u,/function go\(r,target\)\{if\(!r\)return;document\.querySelector\(`\.tabs button\[data-tab="\$\{tabOf\(r\)\}"\]`\)\?\.click\(\);/);
+  assert.match(e,/button\('Mở Vật lý & va chạm',\(\)=>\{showTab\('production'\)/);
+});

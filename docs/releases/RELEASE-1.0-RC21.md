@@ -587,3 +587,25 @@ Tìm thấy khi rà Animation Studio. Thêm vật thể, chọn giây 2, gõ v�
   - ＋ Thêm → Vật thể trống: 14 → 15 vật thể.
   - Console không lỗi.
 - Test mới thêm vào `tests/workflow-redesign-rc21-18.test.mjs`. Đã sửa regex của test C/V Camera Studio cũ. 175 test qua. Phiên bản module `?v=1.0.0-rc.21.42`.
+
+### RC21.18 (tiếp) — Thiết kế lại nút bấm theo quy trình · đợt 3 (chia lại tab)
+
+- **Animation Studio:** tab xếp theo trình tự làm việc **Tạo dáng → Chuyển động → Vật lý & va chạm → Cảnh → Dự án**. Tab "Studio" cũ có khoảng 17 nhóm, giờ được chia ra.
+  - **Tạo dáng:** khớp, keyframe mới, bàn tay, khoá bộ phận, IK, công cụ, tiếp xúc, vật thể, cầm / thả. Thêm **Tư thế** (từ Thư viện).
+  - **Chuyển động:** Smart Motion, góc nhìn nhanh, Graph Editor, Layers. Thêm đoạn giữa 2 keyframe, thư viện chuyển động, tìm và nối, multi mocap, Motion Polish, kiểm tra chuyển động.
+  - **Vật lý & va chạm:** nhân vật & nhóm khớp, phạm vi dùng chung, Ragdoll, Combat, vật lý & chiến đấu, cân bằng, khoá động, Auto Walk, timeline thời lượng, mocap video.
+    - Các công cụ này đọc chung ô "Nhân vật & nhóm khớp" nên để cùng một tab.
+  - **Cảnh:** hỗ trợ animation, video tham chiếu, hiển thị, đối tượng, thời gian. Thêm danh sách đối tượng, dựng cảnh & tìm đường, đạo cụ.
+  - **Dự án:** thư viện của anh, Project Library, hiệu năng & khôi phục.
+- **Camera Studio:** xếp lại thành **Camera → Phân cảnh → Xuất**.
+- Chỉ di chuyển nhóm có sẵn (giữ id, sự kiện, trạng thái mở / đóng). Mỗi lần đổi Studio, nhóm được trả về chỗ gốc rồi mới xếp theo Studio đó. Tab Xuất không bị đụng tới.
+- **Tìm công cụ và nút nhảy nhanh** dẫn tới tab đang chứa nhóm, kết quả ghi tên tab mới (ví dụ "Vật lý & va chạm · Active Ragdoll").
+- **Menu chuột phải trong khung 3D:**
+  - "Mở Studio" → "Mở Vật lý & va chạm".
+  - "Key vùng chọn" → "◆ Lưu key đối tượng đang chọn".
+- Đã thử trên trình duyệt:
+  - Animation → Camera → Animation: nhóm ở đúng tab, kết quả lần 2 trùng lần 1. Character → Camera → Animation cũng đúng.
+  - Tìm "ragdoll" → nhảy tới Vật lý & va chạm. Tìm "graph" → nhảy tới Chuyển động.
+  - "Đoạn giữa 2 keyframe" trong tab Chuyển động vẫn cập nhật theo playhead.
+  - Console không lỗi.
+- Test mới thêm vào `tests/workflow-redesign-rc21-18.test.mjs`. 176 test qua. Phiên bản module `?v=1.0.0-rc.21.44`.
