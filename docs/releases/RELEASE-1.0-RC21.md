@@ -437,3 +437,24 @@ Sửa 4 lỗi review đợt 8:
 - **Hoàn tác lần đầu thêm đòn cá nhân:** đòn được chép vào thư viện của cảnh sau khi ghi lịch sử hoàn tác. Ctrl+Z bỏ cả key lẫn đòn trong thư viện cảnh. Nếu thêm đòn thất bại thì thư viện cảnh cũng trả về như cũ.
 - Đã thử trên trình duyệt: thêm đòn "Xbot · Gật đầu" vào cảnh mới rồi hoàn tác thì thư viện cảnh trống lại; lưu lại tư thế `Test` khi giả lập bộ nhớ đầy thì `Test` vẫn còn.
 - Test mới: `tests/acc-clip-undo-rc21-18.test.mjs`. Cả 3 test fail trên code cũ. 153 test qua. Phiên bản module `?v=1.0.0-rc.21.31`.
+
+### RC21.18 (tiếp) — Flow mô tả camera tịnh tiến
+
+Review đợt 9 báo 5 lỗi. 4 lỗi đã được sửa ở các bản trước:
+
+- GLB cảnh 1,01 s: đợt 2.
+- Nhân vật bodyScale 2 bị mô tả là đang nhảy: đợt 6.
+- Ghi chú ở ranh giới hai đoạn: đợt 6.
+- OpenPose tai / đầu ngón tay: đợt 6.
+
+Chạy lại đúng các kịch bản review trên mã hiện tại thì cả 4 đều đúng. Đã thêm test giữ lại các kịch bản này.
+
+Lỗi còn lại đã sửa:
+
+- **Flow mô tả camera đang di chuyển là đứng yên:** mô tả camera giờ tính cả tịnh tiến, không chỉ góc và khoảng cách:
+  - `truck left/right` khi mục tiêu dời theo trục phải của camera (kèm số mét).
+  - `pedestal up/down` khi dời theo trục Y.
+  - `push in` / `pull out` khi tiến / lùi theo hướng nhìn, cộng cả đổi khoảng cách.
+  - `zoom in/out` khi tiêu cự đổi quá 15%.
+  - Quay quanh (orbit) không bị tính nhầm thành tiến / lùi. Dời dưới 0,3 m vẫn là `static camera`.
+- Test mới: `tests/flow-camera-rc21-18.test.mjs`. Test camera fail trên code cũ. 155 test qua. Phiên bản module `?v=1.0.0-rc.21.32`.

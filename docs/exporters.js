@@ -142,7 +142,11 @@ export function describeMotion(p,id,a,b){let la=evalPose(p,id,a),lb=evalPose(p,i
  return out}
 // Các thời điểm camera cắt cảnh: key 'hold' làm góc máy đổi (shot đã ghép cũng biên dịch thành key 'hold').
 export function cameraCutTimes(p){let k=p.cameraKeys||[],out=[];for(let i=1;i<k.length;i++){if(k[i][4]!=='hold')continue;let a=k[i-1],b=k[i];if([1,2,3,5,6,7,8].some(j=>Math.abs((+a[j]||0)-(+b[j]||0))>1e-6))out.push(b[0])}for(let s of p.production?.shots||[])out.push(s.start,s.end);return [...new Set(out.map(t=>+t.toFixed(6)))].sort((x,y)=>x-y)}
-function camText(p,a,b){let A=cameraAt(p,a).state,B=cameraAt(p,b).state,{shot,angle,side}=camWords,da=B[0]-A[0],dd=B[2]-A[2],de=B[1]-A[1],mv=[Math.abs(da)>5?`orbit ${da>0?'left':'right'} ${Math.abs(Math.round(da))}°`:'',dd<-.3?'push in':dd>.3?'pull out':'',Math.abs(de)>6?(de>0?'crane up':'crane down'):''].filter(Boolean);return `${shot(A[2])}, ${angle(A[1])}, ${side(A[0])}${mv.length?`; camera moves: ${mv.join(', ')}`:'; static camera'}`}
+// RC21.18 · Mô tả camera tính cả tịnh tiến (trượt ngang theo trục phải của camera, lên / xuống theo trục Y, tiến / lùi theo hướng nhìn) và đổi tiêu cự, không chỉ góc + khoảng cách.
+function camText(p,a,b){let CA=cameraAt(p,a),CB=cameraAt(p,b),A=CA.state,B=CB.state,{shot,angle,side}=camWords,da=B[0]-A[0],de=B[1]-A[1],dot=(u,v)=>u[0]*v[0]+u[1]*v[1]+u[2]*v[2],dT=CB.target.map((v,i)=>v-CA.target[i]),
+ fwd=-dot(dT,CA.back)-(B[2]-A[2]),tr=dot(dT,CA.right),ped=dT[1],zoom=(CB.lens||0)/(CA.lens||1),m=v=>Math.abs(v).toFixed(1)+' m',
+ mv=[Math.abs(da)>5?`orbit ${da>0?'left':'right'} ${Math.abs(Math.round(da))}°`:'',fwd>.3?'push in':fwd<-.3?'pull out':'',Math.abs(tr)>.3?`truck ${tr>0?'right':'left'} ${m(tr)}`:'',Math.abs(ped)>.3?`pedestal ${ped>0?'up':'down'} ${m(ped)}`:'',Math.abs(de)>6?(de>0?'crane up':'crane down'):'',zoom>1.15?'zoom in':zoom<1/1.15?'zoom out':''].filter(Boolean);
+ return `${shot(A[2])}, ${angle(A[1])}, ${side(A[0])}${mv.length?`; camera moves: ${mv.join(', ')}`:'; static camera'}`}
 export function makeFlowPack(p,{t0=0,t1=p.duration,seg=2,aspect='16:9'}={}){let fps=p.fps,snap=t=>Math.round(t*fps)/fps;t0=snap(Math.max(0,t0));t1=snap(Math.min(p.duration,t1));if(t1-t0<1/fps)throw Error('Vùng quá ngắn');
  // RC21.18 · điểm cắt camera (key 'hold' đổi góc máy, hoặc ranh giới shot) luôn là ranh giới đoạn, kể cả khi đoạn ngắn hơn seg.
  let camCuts=cameraCutTimes(p).map(snap).filter(t=>t>t0+1e-6&&t<t1-1e-6),isCut=t=>camCuts.some(c=>Math.abs(c-t)<1e-6);
