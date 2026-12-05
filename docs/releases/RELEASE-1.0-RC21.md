@@ -467,3 +467,22 @@ Lỗi còn lại đã sửa:
   - Xoá vẫn hoàn tác được bằng Ctrl+Z.
 - Đã thử trên trình duyệt: Animation Studio → ＋ Vật thể → bấm Xoá vật thể ở đầu bảng → vật thể biến mất → Hoàn tác lấy lại được.
 - Test mới: `tests/delete-object-ui-rc21-18.test.mjs`. 157 test qua. Phiên bản module `?v=1.0.0-rc.21.33`.
+
+### RC21.18 (tiếp) — Auto-key độc lập: vật thể nháy 1 frame, key phình to
+
+Tìm thấy khi rà Animation Studio. Thêm vật thể, chọn giây 2, gõ vị trí X = 100 cm (đang bật Auto-key độc lập):
+
+- **Vật thể chỉ nháy lên đúng 1 frame:** chế độ độc lập "bảo vệ" mốc key của cả cảnh, kể cả nhân vật khác (1,97 s và 2,03 s). Vì vậy vật thể ở 0 m, nhảy lên 1 m đúng frame giây 2, rồi về 0 ngay frame sau. Bấm Phát gần như không thấy vật thể di chuyển.
+  - Giờ chỉ bảo vệ mốc key của **chính** nhân vật / vật thể đang chỉnh, cộng giây 0.
+  - Vật thể trượt 0 → 1 m trong 0–2 s rồi đứng yên. Chỉnh tiếp ở giây 4 thì key giây 2 vẫn giữ.
+  - Tư thế ở mọi key của chính nhân vật vẫn giữ nguyên. Kiểm tra 400 cảnh ngẫu nhiên so với bản cũ: sai lệch 0.
+- **Key phình to:** chỉ chỉnh một trục mà app tạo 9 track (vị trí, xoay, tỷ lệ), mỗi track 126 key (mọi mốc của cả cảnh).
+  - Ở phía nào đường cong cũ là hằng số (kênh mới, trước key đầu / sau key cuối, giữa hai key cùng giá trị), giờ chỉ cần một key chặn ở mốc gần nhất. Giá trị ở mọi mốc không đổi, số key ít hơn khoảng 4 lần.
+  - Khi auto-key, trục chưa có track mà giá trị không đổi thì không tạo track. Bấm K (lưu chủ động) vẫn ghi đủ các kênh như trước.
+- Đã thử trên trình duyệt: vật thể mới chỉ có track `px` với key `[0 s: 0] [2 s: 1 m] [4 s: −0,5 m]`. Xoay khuỷu tay nhân vật bằng phím mũi tên vẫn chạy bình thường.
+- Cũng đã rà và không thấy lỗi ở:
+  - Mở 18 cảnh mẫu (không có lỗi console).
+  - Xoá / nhân bản mọi vật thể và nhân vật trong các cảnh mẫu (cảnh vẫn hợp lệ).
+  - Xoá kiếm đang cầm, hoàn tác, làm lại.
+  - Phím Delete khi đang chọn vật thể.
+- Test mới: `tests/independent-object-key-rc21-18.test.mjs`. Cả 3 test fail trên code cũ. 160 test qua. Phiên bản module `?v=1.0.0-rc.21.34`.
