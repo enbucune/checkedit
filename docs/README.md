@@ -158,3 +158,7 @@ Xbot gốc là chuẩn xương mới. Xem `releases/RELEASE-1.0-RC20.md`. Khi m�
 
 ## RC21 — Performance, Multi-Scale Rigging & Live IK Polish
 Xem [releases/RELEASE-1.0-RC21.md](releases/RELEASE-1.0-RC21.md). Tối ưu lõi FK/IK/va chạm nhanh hơn ~2.2–3.2×, co giãn & đổi màu nhân vật `O(1)` không dựng lại SkinnedMesh, chuẩn hoá kiểm tra chuyển động & auto-contact cho mọi tỷ lệ cơ thể, thêm xem trước trực tiếp cho thanh trượt IK chính xác, thêm huy hiệu chiều cao `cm` + 5 preset tỷ lệ cơ thể + kéo thử khuỷu/gối/đầu/ngực trong Character Studio, và gom toàn bộ 47 module vào `importmap` đồng bộ Three.js `0.180.0`.
+
+## Nguồn tài nguyên bên ngoài
+- Nhóm tư thế "Topview" (121 tư thế, `topview-poses.js`): Scene3D built-in assets © Topview, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), từ [topview-3d-builder](https://github.com/topviewai/topview-3d-builder). Đã chỉnh sửa: đổi sang góc khớp của app, bỏ hướng quay và dịch chuyển hông, gối / khuỷu dạng bản lề, bàn tay quy về kiểu gần nhất. Tạo lại bằng `node scripts/topview-poses.mjs <thư mục builtin-assets>`.
+- Đường cong easing: Anime.js 5.0.0 (MIT).

@@ -657,3 +657,38 @@ Tìm thấy khi rà Animation Studio. Thêm vật thể, chọn giây 2, gõ v�
   - Chọn vùng 0–1 s, tua 1,83 s, Shift+Delete: chỉ mốc 1,83 s bị xoá. ⌘+Delete: xoá 17 mốc trong vùng. Hoàn tác về đúng bản gốc.
   - Previs nạp bản build mới.
 - 186 test Studio qua, `npm test` và `npm run build` của Previs qua. Phiên bản module `?v=1.0.0-rc.21.46`.
+
+### RC21.18 (tiếp) — Bộ 121 tư thế Topview và kiểm tra khung hình camera
+
+**Tư thế Topview**
+- Thêm 121 tư thế từ [topview-3d-builder](https://github.com/topviewai/topview-3d-builder): đứng, ngồi, nằm, di chuyển, hành động.
+  - Nằm trong ô Tư thế (Animation Studio · Tạo dáng), chia 5 nhóm "Topview · Đứng / Ngồi / Nằm / Di chuyển / Hành động", tên tiếng Việt.
+  - Agent / CLI gọi bằng mã `tv:…`, ví dụ `tv:sit-arms-resting-on-knees` (có trong `catalog()`).
+- Giấy phép: "Scene3D built-in assets © Topview, CC BY 4.0". Ghi nguồn dưới ô Tư thế, trong `docs/topview-poses.js` và README. Đã chỉnh sửa so với bản gốc:
+  - Đổi từ xoay xương Mixamo sang góc khớp của app.
+  - Bỏ hướng quay của clip gốc: người luôn nhìn về trước.
+  - Gối và khuỷu đưa về dạng bản lề, bàn tay quy về kiểu gần nhất (mở / thả lỏng / nắm).
+  - Không lấy dịch chuyển hông: "Tự chạm sàn" đặt người xuống sàn.
+- Cách đổi (`scripts/topview-poses.mjs`): đặt độ xoay thế giới của Topview lên X Bot, rồi đi ngược phép retarget của app. Đo lại bằng fk: mọi đoạn xương và hướng cổ tay, cổ chân, đầu khớp X Bot trong 0,24° (chỉ do làm tròn 0,1°).
+
+**Kiểm tra khung hình (Camera Studio · Phân cảnh · nhóm Camera & phân cảnh)**
+- Nút "Kiểm tra khung hình" quét camera timeline theo khổ video đang chọn, gom theo shot. Bấm một dòng để tua tới đó và nhìn qua camera.
+- Cảnh báo (viền đỏ):
+  - Mất đầu khỏi khung.
+  - Bị mép trái / phải cắt mất nửa người.
+  - Camera xuyên vào nhân vật.
+- Lưu ý (viền xám):
+  - Nhân vật ở ngoài khung.
+  - Mép dưới cắt đúng ngang gối / cổ chân.
+  - Quá nhỏ trong khung.
+  - Bị người khác che gần hết.
+  - Hai người đứng quá sát.
+- Mỗi dòng có gợi ý sửa khi rê chuột. Các đoạn cách nhau dưới 0,25 s được gộp; lưu ý thoáng qua dưới 0,2 s (chân lướt qua mép khi bước) được bỏ.
+- Shot đã tạo nhưng chưa ghép vào camera timeline thì có dòng nhắc riêng.
+
+**Kiểm tra**
+- Test mới trong `tests/topview-framing-rc21-18.test.mjs` (5): đủ 121 tư thế hợp lệ, dáng đúng (chữ T, buông tay, ngồi, nằm, quỳ giơ tay), từng loại lỗi khung hình, gộp khoảng và nhắc shot chưa ghép, giao diện.
+- Đã thử trên trình duyệt:
+  - Chọn "Quỳ gối, giơ tay" rồi Áp dụng: đúng như ảnh mẫu của Topview.
+  - Kiểm tra khung hình trên cảnh mẫu: 2 cảnh báo, 9 lưu ý. Tua tới "A mất đầu" (1,4 s) thì qua camera chỉ thấy chân, đúng như báo.
+- 191 test Studio qua, `npm test` của Previs qua. Phiên bản module `?v=1.0.0-rc.21.47`.

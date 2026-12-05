@@ -25,3 +25,8 @@ body[data-workspace=film] .wfKeys .wfAuto{display:none!important}
 /* Đợt 2: "＋ Thêm ▾" gộp nút ＋ Vật thể; C / V thay cho nút "Dán vùng tới đây" */
 body.wf.wf .viewport .toolbar #addObj,body.wf.wf #pasteRange{display:none!important}
 #addCharPop .wfAddExtra{display:flex;justify-content:flex-start}
+
+/* Kiểm tra khung hình camera (Camera Studio · Phân cảnh) */
+#prodFramingOut button{display:block;width:100%;text-align:left;white-space:normal;height:auto;min-height:28px;padding:4px 8px;margin-top:3px}
+#prodFramingOut .frWarn{box-shadow:inset 3px 0 0 var(--err)}
+#prodFramingOut .frInfo{box-shadow:inset 3px 0 0 var(--muted)}

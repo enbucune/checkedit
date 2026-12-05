@@ -1,4 +1,6 @@
 import {planTouch,LANDMARKS} from './semantic-motion.js';
+import {TOPVIEW_POSES} from './topview-poses.js';
+export {TOPVIEW_POSES,TOPVIEW_CATS,TOPVIEW_CREDIT} from './topview-poses.js';
 import {checkBudget,maxOf} from './work-budget.js';
 import {remapStudioKeys} from './precision.js';
 import {hit,evade,expect} from './choreo.js';
@@ -72,7 +74,7 @@ export function applyJoints(p,actor,t,joints,{ease='smooth',full=false,ground=tr
  for(let j in target)for(let k=0;k<3;k++){let ax='xyz'[k],v=+target[j][k].toFixed(3),has=!!findTrack(p,actor,j,ax),now=(cur.rot[j]||[0,0,0])[k];if(has||Math.abs(v-now)>1e-6)setKey(p,actor,j,ax,t,v,ease)}
  if(hands)for(let s in hands)if(hands[s])applyHand(p,actor,s,hands[s],t,ease);
  if(ground){let l=evalLocal(p,actor,t),y=+(l.pos[1]-lowestPoint(fk(l))).toFixed(4);if(Math.abs(y-l.pos[1])>1e-4||findTrack(p,actor,'$root','y'))setKey(p,actor,'$root','y',t,y,ease)}}
-export function applyPose(p,actor,name,t,opts={}){let pose=typeof name==='string'?(POSES[name]||p.library?.poses?.[name]):name;if(!pose)throw Error('Tư thế không có: '+name);applyJoints(p,actor,t,pose.joints,{full:true,hands:opts.hands===false?null:pose.hands,...opts})}
+export function applyPose(p,actor,name,t,opts={}){let pose=typeof name==='string'?(POSES[name]||TOPVIEW_POSES[name]||p.library?.poses?.[name]):name;if(!pose)throw Error('Tư thế không có: '+name);applyJoints(p,actor,t,pose.joints,{full:true,hands:opts.hands===false?null:pose.hands,...opts})}
 // Mirror a joint map left<->right (exact for the symmetric rig: x kept, y/z negated).
 export function mirrorJoints(rot){let out={};for(let j in rot){let m=j.startsWith('L_')?'R_'+j.slice(2):j.startsWith('R_')?'L_'+j.slice(2):j,v=rot[j];out[m]=[v[0],-v[1],-v[2]]}return out}
 export function mirrorPose(p,actor,t,opts={}){let l=opts.rot?{rot:opts.rot}:evalLocal(p,actor,t),rot={};for(let j of JOINTS)rot[j]=l.rot[j]||[0,0,0];let m=mirrorJoints(rot),hands=null;let pl=presetAt(p,actor,'L',t),pr=presetAt(p,actor,'R',t);if(pl||pr)hands={L:pr||'open',R:pl||'open'};
@@ -410,7 +412,7 @@ export class Studio{constructor(project){this.p=project?migrate(project):newProj
  pose(actor,name,o={}){return this.run([{op:'pose',actor,name,...o}])}motion(actor,name,o={}){return this.run([{op:'motion',actor,name,...o}])}
  hand(actor,side,preset,o={}){return this.run([{op:'hand',actor,side,preset,...o}])}camera(o){return this.run([{op:'camera',...o}])}frame(o){return this.run([{op:'frame',...o}])}
  note(at,text,o={}){return this.run([{op:'note',at,text,...o}])}check(){return fullReport(this.p)}inspect(t){return inspect(this.p,t)}bake(o){return bakeProject(this.p,o)}face(actor,target,o={}){return this.run([{op:'face',actor,target,...o}])}reach(actor,limb,target,o={}){return this.run([{op:'reach',actor,limb,target,...o}])}approach(actor,target,o={}){return this.run([{op:'approach',actor,target,...o}])}prompt(o){return makePrompt(this.p,o)}toJSON(){return this.p}toString(){return stringifyProject(this.p)}}
-export function catalog(){return {app:APP_VERSION,schemaVersion:SCHEMA_VERSION,commands:COMMANDS,landmarks:Object.keys(LANDMARKS),poses:Object.fromEntries(Object.entries(POSES).map(([k,v])=>[k,v.label])),motions:Object.fromEntries(Object.entries(MOTIONS).map(([k,v])=>[k,{label:v.label,params:v.params}])),handPresets:Object.fromEntries(Object.entries(HAND_PRESETS).map(([k,v])=>[k,v.label])),eases:['smooth','linear','easeIn','easeOut','easeInOut','hold','strike','overshoot','cubic-bezier(x1,y1,x2,y2)'],motionParams:{at:'giây | "end" | "end+0.2" (end = hết lệnh trước của actor đó)',speed:'× thời gian (2 = nhanh gấp đôi)',duration:'giây (ghi đè speed)',distance:'m (walk/run/jump: quãng đường; dodge: độ sâu lách 0.1–0.4)',direction:'độ, so với hướng đang nhìn (walk/run sẽ quay người theo)',height:'m (jump)',side:'L|R (bên ra đòn / hướng né)',note:'chuỗi ghi chú hoặc false'},joints:JOINTS}}
+export function catalog(){return {app:APP_VERSION,schemaVersion:SCHEMA_VERSION,commands:COMMANDS,landmarks:Object.keys(LANDMARKS),poses:Object.fromEntries([...Object.entries(POSES),...Object.entries(TOPVIEW_POSES)].map(([k,v])=>[k,v.label])),motions:Object.fromEntries(Object.entries(MOTIONS).map(([k,v])=>[k,{label:v.label,params:v.params}])),handPresets:Object.fromEntries(Object.entries(HAND_PRESETS).map(([k,v])=>[k,v.label])),eases:['smooth','linear','easeIn','easeOut','easeInOut','hold','strike','overshoot','cubic-bezier(x1,y1,x2,y2)'],motionParams:{at:'giây | "end" | "end+0.2" (end = hết lệnh trước của actor đó)',speed:'× thời gian (2 = nhanh gấp đôi)',duration:'giây (ghi đè speed)',distance:'m (walk/run/jump: quãng đường; dodge: độ sâu lách 0.1–0.4)',direction:'độ, so với hướng đang nhìn (walk/run sẽ quay người theo)',height:'m (jump)',side:'L|R (bên ra đòn / hướng né)',note:'chuỗi ghi chú hoặc false'},joints:JOINTS}}
 
 
 // ================= v0.13 agent helpers: aim, reach (IK), approach, intended contacts, bake to v0.11 =================
