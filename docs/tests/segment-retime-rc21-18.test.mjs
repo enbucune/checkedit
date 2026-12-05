@@ -39,3 +39,8 @@ test('Camera Studio: C/V sao chép và dán góc máy thành key camera (mã ngu
   assert.doesNotMatch(block,/'KeyC'|'KeyV'/,'Camera Studio không chặn phím C / V nữa');
   assert.match(block,/'KeyO'/);
 });
+
+test('Timeline chi tiết: copy một lần, dán được nhiều lần (mã nguồn)',()=>{
+  const e=readFileSync(new URL('../engine.js',import.meta.url),'utf8');
+  assert.match(e,/apply\(q,'Đã dán các key vào track gốc'\);copy\.revision=revision/);
+});

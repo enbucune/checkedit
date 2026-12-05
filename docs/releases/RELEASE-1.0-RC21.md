@@ -503,3 +503,22 @@ Tìm thấy khi rà Animation Studio. Thêm vật thể, chọn giây 2, gõ v�
   - Đúng các flow ở trên: sửa tỷ lệ rồi bấm thẻ khác; sửa tên + đầu rồi sang Animation Studio và quay lại; Chậm hơn ở đoạn 9–10 s; C ở 5,5 s rồi V ở 7,5 s.
   - Rà thêm Camera Studio, không thấy lỗi ở: hộp thoại hỏi khi đổi studio lúc góc máy chưa lưu (cả 3 nút), Key camera, Xoá cả lớp, ống kính 85 mm, hoàn tác / làm lại.
 - Test mới: `tests/character-form-dirty-rc21-18.test.mjs` (2), `tests/segment-retime-rc21-18.test.mjs` (4). Đều fail trên code cũ. 166 test qua. Phiên bản module `?v=1.0.0-rc.21.35`.
+
+### RC21.18 (tiếp) — Kho Bối cảnh / Phụ kiện không mất chỉnh sửa; ＋ Tạo không xoá bản đang sửa; dán key nhiều lần
+
+- **Kho Bối cảnh / Phụ kiện mất chỉnh sửa:** sửa tên, màu, mô tả, hình dạng, đơn vị, kích thước hoặc xương rồi bấm thẻ khác (hoặc đổi tab, đổi studio) thì mất hết, giống lỗi của nhân vật ở bản trước.
+  - Giờ dùng chung cơ chế với nhân vật: rời tài nguyên đang sửa dở thì tự lưu vào kho trước, rồi báo "Đã tự lưu thay đổi của …".
+- **＋ Tạo / Nhân bản / Nhập file 3D khi đang sửa dở:** `switchAsset` nạp lại form của tài nguyên đang chọn trước khi chuyển sang cái mới, nên chỉnh sửa bị mất trước khi kịp lưu (cả với nhân vật).
+  - Giờ mọi lối vào này đều lưu bản đang sửa trước.
+- **Timeline chi tiết · Dán tại playhead chỉ được một lần:** dán xong bấm dán tiếp ở mốc khác thì báo "Copy đã cũ, chọn lại key".
+  - Lần dán không bao giờ ghi đè key nguồn, nên giờ copy vẫn dùng được sau khi dán. Mọi chỉnh sửa khác vẫn làm copy hết hạn như cũ.
+- Đã thử trên trình duyệt:
+  - Phụ kiện: sửa tên + dài 200 cm rồi bấm thẻ khác; sửa mô tả rồi sang Bối cảnh.
+  - Bối cảnh: đổi hình rồi sang Animation Studio.
+  - Nhân vật: sửa cổ 120% rồi bấm ＋ Tạo nhân vật.
+  - Không sửa gì thì bấm thẻ khác không ghi kho.
+  - Timeline: copy key Root, dán ở 1,5 s và 2,5 s, hoàn tác 2 lần.
+- Cũng đã rà, không thấy lỗi ở:
+  - Camera Studio · tab Studio: lưu 2 camera tĩnh, thêm 2 shot, ghép vào timeline (301 key, cắt cảnh đúng ở 2 s), hoàn tác.
+  - Kiểm tra chuyển động.
+- Test mới: thêm vào `tests/character-form-dirty-rc21-18.test.mjs` và `tests/segment-retime-rc21-18.test.mjs`. 168 test qua. Phiên bản module `?v=1.0.0-rc.21.36`.
