@@ -368,3 +368,17 @@ Sửa 9 lỗi review đợt 2 và 3:
   - Thao tác không áp dụng được (đổi ease khi không có key cuối…) không xoá lịch sử Redo nữa. Hàm `dropSnapshot()` mới được dùng cho mọi chỗ huỷ snapshot.
 - **Timeline:** khoá chân (`L_foot` / `R_foot`) thuộc hàng Chân, tư thế bàn tay (`L_hand` / `R_hand`) thuộc hàng Tay, không còn nằm trong Thân / đầu.
 - Test mới: `tests/clip-glb-graph-rc21-18.test.mjs`. 126 test qua. Phiên bản module `?v=1.0.0-rc.21.26`.
+
+### RC21.18 (tiếp) — Lưu tập phim, Bake layer, camera tự động, camera nền, nhận diện nhân vật
+
+Sửa 5 lỗi review đợt 4:
+
+- **Lưu thông tin tập phim:** chỉ ghi các trường tập phim (series, tập, cảnh, phong cách, bối cảnh, ánh sáng). Mục tiêu IK, khoá key và `workBudget` giữ nguyên. Trước đây hàm lưu thay toàn bộ `project.studio`. Gói sản xuất (`productionPackage`) cũng giữ khoá / mục tiêu IK đã dời theo từng clip, thay vì chép lại bản gốc.
+- **Bake layer:** chỉ bỏ các layer đã bake (đang bật, weight > 0). Layer đang tắt được giữ để bật lại sau.
+- **Camera tự động cho một đoạn:** góc máy ngoài đoạn không đổi ở mọi frame. Đoạn nội suy cũ bị cắt ngang (ngay trước và ngay sau đoạn) được lấy mẫu từng frame, thay vì chèn một key làm đổi đường cong. Ví dụ áp dụng cho đoạn 2–3 s thì góc ở giây 1 giữ đúng như cũ.
+- **Camera nền khi có shot:** camera bám nhân vật và camera tự động tính camera nền từ chính camera nền, không chép góc máy của shot đã ghép vào nền. Xoá shot rồi ghép lại thì đoạn đó về đúng camera nền.
+- **Lưu nhận diện nhân vật liên kết kho:** tên và mô tả được ghi vào kho trước khi Studio nạp lại, nên đồng bộ không còn trả về giá trị cũ. Undo / Redo khôi phục cả giá trị trong kho.
+- Đã thử trên trình duyệt:
+  - Đổi tên, mô tả, trang phục rồi lưu: cảnh và kho đều giữ giá trị mới, Ctrl+Z trả lại cả hai.
+  - Bake với layer đang tắt: chuyển động không đổi, layer vẫn còn và vẫn tắt.
+- Test mới: `tests/production-layers-rc21-18.test.mjs`. Cả 6 test fail trên code cũ. 132 test qua. Phiên bản module `?v=1.0.0-rc.21.27`.
