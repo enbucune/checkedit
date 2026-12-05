@@ -1,0 +1,23 @@
+/* RC21.18 · Logic nút bấm theo quy trình. Nạp sau tidy.css, chỉ ghi đè. Đi cùng workflow-ui.js. */
+
+/* Nút cũ vẫn ở DOM (giữ sự kiện, phím tắt, menu chuột phải) nhưng gom vào "◆ Lưu key ▾" / "Xoá key ▾". */
+body.wf.wf #allKey,body.wf.wf #camKey,body.wf.wf #delKey,body.wf.wf #scopeSave,body.wf.wf #scopeDelete{display:none!important}
+
+.wfKeys{display:inline-flex;align-items:center;gap:6px}
+.wfSplit,.wfMenu{position:relative;display:inline-flex}
+.wfSplit>button:first-child{border-top-right-radius:0!important;border-bottom-right-radius:0!important;white-space:nowrap}
+.wfSplit>.wfCaret{border-top-left-radius:0!important;border-bottom-left-radius:0!important;margin-left:-1px;padding:0 7px!important;min-width:0}
+/* Camera Studio: chỉ có một loại key / một cách xoá nên bỏ ▾ */
+body[data-workspace=film] .wfSplit>.wfCaret{display:none}
+body[data-workspace=film] .wfSplit>button:first-child{border-radius:inherit!important}
+body[data-workspace=film] .wfKeys .wfAuto{display:none!important}
+.wfKeys .wfAuto{white-space:nowrap}
+
+.wfPop{position:fixed;top:0;left:0;z-index:1000;display:flex;flex-direction:column;gap:2px;min-width:230px;padding:5px;background:var(--panel);border:1px solid var(--line2);border-radius:8px;box-shadow:0 10px 28px rgba(0,0,0,.45)}
+.wfPop[hidden]{display:none!important}
+.wfPop button{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;height:30px;padding:0 10px;text-align:left;border:0!important;background:transparent!important;color:var(--text)!important;border-radius:5px!important;font-weight:500}
+.wfPop button:hover:not(:disabled){background:var(--panel3)!important}
+.wfPop button:disabled{opacity:.45}
+.wfPop button.on{box-shadow:inset 3px 0 0 var(--accent)}
+.wfPop button kbd{font-size:11px;color:var(--muted)}
+.wfSep{height:1px;margin:4px 2px;background:var(--line2)}

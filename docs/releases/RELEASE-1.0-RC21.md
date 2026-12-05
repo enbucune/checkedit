@@ -537,3 +537,30 @@ Tìm thấy khi rà Animation Studio. Thêm vật thể, chọn giây 2, gõ v�
   - Kéo chính key khoá: khoá dời 214 → 228.
   - Hoàn tác đúng từng bước, console không lỗi.
 - Test mới thêm vào `tests/segment-retime-rc21-18.test.mjs` (2, đều fail trên code cũ). 170 test qua. Phiên bản module `?v=1.0.0-rc.21.37`.
+
+### RC21.18 (tiếp) — Thiết kế lại nút bấm theo quy trình · đợt 1
+
+- **Sửa lỗi Ghép shot lần 2 làm mất key camera chỉnh tay:**
+  - Ghép shot, rồi chỉnh camera ở ngoài các shot (ví dụ quay 180° ở giây 3), rồi bấm Ghép lần nữa: camera bị nội suy lại về nền cũ (180° thành ~76°).
+  - Giờ phần ngoài các shot đã ghép trước đó được giữ đúng như anh đang thấy. Bấm "Đặt lại nền" hoặc xoá hết shot thì về camera gốc. Đổi tốc độ / giãn thời lượng cũng giãn theo các đoạn đã ghép.
+- **Một nút "◆ Lưu key ▾"** thay cho 3 nút "Key vùng chọn", "◆ Key toàn cảnh", "🎥 Key camera":
+  - Bấm phần chính: lưu theo phạm vi đã chọn lần trước. Bấm ▾: chọn phạm vi và lưu luôn.
+  - Có 3 phạm vi: **Phần vừa chỉnh** (như phím K), **Đối tượng đang chọn**, **Toàn cảnh** (nhân vật + vật thể).
+  - Camera Studio chỉ còn "🎥 Lưu key camera".
+  - Công tắc Auto-key chuyển từ thanh đầu xuống cạnh nút lưu.
+- **Một nút "Xoá key ▾"** thay cho "Xoá key chọn" và "Xoá cả lớp":
+  - **Key của đối tượng đang chọn** (Delete).
+  - **Mọi key tại mốc này** (Shift+Delete). Tên cũ "Xoá cả lớp" dễ hiểu nhầm là xoá cả track.
+  - Camera Studio: "Xoá key camera".
+- **Menu "⬇ Xuất" trên thanh đầu:** dùng được cả ở Animation Studio (trước đây chỉ có ở tab Xuất của Camera Studio).
+  - Ở mọi Studio: Dự án .json, gói gửi AI, prompt video, .glb, .bvh, báo cáo chuyển động.
+  - Thêm ở Camera Studio: ghi video xem trước, video điều khiển MP4, gói Flow, mở cài đặt xuất.
+- **Tên tab trong Camera Studio:** "Chỉnh khớp" → **Camera**, "Studio" → **Phân cảnh**, "Xuất phim" → **Xuất**.
+- **Sửa lỗi có sẵn:** chọn cả nhân vật thì "Xoá key chọn" luôn bị khoá dù mốc đó có key, và track của nhân vật không được tô sáng. Nguyên nhân là phạm vi mang `joint:null` nên không khớp track.
+- Phím tắt K, Delete, Shift+Delete, C, V giữ nguyên. Nút cũ vẫn còn trong mã (ẩn) để menu chuột phải và các module khác dùng.
+- Đã thử trên trình duyệt:
+  - Chọn A, lưu "Đối tượng đang chọn" ở 1,57 s, rồi "Xoá key · đang chọn": xoá 127 key kênh.
+  - Lưu "Toàn cảnh" (380 key) rồi "Mọi key tại mốc": về 0.
+  - Camera Studio: lưu / xoá key camera 21 → 22 → 21.
+  - Menu Xuất gọi đúng nút .bvh. Menu không bị khung timeline cắt.
+- Test mới thêm vào `tests/workflow-redesign-rc21-18.test.mjs` (4). 174 test qua. Phiên bản module `?v=1.0.0-rc.21.40`.

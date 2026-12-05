@@ -1,0 +1,49 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {newProject} from '../library.js';
+import {addCamera,addShot,compileShots,cameraPreset} from '../production.js';
+
+test('ghép shot lần 2 giữ key camera anh chỉnh sau lần ghép đầu',()=>{
+  let p={...newProject({duration:4}),fps:10,cameraKeys:[[0,0,15,5,'smooth',0,1,0],[4,90,15,5,'smooth',0,1,0]]};
+  p=addCamera(p,'A',[30,10,4,0,1,0,35]);const id=p.production.cameras[0].id;p=addShot(p,'S1',id,0,1);
+  p=compileShots(p);
+  const at=(q,t)=>q.cameraKeys.find(k=>Math.abs(k[0]-t)<1e-6);
+  assert.equal(at(p,0.5)[1],30,'trong shot dùng camera của shot');
+  p.cameraKeys=p.cameraKeys.map(k=>Math.abs(k[0]-3)<1e-6?[3,180,...k.slice(2)]:k);
+  p=compileShots(p);assert.equal(at(p,3)[1],180,'chỉnh ngoài shot được giữ');assert.equal(at(p,0.5)[1],30);
+  // Xoá shot rồi ghép: trong đoạn shot cũ trở về nền cũ, chỉnh ở 3 s vẫn giữ.
+  p={...p,production:{...p.production,shots:[]}};p=compileShots(p);
+  assert.equal(at(p,3)?.[1]??null,180);
+  const orig={...newProject({duration:4}),fps:10,cameraKeys:[[0,0,15,5,'smooth',0,1,0],[4,90,15,5,'smooth',0,1,0]]};
+  assert.ok(Math.abs(at(p,0.5)[1]-cameraPreset(orig,0.5)[0])<1e-6,'0.5 s về lại nền ban đầu');
+});
+
+test('ghép shot lần đầu không đổi key camera ngoài shot',()=>{
+  let p={...newProject({duration:2}),fps:10,cameraKeys:[[0,0,15,5,'smooth',0,1,0],[2,40,15,5,'smooth',0,1,0]]};
+  p=addCamera(p,'A',[30,10,4,0,1,0,35]);p=addShot(p,'S1',p.production.cameras[0].id,0,1);p=compileShots(p);
+  assert.deepEqual(p.production.baseCameraKeys,[[0,0,15,5,'smooth',0,1,0],[2,40,15,5,'smooth',0,1,0]]);
+  assert.deepEqual(p.production.compiledRanges,[{start:0,end:1}]);
+});
+
+test('đợt 1: một nút Lưu key ▾ / Xoá key ▾, menu Xuất chung, tên tab Camera Studio (mã nguồn)',()=>{
+  const fs=globalThis.process.getBuiltinModule('node:fs'),src=f=>fs.readFileSync(new URL('../'+f,import.meta.url),'utf8');
+  const w=src('workflow-ui.js'),c=src('workflow.css'),e=src('engine.js');
+  for(const html of ['index.html','index-webgpu.html']){const h=src(html);
+    assert.match(h,/import\('\.\/tidy-ui\.js\?v=[^']+'\)\)\.then\(\(\)=>import\('\.\/workflow-ui\.js\?v=/,html+' nạp workflow-ui sau tidy-ui');
+    assert.match(h,/tidy\.css\?v=[^"]+">\n<link rel="stylesheet" href="\.\/workflow\.css\?v=/,html+' nạp workflow.css sau tidy.css')}
+  // phạm vi lưu: vừa chỉnh = phím K, đang chọn = scopeSave, toàn cảnh = allKey; Camera Studio = camKey
+  assert.match(w,/changed:[^\n]*run: \(\) => window\.ams\?\.saveAuto\?\.\(\)/);assert.match(e,/saveAuto:\(\)=>commit\(\)/);
+  assert.match(w,/selected:[^\n]*\$\('scopeSave'\)\.click\(\)/);assert.match(w,/all:[^\n]*\$\('allKey'\)\.click\(\)/);
+  assert.match(w,/if \(film\(\)\) \$\('camKey'\)\.click\(\)/);
+  assert.match(w,/selected:[^\n]*src: 'scopeDelete'/);assert.match(w,/all: \{ label: 'mọi key tại mốc'[^\n]*src: 'delKey'/);
+  // nút gốc ẩn nhưng vẫn ở DOM; độ đặc hiệu vượt luật Camera Studio hiện #delKey
+  assert.match(c,/body\.wf\.wf #allKey,body\.wf\.wf #camKey,body\.wf\.wf #delKey,body\.wf\.wf #scopeSave,body\.wf\.wf #scopeDelete\{display:none!important\}/);
+  assert.match(w,/film: \{ edit: 'Camera', production: 'Phân cảnh', export: 'Xuất' \}/);
+  for(const id of ['download','briefBtn','promptBtn','glbBtn','bvhBtn','reportBtn','record','ctlBtn','flowBtn'])assert.match(w,new RegExp(`\\['${id}', `));
+});
+
+test('chọn cả nhân vật: phạm vi không có joint:null để nút Xoá key đang chọn bật khi có key',()=>{
+  const fs=globalThis.process.getBuiltinModule('node:fs'),e=fs.readFileSync(new URL('../engine.js',import.meta.url),'utf8');
+  assert.match(e,/function scope\(\)\{if\(workspace\(\)==='film'\)return \{camera:true\};[^\n]*if\(selected\?\.actor\)return selected\.kind==='joint'\?\{actor:selected\.actor,joint:selected\.name\}:\{actor:selected\.actor\};return null\}/);
+});
