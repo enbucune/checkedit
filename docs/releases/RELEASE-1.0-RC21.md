@@ -609,3 +609,51 @@ Tìm thấy khi rà Animation Studio. Thêm vật thể, chọn giây 2, gõ v�
   - "Đoạn giữa 2 keyframe" trong tab Chuyển động vẫn cập nhật theo playhead.
   - Console không lỗi.
 - Test mới thêm vào `tests/workflow-redesign-rc21-18.test.mjs`. 176 test qua. Phiên bản module `?v=1.0.0-rc.21.44`.
+
+### RC21.18 (tiếp) — Sửa 11 lỗi review (4 lỗi mới sau đợt nút bấm + 7 lỗi cũ)
+
+**Bốn lỗi mới**
+- **Shift+Delete xoá nhầm cả vùng:**
+  - Lỗi: đang chọn vùng 0–1 s, tua tới 2 s, nhấn Shift+Delete thì vùng 0–1 s bị xoá còn mốc 2 s vẫn còn, trái với menu ("Mọi key tại mốc này").
+  - Giờ phím làm đúng như menu "Xoá key ▾":
+    - **Delete:** đối tượng đang chọn (Camera Studio: key camera tại mốc).
+    - **Shift+Delete:** mọi key tại mốc.
+    - **Ctrl/⌘+Delete:** vùng đang chọn trên timeline.
+  - Menu ▾ có thêm mục "Vùng đang chọn trên timeline", Camera Studio cũng có. Bảng phím tắt đã cập nhật.
+- **Bấm lại thẻ nhân vật đang chọn làm mất mô tả chưa lưu:** giờ giữ nguyên và báo "Đang có thay đổi chưa lưu". Thẻ bối cảnh / phụ kiện cũng vậy.
+- **Dán cùng một vùng hai lần ra hai chuyển động khác nhau:**
+  - Lỗi: lần dán đầu đè lên vùng nguồn nên lần sau đọc phải key đã đổi (10°/20° thành 10°/10°).
+  - Giờ phím C chụp lại key ngay lúc sao chép và mọi lần V dán từ bản chụp đó (hàm `captureKeys` / `pasteKeys`).
+  - Vẫn chặn dán đè key đang khoá, tạo lại track nếu đã bị xoá, nối dài cảnh khi cần.
+- **Giãn đoạn qua cuối cảnh làm lệch khoá và mục tiêu IK:**
+  - Lỗi: cảnh 2 s, giãn 1–2 s thành 1–3 s thì key tới frame 90 nhưng khoá và mục tiêu IK kẹt ở frame 60.
+  - Nguyên nhân: thời lượng được mở rộng sau khi dời khoá. Giờ mở rộng trước rồi mới dời.
+
+**Bảy lỗi cũ**
+- **Nhập kho .zip khi bộ nhớ đầy:**
+  - Lỗi: model 3D cũ đã bị ghi đè rồi mới báo lỗi.
+  - Giờ ghi tất cả hoặc không ghi gì: ghi localStorage trước (giữ bản cũ), rồi mới tới IndexedDB.
+  - Lỗi ở bước nào thì trả lại model cũ, xoá model mới, hoàn lại localStorage, và báo "Bộ nhớ trình duyệt đã đầy · chưa nạp gì vào máy này, kho cũ giữ nguyên".
+- **BVH nhiều nhân vật:** id khác nhau nhưng ra cùng tên tệp (ví dụ "A.1" và "A 1" thành `A_1.bvh`) thì file sau đè file trước trong zip. Giờ thêm `_2`, `_3`…
+- **Gói Flow, 3 lỗi camera:**
+  - Tại điểm cắt camera, khung cuối của shot trước bị chụp bằng camera của shot sau. Giờ có ảnh riêng `…_het-shot-truoc.png` chụp bằng camera của chính shot đó.
+  - Mô tả camera của shot kết thúc ở điểm cắt đọc góc máy của shot sau, nên một shot đứng yên bị ghi thành "orbit 90°". Giờ đọc góc máy ngay trước điểm cắt.
+  - Điểm cắt lệch lưới frame bị làm tròn về trước điểm cắt, nên khung đầu shot mới vẫn là camera cũ. Giờ làm tròn lên.
+- **Gói Flow, mốc cuối:** cảnh không tròn frame (1,01 s) bị cắt hụt về 1,00 s. Giờ giữ đúng 1,01 s.
+- **Previs giữ hình đạo cụ cũ:** chỉ so tên / mô tả / màu nên đổi hộp thành kiếm vẫn hiện hộp. Giờ so cả hình mẫu.
+- **Video Previs hụt thời lượng:**
+  - Lỗi: số khung bị làm tròn, cảnh 1,01 s chỉ ra 1,00 s.
+  - Giờ khung cuối ngắn lại (0,01 s) để tổng đúng thời lượng. Với cảnh không tròn khung thì không ép tốc độ khung, vì mediabunny sẽ làm tròn mất khung cuối.
+  - Đã build lại `docs/previs`.
+
+**Khác**
+- Phím xoá đọc thêm `e.key` khi trình duyệt không gửi `e.code`.
+
+**Kiểm tra**
+- Test mới trong `tests/review-round-rc21-18.test.mjs` (10). Các lỗi ZIP / Flow / giãn đoạn / dán vùng đều fail trên code cũ.
+- Thêm kiểm tra Previs trong `npm test`.
+- Đã thử trên trình duyệt:
+  - Sửa mô tả rồi bấm lại thẻ: mô tả giữ nguyên.
+  - Chọn vùng 0–1 s, tua 1,83 s, Shift+Delete: chỉ mốc 1,83 s bị xoá. ⌘+Delete: xoá 17 mốc trong vùng. Hoàn tác về đúng bản gốc.
+  - Previs nạp bản build mới.
+- 186 test Studio qua, `npm test` và `npm run build` của Previs qua. Phiên bản module `?v=1.0.0-rc.21.46`.

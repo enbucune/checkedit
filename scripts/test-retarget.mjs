@@ -44,3 +44,18 @@ console.log(`PASS: Xbot, 120 synthetic poses × 2 arms; maximum wrist error ${(m
 const far=structuredClone(base);far.pos.L_wrist=V(20,20,20).toArray();applyPose(rig,far,()=>0);
 assert.ok(rig.diagnostics.find(d=>d.end==='L_wrist').reachError>1);
 console.log('PASS: Xbot unreachable target is flagged, without stretching bones');
+
+// RC21.18 · xuất video đủ thời lượng, đạo cụ đổi hình mẫu thì dựng lại
+const { frameSchedule, propSignature } = await import('../src/frames.js');
+{
+  const s = frameSchedule(1.01, 30), total = s.reduce((a, f) => a + f.dur, 0);
+  assert.equal(s.length, 31); near(total, 1.01); near(s.at(-1).t, 1); near(s.at(-1).dur, .01);
+  const r = frameSchedule(2, 30); assert.equal(r.length, 60); near(r.reduce((a, f) => a + f.dur, 0), 2); assert.ok(r.every(f => Math.abs(f.dur - 1 / 30) < 1e-12));
+  near(frameSchedule(1.02, 30).reduce((a, f) => a + f.dur, 0), 1.02);
+  const box = [{ name: 'Gậy', desc: '', color: '#888' }], sword = [{ name: 'Gậy', desc: '', color: '#888', shape: 'greatsword' }];
+  assert.notEqual(propSignature(box), propSignature(sword)); assert.equal(propSignature(sword), propSignature(structuredClone(sword)));
+  const main = fs.readFileSync(new URL('../src/main.js', import.meta.url), 'utf8'), ex = fs.readFileSync(new URL('../src/exporter.js', import.meta.url), 'utf8');
+  assert.match(main, /const sameObjects = prev && propSignature\(prev\.objects\) === propSignature\(project\.objects\);/);
+  assert.match(ex, /const sched = frameSchedule\(duration, fps\)/); assert.match(ex, /await source\.add\(sched\[i\]\.t, sched\[i\]\.dur\)/);
+  console.log('PASS: video 1,01 s đủ 31 khung (khung cuối 0,01 s); đạo cụ đổi hình mẫu được dựng lại');
+}

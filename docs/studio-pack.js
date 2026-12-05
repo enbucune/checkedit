@@ -53,13 +53,28 @@ export async function importPack(file,{scene=true,stores,storage:ls=globalThis.l
   const models=(m.models||[]).map(rec),accessories=(m.accessories||[]).map(rec),st=m.storage||{};
   let lib=null;if(st['ams:mylib']){let mine;try{mine=normLibrary(parse(ls.getItem('ams:mylib'),null))}catch{mine=newLibrary()}
     try{lib={merged:mine,...mergeLibrary(mine,parse(st['ams:mylib'],null))}}catch(e){throw Error('Thư viện chuyển động trong gói bị hỏng ('+e.message+') · chưa nạp gì vào máy này')}}
-  const db=stores||await idbStores();
-  await db.putRecords('models',models);
-  await db.putRecords('accessories',accessories);
-  if(st['ams-rc9-library'])ls.setItem('ams-rc9-library',JSON.stringify(mergeById(parse(ls.getItem('ams-rc9-library'),[]),parse(st['ams-rc9-library'],[]),'libraryId')));
-  if(st['ams-rc10-assets'])ls.setItem('ams-rc10-assets',JSON.stringify(mergeById(parse(ls.getItem('ams-rc10-assets'),[]),parse(st['ams-rc10-assets'],[]),'assetId')));
+  // Chuẩn bị sẵn mọi giá trị localStorage sẽ ghi.
+  const writes=[];
+  if(st['ams-rc9-library'])writes.push(['ams-rc9-library',JSON.stringify(mergeById(parse(ls.getItem('ams-rc9-library'),[]),parse(st['ams-rc9-library'],[]),'libraryId'))]);
+  if(st['ams-rc10-assets'])writes.push(['ams-rc10-assets',JSON.stringify(mergeById(parse(ls.getItem('ams-rc10-assets'),[]),parse(st['ams-rc10-assets'],[]),'assetId'))]);
   // Tư thế / đòn: gộp vào thư viện đang có. Trùng tên khác nội dung thì bản trong gói được đặt tên mới, không mất bên nào.
-  if(lib)ls.setItem('ams:mylib',JSON.stringify(lib.merged));
-  if(scene&&m.scene?.project)ls.setItem(backupKey,JSON.stringify({...m.scene,savedAt:Date.now()}));
+  if(lib)writes.push(['ams:mylib',JSON.stringify(lib.merged)]);
+  if(scene&&m.scene?.project)writes.push([backupKey,JSON.stringify({...m.scene,savedAt:Date.now()})]);
+  // RC21.18 · Ghi tất cả hoặc không ghi gì. Trước đây model trong IndexedDB bị ghi đè trước, rồi localStorage báo đầy:
+  // nhập báo thất bại nhưng model cũ đã mất. Giờ ghi localStorage trước (giữ bản cũ), rồi mới tới file 3D; lỗi ở bước nào thì trả lại hết.
+  const oldLs=writes.map(([k])=>[k,ls.getItem(k)]),undoLs=()=>{for(const [k,v] of oldLs)try{v==null?ls.removeItem(k):ls.setItem(k,v)}catch{}};
+  const full=e=>/quota|exceed|full|đầy/i.test(String(e?.name)+' '+String(e?.message));
+  try{for(const [k,v] of writes)ls.setItem(k,v)}catch(e){undoLs();throw Error((full(e)?'Bộ nhớ trình duyệt đã đầy':'Không ghi được dữ liệu kho ('+e.message+')')+' · chưa nạp gì vào máy này, kho cũ giữ nguyên')}
+  const db=stores||await idbStores();
+  let before;try{before=await db.dumpStores()}catch(e){undoLs();throw Error('Không đọc được kho file 3D ('+e.message+') · chưa nạp gì vào máy này')}
+  const done=[];
+  try{
+    for(const [store,recs] of [['models',models],['accessories',accessories]]){await db.putRecords(store,recs);done.push(store)}
+  }catch(e){
+    // Trả lại bản cũ cho các store đã ghi xong; store đang ghi dở thì giao dịch IndexedDB tự huỷ.
+    for(const store of done){const recs=store==='models'?models:accessories,old=new Map((before[store]||[]).map(r=>[r.id,r]));
+      try{await db.putRecords(store,recs.filter(r=>old.has(r.id)).map(r=>old.get(r.id)));await db.removeRecords?.(store,recs.filter(r=>!old.has(r.id)).map(r=>r.id))}catch{}}
+    undoLs();throw Error((full(e)?'Bộ nhớ trình duyệt đã đầy':'Không ghi được file 3D ('+e.message+')')+' · chưa nạp gì vào máy này, kho cũ giữ nguyên');
+  }
   return {...summarize(m),libraryAdded:lib?.added||0};
 }

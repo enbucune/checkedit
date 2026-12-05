@@ -7,9 +7,9 @@ body.wf.wf #allKey,body.wf.wf #camKey,body.wf.wf #delKey,body.wf.wf #scopeSave,b
 .wfSplit,.wfMenu{position:relative;display:inline-flex}
 .wfSplit>button:first-child{border-top-right-radius:0!important;border-bottom-right-radius:0!important;white-space:nowrap}
 .wfSplit>.wfCaret{border-top-left-radius:0!important;border-bottom-left-radius:0!important;margin-left:-1px;padding:0 7px!important;min-width:0}
-/* Camera Studio: chỉ có một loại key / một cách xoá nên bỏ ▾ */
-body[data-workspace=film] .wfSplit>.wfCaret{display:none}
-body[data-workspace=film] .wfSplit>button:first-child{border-radius:inherit!important}
+/* Camera Studio: chỉ có một loại key nên nút lưu bỏ ▾ (nút xoá vẫn có ▾ cho vùng chọn) */
+body[data-workspace=film] #wfSave>.wfCaret{display:none}
+body[data-workspace=film] #wfSave>button:first-child{border-radius:inherit!important}
 body[data-workspace=film] .wfKeys .wfAuto{display:none!important}
 .wfKeys .wfAuto{white-space:nowrap}
 

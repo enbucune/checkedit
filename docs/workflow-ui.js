@@ -80,10 +80,18 @@ function keyBar() {
       const b = item(o.text, o.hint, () => { saveScope = k; store.set('ams:keyScope', k); save.set(false); sync(); doSave() });
       b.title = o.tip; b.classList.toggle('on', k === saveScope); b.disabled = !!(o.src && $(o.src)?.disabled); return b;
     }));
-    del.pop.replaceChildren(...Object.entries(DEL).map(([k, o]) => {
-      const b = item(o.text, o.hint, () => { delScope = k; store.set('ams:delScope', k); del.set(false); sync(); doDel() });
-      b.title = o.tip; b.classList.toggle('on', k === delScope); b.disabled = !!$(o.src)?.disabled; return b;
-    }));
+    const rows = film()
+      ? [Object.assign(item('Key camera tại mốc này', 'Delete', () => { del.set(false); doDel() }), { title: 'Xoá key camera tại mốc này' })]
+      : Object.entries(DEL).map(([k, o]) => {
+        const b = item(o.text, o.hint, () => { delScope = k; store.set('ams:delScope', k); del.set(false); sync(); doDel() });
+        b.title = o.tip; b.classList.toggle('on', k === delScope); b.disabled = !!$(o.src)?.disabled; return b;
+      });
+    if (film()) rows[0].disabled = !!$('delKey')?.disabled;
+    // Vùng kéo chọn trên timeline là thao tác riêng (không nhớ làm mặc định) và có phím riêng, không lẫn với Shift+Delete.
+    const sep = document.createElement('div'); sep.className = 'wfSep';
+    const range = item('Vùng đang chọn trên timeline', 'Ctrl/⌘+Delete', () => { del.set(false); const b = $('deleteRange'); if (b && !b.disabled) b.click() });
+    range.title = 'Xoá mọi key trong vùng đã kéo chọn trên thanh thời gian'; range.disabled = !!$('deleteRange')?.disabled;
+    del.pop.replaceChildren(...rows, sep, range);
   };
   save.wrap.addEventListener('wfopen', fill); del.wrap.addEventListener('wfopen', fill);
   bar.append(save.wrap, del.wrap);

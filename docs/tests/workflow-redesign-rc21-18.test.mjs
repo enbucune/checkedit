@@ -55,8 +55,8 @@ test('đợt 2: vùng thời gian dùng chung, C/V theo vùng dán nhiều lần
   assert.match(e,/document\.dispatchEvent\(new CustomEvent\('ams:range',\{detail:ts\.length>1\?\{start:ts\[0\],end:ts\.at\(-1\),layer:selLayer\}:null\}\)\)/);
   assert.match(w,/RANGE_PAIRS = \[\['prodStart', 'prodEnd'\], \['smartStart', 'smartEnd'\], \['mixFrom', 'mixTo'\], \['rc5From', 'rc5To'\]\]/);
   // C có vùng chọn: nhớ vùng (theo Studio); V dán vào playhead, giữ vùng nguồn để dán tiếp; Undo một bước mỗi lần dán
-  assert.match(e,/function copyPose\(\)\{if\(project&&!recording&&workspace\(\)!=='character'&&selFrames\.size&&allowsLayer\(selLayer\)\)\{let ts=selTimes\(\);if\(ts\.length\)\{[^}]*rangeClip=\{layer:selLayer,frames:ts\.map\(fr\),ws:workspace\(\)\}/);
-  assert.match(e,/function pasteRangeClip\(\)\{let c=rangeClip,[^\n]*\n[^\n]*\n playing=false;snapshot\(\);try\{moveKeys\(project,frames,delta,\{copy:true,layer:LAYER_LIB\[c\.layer\]\}\)\}catch\(e\)\{dropSnapshot\(\)/);
+  assert.match(e,/function copyPose\(\)\{if\(project&&!recording&&workspace\(\)!=='character'&&selFrames\.size&&allowsLayer\(selLayer\)\)\{let ts=selTimes\(\);if\(ts\.length\)\{[^}]*rangeClip=\{layer:selLayer,frames:ts\.map\(fr\),ws:workspace\(\),data:captureKeys\(project,ts\.map\(fr\),/);
+  assert.match(e,/function pasteRangeClip\(\)\{let c=rangeClip,[^\n]*\n[^\n]*\n playing=false;snapshot\(\);try\{pasteKeys\(project,c\.data,delta,\{layer:LAYER_LIB\[c\.layer\]\}\)\}catch\(e\)\{dropSnapshot\(\)/);
   assert.doesNotMatch(/function pasteRangeClip\(\)[^]*?\n\$\('copyPose'\)/.exec(e)[0],/rangeClip=null;\$\('status'\)\.textContent=`Đã dán/,'dán xong vẫn giữ vùng để dán tiếp');
   // đổi Studio / mở cảnh khác thì bỏ vùng đã sao chép
   assert.equal((e.match(/clipboard=null;rangeClip=null;\$\('pastePose'\)\.disabled=true;/g)||[]).length,2);

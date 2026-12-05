@@ -143,19 +143,25 @@ export function describeMotion(p,id,a,b){let la=evalPose(p,id,a),lb=evalPose(p,i
 // Các thời điểm camera cắt cảnh: key 'hold' làm góc máy đổi (shot đã ghép cũng biên dịch thành key 'hold').
 export function cameraCutTimes(p){let k=p.cameraKeys||[],out=[];for(let i=1;i<k.length;i++){if(k[i][4]!=='hold')continue;let a=k[i-1],b=k[i];if([1,2,3,5,6,7,8].some(j=>Math.abs((+a[j]||0)-(+b[j]||0))>1e-6))out.push(b[0])}for(let s of p.production?.shots||[])out.push(s.start,s.end);return [...new Set(out.map(t=>+t.toFixed(6)))].sort((x,y)=>x-y)}
 // RC21.18 · Mô tả camera tính cả tịnh tiến (trượt ngang theo trục phải của camera, lên / xuống theo trục Y, tiến / lùi theo hướng nhìn) và đổi tiêu cự, không chỉ góc + khoảng cách.
-function camText(p,a,b){let CA=cameraAt(p,a),CB=cameraAt(p,b),A=CA.state,B=CB.state,{shot,angle,side}=camWords,da=B[0]-A[0],de=B[1]-A[1],dot=(u,v)=>u[0]*v[0]+u[1]*v[1]+u[2]*v[2],dT=CB.target.map((v,i)=>v-CA.target[i]),
+// RC21.18 · b là điểm cắt camera thì đọc góc máy ngay TRƯỚC điểm cắt (camera của chính shot này), không phải góc máy của shot sau.
+function camText(p,a,b,cutEnd=false){let CA=cameraAt(p,a),CB=cameraAt(p,cutEnd?Math.max(a,b-1e-4):b),A=CA.state,B=CB.state,{shot,angle,side}=camWords,da=B[0]-A[0],de=B[1]-A[1],dot=(u,v)=>u[0]*v[0]+u[1]*v[1]+u[2]*v[2],dT=CB.target.map((v,i)=>v-CA.target[i]),
  fwd=-dot(dT,CA.back)-(B[2]-A[2]),tr=dot(dT,CA.right),ped=dT[1],zoom=(CB.lens||0)/(CA.lens||1),m=v=>Math.abs(v).toFixed(1)+' m',
  mv=[Math.abs(da)>5?`orbit ${da>0?'left':'right'} ${Math.abs(Math.round(da))}°`:'',fwd>.3?'push in':fwd<-.3?'pull out':'',Math.abs(tr)>.3?`truck ${tr>0?'right':'left'} ${m(tr)}`:'',Math.abs(ped)>.3?`pedestal ${ped>0?'up':'down'} ${m(ped)}`:'',Math.abs(de)>6?(de>0?'crane up':'crane down'):'',zoom>1.15?'zoom in':zoom<1/1.15?'zoom out':''].filter(Boolean);
  return `${shot(A[2])}, ${angle(A[1])}, ${side(A[0])}${mv.length?`; camera moves: ${mv.join(', ')}`:'; static camera'}`}
-export function makeFlowPack(p,{t0=0,t1=p.duration,seg=2,aspect='16:9'}={}){let fps=p.fps,snap=t=>Math.round(t*fps)/fps;t0=snap(Math.max(0,t0));t1=snap(Math.min(p.duration,t1));if(t1-t0<1/fps)throw Error('Vùng quá ngắn');
+export function makeFlowPack(p,{t0=0,t1=p.duration,seg=2,aspect='16:9'}={}){let fps=p.fps,snap=t=>Math.round(t*fps)/fps,up=t=>Math.ceil(t*fps-1e-6)/fps;
+ // RC21.18 · mốc cuối của cảnh không tròn frame (ví dụ 1,01 s) giữ đúng thời lượng, không bị làm tròn hụt về 1,00 s.
+ let end=t=>t>=p.duration-1e-9?p.duration:snap(t);t0=snap(Math.max(0,t0));t1=end(Math.min(p.duration,t1));if(t1-t0<1/fps-1e-9)throw Error('Vùng quá ngắn');
  // RC21.18 · điểm cắt camera (key 'hold' đổi góc máy, hoặc ranh giới shot) luôn là ranh giới đoạn, kể cả khi đoạn ngắn hơn seg.
- let camCuts=cameraCutTimes(p).map(snap).filter(t=>t>t0+1e-6&&t<t1-1e-6),isCut=t=>camCuts.some(c=>Math.abs(c-t)<1e-6);
+ /* điểm cắt lệch lưới frame làm tròn LÊN để khung đầu shot mới đã là camera mới */let camCuts=cameraCutTimes(p).map(up).filter(t=>t>t0+1e-6&&t<t1-1e-6),isCut=t=>camCuts.some(c=>Math.abs(c-t)<1e-6);
  let cuts=[t0];for(;;){let cur=cuts.at(-1),nc=camCuts.find(t=>t>cur+1e-6),nx=snap(cur+seg);if(nc!==undefined&&nc<=nx+1e-6){cuts.push(nc);continue}if(nx<t1-1e-6)cuts.push(nx);else break}if(t1-cuts.at(-1)<.25&&cuts.length>1&&!isCut(cuts.at(-1)))cuts.pop();cuts.push(t1);
- let fname=(i,t)=>`k${String(i).padStart(2,'0')}_${t.toFixed(2)}s.png`,frames=cuts.map((t,i)=>({t,file:fname(i,t)}));
+ let fname=(i,t,x='')=>`k${String(i).padStart(2,'0')}_${t.toFixed(2)}s${x}.png`,frames=cuts.map((t,i)=>({t,file:fname(i,t)}));
+ // RC21.18 · tại điểm cắt camera, khung cuối của shot trước chụp bằng camera của shot trước (camT ngay trước điểm cắt), khác khung đầu của shot sau.
+ let ends=cuts.map((t,i)=>i>0&&isCut(t)?{t,camT:t-1e-4,file:fname(i,t,'_het-shot-truoc')}:null);frames=frames.flatMap((f,i)=>ends[i]?[ends[i],f]:[f]);
+ let lastOf=i=>ends[i+1]||frames.find(f=>f.t===cuts[i+1]&&f.camT===undefined);
  let who=p.characters.map(c=>`${c.id}${c.name?` = "${c.name}"`:''}${c.desc?` (${c.desc})`:''}`).join('; '),props=(p.objects||[]).map((o,i)=>`"${objectName(o,i)}"${o.desc?` (${o.desc})`:''}`).join('; ');
  let segments=[];for(let i=0;i<cuts.length-1;i++){let a=cuts[i],b=cuts[i+1],L=[];
-  L.push(`SHOT ${i+1}/${cuts.length-1} · ${a.toFixed(2)}–${b.toFixed(2)}s (${(b-a).toFixed(1)} s) · ${aspect}`);L.push(`First frame: ${frames[i].file} · Last frame: ${frames[i+1].file} (both redrawn as the final characters).`);
-  L.push(`Camera: ${camText(p,a,b)}.`);L.push('Action (one continuous move from the first frame to the last frame, keep this timing):');
+  L.push(`SHOT ${i+1}/${cuts.length-1} · ${a.toFixed(2)}–${b.toFixed(2)}s (${(b-a).toFixed(1)} s) · ${aspect}`);L.push(`First frame: ${frames.find(f=>f.t===a&&f.camT===undefined).file} · Last frame: ${lastOf(i).file} (both redrawn as the final characters).`);
+  L.push(`Camera: ${camText(p,a,b,!!ends[i+1])}.`);L.push('Action (one continuous move from the first frame to the last frame, keep this timing):');
   /* RC21.18 · ghi chú đúng mốc chuyển đoạn thuộc đoạn bắt đầu tại mốc đó (ghi chú ở mốc cuối cùng thuộc đoạn cuối) */let last=i===cuts.length-2,inSeg=n=>{let u=n.until??n.t;return (n.t<b-1e-6||(last&&n.t<=b+1e-6))&&(u>a+1e-6||n.t>=a-1e-6)};
   for(let n of (p.notes||[]).filter(inSeg).sort((x,y)=>x.t-y.t)){let s=Math.max(a,n.t),e=Math.min(b,n.until??n.t);L.push(`- ${e-s>1e-6?`${s.toFixed(1)}–${e.toFixed(1)}`:s.toFixed(1)}s: ${n.text}`)}
   for(let c of p.characters){let d=describeMotion(p,c.id,a,b);L.push(`- ${c.id}: ${d.length?d.join('; '):'holds the pose (small breathing only)'}.`)}
@@ -167,8 +173,8 @@ export function makeFlowPack(p,{t0=0,t1=p.duration,seg=2,aspect='16:9'}={}){let 
  let text=['=== PROMPT VẼ LẠI KHUNG (dùng cho mọi ảnh trong thư mục khung/) ===',imagePrompt,'',...segments.flatMap(s=>[`=== SHOT ${s.i} ===`,s.prompt,''])].join('\n');
  let readme=[`GÓI CHO GOOGLE FLOW · ${segments.length} đoạn · ${t0.toFixed(2)}–${t1.toFixed(2)}s · ${aspect} · tạo bởi AI Motion Studio ${APP_VERSION}`,'',
   '1) Vẽ lại khung: đưa từng ảnh trong thư mục khung/ (kèm ảnh nhân vật của anh) vào công cụ tạo ảnh (Gemini / Nano Banana, Higgsfield…), dán "PROMPT VẼ LẠI KHUNG" trong prompts.txt.',
-  '2) Trong Flow chọn chế độ dùng ảnh làm khung đầu / khung cuối (Frames to Video):',...segments.map(s=>`   - Đoạn ${s.i}: khung đầu ${frames[s.i-1].file} → khung cuối ${frames[s.i].file}, dán prompt "SHOT ${s.i}"`),
-  '   Khung cuối của đoạn trước = khung đầu của đoạn sau nên các clip nối liền nhau.','3) Ghép các clip theo thứ tự.','',
+  '2) Trong Flow chọn chế độ dùng ảnh làm khung đầu / khung cuối (Frames to Video):',...segments.map(s=>`   - Đoạn ${s.i}: khung đầu ${frames.find(f=>f.t===s.a&&f.camT===undefined).file} → khung cuối ${lastOf(s.i-1).file}, dán prompt "SHOT ${s.i}"`),
+  '   Khung cuối của đoạn trước = khung đầu của đoạn sau nên các clip nối liền nhau (trừ chỗ cắt camera: có ảnh "_het-shot-truoc" riêng cho khung cuối).','3) Ghép các clip theo thứ tự.','',
   'Lưu ý: Flow vẫn tự đoán chuyển động giữa hai khung; đoạn càng ngắn càng sát JSON. Muốn khớp tuyệt đối: dùng video điều khiển (tab Xuất) với công cụ video-to-video, hoặc file .glb / .bvh trong Blender.'].join('\n');
  return {frames,segments,imagePrompt,text,readme}}
 

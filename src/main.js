@@ -10,6 +10,7 @@ import { saveModel, listModels, deleteModel, loadAssignments, saveAssignments } 
 import { Stage, ENVIRONMENTS } from './stage.js';
 import { createComposer } from './post.js';
 import { exportVideo } from './exporter.js';
+import { propSignature } from './frames.js';
 
 const $ = id => document.getElementById(id);
 // Chế độ nhúng: chạy trong khung của AI Motion Studio (?embed=1), nhận cảnh/thời gian/camera qua postMessage.
@@ -214,7 +215,7 @@ function loadProject(p, label, { keepTime = false, quiet = false } = {}) {
   if (!Number.isFinite(next.duration) || next.duration <= 0 || !Number.isFinite(next.fps) || next.fps <= 0) throw new Error('FPS hoặc thời lượng cảnh không hợp lệ');
   project = next;
   project.cameraKeys = (project.cameraKeys || []).slice().sort((a, b) => a[0] - b[0]);
-  const sameObjects = prev && JSON.stringify((prev.objects || []).map(o => [o.name, o.desc, o.color])) === JSON.stringify((project.objects || []).map(o => [o.name, o.desc, o.color]));
+  const sameObjects = prev && propSignature(prev.objects) === propSignature(project.objects);
   if (!sameObjects) stage.buildProps(project.objects);
   $('time').max = project.duration; $('time').step = 1 / project.fps; $('frameNumber').max = Math.round(project.duration * project.fps);
   if (!keepTime) { time = 0; playing = false; } else time = Math.min(time, project.duration);

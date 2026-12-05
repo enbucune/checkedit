@@ -51,7 +51,7 @@ test('RC21.12: studio pack zip roundtrips stored and deflated entries',async()=>
   let cdOff=30+name.length+def.length,e=Buffer.alloc(22);e.writeUInt32LE(0x06054b50,0);e.writeUInt16LE(1,8);e.writeUInt16LE(1,10);e.writeUInt32LE(46+name.length,12);e.writeUInt32LE(cdOff,16);
   let zz=Buffer.concat([h,name,def,c,name,e]);assert.equal(new TextDecoder().decode((await readZip(zz)).get('a.txt')),data.toString());
   await assert.rejects(readZip(new Uint8Array(40)),/zip/);
-  let w=source('workspaces.js'),pk=source('studio-pack.js');assert.match(w,/exportPack\(\)/);assert.match(w,/importPack\(f,\{scene\}\)/);assert.match(pk,/PACK_KEYS=\['ams-rc9-library','ams-rc10-assets','ams:mylib'\]/);assert.match(pk,/putRecords\('models'/)});
+  let w=source('workspaces.js'),pk=source('studio-pack.js');assert.match(w,/exportPack\(\)/);assert.match(w,/importPack\(f,\{scene\}\)/);assert.match(pk,/PACK_KEYS=\['ams-rc9-library','ams-rc10-assets','ams:mylib'\]/);assert.match(pk,/\['models',models\],\['accessories',accessories\]\]\)\{await db\.putRecords\(store,recs\)/)});
 test('every browser module parses (catches syntax slips in one-line patches)',async()=>{const {execFileSync}=await import('node:child_process'),{readdirSync}=await import('node:fs'),{fileURLToPath}=await import('node:url');const dir=new URL('../',import.meta.url);
   for(const f of [...readdirSync(dir).filter(n=>n.endsWith('.js')),...readdirSync(new URL('3d/',dir)).filter(n=>n.endsWith('.js')).map(n=>'3d/'+n)])execFileSync(process.execPath,['--check',fileURLToPath(new URL(f,dir))])});
 test('RC21.12.3: removing a character from the scene drops everything that points at it and keeps the project valid',async()=>{const {removeCharacter}=await import('../library.js'),{readFileSync}=await import('node:fs');
