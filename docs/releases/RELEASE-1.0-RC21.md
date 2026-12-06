@@ -851,3 +851,25 @@ Tìm thấy khi rà Animation Studio. Thêm vật thể, chọn giây 2, gõ v�
 - **Bỏ phần trùng**: thanh "Đang chỉnh" không còn tên khớp / frame / 3 nút chế độ / ô Tự đổi (đã có ở đầu panel và thanh công cụ); chỉ hiện dòng "Có chỉnh sửa chưa ghi · Ghi key (K)" khi cần. Tự đổi IK/Xoay vẫn chạy; chọn tay ở thanh công cụ thì studio nhớ cho loại khớp đó.
 - **Bỏ icon / emoji** khỏi chữ nút và menu (giữ ▶ ◀ ◆ và ✖ ⚠ ✔ có nghĩa; nút chỉ có icon như ⏮ giữ nguyên).
 - Module `?v=1.0.0-rc.21.75`.
+
+## RC21.66 — Camera Studio nhiều camera (chưa đẩy, chờ anh kiểm tra)
+
+- **Nhiều camera**, mục **Nhiều camera** ở đầu tab Camera:
+  - Mỗi cam có key riêng. Bấm tên cam để xem và chỉnh cam đó: kéo góc rồi bấm K. Viền sáng là cam đang chỉnh.
+  - **+ Thêm cam** lấy đúng góc đang nhìn.
+  - Mỗi cam có thêm Đổi tên và Xoá.
+- **Nút BẬT / TẮT** cho từng cam:
+  - Màu xanh BẬT là cam đang lên hình ở đầu phát.
+  - Bấm TẮT của cam khác thì tạo **key bật cam** tại mốc hiện tại.
+  - Dưới mỗi cam ghi rõ các khoảng bật, ví dụ "Bật 0.00–2.00 s".
+- **Key bật / tắt cam có thời gian**:
+  - Danh sách key ghi rõ giây, sửa được: "2.00 · TẮT Cam 1 · BẬT Cam 2". Có nút Bỏ.
+  - Timeline có hàng **Bật / tắt cam**: dải màu theo cam, mỗi hình thoi là một key. Bấm để tua, kéo hình thoi để dời key.
+- **Hộp camera trong cảnh**:
+  - Mỗi cam là một hộp có khung ngắm và tên, xanh lá khi đang BẬT, nhờ vậy thấy Cam 1, Cam 2 đặt ở đâu.
+  - Cam đang nhìn qua thì ẩn hộp của chính nó.
+  - **Không bao giờ lọt vào video**: hộp chỉ vẽ trên màn hình dựng và tắt khi ghi video hoặc xuất (MP4, Flow, GLB, ảnh).
+- **Xem bản dựng** (mặc định bật, luôn dùng khi phát): màn hình hiện cam đang BẬT theo từng mốc. Kéo góc lúc đang xem bản dựng thì chỉnh luôn cam đang lên hình.
+- **Xuất theo bản dựng**: video, GLB, gói AI, prompt và bake đều dùng đúng cam đang BẬT. Đổi cam là cắt cứng; trong mỗi đoạn, chuyển động của cam giữ đúng ở mọi frame.
+- Dữ liệu: `project.cameraRig = {cams:[{id,name,keys}], cuts:[[giây, camId]], edit}`. Mảng `cameraKeys` vẫn là key của cam đang chỉnh, nên mọi công cụ camera cũ dùng tiếp được. Project cũ không có rig thì chạy như trước.
+- Module `?v=1.0.0-rc.21.83`.

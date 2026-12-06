@@ -79,6 +79,25 @@ export function presetChannels(track){let c=presetCache.get(track);if(c&&samePre
 function presetEntries(track){presetChannels(track);return presetCache.get(track).entries}
 // Binary search directly in camera keys, avoiding per-frame allocation of dense channels.
 export function sampleCamera(keys,t,i){let fallback=i===8?DEFAULT_LENS:DEFAULT_CAMERA[[1,2,3,5,6,7].indexOf(i)],read=k=>i===8?(Number.isFinite(k[8])?k[8]:fallback):(k[i]??fallback);if(!keys?.length)return fallback;let n=keys.length;if(t<=keys[0][0])return read(keys[0]);if(t>keys[n-1][0])return read(keys[n-1]);let lo=1,hi=n-1;while(lo<hi){let m=(lo+hi)>>1;if(t<=keys[m][0])hi=m;else lo=m+1}let a=keys[lo-1],b=keys[lo],u=easeValue((t-a[0])/(b[0]-a[0]),b[4]);let v=read(a)+(read(b)-read(a))*u;if(isAnimeEase(b[4])){if(i===2)v=Math.max(-89.5,Math.min(89.5,v));if(i===3||i===8)v=Math.max(.01,v)}return v}
+// RC21.66 · Nhiều camera: project.cameraRig={cams:[{id,name,keys}],cuts:[[t,camId]],edit}. cameraKeys = key của cam đang sửa (rig.edit);
+// bản dựng (program) = cam đang BẬT theo từng đoạn cắt, gộp thành 1 dãy cameraKeys phẳng cho phát / xuất video / GLB / AI.
+export function rigCams(p){let r=p?.cameraRig;if(!r||!Array.isArray(r.cams))return null;return r.cams.map(c=>c.id===r.edit?{...c,keys:p.cameraKeys||[]}:c)}
+export function rigCuts(p){let r=p?.cameraRig,ids=new Set((r?.cams||[]).map(c=>c.id));return (r?.cuts||[]).filter(c=>Array.isArray(c)&&Number.isFinite(c[0])&&ids.has(c[1])).slice().sort((a,b)=>a[0]-b[0])}
+export function liveCamAt(p,t){let cams=rigCams(p);if(!cams?.length)return null;let id=cams[0].id;for(let c of rigCuts(p)){if(c[0]<=t+1e-6)id=c[1];else break}return id}
+function camSample(keys,t){return [t,...[1,2,3].map(i=>sampleCamera(keys,t,i)),'linear',...[5,6,7].map(i=>sampleCamera(keys,t,i)),cameraLens(keys,t)]}
+export function flatCameraKeys(p,{compact=false}={}){let cams=rigCams(p);if(!cams||cams.length<2)return p.cameraKeys||[];let byId=new Map(cams.map(c=>[c.id,c.keys?.length?c.keys:[[0,...DEFAULT_CAMERA.slice(0,3),'smooth',...DEFAULT_CAMERA.slice(3)]]])),dur=p.duration,segs=[];
+ let cur=cams[0].id,start=0;for(let c of rigCuts(p)){if(c[0]<=1e-6){cur=c[1];continue}if(c[0]>=dur)break;if(c[1]===cur)continue;segs.push([start,c[0],cur]);start=c[0];cur=c[1]}segs.push([start,dur,cur]);
+ if(segs.length===1)return byId.get(segs[0][2]).map(k=>k.slice());
+ // trong mỗi đoạn: mẫu tại đầu đoạn ('hold' = cắt cứng), key riêng của cam, và mẫu từng frame ở phần đoạn bị cắt ngang giữa 2 key của cam
+ // (đúng y chuyển động gốc của cam tại mọi frame); phần cam đứng yên thì không thêm mẫu.
+ let fps=p.fps||30,out=[],same=(x,y)=>[1,2,3,5,6,7,8].every(j=>Math.abs((x[j]??0)-(y[j]??0))<1e-9);
+ const push=k=>{let l=out.at(-1);if(l&&k[0]<=l[0]+1e-6)return;out.push(k)};
+ const fill=(k,from,to)=>{if(compact)return;let f0=Math.floor(from*fps+1e-6)+1;for(let f=f0;f/fps<to-1e-6;f++){let s=camSample(k,f/fps);if(!same(s,out.at(-1)))push(s)}};
+ for(let [a,b,id] of segs){let k=byId.get(id),isKey=t=>k.some(x=>Math.abs(x[0]-t)<1e-6),first=camSample(k,a);first[4]=a>0?'hold':'smooth';push(first);
+  let endT=b<dur?b-1e-4:b,pts=[a,...k.filter(x=>x[0]>a+1e-6&&x[0]<endT-1e-6).map(x=>x[0]),endT];
+  for(let n=1;n<pts.length;n++){let u=pts[n-1],v=pts[n];if(!(isKey(u)&&isKey(v)))fill(k,u,v);let kv=k.find(x=>Math.abs(x[0]-v)<1e-6);push(kv?kv.slice():camSample(k,v))}}
+ return out}
+export function flattenCameraRig(p,o){if(!p?.cameraRig)return p;let q={...p,cameraKeys:flatCameraKeys(p,o)};delete q.cameraRig;return q}
 export function cameraChannel(cameraKeys,i){let j=[1,2,3,5,6,7].indexOf(i);return cameraKeys.map(v=>[v[0],v[i]??DEFAULT_CAMERA[j],v[4]])}
 
 // ---------- Migration / backward compatibility ----------

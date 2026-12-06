@@ -191,3 +191,182 @@ body[data-workspace=animation] .tab[data-tab="edit"]>details:is(:has(#handCard),
   new MutationObserver(ms => { for (const m of ms) { if (m.type === 'characterData') fix(m.target); else for (const n of m.addedNodes) walk(n); } })
     .observe(document.body, { subtree: true, childList: true, characterData: true });
 }
+
+// ---------- RC21.66 · Nhiều camera: mỗi cam có key riêng, nút BẬT / TẮT chuyển cam theo mốc thời gian ----------
+// project.cameraRig={cams:[{id,name,keys}],cuts:[[t,camId]],edit}. Cam đang BẬT ở đầu phát = cam lên hình (bản dựng).
+if (E) {
+  document.head.append(el('style', { id: 'camRigCss', textContent: `
+#camRigGroup{display:none}
+body[data-workspace=film] #camRigGroup{display:block}
+#camRigCard .rows{display:grid;gap:5px}
+#camRigCard .row{display:grid;grid-template-columns:62px minmax(0,1fr) auto auto;gap:5px;align-items:center;padding:4px;border:1px solid var(--line);border-radius:7px}
+#camRigCard .row.edit{border-color:var(--accent);background:#4aa3ff14}
+#camRigCard .row button{padding:3px 8px;font-size:12px;min-width:0}
+#camRigCard .onoff{font-weight:700;background:var(--panel2);color:var(--muted)}
+#camRigCard .onoff.on{background:#1f9d55;border-color:#2ecc71;color:#fff}
+#camRigCard .name{text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#camRigCard .name small{color:var(--muted);font-weight:400;margin-left:4px}
+#camRigCard .bar{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:6px}
+#camRigCard .bar label{display:inline-flex;gap:4px;align-items:center;font-size:12px}
+#camRigCard .cuts{display:grid;gap:3px;margin-top:6px;font-size:12px}
+#camRigCard .cut{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:center}
+#camRigCard .cut button{padding:1px 7px;font-size:11px}
+#camRigCard .cut.now{color:var(--sel);font-weight:600}
+#camRigCard .hint{font-size:11px;color:var(--muted);margin-top:6px}
+#camRigCard .span{grid-column:1/-1;font-size:11px;color:var(--muted);padding:0 2px;font-variant-numeric:tabular-nums}
+#camRigCard .span b{color:#7ee2a8;font-weight:600}
+#camRigCard .cut{grid-template-columns:72px minmax(0,1fr) auto}
+#camRigCard .cut input{width:72px;padding:2px 4px;font-size:12px}
+#camRigCard .cut span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#camCutRow canvas{height:22px;cursor:pointer}
+#camCutRow[hidden]{display:none}
+` }));
+  const tab = document.querySelector('.tabbody>.tab[data-tab="edit"]');
+  const card = el('div', { className: 'card', id: 'camRigCard' });
+  const group = el('details', { className: 'rc2Group', id: 'camRigGroup', open: true }, [el('summary', { textContent: 'Nhiều camera' }), card]);
+  tab?.prepend(group);
+  const rows = el('div', { className: 'rows' }), cuts = el('div', { className: 'cuts' });
+  const addBtn = el('button', { id: 'camRigAdd', textContent: '+ Thêm cam', title: 'Thêm một góc quay mới, lấy đúng góc đang nhìn' });
+  const prog = el('input', { type: 'checkbox', id: 'camRigProgram', checked: true });
+  const progLbl = el('label', { title: 'Bật: màn hình hiện cam đang BẬT theo từng mốc (bản dựng). Tắt: chỉ xem cam đang sửa.' }, [prog, 'Xem bản dựng']);
+  const hint = el('div', { className: 'hint', textContent: 'Bấm tên cam để xem và chỉnh key của cam đó. Đưa đầu phát tới mốc cần chuyển rồi bấm TẮT của cam muốn lên hình để BẬT nó.' });
+  card.append(rows, el('div', { className: 'bar' }, [addBtn, progLbl]), cuts, hint);
+
+  const fr = t => Math.round(t * E.fps);
+  const sameFrame = (a, b) => fr(a) === fr(b);
+  const rig = () => E.project?.cameraRig;
+  const keyOf = (t, v) => [t, v[0], v[1], v[2], 'smooth', v[3], v[4], v[5], v[6]];
+  const camName = id => rig()?.cams.find(c => c.id === id)?.name || id;
+  const nextId = r => { let n = 1; while (r.cams.some(c => c.id === 'cam' + n)) n++; return 'cam' + n; };
+
+  addBtn.onclick = () => {
+    if (!E.project) return;
+    const t = Math.round(E.time * E.fps) / E.fps, v = E.viewNow();
+    let id;
+    const ok = E.mutate(p => {
+      if (!p.cameraRig) p.cameraRig = { cams: [{ id: 'cam1', name: 'Cam 1', keys: [] }], cuts: [[0, 'cam1']], edit: 'cam1' };
+      const r = p.cameraRig; id = nextId(r);
+      r.cams.push({ id, name: 'Cam ' + id.slice(3), keys: [keyOf(t, v)] });
+    }, 'Đã thêm cam mới · chỉnh góc rồi bấm K để ghi key cho cam này');
+    if (ok) { E.rigProgram = false; E.rigSwap(id); render(); }
+  };
+  prog.onchange = () => { E.rigProgram = prog.checked; render(); };
+
+  const toggle = id => {
+    const r = rig(); if (!r) return;
+    const t = Math.round(E.time * E.fps) / E.fps, live = E.liveCam(t);
+    if (live === id) {
+      const at = (r.cuts || []).findIndex(c => sameFrame(c[0], t) && c[1] === id);
+      if (at < 0) { status(camName(id) + ' đang BẬT. Bấm TẮT của cam khác để chuyển sang cam đó.'); return; }
+      E.mutate(p => p.cameraRig.cuts.splice(at, 1), 'Đã bỏ chuyển sang ' + camName(id) + ' tại ' + t.toFixed(2) + ' s');
+    } else {
+      E.mutate(p => { const c = p.cameraRig; c.cuts = (c.cuts || []).filter(x => !sameFrame(x[0], t)); c.cuts.push([t, id]); c.cuts.sort((a, b) => a[0] - b[0]); },
+        'Từ ' + t.toFixed(2) + ' s lên hình ' + camName(id));
+    }
+    E.rigProgram = true; render();
+  };
+  const remove = id => {
+    const r = rig(); if (!r || r.cams.length < 2) return;
+    if (!confirm('Xoá ' + camName(id) + ' và mọi key của nó?')) return;
+    if (r.edit === id && !E.rigSwap(r.cams.find(c => c.id !== id).id)) return;
+    E.mutate(p => {
+      const c = p.cameraRig; c.cams = c.cams.filter(x => x.id !== id); c.cuts = (c.cuts || []).filter(x => x[1] !== id);
+      if (c.cams.length === 1) { delete p.cameraRig; }
+    }, 'Đã xoá ' + camName(id));
+    render();
+  };
+  const rename = id => {
+    const n = prompt('Tên cam', camName(id)); if (!n || !n.trim()) return;
+    E.mutate(p => { p.cameraRig.cams.find(c => c.id === id).name = n.trim().slice(0, 24); }, 'Đã đổi tên cam'); render();
+  };
+
+  const segments = () => {
+    const p = E.project, r = p?.cameraRig; if (!r) return [];
+    const list = (r.cuts || []).filter(c => r.cams.some(x => x.id === c[1])).slice().sort((a, b) => a[0] - b[0]);
+    let cur = r.cams[0].id, start = 0; const out = [];
+    for (const [t, id] of list) { if (t <= 1e-6) { cur = id; continue; } if (t >= p.duration) break; if (id === cur) continue; out.push([start, t, cur]); start = t; cur = id; }
+    out.push([start, p.duration, cur]); return out;
+  };
+  const moveCut = (from, id, to) => {
+    to = Math.max(0, Math.min(E.duration, Math.round(to * E.fps) / E.fps));
+    if (sameFrame(from, to)) return;
+    E.mutate(q => { const c = q.cameraRig; c.cuts = c.cuts.filter(x => !(sameFrame(x[0], from) && x[1] === id) && !sameFrame(x[0], to)); c.cuts.push([to, id]); c.cuts.sort((a, b) => a[0] - b[0]); },
+      'Key chuyển ' + camName(id) + ': ' + from.toFixed(2) + ' s → ' + to.toFixed(2) + ' s');
+  };
+  let sig = '';
+  const render = () => {
+    const p = E.project, r = p?.cameraRig;
+    const t = E.time, live = r ? E.liveCam(t) : null;
+    const s = JSON.stringify([E.workspace, !!r, r && r.cams.map(c => [c.id, c.name, c.id === r.edit ? p.cameraKeys.length : c.keys.length]), r?.edit, r?.cuts, live, fr(t), E.rigProgram]);
+    if (s === sig) return; sig = s;
+    prog.checked = E.rigProgram; progLbl.hidden = !r;
+    if (!r) {
+      rows.replaceChildren(el('div', { className: 'row edit' }, [el('button', { className: 'onoff on', textContent: 'BẬT', disabled: true }), el('span', { className: 'name', textContent: 'Cam 1' }, [el('small', { textContent: (p?.cameraKeys?.length || 0) + ' key' })])]));
+      cuts.replaceChildren(); return;
+    }
+    rows.replaceChildren(...r.cams.map(c => {
+      const on = live === c.id, n = c.id === r.edit ? p.cameraKeys.length : c.keys.length;
+      const b = el('button', { className: 'onoff' + (on ? ' on' : ''), textContent: on ? 'BẬT' : 'TẮT', title: on ? 'Cam này đang lên hình ở mốc hiện tại' : 'Bấm để lên hình cam này từ mốc hiện tại' });
+      b.onclick = () => toggle(c.id);
+      const nm = el('button', { className: 'name', title: c.id === r.edit ? 'Đang chỉnh key của ' + c.name + ' (viền sáng)' : 'Xem và chỉnh key của ' + c.name }, [c.name, el('small', { textContent: n + ' key' })]);
+      nm.onclick = () => { if (E.rigSwap(c.id)) { E.rigProgram = false; render(); status('Đang xem ' + c.name + ' · kéo góc rồi bấm K để ghi key'); } };
+      const rn = el('button', { textContent: 'Đổi tên' }); rn.onclick = () => rename(c.id);
+      const del = el('button', { textContent: 'Xoá', disabled: r.cams.length < 2 }); del.onclick = () => remove(c.id);
+      const segs = segments().filter(x => x[2] === c.id);
+      const span = el('div', { className: 'span' }, segs.length ? [el('b', { textContent: 'Bật ' }), segs.map(x => x[0].toFixed(2) + '–' + x[1].toFixed(2) + ' s').join(', ')] : ['Tắt cả cảnh']);
+      return el('div', { className: 'row' + (c.id === r.edit ? ' edit' : '') }, [b, nm, rn, del, span]);
+    }));
+    const list = (r.cuts || []).slice().sort((a, b) => a[0] - b[0]);
+    if (!list.some(c => c[0] <= 1e-6)) list.unshift([0, r.cams[0].id]);
+    cuts.replaceChildren(el('div', { textContent: list.length ? 'Key bật / tắt cam (giây):' : 'Chưa có key bật cam · đang lên hình ' + r.cams[0].name + ' cả cảnh' }),
+      ...list.map(([ct, id]) => {
+        const x = el('button', { textContent: 'Bỏ', title: 'Bỏ key chuyển cam này' });
+        x.onclick = () => E.mutate(q => { q.cameraRig.cuts = q.cameraRig.cuts.filter(c => !(sameFrame(c[0], ct) && c[1] === id)); }, 'Đã bỏ key chuyển cam');
+        const tIn = el('input', { type: 'number', min: 0, max: E.duration, step: (1 / E.fps).toFixed(4), value: ct.toFixed(2), title: 'Giây bật cam (sửa để dời key)' });
+        tIn.onchange = () => { const v = parseFloat(tIn.value); if (Number.isFinite(v)) moveCut(ct, id, v); else tIn.value = ct.toFixed(2); };
+        const prev = E.liveCam(ct - 1 / E.fps), txt = ct <= 1e-6 || prev === id ? 'BẬT ' + camName(id) : 'TẮT ' + camName(prev) + ' · BẬT ' + camName(id);
+        const go = el('span', { textContent: txt, style: 'cursor:pointer', title: 'Tới mốc này' }); go.onclick = () => E.seek(ct);
+        return el('div', { className: 'cut' + (sameFrame(ct, t) ? ' now' : '') }, [tIn, go, x]);
+      }));
+  };
+  setInterval(render, 150);
+
+  // hàng timeline "Bật / tắt cam": dải màu = cam đang lên hình, hình thoi = key bật cam; bấm để tua, kéo hình thoi để dời key
+  const COLORS = ['#3d8bfd', '#2ecc71', '#f39c12', '#e05cff', '#ff5d6c', '#1abc9c', '#c0a060', '#8e9bff'];
+  const lanes = $('scopeLanes'), cv = el('canvas', { title: 'Bấm để tua · kéo hình thoi để dời key bật cam' });
+  const rowBtn = el('button', { textContent: 'Bật / tắt cam', title: 'Mỗi hình thoi là một key bật cam' });
+  const row = el('div', { className: 'scopeRow', id: 'camCutRow', hidden: true }, [rowBtn, cv]);
+  lanes?.after(row);
+  let drag = null, psig = '';
+  const tOf = e => { const b = cv.getBoundingClientRect(); return Math.max(0, Math.min(1, (e.clientX - b.left) / b.width)) * E.duration; };
+  const paint = () => {
+    const r = rig(), show = !!r && E.workspace === 'film' && lanes && !lanes.hidden;
+    row.hidden = !show; if (!show) return;
+    const w = cv.clientWidth, h = cv.clientHeight, s = JSON.stringify([w, h, fr(E.time), r.cuts, r.cams.map(c => c.name), E.duration, drag?.to]);
+    if (!w || s === psig) return; psig = s;
+    const d = Math.min(2, devicePixelRatio || 1); cv.width = Math.round(w * d); cv.height = Math.round(h * d);
+    const g = cv.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); g.fillStyle = '#101923'; g.fillRect(0, 0, w, h);
+    const X = t => t / E.duration * w, idx = id => r.cams.findIndex(c => c.id === id);
+    g.font = '11px system-ui,sans-serif'; g.textBaseline = 'middle';
+    for (const [a, b, id] of segments()) {
+      g.fillStyle = COLORS[idx(id) % COLORS.length] + '55'; g.fillRect(X(a), 3, X(b) - X(a), h - 6);
+      const name = camName(id); if (X(b) - X(a) > g.measureText(name).width + 14) { g.fillStyle = '#e6eef8'; g.fillText(name, X(a) + 9, h / 2); }
+    }
+    const keys = (r.cuts || []).slice(); if (!keys.some(c => c[0] <= 1e-6)) keys.push([0, r.cams[0].id]);
+    for (const [t, id] of keys) {
+      const x = Math.max(5, Math.min(w - 5, X(drag && sameFrame(drag.from, t) && drag.id === id ? drag.to : t)));
+      g.fillStyle = COLORS[idx(id) % COLORS.length]; g.strokeStyle = '#fff'; g.beginPath(); g.moveTo(x, 3); g.lineTo(x + 5, h / 2); g.lineTo(x, h - 3); g.lineTo(x - 5, h / 2); g.closePath(); g.fill(); g.stroke();
+    }
+    g.fillStyle = '#ff5d6c'; g.fillRect(X(E.time) - 1, 0, 2, h);
+  };
+  cv.onpointerdown = e => {
+    const r = rig(); if (!r) return;
+    const b = cv.getBoundingClientRect(), t = tOf(e), tol = 7 / b.width * E.duration;
+    const hit = (r.cuts || []).map(c => [Math.abs(c[0] - t), c]).sort((a, b) => a[0] - b[0])[0];
+    if (hit && hit[0] < tol) { drag = { from: hit[1][0], id: hit[1][1], to: hit[1][0] }; cv.setPointerCapture(e.pointerId); E.seek(hit[1][0]); }
+    else E.seek(Math.round(t * E.fps) / E.fps);
+  };
+  cv.onpointermove = e => { if (drag) { drag.to = Math.round(tOf(e) * E.fps) / E.fps; paint(); } };
+  cv.onpointerup = () => { if (!drag) return; const d = drag; drag = null; psig = ''; if (!sameFrame(d.from, d.to)) { moveCut(d.from, d.id, d.to); E.seek(d.to); } };
+  const loop = () => { paint(); requestAnimationFrame(loop); }; requestAnimationFrame(loop);
+}

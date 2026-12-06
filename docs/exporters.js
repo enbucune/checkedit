@@ -2,7 +2,7 @@ import {bodyOffset,bodyShape} from './body-proportions.js';
 import {checkBudget,maxOf} from './work-budget.js';
 import {propModel} from './prop-models.js';
 // AI Motion Studio — exporters: BVH, glTF (.glb), OpenPose keypoints, Google Flow pack, ZIP. Pure JS (browser + Node).
-import {APP_VERSION,RIG,OFFSET,Q,V,fk,evalPose,evalAccessories,evalObjectBones,sample,sampleCamera,cameraChannel,DEFAULT_CAMERA,cameraLens,lensToFov,propTransform,propLowest,attachAt,objectName,ANKLE_HEIGHT} from './core.js';
+import {APP_VERSION,RIG,OFFSET,Q,V,fk,evalPose,evalAccessories,evalObjectBones,sample,sampleCamera,cameraChannel,DEFAULT_CAMERA,cameraLens,lensToFov,flatCameraKeys,propTransform,propLowest,attachAt,objectName,ANKLE_HEIGHT} from './core.js';
 import {camWords,propHolds} from './library.js';
 const R=Math.PI/180,num=v=>{let s=(+v).toFixed(5);s=s.replace(/0+$/,'').replace(/\.$/,'');return s==='-0'?'0':s};
 const CHILDREN=(()=>{let m={};for(let [n,par] of RIG)(m[par||'']||(m[par||'']=[])).push(n);return m})();
@@ -35,7 +35,7 @@ export function makeBVH(p,actor,{fps=p.fps,t0=0,t1=p.duration}={}){needActor(p,a
  return L.join('\n')+'\n'}
 
 // ------------------------------------------------------------------ camera (same maths as the editor)
-export function cameraAt(p,t){let k=p.cameraKeys||[],s=[1,2,3,5,6,7].map((i,j)=>sampleCamera(k,t,i)),a=s[0]*R,e=s[1]*R,back=[Math.sin(a)*Math.cos(e),Math.sin(e),Math.cos(a)*Math.cos(e)],right=[Math.cos(a),0,-Math.sin(a)],up=[-Math.sin(a)*Math.sin(e),Math.cos(e),-Math.cos(a)*Math.sin(e)],target=s.slice(3),pos=target.map((v,i)=>v+back[i]*s[2]);let lens=cameraLens(k,t);return {state:s,pos,target,back,right,up,lens,fov:lensToFov(lens),near:.05,far:100}}
+export function cameraAt(p,t){let k=p.cameraRig?flatCameraKeys(p):(p.cameraKeys||[]),s=[1,2,3,5,6,7].map((i,j)=>sampleCamera(k,t,i)),a=s[0]*R,e=s[1]*R,back=[Math.sin(a)*Math.cos(e),Math.sin(e),Math.cos(a)*Math.cos(e)],right=[Math.cos(a),0,-Math.sin(a)],up=[-Math.sin(a)*Math.sin(e),Math.cos(e),-Math.cos(a)*Math.sin(e)],target=s.slice(3),pos=target.map((v,i)=>v+back[i]*s[2]);let lens=cameraLens(k,t);return {state:s,pos,target,back,right,up,lens,fov:lensToFov(lens),near:.05,far:100}}
 function quatFromBasis(x,y,z){let [m00,m10,m20]=x,[m01,m11,m21]=y,[m02,m12,m22]=z,tr=m00+m11+m22,q;if(tr>0){let s=.5/Math.sqrt(tr+1);q=[(m21-m12)*s,(m02-m20)*s,(m10-m01)*s,.25/s]}else if(m00>m11&&m00>m22){let s=2*Math.sqrt(1+m00-m11-m22);q=[.25*s,(m01+m10)/s,(m02+m20)/s,(m21-m12)/s]}else if(m11>m22){let s=2*Math.sqrt(1+m11-m00-m22);q=[(m01+m10)/s,.25*s,(m12+m21)/s,(m02-m20)/s]}else{let s=2*Math.sqrt(1+m22-m00-m11);q=[(m02+m20)/s,(m12+m21)/s,.25*s,(m10-m01)/s]}let l=Math.hypot(...q);return q.map(v=>v/l)}
 
 // ------------------------------------------------------------------ glTF binary (.glb): skinned mannequins + props + camera + one animation
@@ -141,7 +141,7 @@ export function describeMotion(p,id,a,b){let la=evalPose(p,id,a),lb=evalPose(p,i
  for(let m of moves){let fast=m.pk/(b-a)>2.5;out.push(`${limbName[m.j]} ${fast?'snaps':'moves'} ${dirWords(m.pv)} (${m.pk.toFixed(1)} m)${m.net<m.pk*.45?' and pulls back':''}`)}
  return out}
 // Các thời điểm camera cắt cảnh: key 'hold' làm góc máy đổi (shot đã ghép cũng biên dịch thành key 'hold').
-export function cameraCutTimes(p){let k=p.cameraKeys||[],out=[];for(let i=1;i<k.length;i++){if(k[i][4]!=='hold')continue;let a=k[i-1],b=k[i];if([1,2,3,5,6,7,8].some(j=>Math.abs((+a[j]||0)-(+b[j]||0))>1e-6))out.push(b[0])}for(let s of p.production?.shots||[])out.push(s.start,s.end);return [...new Set(out.map(t=>+t.toFixed(6)))].sort((x,y)=>x-y)}
+export function cameraCutTimes(p){let k=p.cameraRig?flatCameraKeys(p):(p.cameraKeys||[]),out=[];for(let i=1;i<k.length;i++){if(k[i][4]!=='hold')continue;let a=k[i-1],b=k[i];if([1,2,3,5,6,7,8].some(j=>Math.abs((+a[j]||0)-(+b[j]||0))>1e-6))out.push(b[0])}for(let s of p.production?.shots||[])out.push(s.start,s.end);return [...new Set(out.map(t=>+t.toFixed(6)))].sort((x,y)=>x-y)}
 // RC21.18 · Mô tả camera tính cả tịnh tiến (trượt ngang theo trục phải của camera, lên / xuống theo trục Y, tiến / lùi theo hướng nhìn) và đổi tiêu cự, không chỉ góc + khoảng cách.
 // RC21.18 · b là điểm cắt camera thì đọc góc máy ngay TRƯỚC điểm cắt (camera của chính shot này), không phải góc máy của shot sau.
 function camText(p,a,b,cutEnd=false){let CA=cameraAt(p,a),CB=cameraAt(p,cutEnd?Math.max(a,b-1e-4):b),A=CA.state,B=CB.state,{shot,angle,side}=camWords,da=B[0]-A[0],de=B[1]-A[1],dot=(u,v)=>u[0]*v[0]+u[1]*v[1]+u[2]*v[2],dT=CB.target.map((v,i)=>v-CA.target[i]),
