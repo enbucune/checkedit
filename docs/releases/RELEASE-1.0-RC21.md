@@ -846,4 +846,5 @@ Tìm thấy khi rà Animation Studio. Thêm vật thể, chọn giây 2, gõ v�
 - **Bỏ mục Keyframe mới · Nội suy** (key mới mặc định Mượt).
 - **Chỉnh nhanh / chậm giữa 2 keyframe** về lại tab **Tạo dáng**, ngay dưới nhóm Khớp (trước đó nằm ở tab Chuyển động nên tưởng mất).
 - Tab Tạo dáng bỏ: IK chính xác · từng key, IK phối hợp toàn thân, Công cụ, Tiếp xúc giữa nhân vật, Tư thế. Còn lại: Khớp · Đoạn giữa 2 keyframe · Bàn tay · Khoá bộ phận. Phím tắt cũ vẫn chạy.
-- Module `?v=1.0.0-rc.21.72`.
+- **Đoạn giữa 2 keyframe**: bỏ bảng 18 kiểu chuyển động và dòng nguồn; còn đường cong kéo 2 chấm đỏ, Dài (giây), Nhanh hơn / Chậm hơn, Phát lặp đoạn này.
+- Module `?v=1.0.0-rc.21.73`.

@@ -64,3 +64,8 @@ test('RC21.65 · tab Tạo dáng chỉ còn Khớp, Đoạn giữa 2 key, Bàn t
   let c=src('workflow.css');
   for(let id of ['rc5PrecisionCard','fullIK','gizmoOn','ctTouch','poseSel'])assert.ok(c.includes(':has(#'+id+')'),id);
 });
+
+test('RC21.65 · Đoạn giữa 2 key: ẩn bảng kiểu, giữ đường cong + Nhanh/Chậm hơn', () => {
+  assert.match(src('workflow.css'),/#segEases,#animeSource\{display:none!important\}/);
+  assert.match(src('index.html'),/Kéo 2 chấm đỏ: dốc là nhanh/);
+});

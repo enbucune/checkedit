@@ -37,3 +37,5 @@ body.wf.wf .viewport .toolbar #addObj,body.wf.wf #pasteRange{display:none!import
 details:has(> * #ease):not(:has(#graphCanvas)),.card:has(> .stack > .field > #ease){display:none!important}
 /* RC21.65 · Tab Tạo dáng gọn: bỏ IK chính xác, IK phối hợp, Công cụ, Tiếp xúc, Tư thế (phím tắt vẫn chạy) */
 body[data-workspace=animation] .tab[data-tab="edit"]>details:is(:has(#rc5PrecisionCard),:has(#fullIK),:has(#gizmoOn),:has(#ctTouch),:has(#poseSel)){display:none!important}
+/* RC21.65 · Đoạn giữa 2 key: bỏ bảng 18 kiểu + dòng nguồn — anh tự kéo đường cong */
+#segEases,#animeSource{display:none!important}
