@@ -833,3 +833,7 @@ Tìm thấy khi rà Animation Studio. Thêm vật thể, chọn giây 2, gõ v�
 - Nút **＋ Thêm diễn viên nữa** xuống dòng thay vì bị cắt chữ.
 - Thanh "Đang chỉnh" (Animation Studio): chưa chọn gì thì chỉ hiện 1 dòng hướng dẫn, ẩn hàng chế độ.
 - Đã dò tự động chữ tràn / bị cắt ở cả 3 Studio, cỡ 1280×800 và 1440×900: sạch. Module `?v=1.0.0-rc.21.66`.
+
+## RC21.64 — Timeline gọn: không thêm hàng riêng cho khớp
+
+- Chọn một khớp (vd khuỷu tay) **không còn chèn thêm hàng "A / Khuỷu tay…"** dưới hàng nhân vật. Timeline chỉ có 1 hàng cho mỗi nhân vật / vật thể; chọn khớp thì hàng nhân vật đó sáng lên. Ghi key vẫn như cũ. Module `?v=1.0.0-rc.21.67`.

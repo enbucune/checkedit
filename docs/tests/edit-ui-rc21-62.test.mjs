@@ -34,3 +34,9 @@ test('RC21.63 · Character Studio: zoom theo con trỏ, panel phải không trà
   assert.match(c,/\.accAdd\{display:grid;grid-template-columns:minmax\(0,1fr\)/);
   assert.match(c,/#characterStudio\{display:grid;grid-template-columns:220px minmax\(0,1fr\) clamp\(300px,25vw,380px\)/);
 });
+
+test('RC21.64 · timeline không chèn hàng riêng cho khớp đang chọn', () => {
+  let e=src('engine.js');
+  assert.doesNotMatch(e,/scopes\.splice\(i\+1,0,sc\)/);
+  assert.match(e,/\(!!sc\?\.joint&&sc\.actor===item\.actor\)/,'chọn khớp thì sáng hàng nhân vật');
+});
