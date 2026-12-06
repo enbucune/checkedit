@@ -909,3 +909,11 @@ Tìm thấy khi rà Animation Studio. Thêm vật thể, chọn giây 2, gõ v�
 - Lựa chọn ánh sáng và mặt đất giờ được lưu vào cảnh (`studio.lighting`, `studio.ground`), mở lại vẫn giữ.
 - Mục Bối cảnh: "Rừng chiều" (cây khối hộp) đổi thành **Rừng (ảnh thật · HDRI)**.
 - File: `3d/forest.js`, `3d/forest/` (12 file, 15 MB, nguồn ghi ở `3d/forest/NGUON.md`). Module `?v=1.0.0-rc.21.99`. Test: `tests/forest-rc21-69.test.mjs`.
+
+## RC21.70 — Gói Flow và video điều khiển ra hình 3D thật
+
+- Trước đây ảnh khung trong `flow-pack.zip` và video điều khiển chế độ thường chỉ dùng lớp 3D thật khi cảnh là Hang rồng. Mọi bối cảnh khác bị chụp bằng hình nhân khối của lớp điều khiển.
+- Giờ mọi bối cảnh (Studio, Võ đường, Rừng…) đều chụp bằng lớp 3D thật: nhân vật có da, bối cảnh, bóng đổ, giống hệt màn hình.
+- Trước khi xuất, studio chờ model 3D của mọi nhân vật (và rừng, nếu có) nạp xong để không có khung bị thiếu.
+- Video depth và openpose giữ nguyên kiểu vẽ đơn giản cho AI đọc chuyển động.
+- Module `?v=1.0.0-rc.21.100`. Test: `tests/export-3d-rc21-70.test.mjs`.
