@@ -30,3 +30,10 @@ body.wf.wf .viewport .toolbar #addObj,body.wf.wf #pasteRange{display:none!import
 #prodFramingOut button{display:block;width:100%;text-align:left;white-space:normal;height:auto;min-height:28px;padding:4px 8px;margin-top:3px}
 #prodFramingOut .frWarn{box-shadow:inset 3px 0 0 var(--err)}
 #prodFramingOut .frInfo{box-shadow:inset 3px 0 0 var(--muted)}
+
+/* RC21.65 · Gọn: Khoá bộ phận chỉ 1 nút (bấm khớp → 📌 Khoá / 🔓 Mở khoá), bỏ bảng khoá từng khớp và mục Nội suy (mặc định Mượt) */
+#pinRows,#pinCard .hint,#independentDetach{display:none!important}
+#clearPins:disabled{display:none}
+details:has(> * #ease):not(:has(#graphCanvas)),.card:has(> .stack > .field > #ease){display:none!important}
+/* RC21.65 · Tab Tạo dáng gọn: bỏ IK chính xác, IK phối hợp, Công cụ, Tiếp xúc, Tư thế (phím tắt vẫn chạy) */
+body[data-workspace=animation] .tab[data-tab="edit"]>details:is(:has(#rc5PrecisionCard),:has(#fullIK),:has(#gizmoOn),:has(#ctTouch),:has(#poseSel)){display:none!important}

@@ -163,8 +163,8 @@ const TAB_ORDER = {
 // tab đích: [id có trong nhóm, ...] theo thứ tự; nhóm khác giữ nguyên tab gốc. Công cụ dùng chung ô "Nhân vật & nhóm khớp" ở lại tab Vật lý.
 const TAB_PLAN = {
   animation: {
-    edit: ['poseSel'],
-    motionlab: ['segCard', 'motionSel', 'v1MatchGroup', 'v1MultiFile', 'polishMask', 'prodValidate'],
+    edit: ['segCard', 'poseSel'], // RC21.65 · chỉnh nhanh/chậm giữa 2 key về lại tab Tạo dáng, ngay dưới nhóm Khớp
+    motionlab: ['motionSel', 'v1MatchGroup', 'v1MultiFile', 'polishMask', 'prodValidate'],
     production: ['prodActor', 'rc12RangeCard', 'rc2RagdollCard', 'rc5CombatCard', 'v1Force', 'prodBalance', 'targetX', 'walkPoints', 'durationFit', 'mocapVideo', 'v1Panel'],
     scene: ['prodTree', 'v1World', 'propLib'],
     library: ['myLib', 'prodProjectSave', 'v1Eco']
@@ -189,7 +189,7 @@ function tabPlan() {
     if (mode !== last) {
       last = mode;
       for (const g of groups) if (g.d.previousSibling !== g.mark) g.mark.after(g.d);
-      for (const [tab, ids] of Object.entries(TAB_PLAN[mode] || {})) { const el = tabEl(tab); if (el) for (const id of ids) { const g = find(id); if (g) el.append(g.d) } }
+      for (const [tab, ids] of Object.entries(TAB_PLAN[mode] || {})) { const el = tabEl(tab); if (el) for (const id of ids) { const g = find(id); if (!g) continue; const first = el.querySelector(':scope > details.rc2Group'); if (id === 'segCard' && first && first !== g.d) first.after(g.d); else el.append(g.d) } }
     }
     const names = TAB_NAMES[mode] || {}, order = TAB_ORDER[mode] || [];
     for (const b of buttons) {

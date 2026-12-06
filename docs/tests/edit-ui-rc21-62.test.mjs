@@ -46,3 +46,21 @@ test('RC21.64 · timeline chỉ hiện hàng của nhân vật / vật thể đa
   assert.match(e,/scopes=sc\?\.actor\?scopes\.filter\(x=>x\.actor===sc\.actor\):\[\]/);
   assert.match(e,/Bấm vào nhân vật hoặc vật thể để xem keyframe của nó/);
 });
+
+test('RC21.65 · Khoá bộ phận chỉ 1 nút, ẩn mục Nội suy', () => {
+  let c=src('workflow.css');
+  assert.match(c,/#pinRows,#pinCard \.hint,#independentDetach\{display:none!important\}/);
+  assert.match(c,/#ease/);
+  assert.match(src('index.html'),/id="pinSelBtn2"/);
+});
+
+test('RC21.65 · Đoạn giữa 2 keyframe (nhanh/chậm) nằm ở tab Tạo dáng, dưới nhóm Khớp', () => {
+  let w=src('workflow-ui.js');
+  assert.match(w,/edit: \['segCard', 'poseSel'\]/);
+  assert.doesNotMatch(w,/motionlab: \['segCard'/);
+});
+
+test('RC21.65 · tab Tạo dáng chỉ còn Khớp, Đoạn giữa 2 key, Bàn tay, Khoá', () => {
+  let c=src('workflow.css');
+  for(let id of ['rc5PrecisionCard','fullIK','gizmoOn','ctTouch','poseSel'])assert.ok(c.includes(':has(#'+id+')'),id);
+});
