@@ -930,3 +930,17 @@ Tìm thấy khi rà Animation Studio. Thêm vật thể, chọn giây 2, gõ v�
 - Bấm vào ghi chú trên timeline để chọn (viền vàng), rồi bấm nút **Delete** hoặc phím Delete để xoá. Chỉ ghi chú bị xoá, keyframe giữ nguyên; hoàn tác được.
 - Nhấp đúp để sửa, xoá hết chữ rồi OK cũng xoá ghi chú (trước đây để lại ghi chú rỗng). Chuột phải vẫn xoá như cũ.
 - Module `?v=1.0.0-rc.21.103`. Test: `tests/delete-note-rc21-72.test.mjs`.
+
+## RC21.73 — Chuột trong chế độ IK
+
+- Chuột trái chỉ kéo chấm IK; kéo trượt ra ngoài không còn làm xoay khung nhìn.
+- Chuột phải xoay khung nhìn, lăn để zoom, chuột giữa (hoặc Shift + chuột phải) để dịch.
+- Áp dụng cho IK ở Animation Studio và "IK thử dáng" ở Character Studio. Các chế độ khác giữ nguyên.
+- Module `?v=1.0.0-rc.21.105`. Test: `tests/ik-mouse-rc21-73.test.mjs`.
+
+## RC21.74 — IK hông không dời cả nhân vật
+
+- Kéo chấm hông trong IK: hông di chuyển, hai bàn chân giữ nguyên chỗ và hướng, gối tự gập. Trước đây cả nhân vật bị dời theo.
+- Chân hết tầm hoặc tới giới hạn khớp thì hông dừng lại, bàn chân không bị kéo đi.
+- Muốn dời cả nhân vật thì dùng chế độ Di chuyển.
+- Module `?v=1.0.0-rc.21.106`. Test: `tests/hip-ik-rc21-74.test.mjs`.
