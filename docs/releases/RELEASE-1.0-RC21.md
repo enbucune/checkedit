@@ -944,3 +944,9 @@ Tìm thấy khi rà Animation Studio. Thêm vật thể, chọn giây 2, gõ v�
 - Chân hết tầm hoặc tới giới hạn khớp thì hông dừng lại, bàn chân không bị kéo đi.
 - Muốn dời cả nhân vật thì dùng chế độ Di chuyển.
 - Module `?v=1.0.0-rc.21.106`. Test: `tests/hip-ik-rc21-74.test.mjs`.
+
+## RC21.75 — Bấm Delete là xoá keyframe ngay
+
+- Đứng ở keyframe nào thì nút và phím Delete xoá được ngay, không cần chọn nhân vật trước.
+- Phần đang chọn có key tại mốc: chỉ xoá phần đó. Khớp đang chọn không có key: xoá key của cả nhân vật đó. Chưa chọn gì, hoặc nhân vật đó không có key: xoá cả mốc. Hoàn tác được.
+- Module `?v=1.0.0-rc.21.107`. Test: `tests/delete-now-rc21-75.test.mjs`.

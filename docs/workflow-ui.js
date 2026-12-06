@@ -45,7 +45,7 @@ const SAVE = {
   all: { label: 'toàn cảnh', text: 'Toàn cảnh (nhân vật + vật thể)', hint: '', tip: 'Lưu key mọi nhân vật và vật thể tại mốc này, không đụng camera', run: () => $('allKey').click(), src: 'allKey' }
 };
 const DEL = {
-  selected: { label: 'đang chọn', text: 'Key của đối tượng đang chọn', hint: 'Delete', tip: 'Chỉ xoá key của khớp / đối tượng đang chọn tại mốc này', src: 'scopeDelete' },
+  selected: { label: 'đang chọn', text: 'Keyframe đang đứng (ưu tiên phần đang chọn)', hint: 'Delete', tip: 'Xoá keyframe đang đứng: phần đang chọn nếu có key, chưa chọn gì thì cả mốc', src: 'scopeDelete' },
   all: { label: 'mọi key tại mốc', text: 'Mọi key tại mốc này', hint: 'Shift+Delete', tip: 'Xoá mọi key nhân vật và vật thể tại mốc này', src: 'delKey' }
 };
 
