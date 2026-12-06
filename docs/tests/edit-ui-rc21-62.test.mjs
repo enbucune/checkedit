@@ -40,3 +40,9 @@ test('RC21.64 · timeline không chèn hàng riêng cho khớp đang chọn', ()
   assert.doesNotMatch(e,/scopes\.splice\(i\+1,0,sc\)/);
   assert.match(e,/\(!!sc\?\.joint&&sc\.actor===item\.actor\)/,'chọn khớp thì sáng hàng nhân vật');
 });
+
+test('RC21.64 · timeline chỉ hiện hàng của nhân vật / vật thể đang chọn', () => {
+  let e=src('engine.js');
+  assert.match(e,/scopes=sc\?\.actor\?scopes\.filter\(x=>x\.actor===sc\.actor\):\[\]/);
+  assert.match(e,/Bấm vào nhân vật hoặc vật thể để xem keyframe của nó/);
+});

@@ -27,6 +27,7 @@ if (E) {
 .transport .fstep{padding:0 8px;height:30px;font-size:12px}
 .transport .keynav small{font-size:11px;color:var(--muted)}
 #beatLoop.on{background:var(--accent2);border-color:var(--accent);color:#fff}
+#scopeLanes .scopeHint{padding:8px 10px;color:var(--muted);font-size:12px;border:1px dashed var(--line);border-radius:7px;margin:4px 0}
 #gptBtn{background:#2b6b4f;border-color:#3d9a72;color:#fff;font-weight:600}
 ` }));
 

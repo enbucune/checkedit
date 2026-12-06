@@ -836,4 +836,6 @@ Tìm thấy khi rà Animation Studio. Thêm vật thể, chọn giây 2, gõ v�
 
 ## RC21.64 — Timeline gọn: không thêm hàng riêng cho khớp
 
-- Chọn một khớp (vd khuỷu tay) **không còn chèn thêm hàng "A / Khuỷu tay…"** dưới hàng nhân vật. Timeline chỉ có 1 hàng cho mỗi nhân vật / vật thể; chọn khớp thì hàng nhân vật đó sáng lên. Ghi key vẫn như cũ. Module `?v=1.0.0-rc.21.67`.
+- **Chỉ hiện keyframe của cái đang chọn**: bấm nhân vật / vật thể thì timeline mở đúng 1 hàng của nó; chưa chọn gì thì hiện dòng nhắc "Bấm vào nhân vật hoặc vật thể để xem keyframe của nó". Mỗi vật thể 1 hàng, không bày hết ra cho đỡ rối mắt, khỏi bấm nhầm.
+
+- Chọn một khớp (vd khuỷu tay) **không còn chèn thêm hàng "A / Khuỷu tay…"** dưới hàng nhân vật. Timeline chỉ có 1 hàng cho mỗi nhân vật / vật thể; chọn khớp thì hàng nhân vật đó sáng lên. Ghi key vẫn như cũ. Module `?v=1.0.0-rc.21.68`.
