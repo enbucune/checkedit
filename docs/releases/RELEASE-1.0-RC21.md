@@ -869,10 +869,10 @@ Tìm thấy khi rà Animation Studio. Thêm vật thể, chọn giây 2, gõ v�
 - **Mỗi cam một hàng keyframe riêng** trên timeline (Key Cam 1, Key Cam 2, …, mỗi cam một màu), không còn chung một hàng. Bấm vào hàng nào thì chỉnh cam đó; hàng đang chỉnh được tô sáng.
 - **Hộp camera trong cảnh**:
   - Mỗi cam là một hộp có khung ngắm và tên, xanh lá khi đang BẬT, nhờ vậy thấy Cam 1, Cam 2 đặt ở đâu.
-  - Cam đang nhìn qua thì ẩn hộp của chính nó.
+  - Chỉ hiện trong Camera Studio (Animation Studio không hiện). Cam đang nhìn qua thì ẩn hộp của chính nó.
   - **Không bao giờ lọt vào video**: hộp chỉ vẽ trên màn hình dựng và tắt khi ghi video hoặc xuất (MP4, Flow, GLB, ảnh).
 - **Xem bản dựng** (mặc định bật, luôn dùng khi phát): màn hình hiện cam đang BẬT theo từng mốc. Kéo góc lúc đang xem bản dựng thì chỉnh luôn cam đang lên hình.
 - **Xuất theo bản dựng**: video, GLB, gói AI, prompt và bake đều dùng đúng cam đang BẬT. Đổi cam là cắt cứng; trong mỗi đoạn, chuyển động của cam giữ đúng ở mọi frame.
 - **Đoạn giữa 2 keyframe sáng lên**: khi mục chỉnh độ mượt đang mở, 2 key ở hai đầu đoạn đang chỉnh sáng vàng trên timeline (cả hàng key lớn lẫn hàng của nhân vật / cam đang chọn), có dải vàng nối giữa, nên biết ngay đang chỉnh đoạn nào. Dùng được ở Animation Studio và Camera Studio.
 - Dữ liệu: `project.cameraRig = {cams:[{id,name,keys}], cuts:[[giây, camId]], edit}`. Mảng `cameraKeys` vẫn là key của cam đang chỉnh, nên mọi công cụ camera cũ dùng tiếp được. Project cũ không có rig thì chạy như trước.
-- Module `?v=1.0.0-rc.21.87`.
+- Module `?v=1.0.0-rc.21.88`.

@@ -48,7 +48,7 @@ test('giao diện: bảng Nhiều camera, hàng timeline Bật / tắt cam, hộ
   assert.match(e,/scopes=rg\?rg\.cams\.map\(c=>\(\{camera:true,cam:c\.id\}\)\)/,'mỗi cam một hàng key riêng');
   assert.match(readFileSync(new URL('workspaces.css',here),'utf8'),/body\[data-workspace=film\]:not\(\.multicam\) #scopeLanes/);
   assert.match(e,/updateActiveMarker\(\);applySegHi\(\);camBoxes\.visible=false\}/,'hộp camera tắt ngay sau khi vẽ màn hình');
-  assert.match(e,/!recording&&!exporting\?rigCams/,'không hiện khi ghi / xuất video');
+  assert.match(e,/cameraRig&&workspace\(\)==='film'&&!recording&&!exporting\?rigCams/,'chỉ Camera Studio, không hiện khi ghi / xuất video');
 });
 
 test('đoạn giữa 2 key đang chỉnh độ mượt: 2 key sáng lên trên timeline', () => {

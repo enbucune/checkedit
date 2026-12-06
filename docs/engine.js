@@ -163,7 +163,7 @@ function camBoxMake(name){let g=new T.Group(),body=new T.Mesh(new T.BoxGeometry(
  let fr=new T.LineSegments(new T.BufferGeometry(),new T.LineBasicMaterial({color:0xffffff,transparent:true,opacity:.8}));g.add(fr);
  let c=document.createElement('canvas');c.width=256;c.height=64;let tex=new T.CanvasTexture(c),sp=new T.Sprite(new T.SpriteMaterial({map:tex,depthTest:false,transparent:true,sizeAttenuation:false}));sp.scale.set(.12,.03,1);sp.position.y=.3;sp.renderOrder=999;g.add(sp);
  g.scale.setScalar(1.6);g.traverse(o=>{o.castShadow=false;o.receiveShadow=false});return {g,body,fr,c,tex,name:null,fov:null,on:null}}
-function camBoxesShow(){let cams=project?.cameraRig&&workspace()!=='character'&&!recording&&!exporting?rigCams(project):null;camBoxes.visible=!!cams;if(!cams)return;
+function camBoxesShow(){let cams=project?.cameraRig&&workspace()==='film'&&!recording&&!exporting?rigCams(project):null;/* chỉ Camera Studio */camBoxes.visible=!!cams;if(!cams)return;
  let live=liveCamAt(project,time),through=shotView?((playing||rigProgram)&&!camDraft?live:project.cameraRig.edit):null,seen=new Set();
  for(let c of cams){if(!c.keys?.length)continue;seen.add(c.id);let b=camBoxMap.get(c.id);if(!b){b=camBoxMake();camBoxMap.set(c.id,b);camBoxes.add(b.g)}
   let st=c.id===project.cameraRig.edit&&camDraft?camDraft:[...[1,2,3,5,6,7].map(i=>sampleCamera(c.keys,time,i)),cameraLens(c.keys,time)];
