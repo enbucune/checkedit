@@ -61,3 +61,9 @@ test('khớp bị khoá: chấm đỏ nhỏ, luôn vẽ trên cùng', () => {
   let e=readFileSync(new URL('engine.js',here),'utf8');
   assert.match(e,/pinGeo=new T\.SphereGeometry\(\.022,/);assert.match(e,/color:0xff1f1f,depthTest:false/);assert.match(e,/marker\.renderOrder=1001/);
 });
+
+test('Animation: xoay khung nhìn lúc đang phát không dừng timeline', () => {
+  let e=readFileSync(new URL('engine.js',here),'utf8');
+  assert.doesNotMatch(e,/if\(shotView\|\|mode!=='camera'\)playing=false;/);
+  assert.match(e,/if\(shotView\)playing=false;[^\n]*let s=pick\(e\);if\(s\)\{playing=false;/);
+});
