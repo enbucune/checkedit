@@ -848,4 +848,6 @@ Tìm thấy khi rà Animation Studio. Thêm vật thể, chọn giây 2, gõ v�
 - Tab Tạo dáng bỏ: IK chính xác · từng key, IK phối hợp toàn thân, Công cụ, Tiếp xúc giữa nhân vật, Tư thế. Còn lại: Khớp · Đoạn giữa 2 keyframe · Bàn tay · Khoá bộ phận. Phím tắt cũ vẫn chạy.
 - **Đoạn giữa 2 keyframe**: bỏ bảng 18 kiểu chuyển động và dòng nguồn; còn đường cong kéo 2 chấm đỏ, Dài (giây), Nhanh hơn / Chậm hơn, Phát lặp đoạn này.
 - **Bàn tay, Khoá, Reset lên thanh công cụ** (cạnh nút ⋯): `📌 Khoá` (bấm khớp → khoá / 🔓 mở khoá), `✋ Bàn tay ▾` (dáng tay · tay nào · Áp dụng tại mốc này), `↺ Reset ▾` (Reset tay/chân, Reset tư thế, Mở khoá tất cả). Panel phải chỉ còn Khớp và Đoạn giữa 2 keyframe.
-- Module `?v=1.0.0-rc.21.74`.
+- **Bỏ phần trùng**: thanh "Đang chỉnh" không còn tên khớp / frame / 3 nút chế độ / ô Tự đổi (đã có ở đầu panel và thanh công cụ); chỉ hiện dòng "Có chỉnh sửa chưa ghi · Ghi key (K)" khi cần. Tự đổi IK/Xoay vẫn chạy; chọn tay ở thanh công cụ thì studio nhớ cho loại khớp đó.
+- **Bỏ icon / emoji** khỏi chữ nút và menu (giữ ▶ ◀ ◆ và ✖ ⚠ ✔ có nghĩa; nút chỉ có icon như ⏮ giữ nguyên).
+- Module `?v=1.0.0-rc.21.75`.

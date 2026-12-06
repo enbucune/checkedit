@@ -75,3 +75,11 @@ test('RC21.65 · Bàn tay + Khoá + Reset lên thanh công cụ, ẩn 2 nhóm �
   for(let s of ["id: 'quickPin'","'✋ Bàn tay ▾'","'↺ Reset ▾'","'independentResetLimb'","'clearPins'"])assert.ok(u.includes(s),s);
   assert.match(u,/:has\(#handCard\),:has\(#pinCard\)/);
 });
+
+test('RC21.65 · thanh Đang chỉnh chỉ còn báo chưa ghi; bộ lọc bỏ emoji giữ ▶ ◀ ✖ ⚠ ✔', () => {
+  let u=src('edit-ui.js');
+  assert.match(u,/id: 'editBar', hidden: true \}, \[unsaved\]/);
+  assert.doesNotMatch(u,/Tự đổi chế độ'\]/);
+  assert.match(u,/KEEP = new Set\(\['▶', '◀', '✖', '⚠', '✔'\]\)/);
+  assert.match(u,/#toolSeg \[data-tool\]/,'chọn tay ở thanh công cụ được nhớ');
+});

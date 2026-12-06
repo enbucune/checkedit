@@ -41,17 +41,9 @@ body[data-workspace=animation] .tab[data-tab="edit"]>details:is(:has(#handCard),
   // ---------- Thanh "Đang chỉnh" ----------
   const autoBox = el('input', { type: 'checkbox', checked: localStorage.getItem('ams.editAutoMode') !== '0' });
   autoBox.onchange = () => localStorage.setItem('ams.editAutoMode', autoBox.checked ? '1' : '0');
-  const chip = el('span', { className: 'chip' }), path = el('span', { className: 'path' }), when = el('span', { className: 'when' });
-  const segRot = el('button', { textContent: '⟳ Xoay khớp', title: 'Xoay khớp đang chọn bằng vòng xoay (phím 2)' });
-  const segIK = el('button', { textContent: '✋ IK kéo', title: 'Kéo cổ tay / cổ chân, cả tay / chân đi theo (phím 8)' });
-  const segMove = el('button', { textContent: '✥ Di chuyển', title: 'Dời cả nhân vật / vật thể (phím 3)' });
   const saveNow = el('button', { textContent: '◆ Ghi key (K)', title: 'Ghi phần vừa chỉnh thành key tại mốc này' });
   const unsaved = el('span', { className: 'unsaved', hidden: true }, ['● Có chỉnh sửa chưa ghi', saveNow]);
-  const bar = el('div', { id: 'editBar', hidden: true }, [
-    el('div', { className: 'who' }, [chip, path, when]),
-    el('div', { className: 'modeRow' }, [el('span', { className: 'seg' }, [segRot, segIK, segMove]),
-      el('label', { className: 'auto', title: 'Chọn cổ tay / cổ chân → tự sang IK; khớp khác → Xoay khớp. Bấm nút chế độ để chọn tay, studio nhớ cho khớp đó.' }, [autoBox, 'Tự đổi chế độ']), unsaved]),
-    ]);
+  const bar = el('div', { id: 'editBar', hidden: true }, [unsaved]); // RC21.65 · chỉ báo chưa ghi; tên khớp / chế độ đã có ở đầu panel và thanh công cụ
   document.querySelector('.selhead')?.append(bar);
   saveNow.onclick = () => { E.commit(); saveNow.blur(); };
 
@@ -77,29 +69,13 @@ body[data-workspace=animation] .tab[data-tab="edit"]>details:is(:has(#handCard),
     const run = () => { if (E.selected === s) applyMode(m); };
     if (pointerDown) pending = run; else setTimeout(run, 0);
   };
-  const pickMode = m => () => { const s = E.selected; if (s?.kind === 'joint') override.set(kindOf(s.name), m); applyMode(m); };
-  segRot.onclick = pickMode('rotate'); segIK.onclick = pickMode('ik'); segMove.onclick = () => applyMode('move');
+  // Anh tự chọn chế độ ở thanh công cụ trên khi đang chọn khớp → nhớ cho loại khớp đó
+  for (const b of document.querySelectorAll('#toolSeg [data-tool]')) b.addEventListener('click', () => { const s = E.selected; if (s?.kind === 'joint' && /^(rotate|ik)$/.test(b.dataset.tool)) override.set(kindOf(s.name), b.dataset.tool); });
 
-  let last = '';
   function refresh() {
-    const p = E.project, ws = E.workspace;
-    bar.hidden = !p || ws !== 'animation';
-    if (bar.hidden) return;
-    const s = E.selected, tool = $('tool').value, fps = E.fps, t = E.time, n = E.unsaved;
-    const sig = [s?.kind, s?.actor, s?.name, s?.index, tool, Math.round(t * fps), n, autoBox.checked, E.loopWin?.[0]].join('|');
-    if (sig === last) return; last = sig;
-    const ac = E.actors().find(x => x.id === s?.actor);
-    chip.style.background = ac?.color || (s ? 'var(--sel)' : 'var(--muted)');
-    path.replaceChildren();
-    if (!s) path.append('Chưa chọn · bấm vào khớp trên nhân vật');
-    else if (s.kind === 'joint') path.append(ac?.name || s.actor, ' › ', el('em', { textContent: E.jointVN(s.name) }));
-    else if (s.kind === 'actor') path.append(ac?.name || s.actor, ' › ', el('em', { textContent: 'cả người (gốc)' }));
-    else path.append(el('em', { textContent: $('selection').textContent }));
-    when.textContent = `Frame ${Math.round(t * fps)} · ${t.toFixed(2)}s`;
-    for (const [b, m] of [[segRot, 'rotate'], [segIK, 'ik'], [segMove, 'move']]) b.classList.toggle('on', tool === m);
-    segIK.disabled = !(s?.kind === 'joint') && tool !== 'ik';
+    const n = E.unsaved;
+    bar.hidden = !E.project || E.workspace !== 'animation' || !n;
     unsaved.hidden = !n;
-    bar.querySelector('.seg').hidden = bar.querySelector('.auto').hidden = !s && !n; // chưa chọn gì → chỉ hiện 1 dòng hướng dẫn
   }
   setInterval(refresh, 120);
 
@@ -193,4 +169,25 @@ body[data-workspace=animation] .tab[data-tab="edit"]>details:is(:has(#handCard),
       for (const b of reset.box.children) b.disabled = $(b.dataset.src)?.disabled;
     }, 200);
   }
+}
+
+// ---------- RC21.65 · Bỏ icon / emoji khỏi chữ giao diện (giữ ▶ ◀ ◆ và ✖ ⚠ ✔ có nghĩa) ----------
+{
+  const KEEP = new Set(['▶', '◀', '✖', '⚠', '✔']);
+  const RX = /(\p{Extended_Pictographic})️?(‍\p{Extended_Pictographic}️?)*/gu;
+  const SKIP = 'TEXTAREA,PRE,SCRIPT,STYLE,CODE';
+  const clean = t => t.replace(RX, m => KEEP.has(m[0]) ? m : '').replace(/^\s+(?=\S)/, m => m.includes('\n') ? m : '').replace(/ {2,}/g, ' ');
+  const fix = node => {
+    if (node.nodeType !== 3) return;
+    const p = node.parentElement; if (!p || p.closest(SKIP) || p.closest('#jsonReport,.noStrip')) return;
+    const t = node.nodeValue; if (!RX.test(t)) return; RX.lastIndex = 0;
+    const c = clean(t);
+    // nút chỉ có icon (vd ⏮): giữ nguyên để khỏi thành nút trống
+    if (!c.trim() && !(p.textContent.replace(t, '').trim())) return;
+    if (c !== t) node.nodeValue = c;
+  };
+  const walk = root => { if (root.nodeType === 3) return fix(root); const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); for (let n; (n = w.nextNode());) fix(n); };
+  walk(document.body);
+  new MutationObserver(ms => { for (const m of ms) { if (m.type === 'characterData') fix(m.target); else for (const n of m.addedNodes) walk(n); } })
+    .observe(document.body, { subtree: true, childList: true, characterData: true });
 }
