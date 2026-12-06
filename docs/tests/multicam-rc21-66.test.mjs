@@ -44,6 +44,7 @@ test('giao diện: bảng Nhiều camera, hàng timeline Bật / tắt cam, hộ
   let ui=readFileSync(new URL('edit-ui.js',here),'utf8'),e=readFileSync(new URL('engine.js',here),'utf8'),ws=readFileSync(new URL('workspaces.js',here),'utf8');
   assert.match(ui,/camRigCard/);assert.match(ui,/camCutRow/);assert.match(ui,/'BẬT'/);assert.match(ui,/'TẮT'/);
   assert.match(ws,/filmIds=\['camRigCard'/);
+  assert.match(ui,/keyBtn/);assert.match(ui,/E\.keyCam\(c\.id\)/);assert.match(e,/keyCam\(id\)\{/,'nút Ghi key của từng cam');
   assert.match(e,/scopes=rg\?rg\.cams\.map\(c=>\(\{camera:true,cam:c\.id\}\)\)/,'mỗi cam một hàng key riêng');
   assert.match(readFileSync(new URL('workspaces.css',here),'utf8'),/body\[data-workspace=film\]:not\(\.multicam\) #scopeLanes/);
   assert.match(e,/updateActiveMarker\(\);camBoxes\.visible=false\}/,'hộp camera tắt ngay sau khi vẽ màn hình');

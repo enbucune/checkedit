@@ -199,7 +199,7 @@ if (E) {
 #camRigGroup{display:none}
 body[data-workspace=film] #camRigGroup{display:block}
 #camRigCard .rows{display:grid;gap:5px}
-#camRigCard .row{display:grid;grid-template-columns:62px minmax(0,1fr) auto auto;gap:5px;align-items:center;padding:4px;border:1px solid var(--line);border-radius:7px}
+#camRigCard .row{display:grid;grid-template-columns:54px minmax(0,1fr) auto;gap:5px;align-items:center;padding:4px;border:1px solid var(--line);border-radius:7px}
 #camRigCard .row.edit{border-color:var(--accent);background:#4aa3ff14}
 #camRigCard .row button{padding:3px 8px;font-size:12px;min-width:0}
 #camRigCard .onoff{font-weight:700;background:var(--panel2);color:var(--muted)}
@@ -213,7 +213,10 @@ body[data-workspace=film] #camRigGroup{display:block}
 #camRigCard .cut button{padding:1px 7px;font-size:11px}
 #camRigCard .cut.now{color:var(--sel);font-weight:600}
 #camRigCard .hint{font-size:11px;color:var(--muted);margin-top:6px}
-#camRigCard .span{grid-column:1/-1;font-size:11px;color:var(--muted);padding:0 2px;font-variant-numeric:tabular-nums}
+#camRigCard .span{grid-column:1/-1;display:flex;align-items:center;gap:6px;font-size:11px;color:var(--muted);padding:0 2px;font-variant-numeric:tabular-nums}
+#camRigCard .span .on{flex:1;min-width:0}
+#camRigCard .span button{padding:1px 7px;font-size:11px}
+#camRigCard .keyBtn{background:var(--key);border-color:var(--key);color:#fff;font-weight:600}
 #camRigCard .span b{color:#7ee2a8;font-weight:600}
 #camRigCard .cut{grid-template-columns:72px minmax(0,1fr) auto}
 #camRigCard .cut input{width:72px;padding:2px 4px;font-size:12px}
@@ -301,7 +304,9 @@ body[data-workspace=film] #camRigGroup{display:block}
     if (s === sig) return; sig = s;
     prog.checked = E.rigProgram; progLbl.hidden = !r;
     if (!r) {
-      rows.replaceChildren(el('div', { className: 'row edit' }, [el('button', { className: 'onoff on', textContent: 'BẬT', disabled: true }), el('span', { className: 'name', textContent: 'Cam 1' }, [el('small', { textContent: (p?.cameraKeys?.length || 0) + ' key' })])]));
+      const k1 = el('button', { className: 'keyBtn', textContent: 'Ghi key', title: 'Ghi góc đang nhìn thành key camera tại mốc hiện tại (K)' });
+      k1.onclick = () => $('camKey')?.click();
+      rows.replaceChildren(el('div', { className: 'row edit' }, [el('button', { className: 'onoff on', textContent: 'BẬT', disabled: true }), el('span', { className: 'name', textContent: 'Cam 1' }, [el('small', { textContent: (p?.cameraKeys?.length || 0) + ' key' })]), k1]));
       cuts.replaceChildren(); return;
     }
     rows.replaceChildren(...r.cams.map(c => {
@@ -313,8 +318,11 @@ body[data-workspace=film] #camRigGroup{display:block}
       const rn = el('button', { textContent: 'Đổi tên' }); rn.onclick = () => rename(c.id);
       const del = el('button', { textContent: 'Xoá', disabled: r.cams.length < 2 }); del.onclick = () => remove(c.id);
       const segs = segments().filter(x => x[2] === c.id);
-      const span = el('div', { className: 'span' }, segs.length ? [el('b', { textContent: 'Bật ' }), segs.map(x => x[0].toFixed(2) + '–' + x[1].toFixed(2) + ' s').join(', ')] : ['Tắt cả cảnh']);
-      return el('div', { className: 'row' + (c.id === r.edit ? ' edit' : '') }, [b, nm, rn, del, span]);
+      const kb = el('button', { className: 'keyBtn', textContent: 'Ghi key', title: 'Ghi góc đang nhìn thành key của ' + c.name + ' tại mốc hiện tại' });
+      kb.onclick = () => { if (E.keyCam(c.id)) render(); };
+      const onTxt = el('span', { className: 'on' }, segs.length ? [el('b', { textContent: 'Bật ' }), segs.map(x => x[0].toFixed(2) + '–' + x[1].toFixed(2) + ' s').join(', ')] : ['Tắt cả cảnh']);
+      const span = el('div', { className: 'span' }, [onTxt, rn, del]);
+      return el('div', { className: 'row' + (c.id === r.edit ? ' edit' : '') }, [b, nm, kb, span]);
     }));
     const list = (r.cuts || []).slice().sort((a, b) => a[0] - b[0]);
     if (!list.some(c => c[0] <= 1e-6)) list.unshift([0, r.cams[0].id]);
