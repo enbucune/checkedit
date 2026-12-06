@@ -65,10 +65,17 @@ test('khớp bị khoá: chấm đỏ nhỏ, luôn vẽ trên cùng', () => {
 test('Animation: xoay khung nhìn lúc đang phát không dừng timeline', () => {
   let e=readFileSync(new URL('engine.js',here),'utf8');
   assert.doesNotMatch(e,/if\(shotView\|\|mode!=='camera'\)playing=false;/);
-  assert.match(e,/if\(shotView\)playing=false;[^\n]*let s=pick\(e\);if\(s\)\{playing=false;/);
+  assert.match(e,/if\(shotView\)playing=false;[^\n]*:pick\(e\);if\(s\)\{playing=false;/);
 });
 
 test('Animation: bỏ nhóm trục X Y Z và Xoay quanh / Kéo / Bay trên thanh công cụ', () => {
   let c=readFileSync(new URL('workflow.css',here),'utf8');
   assert.match(c,/body\[data-workspace=animation\] #axisSeg,body\[data-workspace=animation\] #camSeg\{display:none!important\}/);
+});
+
+test('IK: chỉ bắt chấm IK đang hiện, chấm trước thắng, rê chuột sáng chấm, trượt không chọn tường', () => {
+  let e=readFileSync(new URL('engine.js',here),'utf8');
+  assert.match(e,/function ikPick\(e\)/);assert.match(e,/let s=mode==='ik'\?\(ikPick\(e\)\?\.sel\|\|null\)/);
+  assert.match(e,/Math\.abs\(d-best\.d\)<=4&&v\.z<best\.z/,'2 chấm chồng nhau: chấm nằm trước thắng');
+  assert.match(e,/hov=!drag&&ikHover===/);assert.match(e,/opacity:sel\?1:dim\?\.35:\.92/,'tay / chân phía sau mờ đi');
 });
