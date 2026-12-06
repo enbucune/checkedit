@@ -917,3 +917,10 @@ Tìm thấy khi rà Animation Studio. Thêm vật thể, chọn giây 2, gõ v�
 - Trước khi xuất, studio chờ model 3D của mọi nhân vật (và rừng, nếu có) nạp xong để không có khung bị thiếu.
 - Video depth và openpose giữ nguyên kiểu vẽ đơn giản cho AI đọc chuyển động.
 - Module `?v=1.0.0-rc.21.100`. Test: `tests/export-3d-rc21-70.test.mjs`.
+
+## RC21.71 — Nút Delete xoá keyframe
+
+- Nút "Xoá key" đổi thành **Delete** ở Animation Studio và Camera Studio. Menu ▾ giữ nguyên; nếu đã chọn xoá mọi key thì nút ghi rõ "Delete · mọi key tại mốc".
+- Sửa lỗi từ RC21.64: chọn một khớp thì nút xoá (và phím Delete) bị tắt dù khớp đó có key tại mốc.
+- Khi mốc chưa có key để xoá, nút vẫn nhìn rõ thay vì mờ gần như mất.
+- Module `?v=1.0.0-rc.21.101`. Test: `tests/delete-key-rc21-71.test.mjs`.

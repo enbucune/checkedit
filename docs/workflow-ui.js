@@ -67,10 +67,11 @@ function keyBar() {
   const sync = () => {
     if (film()) {
       save.main.textContent = '🎥 Ghi key camera'; save.main.title = $('camKey').title; save.main.classList.add('cam');
-      del.main.textContent = 'Xoá key camera'; del.main.title = 'Xoá key camera tại mốc này (Delete)';
+      del.main.textContent = 'Delete'; del.main.title = 'Xoá key camera tại mốc này (Delete)';
     } else {
       save.main.textContent = '◆ Ghi key · ' + SAVE[saveScope].label; save.main.title = SAVE[saveScope].tip + ' · ▾ để đổi'; save.main.classList.remove('cam');
-      del.main.textContent = 'Xoá key · ' + DEL[delScope].label; del.main.title = DEL[delScope].tip + ' (' + DEL[delScope].hint + ') · ▾ để đổi';
+      del.main.textContent = delScope === 'all' ? 'Delete · ' + DEL.all.label : 'Delete'; // RC21.71
+      del.main.title = DEL[delScope].tip + ' (' + DEL[delScope].hint + ') · ▾ để đổi';
     }
     save.main.disabled = !!saveSrc()?.disabled;
     del.main.disabled = !!delSrc()?.disabled;

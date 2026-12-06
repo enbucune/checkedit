@@ -46,3 +46,5 @@ body[data-workspace=animation] .tab[data-tab="edit"]>details:is(:has(#rc5Precisi
 #dots>.segBand.cam{top:34px}
 /* RC21.66 · Animation: bỏ nhóm trục X Y Z và nhóm Xoay quanh / Kéo / Bay / ⌂ trên thanh công cụ (kéo vòng màu để chọn trục; Camera Studio giữ nhóm camera; phím H vẫn về góc mặc định) */
 body[data-workspace=animation] #axisSeg,body[data-workspace=animation] #camSeg{display:none!important}
+/* RC21.71 · nút Delete luôn nhìn thấy, kể cả khi mốc này chưa có key để xoá */
+body.wf #wfDelBtn:disabled{opacity:.7!important}
