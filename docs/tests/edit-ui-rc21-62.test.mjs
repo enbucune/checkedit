@@ -69,3 +69,9 @@ test('RC21.65 · Đoạn giữa 2 key: ẩn bảng kiểu, giữ đường cong 
   assert.match(src('workflow.css'),/#segEases,#animeSource\{display:none!important\}/);
   assert.match(src('index.html'),/Kéo 2 chấm đỏ: dốc là nhanh/);
 });
+
+test('RC21.65 · Bàn tay + Khoá + Reset lên thanh công cụ, ẩn 2 nhóm ở panel', () => {
+  let u=src('edit-ui.js');
+  for(let s of ["id: 'quickPin'","'✋ Bàn tay ▾'","'↺ Reset ▾'","'independentResetLimb'","'clearPins'"])assert.ok(u.includes(s),s);
+  assert.match(u,/:has\(#handCard\),:has\(#pinCard\)/);
+});

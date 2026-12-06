@@ -28,6 +28,13 @@ if (E) {
 .transport .keynav small{font-size:11px;color:var(--muted)}
 #beatLoop.on{background:var(--accent2);border-color:var(--accent);color:#fff}
 #scopeLanes .scopeHint{padding:8px 10px;color:var(--muted);font-size:12px;border:1px dashed var(--line);border-radius:7px;margin:4px 0}
+.quickRow{display:flex;gap:6px;align-items:center}
+body[data-workspace=film] #amsQuick{display:none}
+#quickPin{padding:0 10px}#quickPin.on{background:#e5484d;border-color:#e5484d;color:#fff}
+.quickPop{min-width:230px;gap:6px!important;padding:8px!important}
+.quickPop .row{display:flex;gap:5px}.quickPop select{flex:1;min-width:0;height:28px}
+.quickPop #applyPreset{text-align:center!important;justify-content:center!important;background:var(--accent2)!important;color:#fff!important}
+body[data-workspace=animation] .tab[data-tab="edit"]>details:is(:has(#handCard),:has(#pinCard)){display:none!important}
 #gptBtn{background:#2b6b4f;border-color:#3d9a72;color:#fff;font-weight:600}
 ` }));
 
@@ -151,5 +158,39 @@ if (E) {
     const g = el('button', { id: 'gptBtn', textContent: '🤖 GPT dựng cảnh', title: 'Bước 1: Chép hướng dẫn → dán cho GPT kèm mô tả cảnh. Bước 2: dán mảng lệnh GPT trả về → Chạy. Bước 3: chép báo cáo gửi lại GPT nếu có ✖' });
     g.onclick = () => { jb.click(); g.blur(); };
     jb.before(g);
+  }
+
+  // ---------- RC21.65 · Bàn tay + Khoá lên thanh công cụ trên khung 3D ----------
+  const more = [...document.querySelectorAll('.tidyMenuBtn')].find(b => b.title?.startsWith('Công cụ khác'))?.closest('.tidyMenu');
+  if (more && $('pinSelBtn2') && $('handCard')) {
+    const pop = (label, title) => {
+      const wrap = el('div', { className: 'seg tidyMenu quickMenu' }), btn = el('button', { type: 'button', className: 'tidyMenuBtn', textContent: label, title }), box = el('div', { className: 'tidyPop quickPop', hidden: true });
+      const set = open => { box.hidden = !open; wrap.classList.toggle('open', open); };
+      btn.onclick = e => { e.stopPropagation(); set(box.hidden); };
+      document.addEventListener('pointerdown', e => { if (!wrap.contains(e.target)) set(false); });
+      document.addEventListener('keydown', e => { if (e.key === 'Escape') set(false); });
+      wrap.append(btn, box); return { wrap, box, set };
+    };
+    const pinBtn = el('button', { id: 'quickPin', type: 'button', textContent: '📌 Khoá', title: 'Bấm một khớp rồi bấm để khoá / mở khoá (phím O)' });
+    pinBtn.onclick = () => { $('pinSelBtn2').click(); pinBtn.blur(); };
+    const pinSeg = el('div', { className: 'seg quickSeg' }, [pinBtn]);
+    const hand = pop('✋ Bàn tay ▾', 'Dáng bàn tay tại mốc này');
+    hand.box.append(...$('handCard').querySelector('.stack').children);
+    $('applyPreset')?.addEventListener('click', () => hand.set(false));
+    const reset = pop('↺ Reset ▾', 'Đưa tay/chân hoặc cả tư thế về gốc, mở khoá');
+    for (const [id, t] of [['independentResetLimb', 'Reset tay / chân đang chọn'], ['independentResetPose', 'Reset tư thế'], ['clearPins', 'Mở khoá tất cả']]) {
+      const src = $(id); if (!src) continue;
+      const b = el('button', { type: 'button', textContent: t, title: src.title || t }); b.dataset.src = id;
+      b.onclick = () => { src.click(); reset.set(false); }; reset.box.append(b);
+    }
+    const quick = el('div', { id: 'amsQuick', className: 'quickRow' }, [pinSeg, hand.wrap, reset.wrap]);
+    more.after(quick);
+    setInterval(() => {
+      const src = $('pinSelBtn2'), on = src.classList.contains('on');
+      pinBtn.disabled = src.disabled; pinBtn.classList.toggle('on', on);
+      const t = on ? '🔓 Mở khoá' : '📌 Khoá'; if (pinBtn.textContent !== t) pinBtn.textContent = t;
+      pinBtn.title = src.disabled ? 'Bấm một khớp trước rồi bấm Khoá (phím O)' : src.textContent.trim() + ' (phím O)';
+      for (const b of reset.box.children) b.disabled = $(b.dataset.src)?.disabled;
+    }, 200);
   }
 }
