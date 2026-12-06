@@ -9,45 +9,45 @@
     "kind": "dragon-cave",
     "quality": "ultra",
     "seed": 42,
-    "mist": 0.55,
-    "rays": 0.9,
-    "reflection": 0.62,
+    "mist": 0.62,
+    "rays": 0.92,
+    "reflection": 0.64,
     "embers": 0.9,
-    "wind": 0.6
+    "wind": 0.4
   },
   {
     "op": "camera",
     "at": 0,
-    "azimuth": -3,
-    "elevation": 3,
-    "distance": 19,
+    "azimuth": 0,
+    "elevation": -3.5,
+    "distance": 20.5,
     "target": [
-      0.8,
-      2.4,
-      -3.5
+      0,
+      3.05,
+      -5.5
     ]
   },
   {
     "op": "camera",
     "at": 5,
-    "azimuth": -2,
-    "elevation": 4,
-    "distance": 15,
+    "azimuth": 0,
+    "elevation": -2,
+    "distance": 16,
     "target": [
-      0.8,
-      2.4,
-      -4.5
+      0.5,
+      2.9,
+      -6.5
     ]
   },
   {
     "op": "camera",
     "at": 11.5,
-    "azimuth": 8,
-    "elevation": 7,
-    "distance": 9,
+    "azimuth": 5,
+    "elevation": 2,
+    "distance": 10.5,
     "target": [
       1.5,
-      2.8,
+      3,
       -10
     ]
   },
