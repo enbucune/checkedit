@@ -119,7 +119,7 @@ const workspace=()=>document.body.dataset.workspace||'animation';
 const workspaceLayer=()=>workspace()==='film'?'c':'m';
 const allowsLayer=L=>workspace()!=='character'&&L===workspaceLayer();
 // Khoá bộ phận: giữ bàn chân / bàn tay đứng yên trong không gian khi chỉnh cả người (chỉ để chỉnh, không lưu vào JSON).
-let editingPinFrame=null;const pins=new Map(), pinGeo=new T.SphereGeometry(.05,16,12);
+let editingPinFrame=null;const pins=new Map(), pinGeo=new T.SphereGeometry(.022,14,10)/* RC21.66 · chấm đỏ nhỏ tại khớp bị khoá */;
 let ikDraftGoals=new Map();
 let loopWin=null/* RC21.62 · Lặp nhịp này [t0,t1] */, selected=null, draft=new Map(), camDraft=null, history=[], future=[], clipboard=null, rangeClip=null, revision=0;
 const canvas=renderer.domElement, ray=new T.Raycaster(), pointer=new T.Vector2();
@@ -363,7 +363,7 @@ function jointNameOf(a,g){for(let [n,j] of Object.entries(a.joints))if(j===g)ret
 function freeAncestors(a,n){let out=new Set();for(let g=a.joints[n]?.parent;g&&g!==a.root;g=g.parent){let k=jointNameOf(a,g);if(!k)break;if(pins.has(a.spec.id+'|'+k))break;out.add(k)}return out}
 function isUnder(a,n,top){for(let g=a.joints[n];g&&g!==a.root;g=g.parent)if(g===a.joints[top])return true;return false}
 function pinDepth(a,n){let d=0;for(let g=a.joints[n];g&&g!==a.root;g=g.parent)d++;return d}
-function addPin(a,n){let k=a.spec.id+'|'+n;if(pins.has(k)||!a.joints[n])return false;scene.updateMatrixWorld(true);let g=a.joints[n],r=/finger|toe/.test(n)?.4:1,marker=new T.Mesh(pinGeo,new T.MeshBasicMaterial({color:0xff3b5c,depthTest:false,transparent:true,opacity:.85}));marker.scale.setScalar(r);marker.renderOrder=1000;marker.position.copy(worldPos(g));scene.add(marker);
+function addPin(a,n){let k=a.spec.id+'|'+n;if(pins.has(k)||!a.joints[n])return false;scene.updateMatrixWorld(true);let g=a.joints[n],r=/finger|toe/.test(n)?.4:1,marker=new T.Mesh(pinGeo,new T.MeshBasicMaterial({color:0xff1f1f,depthTest:false,depthWrite:false,transparent:true,opacity:1}));marker.scale.setScalar(r);marker.renderOrder=1001;marker.position.copy(worldPos(g));scene.add(marker);
  editingPinFrame=frameOf(time);pins.set(k,{actor:a.spec.id,end:n,pos:worldPos(g),q:g.getWorldQuaternion(new T.Quaternion()),marker,solved:null});return true}
 function dropPin(k){let p=pins.get(k);if(!p)return;scene.remove(p.marker);p.marker.material.dispose();pins.delete(k)}
 function togglePin(actorId,end){if(!project||recording)return;let k=actorId+'|'+end,a=actors.find(a=>a.spec.id===actorId);if(!a)return;

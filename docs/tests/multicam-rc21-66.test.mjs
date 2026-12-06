@@ -56,3 +56,8 @@ test('đoạn giữa 2 key đang chỉnh độ mượt: 2 key sáng lên trên t
   assert.match(e,/segSig=sig;seg=s;segHi=s;/);assert.match(e,/function applySegHi\(\)/);assert.match(e,/updateActiveMarker\(\);applySegHi\(\);/);
   assert.match(c,/\.dot\.segEnd\{/);assert.match(c,/#dots>\.segBand\{/);
 });
+
+test('khớp bị khoá: chấm đỏ nhỏ, luôn vẽ trên cùng', () => {
+  let e=readFileSync(new URL('engine.js',here),'utf8');
+  assert.match(e,/pinGeo=new T\.SphereGeometry\(\.022,/);assert.match(e,/color:0xff1f1f,depthTest:false/);assert.match(e,/marker\.renderOrder=1001/);
+});

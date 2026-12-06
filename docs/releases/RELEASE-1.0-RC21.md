@@ -874,5 +874,6 @@ Tìm thấy khi rà Animation Studio. Thêm vật thể, chọn giây 2, gõ v�
 - **Xem bản dựng** (mặc định bật, luôn dùng khi phát): màn hình hiện cam đang BẬT theo từng mốc. Kéo góc lúc đang xem bản dựng thì chỉnh luôn cam đang lên hình.
 - **Xuất theo bản dựng**: video, GLB, gói AI, prompt và bake đều dùng đúng cam đang BẬT. Đổi cam là cắt cứng; trong mỗi đoạn, chuyển động của cam giữ đúng ở mọi frame.
 - **Đoạn giữa 2 keyframe sáng lên**: khi mục chỉnh độ mượt đang mở, 2 key ở hai đầu đoạn đang chỉnh sáng vàng trên timeline (cả hàng key lớn lẫn hàng của nhân vật / cam đang chọn), có dải vàng nối giữa, nên biết ngay đang chỉnh đoạn nào. Dùng được ở Animation Studio và Camera Studio.
+- **Khớp bị khoá có chấm đỏ nhỏ** ngay tại khớp, luôn vẽ trên cùng (không bị chấm vàng của khớp đang chọn che), nên nhìn là biết khớp nào đang khoá.
 - Dữ liệu: `project.cameraRig = {cams:[{id,name,keys}], cuts:[[giây, camId]], edit}`. Mảng `cameraKeys` vẫn là key của cam đang chỉnh, nên mọi công cụ camera cũ dùng tiếp được. Project cũ không có rig thì chạy như trước.
-- Module `?v=1.0.0-rc.21.88`.
+- Module `?v=1.0.0-rc.21.89`.
