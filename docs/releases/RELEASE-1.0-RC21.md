@@ -813,3 +813,15 @@ Tìm thấy khi rà Animation Studio. Thêm vật thể, chọn giây 2, gõ v�
 - `tests/scene-presets-rc21-59.test.mjs` (4 test): mọi preset tạo cảnh hợp lệ không ai xuyên vật thể; đổi cảnh `director-cave` sang 6 bối cảnh giữ nguyên 100% track nhân vật và va chạm có chủ đích, 0 lần xuyên vật thể; bỏ bối cảnh giữ đạo cụ người dùng; đổi ngược về hang.
 - Trên trình duyệt: hang → võ đường (cú đá giây 3,6 giữ nguyên) → hang → cảnh mới hẻm phố, không lỗi console.
 - 232 test qua. Phiên bản module `?v=1.0.0-rc.21.61`.
+
+## RC21.62 — Giao diện dễ dùng (đợt 1) + zoom theo con trỏ
+
+- **Thanh "Đang chỉnh"** (đầu panel phải, Animation Studio): `Nhân vật › Khớp` · `Frame N · t s` · chế độ **Xoay khớp / IK kéo / Di chuyển**.
+  - **Tự đổi chế độ** (mặc định bật): bấm cổ tay / cổ chân → IK; khớp khác → Xoay khớp; đang ở IK thì khuỷu, gối, thân, đầu giữ IK. Bấm nút chế độ để chọn tay — studio nhớ cho loại khớp đó trong phiên. Không đụng tới Camera / Di chuyển / Co giãn.
+  - **● Có chỉnh sửa chưa ghi · ◆ Ghi key (K)** hiện khi còn chỉnh sửa chưa thành key (khi tắt Auto-key). Bước frame / lặp nhịp sẽ nhắc trước khi bỏ chỉnh sửa.
+  - Không có bảng nút khớp: chọn khớp bằng cách bấm thẳng lên nhân vật.
+- **Hàng phát**: `‹ 1 frame` / `1 frame ›` (phím , .), nhãn **Key** trên nút nhảy key, **🔁 Lặp nhịp này** — lặp ±0,5 s quanh mốc ở 0,5×, bấm lại để tắt (trả tốc độ cũ).
+- **Tên rõ nghĩa**: `📂 Mở project`, `⬇ Tải project` (file .json) khác với `◆ Ghi key` (ghi tư thế vào timeline).
+- **🤖 GPT dựng cảnh** trên thanh trên: mở Bảng JSON (chép hướng dẫn → dán lệnh GPT trả về → chép báo cáo).
+- **Zoom theo con trỏ**: cuộn chuột / chụm trackpad zoom về đúng điểm dưới con trỏ (nhân vật / vật thể → sàn → mặt phẳng tâm nhìn), điểm đó đứng yên trên màn hình.
+- Kỹ thuật: `edit-ui.js` (overlay, nạp sau `workflow-ui.js`), cầu nối `globalThis.__amsEdit` trong engine (getter sống), `loopWin` trong vòng phát, `zoomAtCursor`. Test: `tests/edit-ui-rc21-62.test.mjs`.
