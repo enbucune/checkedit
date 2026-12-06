@@ -6,6 +6,7 @@ import {sceneModel} from './character-models.js';
 import {buildRiggedAsset,poseRiggedAsset} from './prop-rig.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { Sky } from 'three/addons/objects/Sky.js';
+import { isForest, buildForest, applyGround } from './forest.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
 // ---------- Texture vẽ bằng canvas (không cần tải file) ----------
@@ -189,7 +190,7 @@ export class Stage {
     const { scene } = this;
     for (const o of [...this.envGroup.children]) { this.envGroup.remove(o); o.traverse(x => { x.geometry?.dispose(); }); }
     scene.environment?.dispose?.();
-    scene.fog = null; scene.background = null;
+    scene.fog = null; scene.background = null; scene.backgroundIntensity = 1;
     this.kind = kind;
     const add = o => (this.envGroup.add(o), o);
     const ground = (map, color, rough = .85, rep = 8) => {
@@ -204,8 +205,14 @@ export class Stage {
       add(l.target); this.key = l; return l;
     };
     this.key = null;
+    this.envToken = (this.envToken || 0) + 1;
 
-    if (kind === 'day' || kind === 'dusk') {
+    if (isForest(kind)) { // RC21.69 · rừng ảnh thật (HDRI + texture + cây), tải dần rồi báo onChange để vẽ lại
+      const tok = this.envToken;
+      this.envIntensity = 1;
+      this.forestReady = buildForest(this, kind, { ground: this.ground, alive: () => this.envToken === tok && this.kind === kind, done: () => this.onChange?.() })
+        .catch(e => { if (this.envToken === tok) this.onError?.(e); });
+    } else if (kind === 'day' || kind === 'dusk') {
       const sky = new Sky(); sky.scale.setScalar(90);   // nằm trong tầm xa của camera ams (far = 100)
       const u = sky.material.uniforms;
       const elev = kind === 'day' ? 38 : 4, az = kind === 'day' ? 140 : 250;
@@ -259,6 +266,13 @@ export class Stage {
       scene.fog = new THREE.Fog('#2a2d33', 20, 60);
     }
     scene.environmentIntensity = this.envIntensity;
+  }
+
+  // RC21.69 · đổi mặt đất rừng (không dựng lại cả bối cảnh)
+  setGround(name) {
+    this.ground = name;
+    const m = this.envGroup.children.find(o => o.userData.forestGround);
+    return m ? applyGround(m, name).then(() => this.onChange?.()) : Promise.resolve();
   }
 
   // Khung bóng đổ bám theo nhân vật để bóng luôn nét.

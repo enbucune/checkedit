@@ -899,3 +899,13 @@ Tìm thấy khi rà Animation Studio. Thêm vật thể, chọn giây 2, gõ v�
 
 - Bỏ nút "GPT dựng cảnh" trên thanh trên cùng. Bảng JSON vẫn mở bằng nút `{ } JSON` như cũ.
 - Module `?v=1.0.0-rc.21.97`.
+
+## RC21.69 — Bối cảnh rừng ảnh thật
+
+- Ô chọn ánh sáng có thêm **Rừng hoàng hôn**, **Rừng u tối**, **Rừng buổi sáng**. Mỗi loại dùng ảnh HDRI thật làm bầu trời và ánh sáng (Poly Haven, CC0), kèm một đèn nắng để có bóng đổ.
+- Chọn rừng thì hiện thêm ô **Mặt đất**: Đất lá rừng, Đất rừng lẫn đá, Nền đá. Đây là texture PBR thật (màu, độ nổi, độ nhám), mỗi ô texture khoảng 3 m.
+- Vùng giữa bán kính 6,5 m phẳng ở độ cao 0 để nhân vật đứng. Ra ngoài là đồi thấp nhô dần.
+- Khoảng 46 cây tự sinh bằng EZ-Tree (sồi, thông, tần bì, dương; MIT, nạp từ CDN), rải từ 9,5 m trở ra.
+- Lựa chọn ánh sáng và mặt đất giờ được lưu vào cảnh (`studio.lighting`, `studio.ground`), mở lại vẫn giữ.
+- Mục Bối cảnh: "Rừng chiều" (cây khối hộp) đổi thành **Rừng (ảnh thật · HDRI)**.
+- File: `3d/forest.js`, `3d/forest/` (12 file, 15 MB, nguồn ghi ở `3d/forest/NGUON.md`). Module `?v=1.0.0-rc.21.99`. Test: `tests/forest-rc21-69.test.mjs`.

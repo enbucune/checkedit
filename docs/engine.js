@@ -1032,7 +1032,8 @@ CAM_HINT.orbit+=' · bấm khớp để chỉnh';
 // Đây là chế độ xem duy nhất: khung ams chạy ẩn làm bộ điều khiển (dữ liệu, IK, khoá chân),
 // còn mọi thứ người dùng thấy và bấm (chọn khớp, vòng xoay XYZ, đánh dấu) bám theo xương của nhân vật 3D.
 {
- const ENVS=[['studio','Studio'],['dojo','Võ đường'],['day','Ban ngày'],['dusk','Hoàng hôn'],['night','Đêm trăng']];
+ const ENVS=[['studio','Studio'],['dojo','Võ đường'],['day','Ban ngày'],['dusk','Hoàng hôn'],['night','Đêm trăng'],['forest-sunset','Rừng hoàng hôn'],['forest-dark','Rừng u tối'],['forest-morning','Rừng buổi sáng']];
+ const GROUNDS=[['forest_floor','Đất lá rừng'],['forest_ground_04','Đất rừng lẫn đá'],['rock_ground_02','Nền đá']],FOREST_GROUND={'forest-sunset':'forest_floor','forest-dark':'forest_ground_04','forest-morning':'rock_ground_02'};
  let charKey='',on=true,lib=null,loading=null,stage=null,group3d=null,propKey='',exporting3d=false,atmo=null,atmoKey='';
  let objModelEpoch=0;const rigs=new Map(),templates=new Map(),pendingModels=new Map(),failedModels=new Map();
   const markScene=new T.Scene(),markGeo=new T.SphereGeometry(1,20,14);
@@ -1041,16 +1042,18 @@ CAM_HINT.orbit+=' · bấm khớp để chỉnh';
  markScene.add(markSel,markHov);
  const _p=new T.Vector3(),_q=new T.Quaternion(),_s=new T.Vector3();
  // ---- thanh công cụ ----
- const css=document.createElement('style');css.textContent='#p3dBar{display:flex;gap:6px;align-items:center}#p3dBar select{max-width:130px}body:not(.rig-light) label:has(#showOutlines),body:not(.rig-light) label:has(#showParts){display:none}';document.head.append(css);
+ const css=document.createElement('style');css.textContent='#p3dBar{display:flex;gap:6px;align-items:center}#p3dBar select{max-width:130px}#p3dBar select:first-child,#groundSel{max-width:none}body:not(.rig-light) label:has(#showOutlines),body:not(.rig-light) label:has(#showParts){display:none}';document.head.append(css);
   const bar=document.createElement('div');bar.id='p3dBar';
  const envSel=document.createElement('select');envSel.title='Bối cảnh 3D';for(let [v,l] of ENVS)envSel.append(new Option(l,v));
+ /* RC21.69 · mặt đất rừng: chỉ hiện khi chọn ánh sáng rừng */const groundSel=document.createElement('select');groundSel.id='groundSel';groundSel.title='Mặt đất của rừng';groundSel.hidden=true;for(let [v,l] of GROUNDS)groundSel.append(new Option(l,v));
+ const syncGround=()=>{let f=!!FOREST_GROUND[envSel.value];groundSel.hidden=!f;if(f)groundSel.value=project?.studio?.ground||FOREST_GROUND[envSel.value]};
  const modelSummary=document.createElement('span');modelSummary.className='hint';modelSummary.id='sceneModelSummary';modelSummary.title='Đổi model trong Character Studio';
  /* RC21.59 · menu Bối cảnh: cảnh mới / đổi bối cảnh giữ nhân vật + chuyển động / bỏ bối cảnh */const caveBtn=document.createElement('select');caveBtn.id='sceneryMenu';caveBtn.title='Tạo cảnh mới với bối cảnh dựng sẵn, đổi bối cảnh (giữ nhân vật và chuyển động) hoặc bỏ bối cảnh · Ctrl+Z để hoàn tác';{caveBtn.append(new Option('🌄 Bối cảnh…',''));let g1=document.createElement('optgroup'),g2=document.createElement('optgroup'),g3=document.createElement('optgroup');g1.label='Cảnh mới (thay cảnh hiện tại)';g2.label='Đổi bối cảnh · giữ nhân vật & chuyển động';g3.label='Khác';g1.append(new Option('Hang rồng · Cinematic (cảnh mẫu)','new:cave-sample'));for(let [k,v] of Object.entries(SCENE_PRESETS)){if(k!=='cave')g1.append(new Option(v.label,'new:'+k));g2.append(new Option(v.label,'swap:'+k))}g3.append(new Option('Bỏ bối cảnh · giữ nhân vật & chuyển động','clear'));caveBtn.append(g1,g2,g3)}
  caveBtn.onchange=async()=>{let v=caveBtn.value;caveBtn.value='';if(!v||!project||recording||exporting)return;let [act,kind]=v.split(':'),label=act==='clear'?'':(kind==='cave-sample'?'Hang rồng · Cinematic':SCENE_PRESETS[kind].label);
   if(act==='new'&&!confirm(`Tạo cảnh mới "${label}"? Cảnh hiện tại sẽ được thay (Ctrl+Z để quay lại).`))return;
   try{say('Đang dựng bối cảnh…');await new Promise(r=>setTimeout(r,30));let q,t=act==='new'?0:time;if(v==='new:cave-sample'){let r=await fetch('./samples/dragon-cave.json');if(!r.ok)throw Error('Không tìm thấy cảnh');q=await r.json()}else if(act==='new'){q=newScene(kind,{duration:project.duration||10});if(project.library)q.library=project.library}else if(act==='swap')q=swapScenery(structuredClone(project),kind);else q=clearScenery(structuredClone(project));
    snapshot();if(act==='new')viewCam=null;load(q);if(!viewCam)viewCam=cameraState(0);seek(t);autoSave();say(act==='clear'?'Đã bỏ bối cảnh · nhân vật và chuyển động giữ nguyên · Ctrl+Z để hoàn tác':act==='swap'?`Đã đổi bối cảnh sang ${label} · nhân vật và chuyển động giữ nguyên · Ctrl+Z để hoàn tác`:`Đã tạo cảnh mới: ${label} · Ctrl+Z để hoàn tác`)}catch(e){say('Bối cảnh: '+e.message)}};const qSel=document.createElement('select');qSel.title='Chất lượng môi trường';for(let [v,l] of [['low','Low · M1'],['high','High'],['ultra','Ultra · Cinematic']])qSel.append(new Option(l,v));qSel.onchange=()=>{if(!project?.environment||recording||exporting)return;snapshot();project.environment.quality=qSel.value;autoSave();invalidate();};const fxBtn=document.createElement('button');fxBtn.textContent='FX hang';const fxPanel=document.createElement('div');fxPanel.hidden=true;fxPanel.style.cssText='position:fixed;top:92px;right:20px;z-index:100;background:var(--panel,#202833);padding:12px;border:1px solid #536275;border-radius:8px;';for(let [k,label,def] of [['reflection','Phản chiếu',.48],['mist','Sương',.55],['rays','Tia sáng',.9],['embers','Tàn lửa',.8],['wind','Gió',.45]]){let row=document.createElement('label'),input=document.createElement('input');row.style.display='block';input.type='range';input.min=0;input.max=1;input.step=.05;input.dataset.fx=k;input.value=def;input.onchange=()=>{if(!project?.environment||recording||exporting)return;snapshot();project.environment[k]=+input.value;autoSave();invalidate();};row.append(label,' ',input);fxPanel.append(row)}fxBtn.onclick=()=>{if(!project?.environment)return;for(let i of fxPanel.querySelectorAll('input'))i.value=project.environment[i.dataset.fx]??({reflection:.48,embers:.8,wind:.45}[i.dataset.fx]);fxPanel.hidden=!fxPanel.hidden};document.body.append(fxPanel);const eGLB=document.createElement('button');eGLB.textContent='GLB hang';eGLB.onclick=async()=>{if(!project?.environment||recording||exporting)return;eGLB.disabled=true;try{let b=await globalThis.__amsP3D.exportEnvironment();save(new Blob([b],{type:'model/gltf-binary'}),'environment.glb');say('Đã xuất environment.glb (mesh tĩnh)')}catch(e){say('GLB: '+e.message)}finally{eGLB.disabled=false}};const refBtn=document.createElement('button');refBtn.textContent='Góc ảnh gốc';refBtn.title='Đưa camera xem về góc chụp mẫu của hang (camera quay: về key đầu)';refBtn.onclick=()=>{if(!project?.environment||recording)return;if(shotView){camDraft=null;seek(0)}else{viewCam=[0,-3.5,20.5,0,3.05,-5.5,DEFAULT_LENS];invalidate()}};/* RC21.56 */
- bar.append(envSel,caveBtn,qSel,fxBtn,refBtn,eGLB,modelSummary);$('record').parentElement.before(bar);$('record').title='Xuất video 3D theo từng frame (khổ chọn ở tab Xuất)';
+ bar.append(envSel,groundSel,caveBtn,qSel,fxBtn,refBtn,eGLB,modelSummary);$('record').parentElement.before(bar);$('record').title='Xuất video 3D theo từng frame (khổ chọn ở tab Xuất)';
  const say=m=>{$('status').textContent=m};
  function renderChars(){modelSummary.textContent=actors.map(a=>a.spec.id+': '+modelName(a.spec)).join(' · ');}
  // Shared cache: Character Studio and scene use the same source, separate skeleton instances.
@@ -1061,12 +1064,12 @@ CAM_HINT.orbit+=' · bấm khớp để chỉnh';
   const [R,S,LM]=await Promise.all([import('./3d/retarget.js'),import('./3d/stage.js'),import('./3d/lens.js')]);
   lib={R,S};if(!stage){lens=new LM.LensFX(renderer);
   renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;
-  stage=new S.Stage(renderer);group3d=new T.Group();group3d.visible=false;scene.add(group3d);group3d.add(stage.envGroup,stage.propGroup);
+  stage=new S.Stage(renderer);stage.onChange=()=>{envIntensity(group3d);invalidate()};stage.onError=e=>say('Bối cảnh rừng: '+e.message);stage.ground=project?.studio?.ground;group3d=new T.Group();group3d.visible=false;scene.add(group3d);group3d.add(stage.envGroup,stage.propGroup);
   if(project?.studio?.lighting&&[...envSel.options].some(o=>o.value===project.studio.lighting))envSel.value=project.studio.lighting;setEnv(envSel.value,false);}
   await ensureModel('Xbot');
   renderChars();say('3D sẵn sàng · Lăn chuột / 2 ngón dọc: zoom · Shift+cuộn: dịch · Alt+cuộn: xoay · nhấp đúp để đặt tâm xoay');invalidate()})().catch(e=>{loading=null;say('Không nạp được 3D: '+e.message);throw e}))}
  function envIntensity(root){let k=(project?.environment?.kind==='dragon-cave'?.45:(stage?.envIntensity??1))*LS.amb;root.traverse(o=>{if(!o.isMesh)return;for(let m of [].concat(o.material))if(m&&'envMapIntensity' in m)m.envMapIntensity=k})}
- function setEnv(v,force=true){stage.setEnvironment(v);envDefaults(force);envIntensity(group3d);invalidate()}
+ function setEnv(v,force=true){if(FOREST_GROUND[v])stage.ground=project?.studio?.ground||FOREST_GROUND[v];syncGround();stage.setEnvironment(v);envDefaults(force);envIntensity(group3d);invalidate()}
  function rigFor(a){let id=modelId(a.spec),key=rigKey(a.spec),r=rigs.get(a.spec.id);if(r&&r.key===key){scaleRig(r.rig,a.spec.bodyScale||1);tintRig(r.rig,a.spec);return r.rig}if(r){disposeRig(r.rig);rigs.delete(a.spec.id)}
   if(!templates.has(id)){if(!failedModels.has(id))ensureModel(id).catch(()=>{});return null;}
   if(failedModels.has(key))return null;
@@ -1243,7 +1246,8 @@ CAM_HINT.orbit+=' · bấm khớp để chỉnh';
  // Động tác có sẵn của Xbot (idle, walk, run, agree, headShake + 2 tư thế), chuyển sẵn sang khớp ams.
  // Gộp vào "Thư viện của anh" một lần; xoá trong thư viện thì không tự thêm lại.
  (async()=>{const KEY='ams:xbotlib:v2';if(localStorage.getItem(KEY))return;try{let j=await (await fetch('./3d/xbot-motions.json?v=2')).json();for(let kind of ['poses','motions'])for(let k of Object.keys(myLib[kind]))if(/^Xbot · /.test(k))delete myLib[kind][k];let r=mergeLibrary(myLib,j);if(saveMyLib()){localStorage.setItem(KEY,'1');refreshMy();say(`Đã thêm ${r.added} động tác/tư thế Xbot vào Thư viện của anh (★ Xbot · …)`)}}catch(e){console.warn('Không nạp được động tác Xbot',e)}})();
- envSel.onchange=()=>{envSel.blur();if(stage)setEnv(envSel.value)};
+ envSel.onchange=()=>{envSel.blur();/* RC21.69 · lưu lựa chọn vào cảnh */if(project&&project.studio?.lighting!==envSel.value){project.studio={...(project.studio||{}),lighting:envSel.value};delete project.studio.ground;autoSave()}if(stage)setEnv(envSel.value)};
+ groundSel.onchange=()=>{groundSel.blur();if(!project)return;project.studio={...(project.studio||{}),ground:groundSel.value};autoSave();stage?.setGround(groundSel.value)};
  // ---- xuất video 3D theo từng frame (thay cho ghi màn hình khi đang bật 3D) ----
  let cancel=false;
  async function export3D(){hideGPU();if(exporting3d){cancel=true;return}if(!lib){say('3D đang nạp, thử lại sau giây lát');return}

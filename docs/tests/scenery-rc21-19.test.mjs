@@ -14,7 +14,7 @@ const build=cmds=>{let f=tmp+'/c'+Math.random().toString(36).slice(2)+'.json',o=
 test('lighting: ghi studio.lighting, từ chối giá trị lạ, giữ các trường studio khác',()=>{
  let {project:p,results}=runCommands({fps:30,duration:2,characters:[],objects:[],tracks:[],studio:{title:'X'}},[{op:'lighting',value:'dusk'},{op:'lighting',value:'moon'}]);
  assert.deepEqual(p.studio,{title:'X',lighting:'dusk'});assert.equal(results[1].ok,false);assert.match(results[1].error,/studio\/dojo\/day\/dusk\/night/);
- assert.deepEqual(Object.keys(LIGHTINGS),['studio','dojo','day','dusk','night']);
+ assert.deepEqual(Object.keys(LIGHTINGS),['studio','dojo','day','dusk','night','forest-sunset','forest-dark','forest-morning']);
 });
 
 test('world: cùng kết quả với nút World Builder, trả chỉ số + tên, có dịch và tỷ lệ',()=>{

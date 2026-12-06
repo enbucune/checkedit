@@ -13,7 +13,7 @@ export const SCENE_PRESETS={
   {op:'object',name:'Giá binh khí',desc:'giá gỗ cắm côn, thương, kiếm gỗ',size:[1.6,1.6,.4],position:[3.8,.8,-3.9],color:'#6b4a2e'}]},
  alley:{label:'Hẻm phố đêm',cmds:[{op:'lighting',value:'night'},floor('đường nhựa ướt sau mưa, vũng nước phản chiếu đèn neon','#26282e',[8,.1,16]),{op:'world',kind:'alley',z:-1},
   {op:'object',name:'Biển neon',desc:'biển neon hồng chữ BAR nhấp nháy',size:[1.2,.5,.08],position:[1.85,3,-2],rotation:-90,color:'#ff4fa3'}]},
- forest:{label:'Rừng chiều',cmds:[{op:'lighting',value:'dusk'},floor('đất rừng phủ lá khô nâu cam, rễ cây nổi','#5a4630'),{op:'world',kind:'forest',scale:1.25}]},
+ forest:{label:'Rừng (ảnh thật · HDRI)',cmds:[{op:'lighting',value:'forest-sunset'}]},/* RC21.69 · cây, đồi, đất do bối cảnh 3D vẽ, vùng giữa 13 m phẳng cho nhân vật */
  temple:{label:'Đền bậc đá (hoàng hôn)',cmds:[{op:'lighting',value:'dusk'},floor('sân cỏ trước đền, lối đá rải sỏi','#3f5a32'),{op:'world',kind:'stairs',z:3},
   {op:'object',name:'Thềm đá',desc:'thềm đá xám trước cổng đền, rêu ở mép',size:[3,.84,2.4],position:[0,.42,6.12],color:'#8793a0',terrain:true},
   {op:'object',name:'Cổng đền',desc:'cổng tam quan gỗ lim sơn son, mái ngói rêu phong',shape:'house',size:[4,3.6,1],position:[0,2.64,7.6],color:'#7a2e22'}]},
