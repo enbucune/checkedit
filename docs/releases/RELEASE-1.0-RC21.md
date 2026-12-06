@@ -783,3 +783,13 @@ Tìm thấy khi rà Animation Studio. Thêm vật thể, chọn giây 2, gõ v�
 **Kiểm tra**
 - `tests/gpt-guide-rc21-22.test.mjs` (9 test): 3 ví dụ trong hướng dẫn chạy 0 lỗi 0 vấn đề, mọi tên tư thế / chuyển động / bộ cảnh / lệnh nêu trong hướng dẫn có thật, số khối của `world` khớp, `reset`, lọc JSON từ câu trả lời chat, báo cáo bắt lệnh sai và xuyên vật thể, `frame` trên bục, nút có ở cả hai bản HTML.
 - 215 test qua. Phiên bản module `?v=1.0.0-rc.21.52`.
+
+### RC21.58 — Báo cáo cho GPT: cảnh báo nhẹ hiện ⚠, không bắt sửa
+
+**Vì sao:** cảnh `director-cave` chạy đúng cả 4 nhịp combo nhưng báo cáo vẫn ghi "4 vấn đề cần sửa" với dấu ✖ cho `FOOT_SCUFF` (chân cạ sàn ở bước tiến ngắn). GPT sẽ cố sửa thứ nó không sửa được bằng lệnh và có thể làm hỏng nhịp đòn.
+
+- `sceneReport`: lỗi chuyển động mức `warning` và cảnh báo của validator giờ là **⚠**, đếm riêng (`warnings`), không tính vào `problems`. ✖ chỉ còn cho: lệnh lỗi, đòn không trúng, né hụt, `expect` không đạt, lỗi chuyển động mức `error`, xuyên vật thể.
+- Báo cáo có dòng dặn: ⚠ là cảnh báo nhẹ, không bắt buộc sửa, đừng đổi đòn/nhịp chỉ vì ⚠. Chỉ khi còn ✖ mới có câu "Hãy sửa đúng các mục ✖".
+- Bảng JSON: "✓ 12 lệnh hợp lệ, không có vấn đề cần sửa · ⚠ 4 cảnh báo nhẹ (không bắt buộc sửa)".
+- `huong-dan-gpt.md` B10 giải thích ✖ / ⚠ / ✔.
+- Thêm 1 test (228 test qua). Phiên bản module `?v=1.0.0-rc.21.58`.

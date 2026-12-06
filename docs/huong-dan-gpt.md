@@ -215,7 +215,12 @@ Chỉ số vật thể đếm từ 0 theo thứ tự tạo, **kể cả các kh�
 
 ### B10. Khi người dùng dán "BÁO CÁO TỪ AI MOTION STUDIO"
 
-Báo cáo liệt kê các dòng ✖ (lỗi) và ⚠ (cảnh báo) do app đo thật. Cách đọc và sửa:
+Báo cáo liệt kê các dòng do app đo thật:
+- **✖ = phải sửa** (lệnh lỗi, đòn không trúng, né hụt, `expect` không đạt, xuyên vật thể, lỗi chuyển động nặng).
+- **⚠ = cảnh báo nhẹ, KHÔNG bắt buộc sửa** (ví dụ `FOOT_SCUFF` chân cạ sàn ở bước tiến ngắn). Cảnh vẫn dùng được. Đừng đổi đòn, khoảng cách hay nhịp chỉ vì ⚠; chỉ sửa ⚠ khi người dùng yêu cầu.
+- **✔ = đã đạt**, giữ nguyên.
+
+Cách sửa các mục ✖:
 
 | Báo cáo nói | Sửa |
 |---|---|

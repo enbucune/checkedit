@@ -93,3 +93,14 @@ test('Bảng JSON có nút chép hướng dẫn và nút chép báo cáo ở c�
   let e=readFileSync(new URL('engine.js',here),'utf8');
   assert.match(e,/huong-dan-gpt\.md/);
 });
+
+test('RC21.58 · cảnh báo nhẹ (FOOT_SCUFF) hiện ⚠, không tính là vấn đề cần sửa', async () => {
+  const cmds=JSON.parse(readFileSync(new URL('samples/director-cave.commands.json',here),'utf8'));
+  let r=runCommands(null,cmds),rep=sceneReport(r.project,cmds,r.results);
+  assert.equal(rep.problems,0,rep.text);
+  assert.ok(rep.warnings>=1,rep.text);
+  assert.ok(rep.lines.some(l=>l.startsWith('⚠ FOOT_SCUFF')),rep.text);
+  assert.ok(!rep.lines.some(l=>l.startsWith('✖')),rep.text);
+  assert.match(rep.text,/KHÔNG bắt buộc sửa/);
+  assert.doesNotMatch(rep.text,/Hãy sửa đúng các mục ✖/);
+});
