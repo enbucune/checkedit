@@ -44,3 +44,5 @@ body[data-workspace=animation] .tab[data-tab="edit"]>details:is(:has(#rc5Precisi
 .dot.segEnd{background:#ffe06b!important;opacity:1!important;outline:2px solid #fff6c8;outline-offset:1px;box-shadow:0 0 10px 3px #ffe06bcc;z-index:3}
 #dots>.segBand{position:absolute;top:11px;height:4px;background:#ffe06b66;border-radius:2px;pointer-events:none}
 #dots>.segBand.cam{top:34px}
+/* RC21.66 · Animation: bỏ nhóm trục X Y Z và nhóm Xoay quanh / Kéo / Bay / ⌂ trên thanh công cụ (kéo vòng màu để chọn trục; Camera Studio giữ nhóm camera; phím H vẫn về góc mặc định) */
+body[data-workspace=animation] #axisSeg,body[data-workspace=animation] #camSeg{display:none!important}

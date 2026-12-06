@@ -67,3 +67,8 @@ test('Animation: xoay khung nhìn lúc đang phát không dừng timeline', () =
   assert.doesNotMatch(e,/if\(shotView\|\|mode!=='camera'\)playing=false;/);
   assert.match(e,/if\(shotView\)playing=false;[^\n]*let s=pick\(e\);if\(s\)\{playing=false;/);
 });
+
+test('Animation: bỏ nhóm trục X Y Z và Xoay quanh / Kéo / Bay trên thanh công cụ', () => {
+  let c=readFileSync(new URL('workflow.css',here),'utf8');
+  assert.match(c,/body\[data-workspace=animation\] #axisSeg,body\[data-workspace=animation\] #camSeg\{display:none!important\}/);
+});

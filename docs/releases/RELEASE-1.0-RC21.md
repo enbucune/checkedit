@@ -876,5 +876,6 @@ Tìm thấy khi rà Animation Studio. Thêm vật thể, chọn giây 2, gõ v�
 - **Đoạn giữa 2 keyframe sáng lên**: khi mục chỉnh độ mượt đang mở, 2 key ở hai đầu đoạn đang chỉnh sáng vàng trên timeline (cả hàng key lớn lẫn hàng của nhân vật / cam đang chọn), có dải vàng nối giữa, nên biết ngay đang chỉnh đoạn nào. Dùng được ở Animation Studio và Camera Studio.
 - **Khớp bị khoá có chấm đỏ nhỏ** ngay tại khớp, luôn vẽ trên cùng (không bị chấm vàng của khớp đang chọn che), nên nhìn là biết khớp nào đang khoá.
 - **Animation Studio: xoay / kéo khung nhìn lúc đang phát thì timeline chạy tiếp** để xem chuyển động từ nhiều góc. Chỉ dừng khi bấm trúng nhân vật / vật để chỉnh.
+- **Animation Studio: bỏ nhóm trục X Y Z và nhóm Xoay quanh / Kéo / Bay / ⌂** trên thanh công cụ (chọn trục bằng cách kéo vòng màu; phím H vẫn về góc nhìn mặc định). Camera Studio giữ nhóm Xoay quanh / Kéo / Bay.
 - Dữ liệu: `project.cameraRig = {cams:[{id,name,keys}], cuts:[[giây, camId]], edit}`. Mảng `cameraKeys` vẫn là key của cam đang chỉnh, nên mọi công cụ camera cũ dùng tiếp được. Project cũ không có rig thì chạy như trước.
-- Module `?v=1.0.0-rc.21.90`.
+- Module `?v=1.0.0-rc.21.91`.
