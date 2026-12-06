@@ -924,3 +924,9 @@ Tìm thấy khi rà Animation Studio. Thêm vật thể, chọn giây 2, gõ v�
 - Sửa lỗi từ RC21.64: chọn một khớp thì nút xoá (và phím Delete) bị tắt dù khớp đó có key tại mốc.
 - Khi mốc chưa có key để xoá, nút vẫn nhìn rõ thay vì mờ gần như mất.
 - Module `?v=1.0.0-rc.21.101`. Test: `tests/delete-key-rc21-71.test.mjs`.
+
+## RC21.72 — Xoá ghi chú bằng Delete
+
+- Bấm vào ghi chú trên timeline để chọn (viền vàng), rồi bấm nút **Delete** hoặc phím Delete để xoá. Chỉ ghi chú bị xoá, keyframe giữ nguyên; hoàn tác được.
+- Nhấp đúp để sửa, xoá hết chữ rồi OK cũng xoá ghi chú (trước đây để lại ghi chú rỗng). Chuột phải vẫn xoá như cũ.
+- Module `?v=1.0.0-rc.21.103`. Test: `tests/delete-note-rc21-72.test.mjs`.

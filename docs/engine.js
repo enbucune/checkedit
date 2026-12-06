@@ -259,6 +259,7 @@ window.addEventListener('keydown',e=>{
  if(c==='KeyO'){e.preventDefault();if(!e.repeat)(e.shiftKey?clearPins():togglePinSelected());return}
  if(c==='Digit0'||c==='Numpad0'){e.preventDefault();if(!e.repeat)setShotView(!shotView);return}
  if(c==='Space'||e.key===' '){e.preventDefault();if(!e.repeat)togglePlay();return}
+ if((c==='Delete'||c==='Backspace')&&!e.shiftKey&&noteSelected()){e.preventDefault();if(!e.repeat)deleteNote();return}
  // RC21.18 · phím xoá làm đúng như menu Xoá key ▾: Delete = đang chọn (Camera Studio: key camera tại mốc), Shift+Delete = mọi key tại mốc, Ctrl/⌘+Delete = vùng chọn trên timeline.
  if(c==='Delete'||c==='Backspace'){e.preventDefault();if(e.repeat)return;if(workspace()==='film'||e.shiftKey)deleteKey();else $('scopeDelete').click();return}
  if(['KeyC','KeyV','KeyG','KeyT'].includes(c)){e.preventDefault();if(!e.repeat){if(c==='KeyC')copyPose();if(c==='KeyV')pastePose();if(c==='KeyG')$('ghost').checked=!$('ghost').checked;if(c==='KeyT')$('trail').checked=!$('trail').checked;}return}
@@ -584,7 +585,14 @@ $('pasteRange').onclick=()=>{let ts=selTimes();if(!ts.length)return;let delta=no
 $('scaleRange').onclick=()=>{let ts=selTimes(),k=parseFloat($('scaleFactor').value);if(ts.length<2||!(k>0)){$('status').textContent='Chọn ≥ 2 mốc và hệ số > 0 (0.5 = nhanh gấp đôi)';return}snapshot();let r=scaleRange(project,ts[0],ts.at(-1),k,{layer:LAYER_LIB[selLayer]});selFrames=new Set(ts.map(t=>fr(ts[0]+(t-ts[0])*k)));afterEdit(`Đã co giãn ×${k} · các key phía sau dời ${r.shift>=0?'+':''}${r.shift.toFixed(2)}s`);seek(time)};
 $('saveClip').onclick=()=>{if(selLayer==='c'){$('status').textContent='Đang chọn key camera · hãy chọn vùng trên hàng chuyển động';return}let id=needActor(),ts=selTimes();if(!id||ts.length<2){if(id)$('status').textContent='Chọn vùng ≥ 2 mốc';return}let name=prompt('Tên chuyển động (lưu vào thư viện của dự án):',id+'_clip');if(!name)return;snapshot();extractClip(project,id,ts[0],ts.at(-1),{name:name.trim(),label:name.trim()});fillMotions();$('motionSel').value=name.trim();afterEdit(`Đã lưu "${name}" (${(ts.at(-1)-ts[0]).toFixed(2)}s) vào thư viện chuyển động`)};
 // --- notes (motion intent) ---
-function renderNotes(){let el=$('notes');el.replaceChildren();el.classList.toggle('empty',!(project.notes||[]).length);for(let [i,n] of (project.notes||[]).entries()){let d=document.createElement('div');d.className='note';d.style.left=Math.min(100,n.t/project.duration*100)+'%';if(n.until!==undefined)d.style.width=Math.max(.6,(n.until-n.t)/project.duration*100)+'%';d.textContent=n.text;d.title=`${n.t.toFixed(2)}${n.until!==undefined?'–'+n.until.toFixed(2):''}s · ${n.text}\nBấm: tới · Nhấp đúp: sửa · Chuột phải: xoá`;d.style.top=(i%2)*15+'px';d.onclick=()=>seek(n.t);d.ondblclick=()=>{let t=prompt('Sửa ghi chú:',n.text);if(t==null)return;snapshot();n.text=t;afterEdit('Đã sửa ghi chú')};d.oncontextmenu=e=>{e.preventDefault();snapshot();project.notes.splice(i,1);afterEdit('Đã xoá ghi chú · Có thể hoàn tác')};el.append(d)}}
+// RC21.72 · bấm ghi chú = chọn (viền vàng), nút / phím Delete xoá ghi chú đang chọn; bấm chỗ khác hoặc phím khác = bỏ chọn
+let selNote=null;
+function pickNote(n){selNote=n;let k=n?project.notes.indexOf(n):-1;[...$('notes').children].forEach((x,j)=>x.classList.toggle('sel',j===k));document.dispatchEvent(new Event('ams:note'))}
+function noteSelected(){return !!selNote&&!recording&&!!project?.notes?.includes(selNote)}
+function deleteNote(n=selNote){let i=project?.notes?.indexOf(n)??-1;if(i<0||recording)return false;snapshot();project.notes.splice(i,1);pickNote(null);afterEdit('Đã xoá ghi chú · Có thể hoàn tác');return true}
+document.addEventListener('pointerdown',e=>{if(selNote&&!e.target.closest?.('.note,#wfDel'))pickNote(null)},true);
+window.addEventListener('keydown',e=>{if(selNote&&!['Delete','Backspace','Shift','Control','Meta','Alt'].includes(e.key))pickNote(null)},true);
+function renderNotes(){let el=$('notes');el.replaceChildren();el.classList.toggle('empty',!(project.notes||[]).length);for(let [i,n] of (project.notes||[]).entries()){let d=document.createElement('div');d.className='note'+(n===selNote?' sel':'');d.style.left=Math.min(100,n.t/project.duration*100)+'%';if(n.until!==undefined)d.style.width=Math.max(.6,(n.until-n.t)/project.duration*100)+'%';d.textContent=n.text;d.title=`${n.t.toFixed(2)}${n.until!==undefined?'–'+n.until.toFixed(2):''}s · ${n.text}\nBấm rồi Delete: xoá · Nhấp đúp: sửa`;d.style.top=(i%2)*15+'px';d.onclick=()=>{seek(n.t);pickNote(n);$('status').textContent='Đã chọn ghi chú · Delete để xoá · nhấp đúp để sửa'};d.ondblclick=()=>{let t=prompt('Sửa ghi chú:',n.text);if(t==null)return;if(!t.trim()){deleteNote(n);return}snapshot();n.text=t;afterEdit('Đã sửa ghi chú')};d.oncontextmenu=e=>{e.preventDefault();deleteNote(n)};el.append(d)}}
 function doNote(){if(!project||recording)return;let ts=selTimes(),text=prompt('Ghi chú ý đồ tại '+nowT().toFixed(2)+'s (vd: A đấm thẳng, B né trái):');if(!text)return;snapshot();addNote(project,{t:ts.length>1?ts[0]:nowT(),until:ts.length>1?ts.at(-1):undefined,text,actor:selected?.actor});afterEdit('Đã thêm ghi chú')}
 $('addNote').onclick=doNote;
 // --- automatic check & AI report ---
@@ -1411,7 +1419,7 @@ CAM_HINT.orbit+=' · bấm khớp để chỉnh';
  const oldSelect=select;select=function(s){oldSelect(s);if(project){refreshLanes();syncStatus();invalidate()}};
  new ResizeObserver(()=>{paintFrame=-1;paintLanes()}).observe(lanes);
  // Expose scoped editing to existing console automation without altering schema.
- Object.assign(window.ams,{selectJoint:pickJoint,seek,saveSelected:()=>commit('selected'),scopeFrames:()=>scopeFrames(project,scope()),saveChanged:()=>commit('changed'),saveAuto:()=>commit()});
+ Object.assign(window.ams,{noteSelected,deleteNote:()=>deleteNote(),selectJoint:pickJoint,seek,saveSelected:()=>commit('selected'),scopeFrames:()=>scopeFrames(project,scope()),saveChanged:()=>commit('changed'),saveAuto:()=>commit()});
 }
 
 // v0.34 coordinated IK: the existing hinge solver remains authoritative for each limb.

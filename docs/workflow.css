@@ -48,3 +48,5 @@ body[data-workspace=animation] .tab[data-tab="edit"]>details:is(:has(#rc5Precisi
 body[data-workspace=animation] #axisSeg,body[data-workspace=animation] #camSeg{display:none!important}
 /* RC21.71 · nút Delete luôn nhìn thấy, kể cả khi mốc này chưa có key để xoá */
 body.wf #wfDelBtn:disabled{opacity:.7!important}
+/* RC21.72 · ghi chú đang chọn */
+.note.sel{outline:2px solid #ffe06b;z-index:2}

@@ -60,10 +60,11 @@ function keyBar() {
   const film = () => ws() === 'film';
   const saveSrc = () => film() ? $('camKey') : SAVE[saveScope].src ? $(SAVE[saveScope].src) : $('allKey');
   const delSrc = () => film() ? $('delKey') : $(DEL[delScope].src);
+  const noteSel = () => !!window.ams?.noteSelected?.(); // RC21.72 · ghi chú đang chọn thì Delete xoá ghi chú
   const doSave = () => { if (film()) $('camKey').click(); else SAVE[saveScope].run() };
   const doDel = () => { const b = delSrc(); if (b && !b.disabled) b.click() };
   save.main.onclick = () => { doSave(); save.main.blur() };
-  del.main.onclick = () => { doDel(); del.main.blur() };
+  del.main.onclick = () => { if (noteSel()) window.ams.deleteNote(); else doDel(); del.main.blur() };
   const sync = () => {
     if (film()) {
       save.main.textContent = '🎥 Ghi key camera'; save.main.title = $('camKey').title; save.main.classList.add('cam');
@@ -75,6 +76,7 @@ function keyBar() {
     }
     save.main.disabled = !!saveSrc()?.disabled;
     del.main.disabled = !!delSrc()?.disabled;
+    if (noteSel()) { del.main.textContent = 'Delete'; del.main.title = 'Xoá ghi chú đang chọn (Delete)'; del.main.disabled = false }
   };
   const fill = () => {
     save.pop.replaceChildren(...Object.entries(SAVE).map(([k, o]) => {
@@ -102,6 +104,7 @@ function keyBar() {
   anchor.before(bar);
   // Tên nút cũ (vẫn dùng qua menu chuột phải / trợ năng) cho đúng nghĩa.
   $('delKey').textContent = 'Xoá mọi key tại mốc';
+  document.addEventListener('ams:note', sync);
   const mo = new MutationObserver(sync);
   for (const id of ['camKey', 'allKey', 'delKey', 'scopeSave', 'scopeDelete']) if ($(id)) mo.observe($(id), { attributes: true, attributeFilter: ['disabled', 'title'] });
   new MutationObserver(sync).observe(document.body, { attributes: true, attributeFilter: ['data-workspace'] });
