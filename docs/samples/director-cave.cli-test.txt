@@ -1,0 +1,10 @@
+12/12 lệnh OK → samples/director-cave.project.json · 16s · kiểm tra: 0 lỗi, 4 cảnh báo
+  ✔ combo: 4 nhịp, đến 13.57s
+    1 strike @3.57s · 2 lần thử · khe -0.4 cm
+    2 dodge @6.67s · 1 lần thử · khe 4.6 cm
+    3 block @9.43s · 1 lần thử · khe -0.3 cm
+    4 strike @12.63s · 1 lần thử · khe -0.4 cm
+  ⚠ FOOT_SCUFF A: chân R đang nhấc nhưng cạ sát sàn @2.133s → Gập gối/háng chân bước nhiều hơn giữa bước, hoặc đặt contact=1 nếu chân thật sự chạm đất
+  ⚠ FOOT_SCUFF B: chân R đang nhấc nhưng cạ sát sàn @5.567s → Gập gối/háng chân bước nhiều hơn giữa bước, hoặc đặt contact=1 nếu chân thật sự chạm đất
+  ⚠ FOOT_SCUFF A: chân R đang nhấc nhưng cạ sát sàn @8.533s → Gập gối/háng chân bước nhiều hơn giữa bước, hoặc đặt contact=1 nếu chân thật sự chạm đất
+  ⚠ FOOT_SCUFF B: chân R đang nhấc nhưng cạ sát sàn @11.4s → Gập gối/háng chân bước nhiều hơn giữa bước, hoặc đặt contact=1 nếu chân thật sự chạm đất

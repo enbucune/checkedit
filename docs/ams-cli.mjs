@@ -32,7 +32,11 @@ switch(cmd){
   let sf=flags.find(f=>f.startsWith('--strict')),strict=sf?(sf==='--strict=errors'?'errors':true):false;let {project,results}=runCommands(base,cmds,{strict});fs.writeFileSync(b,stringifyProject(project));let rep=fullReport(project);
   console.log(`${results.filter(r=>r.ok).length}/${results.length} lệnh OK → ${b} · ${project.duration}s · kiểm tra: ${rep.summary.errors} lỗi, ${rep.summary.warnings} cảnh báo`);for(let r of results)if(!r.ok)console.log(`  ✖ lệnh #${r.i} ${r.op}: ${r.error}${r.rolledBack?' · đã hoàn tác lệnh này':''}`);
   // choreography: every hit / evade / expect says whether it worked and, if not, what to change
-  for(let r of results.filter(r=>r.ok)){if(r.op==='hit')console.log(`  ${r.landed?'✔':cmds[r.i]?.allow===false?'·':'✖'} hit @${+r.at.toFixed(3)}s${!r.landed&&cmds[r.i]?.allow===false?' (đòn sẽ bị né, allow:false)':''}: ${r.landed?`trúng, khe ${(r.gap*100).toFixed(1)} cm, lún tối đa ${(r.maxDepth*100).toFixed(1)} cm`:r.problem+' → '+r.suggest}`);
+  for(let r of results.filter(r=>r.ok)){if(r.op==='combo'){console.log(`  ✔ combo: ${r.verified} nhịp, đến ${r.end.toFixed(2)}s`);for(let x of r.beats)if(x.at!=null)console.log(`    ${x.beat} ${x.action} @${x.at.toFixed(2)}s · ${x.attempts} lần thử · khe ${(x.finalGap*100).toFixed(1)} cm`)}
+   else if(r.op==='pin')console.log(`  ✔ pin: sai số ${(r.maxError*1000).toFixed(1)} mm`);
+   else if(r.op==='repair')console.log(`  repair: ${r.before.frames} → ${r.after.frames} mẫu va chạm`);
+   else if(r.op==='audit'){for(let x of r.scans)console.log(`  audit ${x.actor}: ${x.frames}/${x.samples} mẫu va chạm`)}
+   else if(r.op==='hit')console.log(`  ${r.landed?'✔':cmds[r.i]?.allow===false?'·':'✖'} hit @${+r.at.toFixed(3)}s${!r.landed&&cmds[r.i]?.allow===false?' (đòn sẽ bị né, allow:false)':''}: ${r.landed?`trúng, khe ${(r.gap*100).toFixed(1)} cm, lún tối đa ${(r.maxDepth*100).toFixed(1)} cm`:r.problem+' → '+r.suggest}`);
    else if(r.op==='evade')console.log(`  ${r.evaded?'✔':'✖'} evade: ${r.evaded?(r.needed?`né ${r.side==='L'?'trái':'phải'} ${r.distance} m, sớm ${r.early}s, khe ${(r.gap*100).toFixed(1)} cm (đứng yên thì ${(r.gapIfStill*100).toFixed(1)} cm)`:r.suggest):r.problem+' → '+r.suggest}`);
    else if(r.op==='expect')console.log(`  ${r.pass?'✔':'✖'} expect ${r.from}–${r.to}s: ${r.message}`)}
   const bad=results.some(r=>!r.ok||(r.op==='hit'&&!r.landed&&cmds[r.i]?.allow!==false)||(r.op==='evade'&&!r.evaded)||(r.op==='expect'&&!r.pass));

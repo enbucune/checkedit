@@ -1,0 +1,152 @@
+[
+  {
+    "op": "reset",
+    "duration": 16,
+    "fps": 30
+  },
+  {
+    "op": "character",
+    "id": "A",
+    "name": "Kaito Rin",
+    "desc": "Nam tóc đen, khăn teal, áo khoác chiến đấu",
+    "position": [
+      -1.2,
+      0,
+      0
+    ],
+    "yaw": 90,
+    "color": "#19b3a6"
+  },
+  {
+    "op": "character",
+    "id": "B",
+    "name": "Seren Voss",
+    "desc": "Nữ giáp vai bất đối xứng, áo choàng xanh",
+    "position": [
+      1.2,
+      0,
+      0
+    ],
+    "yaw": -90,
+    "color": "#6689d8"
+  },
+  {
+    "op": "pose",
+    "actor": "A",
+    "name": "guard",
+    "at": 0
+  },
+  {
+    "op": "pose",
+    "actor": "B",
+    "name": "guard",
+    "at": 0
+  },
+  {
+    "op": "combo",
+    "actor": "A",
+    "target": "B",
+    "at": 0.2,
+    "until": 15,
+    "beats": [
+      {
+        "action": "strike",
+        "limb": "R_foot",
+        "part": "belly",
+        "distance": 1.25,
+        "note": "Kaito tiến tới, đá ngang vào bụng Seren."
+      },
+      {
+        "action": "dodge",
+        "actor": "B",
+        "target": "A",
+        "limb": "R_hand",
+        "part": "head",
+        "distance": 0.82,
+        "note": "Seren đấm; Kaito né sang bên."
+      },
+      {
+        "action": "block",
+        "limb": "R_hand",
+        "part": "L_hand",
+        "distance": 0.9,
+        "note": "Kaito phản công; Seren đưa tay trái đỡ."
+      },
+      {
+        "action": "strike",
+        "actor": "B",
+        "target": "A",
+        "limb": "R_foot",
+        "part": "belly",
+        "distance": 1.1,
+        "note": "Seren xoay người đá trả."
+      }
+    ]
+  },
+  {
+    "op": "environment",
+    "kind": "dragon-cave",
+    "quality": "ultra",
+    "seed": 42,
+    "mist": 0.55,
+    "rays": 0.9,
+    "reflection": 0.62,
+    "embers": 0.9,
+    "wind": 0.6
+  },
+  {
+    "op": "frame",
+    "actors": [
+      "A",
+      "B"
+    ],
+    "at": 0,
+    "azimuth": 0,
+    "elevation": 9,
+    "padding": 1.7
+  },
+  {
+    "op": "frame",
+    "actors": [
+      "A",
+      "B"
+    ],
+    "at": 3.6,
+    "azimuth": 25,
+    "elevation": 6,
+    "padding": 1.8
+  },
+  {
+    "op": "frame",
+    "actors": [
+      "A",
+      "B"
+    ],
+    "at": 7,
+    "azimuth": -15,
+    "elevation": 7,
+    "padding": 1.7
+  },
+  {
+    "op": "frame",
+    "actors": [
+      "A",
+      "B"
+    ],
+    "at": 10,
+    "azimuth": -35,
+    "elevation": 10,
+    "padding": 1.7
+  },
+  {
+    "op": "frame",
+    "actors": [
+      "A",
+      "B"
+    ],
+    "at": 14,
+    "azimuth": 12,
+    "elevation": 12,
+    "padding": 1.9
+  }
+]
