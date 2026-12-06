@@ -1,0 +1,12 @@
+BÁO CÁO TỪ AI MOTION STUDIO
+12/12 lệnh chạy được · cảnh 16s, 2 nhân vật, 269 vật thể · 4 vấn đề cần sửa
+✔ combo: 4 nhịp được xác minh, kết thúc 13.57s
+✔   nhịp 1: strike @3.57s, 2 lần thử, khe -0.4 cm
+✔   nhịp 2: dodge @6.67s, 1 lần thử, khe 3.5 cm
+✔   nhịp 3: block @9.43s, 1 lần thử, khe -0.3 cm
+✔   nhịp 4: strike @12.63s, 1 lần thử, khe -0.4 cm
+✖ FOOT_SCUFF A: chân R đang nhấc nhưng cạ sát sàn @2.133–2.4s → Gập gối/háng chân bước nhiều hơn giữa bước, hoặc đặt contact=1 nếu chân thật sự chạm đất
+✖ FOOT_SCUFF B: chân R đang nhấc nhưng cạ sát sàn @5.567–5.833s → Gập gối/háng chân bước nhiều hơn giữa bước, hoặc đặt contact=1 nếu chân thật sự chạm đất
+✖ FOOT_SCUFF A: chân R đang nhấc nhưng cạ sát sàn @8.533–8.667s → Gập gối/háng chân bước nhiều hơn giữa bước, hoặc đặt contact=1 nếu chân thật sự chạm đất
+✖ FOOT_SCUFF B: chân R đang nhấc nhưng cạ sát sàn @11.4–11.533s → Gập gối/háng chân bước nhiều hơn giữa bước, hoặc đặt contact=1 nếu chân thật sự chạm đất
+Hãy sửa đúng các mục ✖ ở trên và gửi lại TOÀN BỘ mảng lệnh JSON (bắt đầu bằng {"op":"reset"}).

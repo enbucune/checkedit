@@ -509,3 +509,8 @@ Người dùng mở file trên web, bấm Space để xem, chỉnh bằng vòng 
 - `approach` lấy vị trí mục tiêu tại thời điểm bắt đầu đi. Mục tiêu đang di chuyển thì phải đo lại.
 
 RC6: xem releases/RELEASE-1.0-RC6.md và samples/touch.example.json.
+
+
+## RC21.56 — AI Choreography Director
+
+See B3a in `huong-dan-gpt.md`. `node ams-cli.mjs catalog` provides the runtime director command catalog. A full tested example is `samples/director-cave.commands.json`; run `node ams-cli.mjs build samples/director-cave.commands.json /tmp/fight.json`. The combo command appends sequential unarmed beats; it tries bounded distance corrections, rolls back the entire sequence on failure, and re-measures final impacts. `pin`, `blend`, `repair`, `audit` expose existing solvers to the same JSON importer. These commands are not a physics simulation or automatic correction of all motion warnings. Use `audit` to inspect remaining collisions and keep manual keys protected.

@@ -71,6 +71,27 @@ Mỗi câu trả lời của bạn phải:
 
 Ease: `smooth` (mặc định), `linear`, `easeIn`, `easeOut`, `easeInOut`, `hold` (nhảy cóc), `strike`, `overshoot`.
 
+### B3a. RC21.56 — AI Choreography Director (ưu tiên cho tay đôi)
+
+Nếu hai nhân vật đánh tay không, dùng `combo` thay cho tự đặt thời điểm từng đòn. Engine xếp tuần tự, quay người, tiến/lùi bằng bước chân, chuyển sang thủ thế, giải IK và kiểm tra lại điểm chạm sau khi ghép. Không tự thêm `hit` trùng các nhịp này.
+
+Ví dụ một lệnh (chèn vào mảng JSON sau khi tạo A/B và pose lúc 0):
+`{"op":"combo","actor":"A","target":"B","at":0.2,"until":15,"beats":[{"action":"strike","limb":"R_foot","part":"belly","distance":1.25},{"action":"dodge","actor":"B","target":"A","limb":"R_hand","part":"head","distance":0.82},{"action":"block","limb":"R_hand","part":"L_hand","distance":0.9},{"action":"strike","actor":"B","target":"A","limb":"R_foot","part":"belly","distance":1.1}]}`
+
+| op | Tham số và ý nghĩa |
+|---|---|
+| `combo` | `actor`, `target` mặc định cho từng beat, `at` (giây hoặc end của actor), `until` tối đa duration, `beats` 1–16 nhịp. Mỗi beat có `action`: `strike` (đánh trúng), `block` (người target đỡ đòn), `dodge` (người target né đòn của actor), `wait` (nghỉ, `duration`). `actor`,`target`,`limb`,`part` (B7), `distance` m, `recover` 0.15–2s, `run` bool, `push` 0–0.5m chỉ cho strike, `note` mô tả. `repair:false` tắt thử khoảng cách khác. |
+| `pin` | `actor`,`joint` (`L_wrist`,`R_wrist`,`L_ankle`,`R_ankle`), `from`,`to`, `target:[x,y,z]` hoặc `reference:{kind:"actor",actor:"B",joint:"L_wrist",offset:[x,y,z]}` (offset theo hệ khớp đích), hoặc `reference:{kind:"object",index:0,offset:[x,y,z]}`. `fade` s (mặc định .15), `assist`, `fullBody`, `orientation` bool, `tolerance` m (.02 mặc định). Đích động theo từng thời điểm; từ chối nếu vượt sai số đoạn khóa hoàn toàn. Không tạo khóa vòng A→B→A. |
+| `blend` | `actor`,`from`,`to`, `mask` (all/head/root/… theo danh mục), `root` bool. Nối hai pose qua quaternion; ghi key vào đoạn được chọn, không thay toàn bộ clip. Không dùng qua đoạn đòn chạm, pin, key bảo vệ. |
+| `repair` | `actor`,`from`,`to`,`maxShift` 0–.5m (mặc định .15), `fade` s, `substeps` 1/2/4. Sửa root giới hạn; bỏ qua các frame có khóa chân/điểm chạm/va chạm chủ ý; từ chối nếu số mẫu va chạm hoặc độ sâu tăng. Có thể còn lỗi. |
+| `audit` | `actors` (mảng ID, mặc định tất cả), `from`,`to`, `substeps` 1/2/4 (mặc định 2). Đo va chạm, không thay đổi cảnh. Bao gồm va chạm sàn và địa hình; cần phân biệt với xuyên vật thể. |
+
+Quy tắc combo: hai người tay không, chỉ nối sau key cuối của cả hai. Tự thử khoảng cách gốc rồi −5/+5/−10/+10 cm, không đổi bộ phận đích hay kết quả. Nếu bất kỳ nhịp nào thất bại thì hoàn tác cả combo; không tự làm dài duration. Dự trù khoảng 3–5 giây mỗi nhịp, để đủ thời gian áp sát. Đây chưa phải bộ giải combo tốc độ cao hoặc vật lộn. Không dùng combo khi đã có key tương lai hoặc khóa điểm trong đoạn. Có thể dùng lệnh `hit`/`evade` cũ cho biên đạo chính xác từng thời điểm. Dùng `frame` sau khi dựng xong chuyển động để camera lấy vị trí thực tế. Không tuyên bố sạch cảnh nếu báo cáo vẫn còn FOOT_SCUFF hay va chạm.
+
+Lệnh thấp cấp bổ sung: `joints` với `actor`,`at`,`joints:{"R_elbow":[-45,0,0]}` (độ); chỉ các khớp được nêu, `ground:true` tùy chọn. `key` có thể dùng cho nhân vật: `joint:"R_elbow",axis:"x"` hoặc `joint:"$root",axis:"x"|"y"|"z"|"yaw"`. `reach` có `actor`,`limb`,`target`,`at`,`hold`,`stop`,`strict`; IK đơn tại mốc, dùng `pin` khi cần bám mục tiêu động. `motion.direction` là góc **tương đối với hướng đang nhìn**, không phải hướng tuyệt đối. Tên pose/joint/motion chính xác có trong danh mục engine được sao chép cùng hướng dẫn.
+
+Môi trường RC21.55 giữ nguyên: `{"op":"environment","kind":"dragon-cave","quality":"ultra","seed":42,"mist":0.55,"rays":0.9,"reflection":0.62,"embers":0.9,"wind":0.6}`. Dùng `build:false` để cập nhật hiệu ứng không tạo lại vật thể. Cảnh dựng sẵn có lối đi và khu chiến đấu; kiểm tra va chạm trước khi nạp. Có thể đặt environment sau combo để giảm chi phí giải nhịp; vẫn cần kiểm tra lại toàn bộ cảnh sau đó.
+
 ### B4. Tư thế và chuyển động có sẵn
 
 **Tư thế chính (`pose`):** `stand` đứng thẳng · `guard` thủ thế quyền · `punch` · `kick` · `block` · `dodge` · `crouch` ngồi xổm · `sit` ngồi ghế · `fallen` nằm ngửa · `jump` · `run` · `walk` · `point` chỉ tay · `wave` vẫy tay · `victory` giơ tay chiến thắng · `sword_guard` thủ kiếm · `sword_high` giơ kiếm sau đầu · `sword_strike` kiếm chĩa trước · `sword_parry` đỡ kiếm ngang trán.
@@ -81,7 +102,7 @@ Ease: `smooth` (mặc định), `linear`, `easeIn`, `easeOut`, `easeInOut`, `hol
 
 | name | Tham số | Thời lượng gần đúng | Ghi chú |
 |---|---|---|---|
-| `walk` | `distance` (m), `direction?` (độ, hướng tuyệt đối) | ~0,9 s mỗi mét, cộng ~0,3 s khởi động | `distance` âm = lùi lại mà vẫn nhìn trước |
+| `walk` | `distance` (m), `direction?` (độ, tương đối hướng đang nhìn) | ~0,9 s mỗi mét, cộng ~0,3 s khởi động | `distance` âm = lùi lại mà vẫn nhìn trước |
 | `run` | `distance`, `direction?` | ~0,4 s mỗi mét, cộng ~0,25 s | |
 | `jump` | `height`, `distance` | ~1,8 s | |
 | `land` | — | ~0,8 s | |

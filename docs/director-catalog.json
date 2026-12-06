@@ -1,0 +1,791 @@
+{
+ "app": "1.0.0-rc.21",
+ "schemaVersion": 2,
+ "commands": [
+  "combo",
+  "pin",
+  "blend",
+  "repair",
+  "audit",
+  "character",
+  "object",
+  "duration",
+  "fps",
+  "pose",
+  "joints",
+  "motion",
+  "hand",
+  "key",
+  "contact",
+  "camera",
+  "frame",
+  "note",
+  "mirror",
+  "saveMotion",
+  "retime",
+  "moveKeys",
+  "optimize",
+  "face",
+  "reach",
+  "approach",
+  "allowContact",
+  "removeObject",
+  "rename",
+  "grab",
+  "release",
+  "drop",
+  "snapToHand",
+  "touch",
+  "hit",
+  "evade",
+  "expect",
+  "equip",
+  "lighting",
+  "world",
+  "reset",
+  "environment"
+ ],
+ "director": {
+  "combo": {
+   "required": [
+    "beats"
+   ],
+   "description": "Chuỗi strike/block/dodge/wait, tự xếp thời gian và thử lại khoảng cách; nguyên tử.",
+   "defaults": {
+    "repair": true
+   },
+   "beat": {
+    "action": [
+     "strike",
+     "block",
+     "dodge",
+     "wait"
+    ],
+    "actor": "id",
+    "target": "id",
+    "limb": [
+     "R_hand",
+     "L_hand",
+     "R_foot",
+     "L_foot"
+    ],
+    "part": "body part",
+    "distance": "m",
+    "recover": "s",
+    "push": "m (strike only)",
+    "run": "boolean"
+   }
+  },
+  "pin": {
+   "required": [
+    "actor",
+    "joint",
+    "from",
+    "to"
+   ],
+   "description": "Khóa cổ tay/cổ chân vào đích thế giới hoặc reference actor/object; kiểm tra sai số."
+  },
+  "blend": {
+   "required": [
+    "actor",
+    "from",
+    "to"
+   ],
+   "description": "Nội suy quaternion theo vùng, không sửa qua khóa/va chạm có chủ ý."
+  },
+  "repair": {
+   "required": [
+    "actor",
+    "from",
+    "to"
+   ],
+   "description": "Sửa lệch root có giới hạn, giữ khóa; từ chối nếu kiểm tra xấu hơn."
+  },
+  "audit": {
+   "required": [],
+   "description": "Báo cáo va chạm ở 1/2/4 mẫu mỗi frame, không sửa project."
+  }
+ },
+ "environments": [
+  "dragon-cave"
+ ],
+ "visualKinds": [
+  "stone",
+  "rock",
+  "stalactite",
+  "pillar",
+  "banner",
+  "brazier",
+  "paving"
+ ],
+ "lightings": {
+  "studio": "Studio (nền xám trung tính)",
+  "dojo": "Võ đường (sàn gỗ, đèn ấm trong nhà)",
+  "day": "Ban ngày (nắng trời trong)",
+  "dusk": "Hoàng hôn (nắng cam thấp)",
+  "night": "Đêm trăng (xanh lạnh, tối)"
+ },
+ "worlds": {
+  "stairs": "Cầu thang 6 bậc (đi lên theo +Z, mỗi bậc cao 14 cm, sâu 32 cm)",
+  "platform": "Bục cao 30 cm, 2,4×2,4 m",
+  "ramp": "Dốc nghiêng 12°, 1,6×2,2 m",
+  "arena": "Đấu trường: bệ 3×3 m + 4 cột cách tâm 3 m",
+  "alley": "Hẻm phố: 2 tường dài 7 m hai bên (x=±2) + khối kiến trúc",
+  "forest": "Rừng khối: 9 cây (thân + tán) bán kính 2,2–3,8 m quanh tâm"
+ },
+ "objectShapes": {
+  "greatsword": {
+   "label": "Đại kiếm",
+   "size": [
+    1.4,
+    0.32,
+    0.09
+   ]
+  },
+  "scissors": {
+   "label": "Kéo đóng",
+   "size": [
+    0.23,
+    0.11,
+    0.025
+   ]
+  },
+  "scissors_open": {
+   "label": "Kéo mở",
+   "size": [
+    0.23,
+    0.16,
+    0.025
+   ]
+  },
+  "cleaver": {
+   "label": "Dao bếp bản rộng",
+   "size": [
+    0.34,
+    0.11,
+    0.03
+   ]
+  },
+  "wrench": {
+   "label": "Cờ lê",
+   "size": [
+    0.25,
+    0.065,
+    0.018
+   ]
+  },
+  "screwdriver": {
+   "label": "Tua vít",
+   "size": [
+    0.22,
+    0.035,
+    0.035
+   ]
+  },
+  "flashlight": {
+   "label": "Đèn pin",
+   "size": [
+    0.22,
+    0.06,
+    0.06
+   ]
+  },
+  "shovel": {
+   "label": "Xẻng",
+   "size": [
+    1.05,
+    0.25,
+    0.08
+   ]
+  },
+  "sword": {
+   "label": "Kiếm",
+   "size": [
+    1,
+    0.2,
+    0.04
+   ]
+  },
+  "saber": {
+   "label": "Đao",
+   "size": [
+    1.05,
+    0.12,
+    0.04
+   ]
+  },
+  "katana": {
+   "label": "Kiếm Nhật",
+   "size": [
+    1.02,
+    0.08,
+    0.08
+   ]
+  },
+  "dagger": {
+   "label": "Dao găm",
+   "size": [
+    0.32,
+    0.08,
+    0.03
+   ]
+  },
+  "knife": {
+   "label": "Dao",
+   "size": [
+    0.3,
+    0.05,
+    0.025
+   ]
+  },
+  "spear": {
+   "label": "Giáo",
+   "size": [
+    2.15,
+    0.1,
+    0.06
+   ]
+  },
+  "staff": {
+   "label": "Gậy",
+   "size": [
+    1.6,
+    0.04,
+    0.04
+   ]
+  },
+  "axe": {
+   "label": "Rìu",
+   "size": [
+    0.7,
+    0.26,
+    0.04
+   ]
+  },
+  "hammer": {
+   "label": "Búa",
+   "size": [
+    0.5,
+    0.16,
+    0.08
+   ]
+  },
+  "pistol": {
+   "label": "Súng ngắn",
+   "size": [
+    0.2,
+    0.14,
+    0.035
+   ]
+  },
+  "rifle": {
+   "label": "Súng trường",
+   "size": [
+    1.05,
+    0.24,
+    0.06
+   ]
+  },
+  "shotgun": {
+   "label": "Súng săn",
+   "size": [
+    1.1,
+    0.16,
+    0.05
+   ]
+  },
+  "bow": {
+   "label": "Cung",
+   "size": [
+    1.3,
+    0.3,
+    0.04
+   ]
+  },
+  "shield": {
+   "label": "Khiên",
+   "size": [
+    0.6,
+    0.6,
+    0.08
+   ]
+  },
+  "bat": {
+   "label": "Gậy bóng chày",
+   "size": [
+    0.85,
+    0.07,
+    0.07
+   ]
+  },
+  "chair": {
+   "label": "Ghế",
+   "size": [
+    0.45,
+    0.9,
+    0.45
+   ]
+  },
+  "table": {
+   "label": "Bàn",
+   "size": [
+    1.2,
+    0.75,
+    0.7
+   ]
+  },
+  "crate": {
+   "label": "Thùng gỗ",
+   "size": [
+    0.6,
+    0.6,
+    0.6
+   ]
+  },
+  "barrel": {
+   "label": "Thùng phuy",
+   "size": [
+    0.58,
+    0.88,
+    0.58
+   ]
+  },
+  "bottle": {
+   "label": "Chai",
+   "size": [
+    0.08,
+    0.3,
+    0.08
+   ]
+  },
+  "cup": {
+   "label": "Cốc",
+   "size": [
+    0.09,
+    0.1,
+    0.09
+   ]
+  },
+  "phone": {
+   "label": "Điện thoại",
+   "size": [
+    0.075,
+    0.155,
+    0.009
+   ]
+  },
+  "book": {
+   "label": "Sách",
+   "size": [
+    0.16,
+    0.23,
+    0.035
+   ]
+  },
+  "ball": {
+   "label": "Quả bóng",
+   "size": [
+    0.22,
+    0.22,
+    0.22
+   ]
+  },
+  "box": {
+   "label": "Khối hộp",
+   "size": [
+    1,
+    1,
+    1
+   ]
+  },
+  "floor": {
+   "label": "Sàn",
+   "size": [
+    12,
+    0.1,
+    12
+   ]
+  },
+  "wall": {
+   "label": "Tường",
+   "size": [
+    4,
+    3,
+    0.2
+   ]
+  },
+  "tree": {
+   "label": "Cây",
+   "size": [
+    1.5,
+    3,
+    1.5
+   ]
+  },
+  "house": {
+   "label": "Nhà",
+   "size": [
+    4,
+    4,
+    4
+   ]
+  },
+  "rock": {
+   "label": "Tảng đá",
+   "size": [
+    0.6,
+    0.4,
+    0.5
+   ]
+  }
+ },
+ "landmarks": [
+  "leftShoulder",
+  "rightShoulder",
+  "chest",
+  "upperBack",
+  "leftHip",
+  "rightHip",
+  "head"
+ ],
+ "poses": {
+  "stand": "Đứng thẳng",
+  "guard": "Thủ thế",
+  "punch": "Đấm thẳng (tay phải)",
+  "kick": "Đá ngang (chân phải)",
+  "block": "Đỡ đòn",
+  "dodge": "Né sang trái",
+  "crouch": "Ngồi xổm",
+  "sit": "Ngồi ghế",
+  "fallen": "Nằm ngửa (ngã)",
+  "jump": "Bật nhảy (trên không)",
+  "run": "Chạy (sải chân)",
+  "walk": "Bước đi",
+  "sword_ready": "Thủ kiếm",
+  "sword_raise": "Giơ kiếm",
+  "sword_guard": "Thủ kiếm (lưỡi dựng chếch 40°, mũi trước trán)",
+  "sword_high": "Giơ kiếm sau đầu",
+  "sword_strike": "Chém (lưỡi kiếm chĩa trước)",
+  "sword_parry": "Đỡ kiếm (lưỡi ngang trước trán)",
+  "point": "Chỉ tay",
+  "wave": "Vẫy tay",
+  "victory": "Giơ tay chiến thắng",
+  "tv:stand-hands-on-hips-look-back": "Chống hông, ngoái nhìn qua vai",
+  "tv:stand-legs-x-arms-up": "Đứng bắt chéo chân, giơ tay",
+  "tv:stand-legs-x-l-hip": "Đứng bắt chéo chân, tay trái chống hông",
+  "tv:stand-legs-x-left-arm-obj-r-hip": "Đứng bắt chéo chân, tay trái tựa vật, tay phải chống hông",
+  "tv:stand-legs-x-leaning-obj": "Đứng bắt chéo chân, tựa vào vật",
+  "tv:stand-arms-down": "Đứng buông tay",
+  "tv:stand-arms-behind-back": "Đứng chắp tay sau lưng",
+  "tv:stand-bending-forward-arms-x-over-knees": "Đứng cúi, khoanh tay trên gối",
+  "tv:stand-lean-back-arms-behind": "Đứng ngả sau, tay ra sau",
+  "tv:stand-lean-back-l-hip": "Đứng ngả sau, tay trái chống hông",
+  "tv:stand-look-r": "Đứng nhìn phải",
+  "tv:stand-look-fwd": "Đứng nhìn thẳng",
+  "tv:stand-look-l": "Đứng nhìn trái",
+  "tv:stand-look-down-r": "Đứng nhìn xuống bên phải",
+  "tv:stand-arms-slightly-spread": "Đứng, tay hơi dang",
+  "tv:stand-right-leg-obj-arms-x": "Gác chân phải lên vật, khoanh tay",
+  "tv:stand-right-leg-obj-l-hip-right-hand-on": "Gác chân phải lên vật, tay trái chống hông, tay phải chống cằm",
+  "tv:stand-left-leg-obj-left-hand-on-knee": "Gác chân trái lên vật, tay trái trên gối",
+  "tv:stand-left-leg-obj-left-hand-on-knee-r-h": "Gác chân trái lên vật, tay trái trên gối, tay phải chống hông",
+  "tv:stand-r-arm-up-l-hip": "Giơ tay phải, tay trái chống hông",
+  "tv:stand-r-foot-up": "Nhấc chân phải",
+  "tv:stand-r-hip": "Tay phải chống hông",
+  "tv:stand-r-hip-l-arm-up": "Tay phải chống hông, giơ tay trái",
+  "tv:stand-right-hand-behind-head": "Tay phải sau đầu",
+  "tv:stand-l-hip-m": "Tay trái chống hông (nam)",
+  "tv:stand-l-hip-f": "Tay trái chống hông (nữ)",
+  "tv:stand-r-foot-l-leg-up": "Trụ chân phải, nhấc chân trái",
+  "tv:stand-l-leg-r-hip-l-arm-up": "Trụ chân trái, tay phải chống hông, giơ tay trái",
+  "tv:t-pose": "Tư thế chữ T",
+  "tv:stand-left-elbow-resting-obj": "Tựa khuỷu trái lên vật",
+  "tv:crouch-leaning-against-object-look-l": "Tựa vào vật, nhìn trái",
+  "tv:sit-legs-x-hold": "Ngồi bắt chéo chân, cầm đồ vật",
+  "tv:sit-legs-x-arms-x": "Ngồi bắt chéo chân, khoanh tay",
+  "tv:sit-legs-x-right-arm-over-knee": "Ngồi bắt chéo chân, tay phải vắt qua gối",
+  "tv:sit-legs-x-hands-head": "Ngồi bắt chéo chân, tay sau đầu",
+  "tv:sit-elbows-on-legs-lean-l": "Ngồi chống khuỷu lên đùi, nghiêng trái",
+  "tv:sit-elbows-on-legs-lean-fwd": "Ngồi chống khuỷu lên đùi, nghiêng trước",
+  "tv:sit-knees-up-hold": "Ngồi co gối, cầm đồ vật",
+  "tv:sit-arms-up": "Ngồi giơ tay",
+  "tv:sit-lean-back-arms-supp": "Ngồi ngả sau, tay chống",
+  "tv:sit-legs-x-reclining": "Ngồi ngả, bắt chéo chân",
+  "tv:sit-reclined-look-down": "Ngồi ngả, nhìn xuống",
+  "tv:sit-arms-holding-left-knee-reclining": "Ngồi ngả, ôm gối trái",
+  "tv:sit-reclined-facepalm": "Ngồi ngả, tay ôm mặt",
+  "tv:sit-reclined-hands-head": "Ngồi ngả, tay sau đầu",
+  "tv:sit-reclined-right-leg-crossed-hands-hea": "Ngồi ngả, vắt chân phải, tay sau đầu",
+  "tv:sit-reclined-left-leg-crossed": "Ngồi ngả, vắt chân trái",
+  "tv:sit-reclined-left-leg-crossed-hands-head": "Ngồi ngả, vắt chân trái, tay sau đầu",
+  "tv:sit-lean-fwd-elbows-on-knees": "Ngồi nghiêng trước, khuỷu trên gối",
+  "tv:sit-lean-fwd-hands-in-front": "Ngồi nghiêng trước, tay đưa ra trước",
+  "tv:sit-arms-holding-right-knee": "Ngồi ôm gối phải",
+  "tv:sit-reaching-hands-towards-toes": "Ngồi với tay tới mũi chân",
+  "tv:sit-reaching-left-hand-towards-right-toe": "Ngồi với tay trái tới mũi chân phải",
+  "tv:crouch-arms-spread-looking-upwards": "Ngồi, dang tay nhìn lên",
+  "tv:sit-arms-supp": "Ngồi, tay chống",
+  "tv:sit-arms-resting-on-knees": "Ngồi, tay đặt trên gối",
+  "tv:crouch-on-knees-arms-up": "Quỳ gối, giơ tay",
+  "tv:lay-legs-x-arms-supp": "Nằm bắt chéo chân, tay chống",
+  "tv:lay-on-right-side-right-arm-supporting": "Nằm nghiêng phải, tay phải chống",
+  "tv:lay-on-right-side-right-hand-supporting": "Nằm nghiêng phải, tay phải đỡ đầu",
+  "tv:lay-on-left-side-left-arm-supporting": "Nằm nghiêng trái, tay trái chống",
+  "tv:lay-on-left-side-left-arm-supporting-hea": "Nằm nghiêng trái, tay trái đỡ đầu",
+  "tv:lay-on-back-legs-x-hands-head": "Nằm ngửa, bắt chéo chân, tay sau đầu",
+  "tv:lay-on-back-left-leg-bent": "Nằm ngửa, co chân trái",
+  "tv:lay-on-back-left-leg-bent-hands-head": "Nằm ngửa, co chân trái, tay sau đầu",
+  "tv:lay-on-stomach-elbows-supporting": "Nằm sấp, chống khuỷu tay",
+  "tv:lay-back-arched-arms-supp": "Nằm ưỡn lưng, tay chống",
+  "tv:lay-legs-to-side-arms-up": "Nằm, chân lệch một bên, giơ tay",
+  "tv:lay-right-leg-forward-arms-supp": "Nằm, chân phải duỗi trước, tay chống",
+  "tv:lay-right-arm-supporting-l-arm-up": "Nằm, tay phải chống, giơ tay trái",
+  "tv:action-crawling-forward-reaching-with-le": "Bò tới, vươn tay trái",
+  "tv:loco-stepping-forward-look-l": "Bước tới, nhìn trái",
+  "tv:loco-sprinting": "Chạy nước rút",
+  "tv:loco-run-fwd": "Chạy tới",
+  "tv:loco-run-reach": "Chạy, vươn tay",
+  "tv:loco-walking": "Đang đi",
+  "tv:loco-walk-fwd": "Đi tới",
+  "tv:loco-walk-fwd-look-r": "Đi tới, nhìn phải",
+  "tv:loco-walking-arms-on-hips": "Đi, hai tay chống hông",
+  "tv:loco-walking-right-arm-on-hip": "Đi, tay phải chống hông",
+  "tv:crouch-sneaking": "Khom người rón rén",
+  "tv:loco-sneaking-forward": "Rón rén đi tới",
+  "tv:dynamic-float-dive": "Bay lơ lửng, lao xuống",
+  "tv:dynamic-float-arch": "Bay lơ lửng, ưỡn lưng",
+  "tv:action-push-up": "Chống đẩy",
+  "tv:action-on-hands-and-toes-right-leg-forwa": "Chống tay và mũi chân, chân phải trước",
+  "tv:action-examine-fwd": "Cúi xem phía trước",
+  "tv:action-exaggerated-punch-with-right-hand": "Đấm phải cường điệu",
+  "tv:action-jab-with-right-hand": "Đấm thẳng tay phải",
+  "tv:action-pushing-with-both-hands": "Đẩy bằng hai tay",
+  "tv:action-pushing-with-left-side-of-body": "Đẩy bằng sườn trái",
+  "tv:action-pushing-backwards": "Đẩy lùi về sau",
+  "tv:action-attack-jab": "Đòn đâm nhanh",
+  "tv:action-on-right-leg": "Đứng trên chân phải",
+  "tv:action-holding-bow": "Giương cung",
+  "tv:dyn-l-toe-look-l": "Kiễng chân trái, nhìn trái",
+  "tv:action-attack-lunge": "Lao tới tấn công",
+  "tv:dyn-floating-left-leg-bent-hands-spread": "Lơ lửng, co chân trái, dang tay",
+  "tv:dyn-floating-legs-bent-and-arms-spread": "Lơ lửng, co chân, dang tay",
+  "tv:dyn-floating-bent-forwards": "Lơ lửng, gập người trước",
+  "tv:dyn-floating-legs-raised-arms-extended-u": "Lơ lửng, nhấc chân, duỗi tay lên",
+  "tv:dance-legs-x": "Múa: bắt chéo chân",
+  "tv:dance-legs-spread-lean-r": "Múa: dang chân, nghiêng phải",
+  "tv:dance-legs-spread-lean-l": "Múa: dang chân, nghiêng trái",
+  "tv:dance-r-toe-arms-up": "Múa: kiễng chân phải, giơ tay",
+  "tv:dance-r-toe-l-leg-up": "Múa: kiễng chân phải, nhấc chân trái",
+  "tv:dance-toes-arch": "Múa: kiễng chân, uốn người",
+  "tv:dance-toes-reach": "Múa: kiễng chân, vươn tay",
+  "tv:dance-l-toe-top-of-right-foot": "Múa: mũi chân trái đặt trên chân phải",
+  "tv:dance-r-foot-arms-extended-backwards": "Múa: trụ chân phải, tay duỗi ra sau",
+  "tv:sit-rev-sit-hands-grasping": "Ngồi ngược ghế, tay nắm lưng ghế",
+  "tv:sit-rev-sit-hands-relaxed": "Ngồi ngược ghế, tay thả lỏng",
+  "tv:crouch-lean-fwd-right-hand-supporting": "Ngồi xổm nghiêng trước, tay phải chống",
+  "tv:crouch-look-back": "Ngồi xổm ngoái lại",
+  "tv:crouch-look-fwd-m": "Ngồi xổm nhìn trước (nam)",
+  "tv:crouch-look-fwd-f": "Ngồi xổm nhìn trước (nữ)",
+  "tv:crouch-look-down-back": "Ngồi xổm nhìn xuống phía sau",
+  "tv:crouch-examine-fwd": "Ngồi xổm xem phía trước",
+  "tv:dyn-leaping-forward-arms-extended-backwa": "Phóng tới, tay duỗi ra sau",
+  "tv:action-sliding": "Trượt người",
+  "tv:action-attack-rear": "Vung đòn từ phía sau"
+ },
+ "motions": {
+  "walk": {
+   "label": "Đi bộ",
+   "params": [
+    "distance",
+    "direction"
+   ]
+  },
+  "run": {
+   "label": "Chạy",
+   "params": [
+    "distance",
+    "direction"
+   ]
+  },
+  "jump": {
+   "label": "Nhảy",
+   "params": [
+    "height",
+    "distance"
+   ]
+  },
+  "land": {
+   "label": "Tiếp đất",
+   "params": []
+  },
+  "punch": {
+   "label": "Đấm thẳng",
+   "params": [
+    "side"
+   ]
+  },
+  "kick": {
+   "label": "Đá ngang",
+   "params": [
+    "side"
+   ]
+  },
+  "spin": {
+   "label": "Xoay người 360°",
+   "params": [
+    "side"
+   ]
+  },
+  "dodge": {
+   "label": "Né đòn (sang trái)",
+   "params": [
+    "side",
+    "distance"
+   ]
+  },
+  "block": {
+   "label": "Đỡ đòn",
+   "params": []
+  },
+  "counter": {
+   "label": "Né rồi phản công",
+   "params": [
+    "side",
+    "distance"
+   ]
+  },
+  "draw_sword": {
+   "label": "Rút kiếm",
+   "params": []
+  },
+  "swing_sword": {
+   "label": "Vung kiếm",
+   "params": []
+  },
+  "sword_slash": {
+   "label": "Chém kiếm (bộ mới)",
+   "params": []
+  },
+  "sword_parry": {
+   "label": "Đỡ kiếm",
+   "params": []
+  },
+  "sheathe_sword": {
+   "label": "Tra kiếm",
+   "params": []
+  },
+  "sit_down": {
+   "label": "Ngồi xuống ghế",
+   "params": []
+  },
+  "stand_up": {
+   "label": "Đứng dậy",
+   "params": []
+  },
+  "fall": {
+   "label": "Ngã ngửa",
+   "params": []
+  }
+ },
+ "handPresets": {
+  "open": "Mở tay",
+  "relaxed": "Thả lỏng",
+  "fist": "Nắm đấm",
+  "sword": "Cầm kiếm",
+  "point": "Chỉ tay"
+ },
+ "eases": [
+  "smooth",
+  "linear",
+  "easeIn",
+  "easeOut",
+  "easeInOut",
+  "hold",
+  "strike",
+  "overshoot",
+  "cubic-bezier(x1,y1,x2,y2)"
+ ],
+ "motionParams": {
+  "at": "giây | \"end\" | \"end+0.2\" (end = hết lệnh trước của actor đó)",
+  "speed": "× thời gian (2 = nhanh gấp đôi)",
+  "duration": "giây (ghi đè speed)",
+  "distance": "m (walk/run/jump: quãng đường; dodge: độ sâu lách 0.1–0.4)",
+  "direction": "độ, so với hướng đang nhìn (walk/run sẽ quay người theo)",
+  "height": "m (jump)",
+  "side": "L|R (bên ra đòn / hướng né)",
+  "note": "chuỗi ghi chú hoặc false"
+ },
+ "joints": [
+  "hips",
+  "spine",
+  "chest",
+  "neck",
+  "head",
+  "L_clavicle",
+  "L_shoulder",
+  "L_elbow",
+  "L_forearm",
+  "L_wrist",
+  "L_finger0_0",
+  "L_finger0_1",
+  "L_finger0_2",
+  "L_finger1_0",
+  "L_finger1_1",
+  "L_finger1_2",
+  "L_finger2_0",
+  "L_finger2_1",
+  "L_finger2_2",
+  "L_finger3_0",
+  "L_finger3_1",
+  "L_finger3_2",
+  "L_finger4_0",
+  "L_finger4_1",
+  "L_finger4_2",
+  "L_hip",
+  "L_knee",
+  "L_ankle",
+  "L_toe0_0",
+  "L_toe0_1",
+  "L_toe1_0",
+  "L_toe1_1",
+  "L_toe2_0",
+  "L_toe2_1",
+  "L_toe3_0",
+  "L_toe3_1",
+  "L_toe4_0",
+  "L_toe4_1",
+  "R_clavicle",
+  "R_shoulder",
+  "R_elbow",
+  "R_forearm",
+  "R_wrist",
+  "R_finger0_0",
+  "R_finger0_1",
+  "R_finger0_2",
+  "R_finger1_0",
+  "R_finger1_1",
+  "R_finger1_2",
+  "R_finger2_0",
+  "R_finger2_1",
+  "R_finger2_2",
+  "R_finger3_0",
+  "R_finger3_1",
+  "R_finger3_2",
+  "R_finger4_0",
+  "R_finger4_1",
+  "R_finger4_2",
+  "R_hip",
+  "R_knee",
+  "R_ankle",
+  "R_toe0_0",
+  "R_toe0_1",
+  "R_toe1_0",
+  "R_toe1_1",
+  "R_toe2_0",
+  "R_toe2_1",
+  "R_toe3_0",
+  "R_toe3_1",
+  "R_toe4_0",
+  "R_toe4_1"
+ ]
+}
