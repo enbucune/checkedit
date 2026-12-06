@@ -22,7 +22,7 @@ if (E) {
 #editBar .seg button.on{background:var(--accent2);color:#fff}
 #editBar .auto{display:inline-flex;align-items:center;gap:4px;color:var(--muted)}
 #editBar .unsaved{display:inline-flex;align-items:center;gap:6px;margin-left:auto;color:var(--warn);font-weight:600}
-#editBar .unsaved[hidden]{display:none}
+#editBar .unsaved[hidden],#editBar .seg[hidden],#editBar .auto[hidden]{display:none}
 #editBar .unsaved button{padding:3px 9px;font-size:12px;background:var(--key);border-color:var(--key);color:#fff}
 .transport .fstep{padding:0 8px;height:30px;font-size:12px}
 .transport .keynav small{font-size:11px;color:var(--muted)}
@@ -91,6 +91,7 @@ if (E) {
     for (const [b, m] of [[segRot, 'rotate'], [segIK, 'ik'], [segMove, 'move']]) b.classList.toggle('on', tool === m);
     segIK.disabled = !(s?.kind === 'joint') && tool !== 'ik';
     unsaved.hidden = !n;
+    bar.querySelector('.seg').hidden = bar.querySelector('.auto').hidden = !s && !n; // chưa chọn gì → chỉ hiện 1 dòng hướng dẫn
   }
   setInterval(refresh, 120);
 

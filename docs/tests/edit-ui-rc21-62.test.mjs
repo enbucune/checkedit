@@ -26,3 +26,11 @@ test('edit-ui: tự đổi chế độ, nút frame, lặp nhịp, ghi key, GPT',
   assert.match(u,/📂 Mở project/);assert.match(u,/⬇ Tải project/);
   assert.match(src('workflow-ui.js'),/◆ Ghi key · /);
 });
+
+test('RC21.63 · Character Studio: zoom theo con trỏ, panel phải không tràn chữ', () => {
+  assert.match(src('workspaces.js'),/controls\.zoomToCursor=true/);
+  assert.doesNotMatch(src('workspaces.js'),/__dbgLib/);
+  let c=src('workspaces.css');
+  assert.match(c,/\.accAdd\{display:grid;grid-template-columns:minmax\(0,1fr\)/);
+  assert.match(c,/#characterStudio\{display:grid;grid-template-columns:220px minmax\(0,1fr\) clamp\(300px,25vw,380px\)/);
+});

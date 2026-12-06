@@ -825,3 +825,11 @@ Tìm thấy khi rà Animation Studio. Thêm vật thể, chọn giây 2, gõ v�
 - **🤖 GPT dựng cảnh** trên thanh trên: mở Bảng JSON (chép hướng dẫn → dán lệnh GPT trả về → chép báo cáo).
 - **Zoom theo con trỏ**: cuộn chuột / chụm trackpad zoom về đúng điểm dưới con trỏ (nhân vật / vật thể → sàn → mặt phẳng tâm nhìn), điểm đó đứng yên trên màn hình.
 - Kỹ thuật: `edit-ui.js` (overlay, nạp sau `workflow-ui.js`), cầu nối `globalThis.__amsEdit` trong engine (getter sống), `loopWin` trong vòng phát, `zoomAtCursor`. Test: `tests/edit-ui-rc21-62.test.mjs`.
+
+## RC21.63 — Character Studio: zoom theo con trỏ, hết tràn chữ
+
+- **Lăn chuột ở Character Studio** zoom về đúng chỗ con trỏ (OrbitControls `zoomToCursor`), giống Animation / Camera Studio.
+- **Panel phải Character Studio** rộng hơn (300–380 px theo màn hình). Khối *Trang phục & trang sức* không còn tràn: ô chọn tự co, nút dài xuống dòng, hàng "Chọn phụ kiện… · Thêm" gọn một hàng.
+- Nút **＋ Thêm diễn viên nữa** xuống dòng thay vì bị cắt chữ.
+- Thanh "Đang chỉnh" (Animation Studio): chưa chọn gì thì chỉ hiện 1 dòng hướng dẫn, ẩn hàng chế độ.
+- Đã dò tự động chữ tràn / bị cắt ở cả 3 Studio, cỡ 1280×800 và 1440×900: sạch. Module `?v=1.0.0-rc.21.66`.
