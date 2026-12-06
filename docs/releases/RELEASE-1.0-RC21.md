@@ -793,3 +793,23 @@ Tìm thấy khi rà Animation Studio. Thêm vật thể, chọn giây 2, gõ v�
 - Bảng JSON: "✓ 12 lệnh hợp lệ, không có vấn đề cần sửa · ⚠ 4 cảnh báo nhẹ (không bắt buộc sửa)".
 - `huong-dan-gpt.md` B10 giải thích ✖ / ⚠ / ✔.
 - Thêm 1 test (228 test qua). Phiên bản module `?v=1.0.0-rc.21.58`.
+
+### RC21.59 — Menu Bối cảnh: cảnh mới, đổi bối cảnh giữ nguyên trận đánh, bỏ bối cảnh
+
+**Vì sao:** nạp hang rồng xong thì không có nút nào để ra khỏi hang, đổi sang nơi khác hay bắt đầu cảnh mới.
+
+**Menu 🌄 Bối cảnh** (thay nút "Hang rồng · Cinematic")
+- **Cảnh mới** (thay cảnh hiện tại, có hỏi lại): Hang rồng (cảnh mẫu), Studio trống, Võ đường gỗ, Hẻm phố đêm, Rừng chiều, Đền bậc đá, Đấu trường đá. Cảnh mới có sẵn 2 nhân vật A, B đối mặt ở giữa và camera bao trọn; giữ thư viện đòn của anh.
+- **Đổi bối cảnh · giữ nhân vật & chuyển động**: xoá bối cảnh cũ (hang hoặc khối của preset), dựng bối cảnh mới quanh trận đánh đang có. Track nhân vật, va chạm có chủ đích, camera, đạo cụ anh tự thêm đều giữ nguyên.
+- **Bỏ bối cảnh**: chỉ còn nhân vật, chuyển động và đạo cụ.
+- Mọi thao tác Ctrl+Z được.
+
+**Chi tiết**
+- `scene-presets.js` (mới): `SCENE_PRESETS`, `newScene`, `swapScenery`, `clearScenery`. Khối do preset tạo có `scenery:true`; khối hang có `visual`. Hai loại này không hiện nhãn tên (trừ khi đang chọn).
+- Đấu trường dùng sân cát phẳng + cột + tường vòng (không có bệ nổi), vì đổi sang bệ cao làm chân của trận đánh có sẵn lún vào bệ.
+- Sửa sọc nhấp nháy trên sàn: nền 3D có sẵn của Studio (cỏ, đá, tatami, sàn studio) trùng độ cao 0 với khối `floor`; giờ nền có sẵn luôn nằm sau (polygon offset). Cảnh GPT dựng có nền cũng hết sọc.
+
+**Kiểm tra**
+- `tests/scene-presets-rc21-59.test.mjs` (4 test): mọi preset tạo cảnh hợp lệ không ai xuyên vật thể; đổi cảnh `director-cave` sang 6 bối cảnh giữ nguyên 100% track nhân vật và va chạm có chủ đích, 0 lần xuyên vật thể; bỏ bối cảnh giữ đạo cụ người dùng; đổi ngược về hang.
+- Trên trình duyệt: hang → võ đường (cú đá giây 3,6 giữ nguyên) → hang → cảnh mới hẻm phố, không lỗi console.
+- 232 test qua. Phiên bản module `?v=1.0.0-rc.21.61`.

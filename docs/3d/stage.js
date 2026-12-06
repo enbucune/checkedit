@@ -194,7 +194,7 @@ export class Stage {
     const add = o => (this.envGroup.add(o), o);
     const ground = (map, color, rough = .85, rep = 8) => {
       const t = tex(map).clone(); t.needsUpdate = true; t.repeat.set(rep, rep);
-      const m = add(new THREE.Mesh(new THREE.CircleGeometry(60, 96), new THREE.MeshStandardMaterial({ map: t, color, roughness: rough })));
+      const m = add(new THREE.Mesh(new THREE.CircleGeometry(60, 96), new THREE.MeshStandardMaterial({ map: t, color, roughness: rough, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 2 /* RC21.59 · nền có sẵn luôn nằm sau khối nền (floor) cùng độ cao 0, hết sọc nhấp nháy */ })));
       m.rotation.x = -Math.PI / 2; m.receiveShadow = true; return m;
     };
     const sun = (color, intensity, pos) => {
@@ -251,7 +251,7 @@ export class Stage {
       this.envIntensity = .45;
       // phông cong liền sàn (cyclorama): sàn → cung tròn → vách đứng
       const t = tex('concrete').clone(); t.needsUpdate = true; t.repeat.set(10, 10);
-      const cove = add(new THREE.Mesh(makeCyc(16, 5, 22), new THREE.MeshStandardMaterial({ map: t, color: '#9a9ea6', roughness: .7, side: THREE.DoubleSide })));
+      const cove = add(new THREE.Mesh(makeCyc(16, 5, 22), new THREE.MeshStandardMaterial({ map: t, color: '#9a9ea6', roughness: .7, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 2 })));
       cove.receiveShadow = true;
       sun('#fff1e0', 2.6, new THREE.Vector3(5, 8, 6));
       const rim = add(new THREE.DirectionalLight('#9cc4ff', 1.6)); rim.position.set(-5, 5, -7);
