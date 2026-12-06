@@ -884,3 +884,13 @@ Tìm thấy khi rà Animation Studio. Thêm vật thể, chọn giây 2, gõ v�
   - Bấm trượt chấm thì không chọn tường / vật phía sau; kéo là xoay khung nhìn.
 - Dữ liệu: `project.cameraRig = {cams:[{id,name,keys}], cuts:[[giây, camId]], edit}`. Mảng `cameraKeys` vẫn là key của cam đang chỉnh, nên mọi công cụ camera cũ dùng tiếp được. Project cũ không có rig thì chạy như trước.
 - Module `?v=1.0.0-rc.21.94`.
+
+## RC21.67 — Lưu lên Google Drive, chia mục sẵn
+
+- Nút **Drive** ở góc phải thanh trên cùng (thấy ở cả 3 studio). Dán Client ID (Google Cloud) và link thư mục Drive một lần, bấm **Kết nối Google Drive** để đăng nhập. Client ID và link chỉ lưu trong trình duyệt, không nằm trong mã nguồn.
+- Kết nối xong, studio tự tạo các mục con trong thư mục gốc: `Cảnh` (có `Cảnh/Bản lưu`), `Kho`, `Video`, `3D`, `AI`, `Khác`.
+- **Tự lưu cảnh** lên `Cảnh/<tên cảnh>.json`, 8 giây sau lần chỉnh cuối (không lưu khi đang phát hoặc còn chỉnh dở chưa ghi key). Lưu lại thì ghi đè, không tạo file trùng. Tên cảnh đặt trong bảng Drive và lưu trong project (`sceneName`).
+- **Lưu bản mốc** lưu thêm một bản có ngày giờ vào `Cảnh/Bản lưu`, không ghi đè.
+- **Mở cảnh từ Drive** liệt kê các cảnh trong mục `Cảnh` để mở lại (dùng được trên máy khác).
+- **File xuất** vẫn tải về máy như cũ, đồng thời gửi lên đúng mục: video, video điều khiển và gói Flow vào `Video`; GLB và BVH vào `3D`; prompt, brief và storyboard vào `AI`; gói kho .zip và thư viện vào `Kho`; báo cáo vào `Khác`. Tên file có tên cảnh và giờ phía trước. Tắt được bằng ô "File xuất … cũng lưu lên Drive".
+- Module `drive-sync.js`, `?v=1.0.0-rc.21.96`. Test: `tests/drive-sync-rc21-67.test.mjs` (dùng Drive giả).

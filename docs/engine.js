@@ -1756,7 +1756,7 @@ if(project)draw();
 {let _s=select;select=function(s,...a){let r=_s.call(this,s,...a);try{globalThis.__amsEdit?.onSelect?.(s)}catch(e){console.error(e)}return r}}
 globalThis.__amsEdit=Object.defineProperties(globalThis.__amsEdit||{},Object.getOwnPropertyDescriptors({
  get project(){return project},get selected(){return selected},get time(){return time},get fps(){return project?.fps||30},get duration(){return project?.duration||0},
- get unsaved(){return draft.size+(camDraft?1:0)},get playing(){return playing},get workspace(){return workspace()},get loopWin(){return loopWin},
+ get unsaved(){return draft.size+(camDraft?1:0)},get revision(){return revision},get playing(){return playing},get workspace(){return workspace()},get loopWin(){return loopWin},
  actors:()=>actors.map(a=>({id:a.spec.id,name:a.spec.name||a.spec.id,color:a.spec.color,joints:Object.keys(a.joints)})),
  seek:t=>seek(t),play:()=>togglePlay(),pickJoint:(a,n)=>pickJoint(a,n),setTool:m=>{setTool(m);syncToolbar();invalidate()},commit:()=>commit(),jointVN:n=>jointVN(n),
  get rigProgram(){return rigProgram},

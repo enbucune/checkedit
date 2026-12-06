@@ -379,3 +379,6 @@ body[data-workspace=film] #camRigGroup{display:block}
   cv.onpointerup = () => { if (!drag) return; const d = drag; drag = null; psig = ''; if (!sameFrame(d.from, d.to)) { moveCut(d.from, d.id, d.to); E.seek(d.to); } };
   const loop = () => { paint(); requestAnimationFrame(loop); }; requestAnimationFrame(loop);
 }
+
+// RC21.67 · Lưu lên Google Drive (nút "Drive" cạnh "Lưu JSON")
+import("./drive-sync.js").then(m => m.installDriveUI(E)).catch(e => console.error("Drive:", e));
