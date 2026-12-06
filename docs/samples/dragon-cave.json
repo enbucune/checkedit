@@ -1,0 +1,3451 @@
+{
+  "schemaVersion": 2,
+  "app": "1.0.0-rc.21",
+  "fps": 30,
+  "duration": 12,
+  "characters": [],
+  "objects": [
+    {
+      "name": "Sàn đá đại sảnh",
+      "desc": "Đá phiến ướt lát lệch, khe nứt, vòng cổ ngữ bạc",
+      "unit": "m",
+      "position": [
+        0,
+        -0.06,
+        -1
+      ],
+      "size": [
+        26,
+        0.12,
+        38
+      ],
+      "color": "#647185",
+      "visual": {
+        "kind": "paving",
+        "seed": 42
+      },
+      "terrain": true
+    },
+    {
+      "name": "Vách đá -1 -14",
+      "desc": "Đá cổ phong hóa, ẩm ướt, phủ rêu xanh",
+      "unit": "m",
+      "position": [
+        -12,
+        4.3,
+        -14
+      ],
+      "size": [
+        5,
+        9,
+        10
+      ],
+      "color": "#35465d",
+      "visual": {
+        "kind": "rock",
+        "seed": 43
+      }
+    },
+    {
+      "name": "Vòm vai -1 -14",
+      "desc": "Đá cổ phong hóa, ẩm ướt, phủ rêu xanh",
+      "unit": "m",
+      "position": [
+        -8.8,
+        8.8,
+        -14
+      ],
+      "size": [
+        8,
+        4.6,
+        10
+      ],
+      "color": "#293c55",
+      "visual": {
+        "kind": "rock",
+        "seed": 44
+      }
+    },
+    {
+      "name": "Vách đá -1 -7",
+      "desc": "Đá cổ phong hóa, ẩm ướt, phủ rêu xanh",
+      "unit": "m",
+      "position": [
+        -12,
+        4.3,
+        -7
+      ],
+      "size": [
+        5,
+        9,
+        10
+      ],
+      "color": "#35465d",
+      "visual": {
+        "kind": "rock",
+        "seed": 45
+      }
+    },
+    {
+      "name": "Vòm vai -1 -7",
+      "desc": "Đá cổ phong hóa, ẩm ướt, phủ rêu xanh",
+      "unit": "m",
+      "position": [
+        -8.8,
+        8.8,
+        -7
+      ],
+      "size": [
+        8,
+        4.6,
+        10
+      ],
+      "color": "#293c55",
+      "visual": {
+        "kind": "rock",
+        "seed": 46
+      }
+    },
+    {
+      "name": "Vách đá -1 0",
+      "desc": "Đá cổ phong hóa, ẩm ướt, phủ rêu xanh",
+      "unit": "m",
+      "position": [
+        -12,
+        4.3,
+        0
+      ],
+      "size": [
+        5,
+        9,
+        10
+      ],
+      "color": "#35465d",
+      "visual": {
+        "kind": "rock",
+        "seed": 47
+      }
+    },
+    {
+      "name": "Vòm vai -1 0",
+      "desc": "Đá cổ phong hóa, ẩm ướt, phủ rêu xanh",
+      "unit": "m",
+      "position": [
+        -8.8,
+        8.8,
+        0
+      ],
+      "size": [
+        8,
+        4.6,
+        10
+      ],
+      "color": "#293c55",
+      "visual": {
+        "kind": "rock",
+        "seed": 48
+      }
+    },
+    {
+      "name": "Vách đá -1 7",
+      "desc": "Đá cổ phong hóa, ẩm ướt, phủ rêu xanh",
+      "unit": "m",
+      "position": [
+        -12,
+        4.3,
+        7
+      ],
+      "size": [
+        5,
+        9,
+        10
+      ],
+      "color": "#35465d",
+      "visual": {
+        "kind": "rock",
+        "seed": 49
+      }
+    },
+    {
+      "name": "Vòm vai -1 7",
+      "desc": "Đá cổ phong hóa, ẩm ướt, phủ rêu xanh",
+      "unit": "m",
+      "position": [
+        -8.8,
+        8.8,
+        7
+      ],
+      "size": [
+        8,
+        4.6,
+        10
+      ],
+      "color": "#293c55",
+      "visual": {
+        "kind": "rock",
+        "seed": 50
+      }
+    },
+    {
+      "name": "Vách đá -1 14",
+      "desc": "Đá cổ phong hóa, ẩm ướt, phủ rêu xanh",
+      "unit": "m",
+      "position": [
+        -12,
+        4.3,
+        14
+      ],
+      "size": [
+        5,
+        9,
+        10
+      ],
+      "color": "#35465d",
+      "visual": {
+        "kind": "rock",
+        "seed": 51
+      }
+    },
+    {
+      "name": "Vòm vai -1 14",
+      "desc": "Đá cổ phong hóa, ẩm ướt, phủ rêu xanh",
+      "unit": "m",
+      "position": [
+        -8.8,
+        8.8,
+        14
+      ],
+      "size": [
+        8,
+        4.6,
+        10
+      ],
+      "color": "#293c55",
+      "visual": {
+        "kind": "rock",
+        "seed": 52
+      }
+    },
+    {
+      "name": "Vách đá 1 -14",
+      "desc": "Đá cổ phong hóa, ẩm ướt, phủ rêu xanh",
+      "unit": "m",
+      "position": [
+        12,
+        4.3,
+        -14
+      ],
+      "size": [
+        5,
+        9,
+        10
+      ],
+      "color": "#35465d",
+      "visual": {
+        "kind": "rock",
+        "seed": 53
+      }
+    },
+    {
+      "name": "Vòm vai 1 -14",
+      "desc": "Đá cổ phong hóa, ẩm ướt, phủ rêu xanh",
+      "unit": "m",
+      "position": [
+        8.8,
+        8.8,
+        -14
+      ],
+      "size": [
+        8,
+        4.6,
+        10
+      ],
+      "color": "#293c55",
+      "visual": {
+        "kind": "rock",
+        "seed": 54
+      }
+    },
+    {
+      "name": "Vách đá 1 -7",
+      "desc": "Đá cổ phong hóa, ẩm ướt, phủ rêu xanh",
+      "unit": "m",
+      "position": [
+        12,
+        4.3,
+        -7
+      ],
+      "size": [
+        5,
+        9,
+        10
+      ],
+      "color": "#35465d",
+      "visual": {
+        "kind": "rock",
+        "seed": 55
+      }
+    },
+    {
+      "name": "Vòm vai 1 -7",
+      "desc": "Đá cổ phong hóa, ẩm ướt, phủ rêu xanh",
+      "unit": "m",
+      "position": [
+        8.8,
+        8.8,
+        -7
+      ],
+      "size": [
+        8,
+        4.6,
+        10
+      ],
+      "color": "#293c55",
+      "visual": {
+        "kind": "rock",
+        "seed": 56
+      }
+    },
+    {
+      "name": "Vách đá 1 0",
+      "desc": "Đá cổ phong hóa, ẩm ướt, phủ rêu xanh",
+      "unit": "m",
+      "position": [
+        12,
+        4.3,
+        0
+      ],
+      "size": [
+        5,
+        9,
+        10
+      ],
+      "color": "#35465d",
+      "visual": {
+        "kind": "rock",
+        "seed": 57
+      }
+    },
+    {
+      "name": "Vòm vai 1 0",
+      "desc": "Đá cổ phong hóa, ẩm ướt, phủ rêu xanh",
+      "unit": "m",
+      "position": [
+        8.8,
+        8.8,
+        0
+      ],
+      "size": [
+        8,
+        4.6,
+        10
+      ],
+      "color": "#293c55",
+      "visual": {
+        "kind": "rock",
+        "seed": 58
+      }
+    },
+    {
+      "name": "Vách đá 1 7",
+      "desc": "Đá cổ phong hóa, ẩm ướt, phủ rêu xanh",
+      "unit": "m",
+      "position": [
+        12,
+        4.3,
+        7
+      ],
+      "size": [
+        5,
+        9,
+        10
+      ],
+      "color": "#35465d",
+      "visual": {
+        "kind": "rock",
+        "seed": 59
+      }
+    },
+    {
+      "name": "Vòm vai 1 7",
+      "desc": "Đá cổ phong hóa, ẩm ướt, phủ rêu xanh",
+      "unit": "m",
+      "position": [
+        8.8,
+        8.8,
+        7
+      ],
+      "size": [
+        8,
+        4.6,
+        10
+      ],
+      "color": "#293c55",
+      "visual": {
+        "kind": "rock",
+        "seed": 60
+      }
+    },
+    {
+      "name": "Vách đá 1 14",
+      "desc": "Đá cổ phong hóa, ẩm ướt, phủ rêu xanh",
+      "unit": "m",
+      "position": [
+        12,
+        4.3,
+        14
+      ],
+      "size": [
+        5,
+        9,
+        10
+      ],
+      "color": "#35465d",
+      "visual": {
+        "kind": "rock",
+        "seed": 61
+      }
+    },
+    {
+      "name": "Vòm vai 1 14",
+      "desc": "Đá cổ phong hóa, ẩm ướt, phủ rêu xanh",
+      "unit": "m",
+      "position": [
+        8.8,
+        8.8,
+        14
+      ],
+      "size": [
+        8,
+        4.6,
+        10
+      ],
+      "color": "#293c55",
+      "visual": {
+        "kind": "rock",
+        "seed": 62
+      }
+    },
+    {
+      "name": "Vách hậu điện",
+      "desc": "Đá cổ phong hóa, ẩm ướt, phủ rêu xanh",
+      "unit": "m",
+      "position": [
+        3,
+        5,
+        -19
+      ],
+      "size": [
+        16,
+        10,
+        5
+      ],
+      "color": "#33465b",
+      "visual": {
+        "kind": "rock",
+        "seed": 63
+      }
+    },
+    {
+      "name": "Vách cuối hầm",
+      "desc": "Đá cổ phong hóa, ẩm ướt, phủ rêu xanh",
+      "unit": "m",
+      "position": [
+        -8,
+        3,
+        -20
+      ],
+      "size": [
+        5,
+        6,
+        2
+      ],
+      "color": "#233247",
+      "visual": {
+        "kind": "rock",
+        "seed": 64
+      }
+    },
+    {
+      "name": "Trần hang 9",
+      "desc": "Đá cổ phong hóa, ẩm ướt, phủ rêu xanh",
+      "unit": "m",
+      "position": [
+        0,
+        11,
+        9
+      ],
+      "size": [
+        25,
+        4,
+        9
+      ],
+      "color": "#293c50",
+      "visual": {
+        "kind": "rock",
+        "seed": 65
+      }
+    },
+    {
+      "name": "Trần hang 15",
+      "desc": "Đá cổ phong hóa, ẩm ướt, phủ rêu xanh",
+      "unit": "m",
+      "position": [
+        0,
+        11,
+        15
+      ],
+      "size": [
+        25,
+        4,
+        9
+      ],
+      "color": "#293c50",
+      "visual": {
+        "kind": "rock",
+        "seed": 66
+      }
+    },
+    {
+      "name": "Trần hang -15",
+      "desc": "Đá cổ phong hóa, ẩm ướt, phủ rêu xanh",
+      "unit": "m",
+      "position": [
+        0,
+        11,
+        -15
+      ],
+      "size": [
+        25,
+        4,
+        9
+      ],
+      "color": "#293c50",
+      "visual": {
+        "kind": "rock",
+        "seed": 67
+      }
+    },
+    {
+      "name": "Nhũ đá 1",
+      "desc": "Đá cổ phong hóa, ẩm ướt, phủ rêu xanh",
+      "unit": "m",
+      "position": [
+        -3.5,
+        8.75,
+        13
+      ],
+      "size": [
+        0.65,
+        1.5,
+        0.75
+      ],
+      "color": "#52677e",
+      "visual": {
+        "kind": "stalactite",
+        "seed": 68
+      }
+    },
+    {
+      "name": "Nhũ đá 2",
+      "desc": "Đá cổ phong hóa, ẩm ướt, phủ rêu xanh",
+      "unit": "m",
+      "position": [
+        4.95,
+        8.425,
+        13
+      ],
+      "size": [
+        1,
+        2.15,
+        1.05
+      ],
+      "color": "#52677e",
+      "visual": {
+        "kind": "stalactite",
+        "seed": 69
+      }
+    },
+    {
+      "name": "Nhũ đá 3",
+      "desc": "Đá cổ phong hóa, ẩm ướt, phủ rêu xanh",
+      "unit": "m",
+      "position": [
+        -6.4,
+        8.1,
+        10.6
+      ],
+      "size": [
+        1.35,
+        2.8,
+        1.35
+      ],
+      "color": "#52677e",
+      "visual": {
+        "kind": "stalactite",
+        "seed": 70
+      }
+    },
+    {
+      "name": "Nhũ đá 4",
+      "desc": "Đá cổ phong hóa, ẩm ướt, phủ rêu xanh",
+      "unit": "m",
+      "position": [
+        7.85,
+        7.775,
+        10.6
+      ],
+      "size": [
+        0.65,
+        3.45,
+        0.75
+      ],
+      "color": "#52677e",
+      "visual": {
+        "kind": "stalactite",
+        "seed": 71
+      }
+    },
+    {
+      "name": "Nhũ đá 5",
+      "desc": "Đá cổ phong hóa, ẩm ướt, phủ rêu xanh",
+      "unit": "m",
+      "position": [
+        -9.3,
+        8.75,
+        8.2
+      ],
+      "size": [
+        1,
+        1.5,
+        1.05
+      ],
+      "color": "#52677e",
+      "visual": {
+        "kind": "stalactite",
+        "seed": 72
+      }
+    },
+    {
+      "name": "Nhũ đá 6",
+      "desc": "Đá cổ phong hóa, ẩm ướt, phủ rêu xanh",
+      "unit": "m",
+      "position": [
+        3.5,
+        8.425,
+        8.2
+      ],
+      "size": [
+        1.35,
+        2.15,
+        1.35
+      ],
+      "color": "#52677e",
+      "visual": {
+        "kind": "stalactite",
+        "seed": 73
+      }
+    },
+    {
+      "name": "Nhũ đá 7",
+      "desc": "Đá cổ phong hóa, ẩm ướt, phủ rêu xanh",
+      "unit": "m",
+      "position": [
+        -4.95,
+        8.1,
+        5.800000000000001
+      ],
+      "size": [
+        0.65,
+        2.8,
+        0.75
+      ],
+      "color": "#52677e",
+      "visual": {
+        "kind": "stalactite",
+        "seed": 74
+      }
+    },
+    {
+      "name": "Nhũ đá 8",
+      "desc": "Đá cổ phong hóa, ẩm ướt, phủ rêu xanh",
+      "unit": "m",
+      "position": [
+        6.4,
+        7.775,
+        5.800000000000001
+      ],
+      "size": [
+        1,
+        3.45,
+        1.05
+      ],
+      "color": "#52677e",
+      "visual": {
+        "kind": "stalactite",
+        "seed": 75
+      }
+    },
+    {
+      "name": "Nhũ đá 9",
+      "desc": "Đá cổ phong hóa, ẩm ướt, phủ rêu xanh",
+      "unit": "m",
+      "position": [
+        -7.85,
+        8.75,
+        3.4000000000000004
+      ],
+      "size": [
+        1.35,
+        1.5,
+        1.35
+      ],
+      "color": "#52677e",
+      "visual": {
+        "kind": "stalactite",
+        "seed": 76
+      }
+    },
+    {
+      "name": "Nhũ đá 10",
+      "desc": "Đá cổ phong hóa, ẩm ướt, phủ rêu xanh",
+      "unit": "m",
+      "position": [
+        9.3,
+        8.425,
+        3.4000000000000004
+      ],
+      "size": [
+        0.65,
+        2.15,
+        0.75
+      ],
+      "color": "#52677e",
+      "visual": {
+        "kind": "stalactite",
+        "seed": 77
+      }
+    },
+    {
+      "name": "Nhũ đá 11",
+      "desc": "Đá cổ phong hóa, ẩm ướt, phủ rêu xanh",
+      "unit": "m",
+      "position": [
+        -3.5,
+        8.1,
+        1
+      ],
+      "size": [
+        1,
+        2.8,
+        1.05
+      ],
+      "color": "#52677e",
+      "visual": {
+        "kind": "stalactite",
+        "seed": 78
+      }
+    },
+    {
+      "name": "Nhũ đá 12",
+      "desc": "Đá cổ phong hóa, ẩm ướt, phủ rêu xanh",
+      "unit": "m",
+      "position": [
+        4.95,
+        7.775,
+        1
+      ],
+      "size": [
+        1.35,
+        3.45,
+        1.35
+      ],
+      "color": "#52677e",
+      "visual": {
+        "kind": "stalactite",
+        "seed": 79
+      }
+    },
+    {
+      "name": "Nhũ đá 13",
+      "desc": "Đá cổ phong hóa, ẩm ướt, phủ rêu xanh",
+      "unit": "m",
+      "position": [
+        -6.4,
+        8.75,
+        -1.3999999999999986
+      ],
+      "size": [
+        0.65,
+        1.5,
+        0.75
+      ],
+      "color": "#52677e",
+      "visual": {
+        "kind": "stalactite",
+        "seed": 80
+      }
+    },
+    {
+      "name": "Nhũ đá 14",
+      "desc": "Đá cổ phong hóa, ẩm ướt, phủ rêu xanh",
+      "unit": "m",
+      "position": [
+        7.85,
+        8.425,
+        -1.3999999999999986
+      ],
+      "size": [
+        1,
+        2.15,
+        1.05
+      ],
+      "color": "#52677e",
+      "visual": {
+        "kind": "stalactite",
+        "seed": 81
+      }
+    },
+    {
+      "name": "Nhũ đá 15",
+      "desc": "Đá cổ phong hóa, ẩm ướt, phủ rêu xanh",
+      "unit": "m",
+      "position": [
+        -9.3,
+        8.1,
+        -3.8000000000000007
+      ],
+      "size": [
+        1.35,
+        2.8,
+        1.35
+      ],
+      "color": "#52677e",
+      "visual": {
+        "kind": "stalactite",
+        "seed": 82
+      }
+    },
+    {
+      "name": "Nhũ đá 16",
+      "desc": "Đá cổ phong hóa, ẩm ướt, phủ rêu xanh",
+      "unit": "m",
+      "position": [
+        3.5,
+        7.775,
+        -3.8000000000000007
+      ],
+      "size": [
+        0.65,
+        3.45,
+        0.75
+      ],
+      "color": "#52677e",
+      "visual": {
+        "kind": "stalactite",
+        "seed": 83
+      }
+    },
+    {
+      "name": "Nhũ đá 17",
+      "desc": "Đá cổ phong hóa, ẩm ướt, phủ rêu xanh",
+      "unit": "m",
+      "position": [
+        -4.95,
+        8.75,
+        -6.199999999999999
+      ],
+      "size": [
+        1,
+        1.5,
+        1.05
+      ],
+      "color": "#52677e",
+      "visual": {
+        "kind": "stalactite",
+        "seed": 84
+      }
+    },
+    {
+      "name": "Nhũ đá 18",
+      "desc": "Đá cổ phong hóa, ẩm ướt, phủ rêu xanh",
+      "unit": "m",
+      "position": [
+        6.4,
+        8.425,
+        -6.199999999999999
+      ],
+      "size": [
+        1.35,
+        2.15,
+        1.35
+      ],
+      "color": "#52677e",
+      "visual": {
+        "kind": "stalactite",
+        "seed": 85
+      }
+    },
+    {
+      "name": "Nhũ đá 19",
+      "desc": "Đá cổ phong hóa, ẩm ướt, phủ rêu xanh",
+      "unit": "m",
+      "position": [
+        -7.85,
+        8.1,
+        -8.599999999999998
+      ],
+      "size": [
+        0.65,
+        2.8,
+        0.75
+      ],
+      "color": "#52677e",
+      "visual": {
+        "kind": "stalactite",
+        "seed": 86
+      }
+    },
+    {
+      "name": "Nhũ đá 20",
+      "desc": "Đá cổ phong hóa, ẩm ướt, phủ rêu xanh",
+      "unit": "m",
+      "position": [
+        9.3,
+        7.775,
+        -8.599999999999998
+      ],
+      "size": [
+        1,
+        3.45,
+        1.05
+      ],
+      "color": "#52677e",
+      "visual": {
+        "kind": "stalactite",
+        "seed": 87
+      }
+    },
+    {
+      "name": "Nhũ đá 21",
+      "desc": "Đá cổ phong hóa, ẩm ướt, phủ rêu xanh",
+      "unit": "m",
+      "position": [
+        -3.5,
+        8.75,
+        -11
+      ],
+      "size": [
+        1.35,
+        1.5,
+        1.35
+      ],
+      "color": "#52677e",
+      "visual": {
+        "kind": "stalactite",
+        "seed": 88
+      }
+    },
+    {
+      "name": "Nhũ đá 22",
+      "desc": "Đá cổ phong hóa, ẩm ướt, phủ rêu xanh",
+      "unit": "m",
+      "position": [
+        4.95,
+        8.425,
+        -11
+      ],
+      "size": [
+        0.65,
+        2.15,
+        0.75
+      ],
+      "color": "#52677e",
+      "visual": {
+        "kind": "stalactite",
+        "seed": 89
+      }
+    },
+    {
+      "name": "Nhũ đá 23",
+      "desc": "Đá cổ phong hóa, ẩm ướt, phủ rêu xanh",
+      "unit": "m",
+      "position": [
+        -6.4,
+        8.1,
+        -13.399999999999999
+      ],
+      "size": [
+        1,
+        2.8,
+        1.05
+      ],
+      "color": "#52677e",
+      "visual": {
+        "kind": "stalactite",
+        "seed": 90
+      }
+    },
+    {
+      "name": "Nhũ đá 24",
+      "desc": "Đá cổ phong hóa, ẩm ướt, phủ rêu xanh",
+      "unit": "m",
+      "position": [
+        7.85,
+        7.775,
+        -13.399999999999999
+      ],
+      "size": [
+        1.35,
+        3.45,
+        1.35
+      ],
+      "color": "#52677e",
+      "visual": {
+        "kind": "stalactite",
+        "seed": 91
+      }
+    },
+    {
+      "name": "Nền điện thờ",
+      "desc": "Đá cổ phong hóa, ẩm ướt, phủ rêu xanh",
+      "unit": "m",
+      "position": [
+        1.5,
+        0.54,
+        -11
+      ],
+      "size": [
+        9.4,
+        1.08,
+        5.6
+      ],
+      "color": "#687888",
+      "visual": {
+        "kind": "stone",
+        "seed": 92
+      },
+      "terrain": true
+    },
+    {
+      "name": "Bậc 1",
+      "desc": "Đá cổ phong hóa, ẩm ướt, phủ rêu xanh",
+      "unit": "m",
+      "position": [
+        1.5,
+        0.09,
+        -6
+      ],
+      "size": [
+        4.8,
+        0.18,
+        0.4
+      ],
+      "color": "#748599",
+      "visual": {
+        "kind": "stone",
+        "seed": 93
+      },
+      "terrain": true
+    },
+    {
+      "name": "Bậc 2",
+      "desc": "Đá cổ phong hóa, ẩm ướt, phủ rêu xanh",
+      "unit": "m",
+      "position": [
+        1.5,
+        0.18,
+        -6.4
+      ],
+      "size": [
+        4.8,
+        0.36,
+        0.4
+      ],
+      "color": "#748599",
+      "visual": {
+        "kind": "stone",
+        "seed": 94
+      },
+      "terrain": true
+    },
+    {
+      "name": "Bậc 3",
+      "desc": "Đá cổ phong hóa, ẩm ướt, phủ rêu xanh",
+      "unit": "m",
+      "position": [
+        1.5,
+        0.27,
+        -6.8
+      ],
+      "size": [
+        4.8,
+        0.54,
+        0.4
+      ],
+      "color": "#748599",
+      "visual": {
+        "kind": "stone",
+        "seed": 95
+      },
+      "terrain": true
+    },
+    {
+      "name": "Bậc 4",
+      "desc": "Đá cổ phong hóa, ẩm ướt, phủ rêu xanh",
+      "unit": "m",
+      "position": [
+        1.5,
+        0.36,
+        -7.2
+      ],
+      "size": [
+        4.8,
+        0.72,
+        0.4
+      ],
+      "color": "#748599",
+      "visual": {
+        "kind": "stone",
+        "seed": 96
+      },
+      "terrain": true
+    },
+    {
+      "name": "Bậc 5",
+      "desc": "Đá cổ phong hóa, ẩm ướt, phủ rêu xanh",
+      "unit": "m",
+      "position": [
+        1.5,
+        0.44999999999999996,
+        -7.6
+      ],
+      "size": [
+        4.8,
+        0.8999999999999999,
+        0.4
+      ],
+      "color": "#748599",
+      "visual": {
+        "kind": "stone",
+        "seed": 97
+      },
+      "terrain": true
+    },
+    {
+      "name": "Bậc 6",
+      "desc": "Đá cổ phong hóa, ẩm ướt, phủ rêu xanh",
+      "unit": "m",
+      "position": [
+        1.5,
+        0.54,
+        -8
+      ],
+      "size": [
+        4.8,
+        1.08,
+        0.4
+      ],
+      "color": "#748599",
+      "visual": {
+        "kind": "stone",
+        "seed": 98
+      },
+      "terrain": true
+    },
+    {
+      "name": "Thành thềm -1",
+      "desc": "Đá cổ phong hóa, ẩm ướt, phủ rêu xanh",
+      "unit": "m",
+      "position": [
+        -1.5499999999999998,
+        0.54,
+        -7.05
+      ],
+      "size": [
+        0.75,
+        1.08,
+        2.5
+      ],
+      "color": "#5b6e78",
+      "visual": {
+        "kind": "stone",
+        "seed": 99
+      }
+    },
+    {
+      "name": "Cột rồng -1",
+      "desc": "Đá cổ phong hóa, ẩm ướt, phủ rêu xanh",
+      "unit": "m",
+      "position": [
+        -4.5,
+        3.1,
+        -8.5
+      ],
+      "size": [
+        1.8,
+        6.2,
+        1.8
+      ],
+      "color": "#70818b",
+      "visual": {
+        "kind": "pillar",
+        "seed": 100
+      }
+    },
+    {
+      "name": "Cờ rồng -1",
+      "desc": "Cờ vải đỏ tím, thêu rồng vàng, viền cổ",
+      "unit": "m",
+      "position": [
+        -4.5,
+        3.9,
+        -7.55
+      ],
+      "size": [
+        1.08,
+        3.5,
+        0.13
+      ],
+      "color": "#542735",
+      "visual": {
+        "kind": "banner",
+        "seed": 101
+      }
+    },
+    {
+      "name": "Cột phụ -1",
+      "desc": "Đá cổ phong hóa, ẩm ướt, phủ rêu xanh",
+      "unit": "m",
+      "position": [
+        -9,
+        2.05,
+        -1.5
+      ],
+      "size": [
+        1.25,
+        4.1,
+        1.25
+      ],
+      "color": "#687987",
+      "visual": {
+        "kind": "pillar",
+        "seed": 102
+      }
+    },
+    {
+      "name": "Cột tiền cảnh -1",
+      "desc": "Đá cổ phong hóa, ẩm ướt, phủ rêu xanh",
+      "unit": "m",
+      "position": [
+        -10,
+        3.7,
+        10
+      ],
+      "size": [
+        2.2,
+        7.4,
+        2.2
+      ],
+      "color": "#526171",
+      "visual": {
+        "kind": "pillar",
+        "seed": 103
+      }
+    },
+    {
+      "name": "Thành thềm 1",
+      "desc": "Đá cổ phong hóa, ẩm ướt, phủ rêu xanh",
+      "unit": "m",
+      "position": [
+        4.55,
+        0.54,
+        -7.05
+      ],
+      "size": [
+        0.75,
+        1.08,
+        2.5
+      ],
+      "color": "#5b6e78",
+      "visual": {
+        "kind": "stone",
+        "seed": 104
+      }
+    },
+    {
+      "name": "Cột rồng 1",
+      "desc": "Đá cổ phong hóa, ẩm ướt, phủ rêu xanh",
+      "unit": "m",
+      "position": [
+        7.5,
+        3.1,
+        -8.5
+      ],
+      "size": [
+        1.8,
+        6.2,
+        1.8
+      ],
+      "color": "#70818b",
+      "visual": {
+        "kind": "pillar",
+        "seed": 105
+      }
+    },
+    {
+      "name": "Cờ rồng 1",
+      "desc": "Cờ vải đỏ tím, thêu rồng vàng, viền cổ",
+      "unit": "m",
+      "position": [
+        7.5,
+        3.9,
+        -7.55
+      ],
+      "size": [
+        1.08,
+        3.5,
+        0.13
+      ],
+      "color": "#542735",
+      "visual": {
+        "kind": "banner",
+        "seed": 106
+      }
+    },
+    {
+      "name": "Cột phụ 1",
+      "desc": "Đá cổ phong hóa, ẩm ướt, phủ rêu xanh",
+      "unit": "m",
+      "position": [
+        9,
+        2.05,
+        -1.5
+      ],
+      "size": [
+        1.25,
+        4.1,
+        1.25
+      ],
+      "color": "#687987",
+      "visual": {
+        "kind": "pillar",
+        "seed": 107
+      }
+    },
+    {
+      "name": "Cột tiền cảnh 1",
+      "desc": "Đá cổ phong hóa, ẩm ướt, phủ rêu xanh",
+      "unit": "m",
+      "position": [
+        10,
+        3.7,
+        10
+      ],
+      "size": [
+        2.2,
+        7.4,
+        2.2
+      ],
+      "color": "#526171",
+      "visual": {
+        "kind": "pillar",
+        "seed": 108
+      }
+    },
+    {
+      "name": "Bàn tế đá",
+      "desc": "Đá cổ phong hóa, ẩm ướt, phủ rêu xanh",
+      "unit": "m",
+      "position": [
+        1.5,
+        1.46,
+        -12.4
+      ],
+      "size": [
+        3.8,
+        0.76,
+        1.6
+      ],
+      "color": "#687f92",
+      "visual": {
+        "kind": "stone",
+        "seed": 109
+      }
+    },
+    {
+      "name": "Mặt bàn tế",
+      "desc": "Đá cổ phong hóa, ẩm ướt, phủ rêu xanh",
+      "unit": "m",
+      "position": [
+        1.5,
+        1.94,
+        -12.4
+      ],
+      "size": [
+        4.3,
+        0.2,
+        1.9
+      ],
+      "color": "#8797aa",
+      "visual": {
+        "kind": "stone",
+        "seed": 110
+      }
+    },
+    {
+      "name": "Đá thiêng 0",
+      "desc": "Đá cổ phong hóa, ẩm ướt, phủ rêu xanh",
+      "unit": "m",
+      "position": [
+        1.6,
+        3.45,
+        -15
+      ],
+      "size": [
+        1.5,
+        6.9,
+        2.3
+      ],
+      "color": "#526d89",
+      "visual": {
+        "kind": "rock",
+        "seed": 111
+      }
+    },
+    {
+      "name": "Đá thiêng 1",
+      "desc": "Đá cổ phong hóa, ẩm ướt, phủ rêu xanh",
+      "unit": "m",
+      "position": [
+        3.4,
+        2.7,
+        -14.3
+      ],
+      "size": [
+        1.9,
+        5.4,
+        2.3
+      ],
+      "color": "#526d89",
+      "visual": {
+        "kind": "rock",
+        "seed": 112
+      }
+    },
+    {
+      "name": "Đá thiêng 2",
+      "desc": "Đá cổ phong hóa, ẩm ướt, phủ rêu xanh",
+      "unit": "m",
+      "position": [
+        -0.3,
+        2.4,
+        -15
+      ],
+      "size": [
+        2.3,
+        4.8,
+        2.3
+      ],
+      "color": "#526d89",
+      "visual": {
+        "kind": "rock",
+        "seed": 113
+      }
+    },
+    {
+      "name": "Đá thiêng 3",
+      "desc": "Đá cổ phong hóa, ẩm ướt, phủ rêu xanh",
+      "unit": "m",
+      "position": [
+        4.8,
+        1.8,
+        -14.3
+      ],
+      "size": [
+        1.5,
+        3.6,
+        2.3
+      ],
+      "color": "#526d89",
+      "visual": {
+        "kind": "rock",
+        "seed": 114
+      }
+    },
+    {
+      "name": "Đá thiêng 4",
+      "desc": "Đá cổ phong hóa, ẩm ướt, phủ rêu xanh",
+      "unit": "m",
+      "position": [
+        -2,
+        1.7,
+        -15
+      ],
+      "size": [
+        1.9,
+        3.4,
+        2.3
+      ],
+      "color": "#526d89",
+      "visual": {
+        "kind": "rock",
+        "seed": 115
+      }
+    },
+    {
+      "name": "Đá thiêng 5",
+      "desc": "Đá cổ phong hóa, ẩm ướt, phủ rêu xanh",
+      "unit": "m",
+      "position": [
+        5.6,
+        1.3,
+        -14.3
+      ],
+      "size": [
+        2.3,
+        2.6,
+        2.3
+      ],
+      "color": "#526d89",
+      "visual": {
+        "kind": "rock",
+        "seed": 116
+      }
+    },
+    {
+      "name": "Đá thiêng 6",
+      "desc": "Đá cổ phong hóa, ẩm ướt, phủ rêu xanh",
+      "unit": "m",
+      "position": [
+        -3,
+        1.05,
+        -15
+      ],
+      "size": [
+        1.5,
+        2.1,
+        2.3
+      ],
+      "color": "#526d89",
+      "visual": {
+        "kind": "rock",
+        "seed": 117
+      }
+    },
+    {
+      "name": "Chân vòm -1 0",
+      "desc": "Đá cổ phong hóa, ẩm ướt, phủ rêu xanh",
+      "unit": "m",
+      "position": [
+        -9.7,
+        0.45,
+        -9.8
+      ],
+      "size": [
+        0.9,
+        0.9,
+        1.25
+      ],
+      "color": "#687b88",
+      "visual": {
+        "kind": "stone",
+        "seed": 118
+      }
+    },
+    {
+      "name": "Chân vòm -1 1",
+      "desc": "Đá cổ phong hóa, ẩm ướt, phủ rêu xanh",
+      "unit": "m",
+      "position": [
+        -9.7,
+        1.35,
+        -9.8
+      ],
+      "size": [
+        0.9,
+        0.9,
+        1.25
+      ],
+      "color": "#687b88",
+      "visual": {
+        "kind": "stone",
+        "seed": 119
+      }
+    },
+    {
+      "name": "Chân vòm -1 2",
+      "desc": "Đá cổ phong hóa, ẩm ướt, phủ rêu xanh",
+      "unit": "m",
+      "position": [
+        -9.7,
+        2.25,
+        -9.8
+      ],
+      "size": [
+        0.9,
+        0.9,
+        1.25
+      ],
+      "color": "#687b88",
+      "visual": {
+        "kind": "stone",
+        "seed": 120
+      }
+    },
+    {
+      "name": "Chân vòm 1 0",
+      "desc": "Đá cổ phong hóa, ẩm ướt, phủ rêu xanh",
+      "unit": "m",
+      "position": [
+        -5.5,
+        0.45,
+        -9.8
+      ],
+      "size": [
+        0.9,
+        0.9,
+        1.25
+      ],
+      "color": "#687b88",
+      "visual": {
+        "kind": "stone",
+        "seed": 121
+      }
+    },
+    {
+      "name": "Chân vòm 1 1",
+      "desc": "Đá cổ phong hóa, ẩm ướt, phủ rêu xanh",
+      "unit": "m",
+      "position": [
+        -5.5,
+        1.35,
+        -9.8
+      ],
+      "size": [
+        0.9,
+        0.9,
+        1.25
+      ],
+      "color": "#687b88",
+      "visual": {
+        "kind": "stone",
+        "seed": 122
+      }
+    },
+    {
+      "name": "Chân vòm 1 2",
+      "desc": "Đá cổ phong hóa, ẩm ướt, phủ rêu xanh",
+      "unit": "m",
+      "position": [
+        -5.5,
+        2.25,
+        -9.8
+      ],
+      "size": [
+        0.9,
+        0.9,
+        1.25
+      ],
+      "color": "#687b88",
+      "visual": {
+        "kind": "stone",
+        "seed": 123
+      }
+    },
+    {
+      "name": "Đá vòm 0",
+      "desc": "Đá cổ phong hóa, ẩm ướt, phủ rêu xanh",
+      "unit": "m",
+      "position": [
+        -5.5,
+        2.7,
+        -9.8
+      ],
+      "size": [
+        0.85,
+        0.82,
+        1.25
+      ],
+      "color": "#6b7d8c",
+      "visual": {
+        "kind": "stone",
+        "seed": 124
+      }
+    },
+    {
+      "name": "Đá vòm 1",
+      "desc": "Đá cổ phong hóa, ẩm ướt, phủ rêu xanh",
+      "unit": "m",
+      "position": [
+        -5.6598529817262975,
+        3.503635207966689,
+        -9.8
+      ],
+      "size": [
+        0.85,
+        0.82,
+        1.25
+      ],
+      "color": "#6b7d8c",
+      "visual": {
+        "kind": "stone",
+        "seed": 125
+      }
+    },
+    {
+      "name": "Đá vòm 2",
+      "desc": "Đá cổ phong hóa, ẩm ướt, phủ rêu xanh",
+      "unit": "m",
+      "position": [
+        -6.115075759508249,
+        4.18492424049175,
+        -9.8
+      ],
+      "size": [
+        0.85,
+        0.82,
+        1.25
+      ],
+      "color": "#6b7d8c",
+      "visual": {
+        "kind": "stone",
+        "seed": 126
+      }
+    },
+    {
+      "name": "Đá vòm 3",
+      "desc": "Đá cổ phong hóa, ẩm ướt, phủ rêu xanh",
+      "unit": "m",
+      "position": [
+        -6.796364792033311,
+        4.640147018273702,
+        -9.8
+      ],
+      "size": [
+        0.85,
+        0.82,
+        1.25
+      ],
+      "color": "#6b7d8c",
+      "visual": {
+        "kind": "stone",
+        "seed": 127
+      }
+    },
+    {
+      "name": "Đá vòm 4",
+      "desc": "Đá cổ phong hóa, ẩm ướt, phủ rêu xanh",
+      "unit": "m",
+      "position": [
+        -7.6,
+        4.800000000000001,
+        -9.8
+      ],
+      "size": [
+        0.85,
+        0.82,
+        1.25
+      ],
+      "color": "#6b7d8c",
+      "visual": {
+        "kind": "stone",
+        "seed": 128
+      }
+    },
+    {
+      "name": "Đá vòm 5",
+      "desc": "Đá cổ phong hóa, ẩm ướt, phủ rêu xanh",
+      "unit": "m",
+      "position": [
+        -8.403635207966689,
+        4.640147018273702,
+        -9.8
+      ],
+      "size": [
+        0.85,
+        0.82,
+        1.25
+      ],
+      "color": "#6b7d8c",
+      "visual": {
+        "kind": "stone",
+        "seed": 129
+      }
+    },
+    {
+      "name": "Đá vòm 6",
+      "desc": "Đá cổ phong hóa, ẩm ướt, phủ rêu xanh",
+      "unit": "m",
+      "position": [
+        -9.08492424049175,
+        4.18492424049175,
+        -9.8
+      ],
+      "size": [
+        0.85,
+        0.82,
+        1.25
+      ],
+      "color": "#6b7d8c",
+      "visual": {
+        "kind": "stone",
+        "seed": 130
+      }
+    },
+    {
+      "name": "Đá vòm 7",
+      "desc": "Đá cổ phong hóa, ẩm ướt, phủ rêu xanh",
+      "unit": "m",
+      "position": [
+        -9.540147018273702,
+        3.5036352079666893,
+        -9.8
+      ],
+      "size": [
+        0.85,
+        0.82,
+        1.25
+      ],
+      "color": "#6b7d8c",
+      "visual": {
+        "kind": "stone",
+        "seed": 131
+      }
+    },
+    {
+      "name": "Đá vòm 8",
+      "desc": "Đá cổ phong hóa, ẩm ướt, phủ rêu xanh",
+      "unit": "m",
+      "position": [
+        -9.7,
+        2.7000000000000006,
+        -9.8
+      ],
+      "size": [
+        0.85,
+        0.82,
+        1.25
+      ],
+      "color": "#6b7d8c",
+      "visual": {
+        "kind": "stone",
+        "seed": 132
+      }
+    },
+    {
+      "name": "Vách trong hầm -13",
+      "desc": "Đá cổ phong hóa, ẩm ướt, phủ rêu xanh",
+      "unit": "m",
+      "position": [
+        -5.2,
+        2.3,
+        -13
+      ],
+      "size": [
+        0.9,
+        4.6,
+        4.4
+      ],
+      "color": "#314358",
+      "visual": {
+        "kind": "rock",
+        "seed": 133
+      }
+    },
+    {
+      "name": "Mái hầm -13",
+      "desc": "Đá cổ phong hóa, ẩm ướt, phủ rêu xanh",
+      "unit": "m",
+      "position": [
+        -7.6,
+        5,
+        -13
+      ],
+      "size": [
+        5.4,
+        1.4,
+        4.4
+      ],
+      "color": "#2b3e51",
+      "visual": {
+        "kind": "rock",
+        "seed": 134
+      }
+    },
+    {
+      "name": "Vách trong hầm -17",
+      "desc": "Đá cổ phong hóa, ẩm ướt, phủ rêu xanh",
+      "unit": "m",
+      "position": [
+        -5.2,
+        2.3,
+        -17
+      ],
+      "size": [
+        0.9,
+        4.6,
+        4.4
+      ],
+      "color": "#314358",
+      "visual": {
+        "kind": "rock",
+        "seed": 135
+      }
+    },
+    {
+      "name": "Mái hầm -17",
+      "desc": "Đá cổ phong hóa, ẩm ướt, phủ rêu xanh",
+      "unit": "m",
+      "position": [
+        -7.6,
+        5,
+        -17
+      ],
+      "size": [
+        5.4,
+        1.4,
+        4.4
+      ],
+      "color": "#2b3e51",
+      "visual": {
+        "kind": "rock",
+        "seed": 136
+      }
+    },
+    {
+      "name": "Bệ lửa 0",
+      "desc": "Đá cổ phong hóa, ẩm ướt, phủ rêu xanh",
+      "unit": "m",
+      "position": [
+        -7.5,
+        0.65,
+        5
+      ],
+      "size": [
+        0.85,
+        1.3,
+        0.85
+      ],
+      "color": "#667889",
+      "visual": {
+        "kind": "pillar",
+        "seed": 137
+      }
+    },
+    {
+      "name": "Chậu lửa 0",
+      "desc": "Chậu đồng cổ chứa than hồng, lửa vàng cam chuyển động",
+      "unit": "m",
+      "position": [
+        -7.5,
+        1.65,
+        5
+      ],
+      "size": [
+        0.95,
+        0.7,
+        0.95
+      ],
+      "color": "#835638",
+      "visual": {
+        "kind": "brazier",
+        "seed": 138
+      }
+    },
+    {
+      "name": "Bệ lửa 1",
+      "desc": "Đá cổ phong hóa, ẩm ướt, phủ rêu xanh",
+      "unit": "m",
+      "position": [
+        7.5,
+        0.65,
+        5
+      ],
+      "size": [
+        0.85,
+        1.3,
+        0.85
+      ],
+      "color": "#667889",
+      "visual": {
+        "kind": "pillar",
+        "seed": 139
+      }
+    },
+    {
+      "name": "Chậu lửa 1",
+      "desc": "Chậu đồng cổ chứa than hồng, lửa vàng cam chuyển động",
+      "unit": "m",
+      "position": [
+        7.5,
+        1.65,
+        5
+      ],
+      "size": [
+        0.95,
+        0.7,
+        0.95
+      ],
+      "color": "#835638",
+      "visual": {
+        "kind": "brazier",
+        "seed": 140
+      }
+    },
+    {
+      "name": "Bệ lửa 2",
+      "desc": "Đá cổ phong hóa, ẩm ướt, phủ rêu xanh",
+      "unit": "m",
+      "position": [
+        -5.9,
+        0.65,
+        -4.8
+      ],
+      "size": [
+        0.85,
+        1.3,
+        0.85
+      ],
+      "color": "#667889",
+      "visual": {
+        "kind": "pillar",
+        "seed": 141
+      }
+    },
+    {
+      "name": "Chậu lửa 2",
+      "desc": "Chậu đồng cổ chứa than hồng, lửa vàng cam chuyển động",
+      "unit": "m",
+      "position": [
+        -5.9,
+        1.65,
+        -4.8
+      ],
+      "size": [
+        0.95,
+        0.7,
+        0.95
+      ],
+      "color": "#835638",
+      "visual": {
+        "kind": "brazier",
+        "seed": 142
+      }
+    },
+    {
+      "name": "Bệ lửa 3",
+      "desc": "Đá cổ phong hóa, ẩm ướt, phủ rêu xanh",
+      "unit": "m",
+      "position": [
+        8.2,
+        0.65,
+        -3.9
+      ],
+      "size": [
+        0.85,
+        1.3,
+        0.85
+      ],
+      "color": "#667889",
+      "visual": {
+        "kind": "pillar",
+        "seed": 143
+      }
+    },
+    {
+      "name": "Chậu lửa 3",
+      "desc": "Chậu đồng cổ chứa than hồng, lửa vàng cam chuyển động",
+      "unit": "m",
+      "position": [
+        8.2,
+        1.65,
+        -3.9
+      ],
+      "size": [
+        0.95,
+        0.7,
+        0.95
+      ],
+      "color": "#835638",
+      "visual": {
+        "kind": "brazier",
+        "seed": 144
+      }
+    },
+    {
+      "name": "Bệ lửa 4",
+      "desc": "Đá cổ phong hóa, ẩm ướt, phủ rêu xanh",
+      "unit": "m",
+      "position": [
+        -1.8,
+        1.73,
+        -11.5
+      ],
+      "size": [
+        0.85,
+        1.3,
+        0.85
+      ],
+      "color": "#667889",
+      "visual": {
+        "kind": "pillar",
+        "seed": 145
+      }
+    },
+    {
+      "name": "Chậu lửa 4",
+      "desc": "Chậu đồng cổ chứa than hồng, lửa vàng cam chuyển động",
+      "unit": "m",
+      "position": [
+        -1.8,
+        2.73,
+        -11.5
+      ],
+      "size": [
+        0.95,
+        0.7,
+        0.95
+      ],
+      "color": "#835638",
+      "visual": {
+        "kind": "brazier",
+        "seed": 146
+      }
+    },
+    {
+      "name": "Bệ lửa 5",
+      "desc": "Đá cổ phong hóa, ẩm ướt, phủ rêu xanh",
+      "unit": "m",
+      "position": [
+        4.8,
+        1.73,
+        -11.5
+      ],
+      "size": [
+        0.85,
+        1.3,
+        0.85
+      ],
+      "color": "#667889",
+      "visual": {
+        "kind": "pillar",
+        "seed": 147
+      }
+    },
+    {
+      "name": "Chậu lửa 5",
+      "desc": "Chậu đồng cổ chứa than hồng, lửa vàng cam chuyển động",
+      "unit": "m",
+      "position": [
+        4.8,
+        2.73,
+        -11.5
+      ],
+      "size": [
+        0.95,
+        0.7,
+        0.95
+      ],
+      "color": "#835638",
+      "visual": {
+        "kind": "brazier",
+        "seed": 148
+      }
+    },
+    {
+      "name": "Đá vụn 0",
+      "desc": "Đá cổ phong hóa, ẩm ướt, phủ rêu xanh",
+      "unit": "m",
+      "position": [
+        -7.7,
+        0.11,
+        12
+      ],
+      "size": [
+        0.6,
+        0.22,
+        0.7
+      ],
+      "color": "#4b6071",
+      "visual": {
+        "kind": "rock",
+        "seed": 149
+      }
+    },
+    {
+      "name": "Đá vụn 1",
+      "desc": "Đá cổ phong hóa, ẩm ướt, phủ rêu xanh",
+      "unit": "m",
+      "position": [
+        8.42,
+        0.20500000000000002,
+        12
+      ],
+      "size": [
+        0.9199999999999999,
+        0.41000000000000003,
+        1.08
+      ],
+      "color": "#4b6071",
+      "visual": {
+        "kind": "rock",
+        "seed": 150
+      }
+    },
+    {
+      "name": "Đá vụn 2",
+      "desc": "Đá cổ phong hóa, ẩm ướt, phủ rêu xanh",
+      "unit": "m",
+      "position": [
+        -9.14,
+        0.3,
+        10.45
+      ],
+      "size": [
+        1.24,
+        0.6,
+        1.46
+      ],
+      "color": "#4b6071",
+      "visual": {
+        "kind": "rock",
+        "seed": 151
+      }
+    },
+    {
+      "name": "Đá vụn 3",
+      "desc": "Đá cổ phong hóa, ẩm ướt, phủ rêu xanh",
+      "unit": "m",
+      "position": [
+        9.86,
+        0.395,
+        10.45
+      ],
+      "size": [
+        1.56,
+        0.79,
+        0.7
+      ],
+      "color": "#4b6071",
+      "visual": {
+        "kind": "rock",
+        "seed": 152
+      }
+    },
+    {
+      "name": "Đá vụn 4",
+      "desc": "Đá cổ phong hóa, ẩm ướt, phủ rêu xanh",
+      "unit": "m",
+      "position": [
+        -7.7,
+        0.49,
+        8.9
+      ],
+      "size": [
+        1.88,
+        0.98,
+        1.08
+      ],
+      "color": "#4b6071",
+      "visual": {
+        "kind": "rock",
+        "seed": 153
+      }
+    },
+    {
+      "name": "Đá vụn 5",
+      "desc": "Đá cổ phong hóa, ẩm ướt, phủ rêu xanh",
+      "unit": "m",
+      "position": [
+        8.42,
+        0.585,
+        8.9
+      ],
+      "size": [
+        0.6,
+        1.17,
+        1.46
+      ],
+      "color": "#4b6071",
+      "visual": {
+        "kind": "rock",
+        "seed": 154
+      }
+    },
+    {
+      "name": "Đá vụn 6",
+      "desc": "Đá cổ phong hóa, ẩm ướt, phủ rêu xanh",
+      "unit": "m",
+      "position": [
+        -9.14,
+        0.11,
+        7.35
+      ],
+      "size": [
+        0.9199999999999999,
+        0.22,
+        0.7
+      ],
+      "color": "#4b6071",
+      "visual": {
+        "kind": "rock",
+        "seed": 155
+      }
+    },
+    {
+      "name": "Đá vụn 7",
+      "desc": "Đá cổ phong hóa, ẩm ướt, phủ rêu xanh",
+      "unit": "m",
+      "position": [
+        9.86,
+        0.20500000000000002,
+        7.35
+      ],
+      "size": [
+        1.24,
+        0.41000000000000003,
+        1.08
+      ],
+      "color": "#4b6071",
+      "visual": {
+        "kind": "rock",
+        "seed": 156
+      }
+    },
+    {
+      "name": "Đá vụn 8",
+      "desc": "Đá cổ phong hóa, ẩm ướt, phủ rêu xanh",
+      "unit": "m",
+      "position": [
+        -7.7,
+        0.3,
+        5.8
+      ],
+      "size": [
+        1.56,
+        0.6,
+        1.46
+      ],
+      "color": "#4b6071",
+      "visual": {
+        "kind": "rock",
+        "seed": 157
+      }
+    },
+    {
+      "name": "Đá vụn 9",
+      "desc": "Đá cổ phong hóa, ẩm ướt, phủ rêu xanh",
+      "unit": "m",
+      "position": [
+        8.42,
+        0.395,
+        5.8
+      ],
+      "size": [
+        1.88,
+        0.79,
+        0.7
+      ],
+      "color": "#4b6071",
+      "visual": {
+        "kind": "rock",
+        "seed": 158
+      }
+    },
+    {
+      "name": "Đá vụn 10",
+      "desc": "Đá cổ phong hóa, ẩm ướt, phủ rêu xanh",
+      "unit": "m",
+      "position": [
+        -9.14,
+        0.49,
+        4.25
+      ],
+      "size": [
+        0.6,
+        0.98,
+        1.08
+      ],
+      "color": "#4b6071",
+      "visual": {
+        "kind": "rock",
+        "seed": 159
+      }
+    },
+    {
+      "name": "Đá vụn 11",
+      "desc": "Đá cổ phong hóa, ẩm ướt, phủ rêu xanh",
+      "unit": "m",
+      "position": [
+        9.86,
+        0.585,
+        4.25
+      ],
+      "size": [
+        0.9199999999999999,
+        1.17,
+        1.46
+      ],
+      "color": "#4b6071",
+      "visual": {
+        "kind": "rock",
+        "seed": 160
+      }
+    },
+    {
+      "name": "Đá vụn 12",
+      "desc": "Đá cổ phong hóa, ẩm ướt, phủ rêu xanh",
+      "unit": "m",
+      "position": [
+        -7.7,
+        0.11,
+        2.6999999999999993
+      ],
+      "size": [
+        1.24,
+        0.22,
+        0.7
+      ],
+      "color": "#4b6071",
+      "visual": {
+        "kind": "rock",
+        "seed": 161
+      }
+    },
+    {
+      "name": "Đá vụn 13",
+      "desc": "Đá cổ phong hóa, ẩm ướt, phủ rêu xanh",
+      "unit": "m",
+      "position": [
+        8.42,
+        0.20500000000000002,
+        2.6999999999999993
+      ],
+      "size": [
+        1.56,
+        0.41000000000000003,
+        1.08
+      ],
+      "color": "#4b6071",
+      "visual": {
+        "kind": "rock",
+        "seed": 162
+      }
+    },
+    {
+      "name": "Đá vụn 14",
+      "desc": "Đá cổ phong hóa, ẩm ướt, phủ rêu xanh",
+      "unit": "m",
+      "position": [
+        -9.14,
+        0.3,
+        1.1500000000000004
+      ],
+      "size": [
+        1.88,
+        0.6,
+        1.46
+      ],
+      "color": "#4b6071",
+      "visual": {
+        "kind": "rock",
+        "seed": 163
+      }
+    },
+    {
+      "name": "Đá vụn 15",
+      "desc": "Đá cổ phong hóa, ẩm ướt, phủ rêu xanh",
+      "unit": "m",
+      "position": [
+        9.86,
+        0.395,
+        1.1500000000000004
+      ],
+      "size": [
+        0.6,
+        0.79,
+        0.7
+      ],
+      "color": "#4b6071",
+      "visual": {
+        "kind": "rock",
+        "seed": 164
+      }
+    },
+    {
+      "name": "Đá vụn 16",
+      "desc": "Đá cổ phong hóa, ẩm ướt, phủ rêu xanh",
+      "unit": "m",
+      "position": [
+        -7.7,
+        0.49,
+        -0.40000000000000036
+      ],
+      "size": [
+        0.9199999999999999,
+        0.98,
+        1.08
+      ],
+      "color": "#4b6071",
+      "visual": {
+        "kind": "rock",
+        "seed": 165
+      }
+    },
+    {
+      "name": "Đá vụn 17",
+      "desc": "Đá cổ phong hóa, ẩm ướt, phủ rêu xanh",
+      "unit": "m",
+      "position": [
+        8.42,
+        0.585,
+        -0.40000000000000036
+      ],
+      "size": [
+        1.24,
+        1.17,
+        1.46
+      ],
+      "color": "#4b6071",
+      "visual": {
+        "kind": "rock",
+        "seed": 166
+      }
+    },
+    {
+      "name": "Đá vụn 18",
+      "desc": "Đá cổ phong hóa, ẩm ướt, phủ rêu xanh",
+      "unit": "m",
+      "position": [
+        -9.14,
+        0.11,
+        -1.950000000000001
+      ],
+      "size": [
+        1.56,
+        0.22,
+        0.7
+      ],
+      "color": "#4b6071",
+      "visual": {
+        "kind": "rock",
+        "seed": 167
+      }
+    },
+    {
+      "name": "Đá vụn 19",
+      "desc": "Đá cổ phong hóa, ẩm ướt, phủ rêu xanh",
+      "unit": "m",
+      "position": [
+        9.86,
+        0.20500000000000002,
+        -1.950000000000001
+      ],
+      "size": [
+        1.88,
+        0.41000000000000003,
+        1.08
+      ],
+      "color": "#4b6071",
+      "visual": {
+        "kind": "rock",
+        "seed": 168
+      }
+    },
+    {
+      "name": "Đá vụn 20",
+      "desc": "Đá cổ phong hóa, ẩm ướt, phủ rêu xanh",
+      "unit": "m",
+      "position": [
+        -7.7,
+        0.3,
+        -3.5
+      ],
+      "size": [
+        0.6,
+        0.6,
+        1.46
+      ],
+      "color": "#4b6071",
+      "visual": {
+        "kind": "rock",
+        "seed": 169
+      }
+    },
+    {
+      "name": "Đá vụn 21",
+      "desc": "Đá cổ phong hóa, ẩm ướt, phủ rêu xanh",
+      "unit": "m",
+      "position": [
+        8.42,
+        0.395,
+        -3.5
+      ],
+      "size": [
+        0.9199999999999999,
+        0.79,
+        0.7
+      ],
+      "color": "#4b6071",
+      "visual": {
+        "kind": "rock",
+        "seed": 170
+      }
+    },
+    {
+      "name": "Đá vụn 22",
+      "desc": "Đá cổ phong hóa, ẩm ướt, phủ rêu xanh",
+      "unit": "m",
+      "position": [
+        -9.14,
+        0.49,
+        -5.050000000000001
+      ],
+      "size": [
+        1.24,
+        0.98,
+        1.08
+      ],
+      "color": "#4b6071",
+      "visual": {
+        "kind": "rock",
+        "seed": 171
+      }
+    },
+    {
+      "name": "Đá vụn 23",
+      "desc": "Đá cổ phong hóa, ẩm ướt, phủ rêu xanh",
+      "unit": "m",
+      "position": [
+        9.86,
+        0.585,
+        -5.050000000000001
+      ],
+      "size": [
+        1.56,
+        1.17,
+        1.46
+      ],
+      "color": "#4b6071",
+      "visual": {
+        "kind": "rock",
+        "seed": 172
+      }
+    },
+    {
+      "name": "Đá vụn 24",
+      "desc": "Đá cổ phong hóa, ẩm ướt, phủ rêu xanh",
+      "unit": "m",
+      "position": [
+        -7.7,
+        0.11,
+        -6.600000000000001
+      ],
+      "size": [
+        1.88,
+        0.22,
+        0.7
+      ],
+      "color": "#4b6071",
+      "visual": {
+        "kind": "rock",
+        "seed": 173
+      }
+    },
+    {
+      "name": "Đá vụn 25",
+      "desc": "Đá cổ phong hóa, ẩm ướt, phủ rêu xanh",
+      "unit": "m",
+      "position": [
+        8.42,
+        0.20500000000000002,
+        -6.600000000000001
+      ],
+      "size": [
+        0.6,
+        0.41000000000000003,
+        1.08
+      ],
+      "color": "#4b6071",
+      "visual": {
+        "kind": "rock",
+        "seed": 174
+      }
+    },
+    {
+      "name": "Đá vụn 26",
+      "desc": "Đá cổ phong hóa, ẩm ướt, phủ rêu xanh",
+      "unit": "m",
+      "position": [
+        -9.14,
+        0.3,
+        -8.150000000000002
+      ],
+      "size": [
+        0.9199999999999999,
+        0.6,
+        1.46
+      ],
+      "color": "#4b6071",
+      "visual": {
+        "kind": "rock",
+        "seed": 175
+      }
+    },
+    {
+      "name": "Đá vụn 27",
+      "desc": "Đá cổ phong hóa, ẩm ướt, phủ rêu xanh",
+      "unit": "m",
+      "position": [
+        9.86,
+        0.395,
+        -8.150000000000002
+      ],
+      "size": [
+        1.24,
+        0.79,
+        0.7
+      ],
+      "color": "#4b6071",
+      "visual": {
+        "kind": "rock",
+        "seed": 176
+      }
+    },
+    {
+      "name": "Đá vụn 28",
+      "desc": "Đá cổ phong hóa, ẩm ướt, phủ rêu xanh",
+      "unit": "m",
+      "position": [
+        -7.7,
+        0.49,
+        -9.7
+      ],
+      "size": [
+        1.56,
+        0.98,
+        1.08
+      ],
+      "color": "#4b6071",
+      "visual": {
+        "kind": "rock",
+        "seed": 177
+      }
+    },
+    {
+      "name": "Đá vụn 29",
+      "desc": "Đá cổ phong hóa, ẩm ướt, phủ rêu xanh",
+      "unit": "m",
+      "position": [
+        8.42,
+        0.585,
+        -9.7
+      ],
+      "size": [
+        1.88,
+        1.17,
+        1.46
+      ],
+      "color": "#4b6071",
+      "visual": {
+        "kind": "rock",
+        "seed": 178
+      }
+    },
+    {
+      "name": "Đá vụn 30",
+      "desc": "Đá cổ phong hóa, ẩm ướt, phủ rêu xanh",
+      "unit": "m",
+      "position": [
+        -9.14,
+        0.11,
+        -11.25
+      ],
+      "size": [
+        0.6,
+        0.22,
+        0.7
+      ],
+      "color": "#4b6071",
+      "visual": {
+        "kind": "rock",
+        "seed": 179
+      }
+    },
+    {
+      "name": "Đá vụn 31",
+      "desc": "Đá cổ phong hóa, ẩm ướt, phủ rêu xanh",
+      "unit": "m",
+      "position": [
+        9.86,
+        0.20500000000000002,
+        -11.25
+      ],
+      "size": [
+        0.9199999999999999,
+        0.41000000000000003,
+        1.08
+      ],
+      "color": "#4b6071",
+      "visual": {
+        "kind": "rock",
+        "seed": 180
+      }
+    },
+    {
+      "name": "Đá vụn 32",
+      "desc": "Đá cổ phong hóa, ẩm ướt, phủ rêu xanh",
+      "unit": "m",
+      "position": [
+        -7.7,
+        0.3,
+        -12.8
+      ],
+      "size": [
+        1.24,
+        0.6,
+        1.46
+      ],
+      "color": "#4b6071",
+      "visual": {
+        "kind": "rock",
+        "seed": 181
+      }
+    },
+    {
+      "name": "Đá vụn 33",
+      "desc": "Đá cổ phong hóa, ẩm ướt, phủ rêu xanh",
+      "unit": "m",
+      "position": [
+        8.42,
+        0.395,
+        -12.8
+      ],
+      "size": [
+        1.56,
+        0.79,
+        0.7
+      ],
+      "color": "#4b6071",
+      "visual": {
+        "kind": "rock",
+        "seed": 182
+      }
+    },
+    {
+      "name": "Đá vụn 34",
+      "desc": "Đá cổ phong hóa, ẩm ướt, phủ rêu xanh",
+      "unit": "m",
+      "position": [
+        -9.14,
+        0.49,
+        -14.350000000000001
+      ],
+      "size": [
+        1.88,
+        0.98,
+        1.08
+      ],
+      "color": "#4b6071",
+      "visual": {
+        "kind": "rock",
+        "seed": 183
+      }
+    },
+    {
+      "name": "Đá vụn 35",
+      "desc": "Đá cổ phong hóa, ẩm ướt, phủ rêu xanh",
+      "unit": "m",
+      "position": [
+        9.86,
+        0.585,
+        -14.350000000000001
+      ],
+      "size": [
+        0.6,
+        1.17,
+        1.46
+      ],
+      "color": "#4b6071",
+      "visual": {
+        "kind": "rock",
+        "seed": 184
+      }
+    }
+  ],
+  "tracks": [
+    {
+      "actor": "@object:82",
+      "joint": "$root",
+      "axis": "rz",
+      "keys": [
+        [
+          0,
+          -90,
+          "linear"
+        ]
+      ]
+    },
+    {
+      "actor": "@object:83",
+      "joint": "$root",
+      "axis": "rz",
+      "keys": [
+        [
+          0,
+          -67.5,
+          "linear"
+        ]
+      ]
+    },
+    {
+      "actor": "@object:84",
+      "joint": "$root",
+      "axis": "rz",
+      "keys": [
+        [
+          0,
+          -45,
+          "linear"
+        ]
+      ]
+    },
+    {
+      "actor": "@object:85",
+      "joint": "$root",
+      "axis": "rz",
+      "keys": [
+        [
+          0,
+          -22.5,
+          "linear"
+        ]
+      ]
+    },
+    {
+      "actor": "@object:87",
+      "joint": "$root",
+      "axis": "rz",
+      "keys": [
+        [
+          0,
+          22.5,
+          "linear"
+        ]
+      ]
+    },
+    {
+      "actor": "@object:88",
+      "joint": "$root",
+      "axis": "rz",
+      "keys": [
+        [
+          0,
+          45,
+          "linear"
+        ]
+      ]
+    },
+    {
+      "actor": "@object:89",
+      "joint": "$root",
+      "axis": "rz",
+      "keys": [
+        [
+          0,
+          67.5,
+          "linear"
+        ]
+      ]
+    },
+    {
+      "actor": "@object:90",
+      "joint": "$root",
+      "axis": "rz",
+      "keys": [
+        [
+          0,
+          90,
+          "linear"
+        ]
+      ]
+    },
+    {
+      "actor": "@object:108",
+      "joint": "$root",
+      "axis": "ry",
+      "keys": [
+        [
+          0,
+          47,
+          "linear"
+        ]
+      ]
+    },
+    {
+      "actor": "@object:109",
+      "joint": "$root",
+      "axis": "ry",
+      "keys": [
+        [
+          0,
+          94,
+          "linear"
+        ]
+      ]
+    },
+    {
+      "actor": "@object:110",
+      "joint": "$root",
+      "axis": "ry",
+      "keys": [
+        [
+          0,
+          141,
+          "linear"
+        ]
+      ]
+    },
+    {
+      "actor": "@object:111",
+      "joint": "$root",
+      "axis": "ry",
+      "keys": [
+        [
+          0,
+          8,
+          "linear"
+        ]
+      ]
+    },
+    {
+      "actor": "@object:112",
+      "joint": "$root",
+      "axis": "ry",
+      "keys": [
+        [
+          0,
+          55,
+          "linear"
+        ]
+      ]
+    },
+    {
+      "actor": "@object:113",
+      "joint": "$root",
+      "axis": "ry",
+      "keys": [
+        [
+          0,
+          102,
+          "linear"
+        ]
+      ]
+    },
+    {
+      "actor": "@object:114",
+      "joint": "$root",
+      "axis": "ry",
+      "keys": [
+        [
+          0,
+          149,
+          "linear"
+        ]
+      ]
+    },
+    {
+      "actor": "@object:115",
+      "joint": "$root",
+      "axis": "ry",
+      "keys": [
+        [
+          0,
+          16,
+          "linear"
+        ]
+      ]
+    },
+    {
+      "actor": "@object:116",
+      "joint": "$root",
+      "axis": "ry",
+      "keys": [
+        [
+          0,
+          63,
+          "linear"
+        ]
+      ]
+    },
+    {
+      "actor": "@object:117",
+      "joint": "$root",
+      "axis": "ry",
+      "keys": [
+        [
+          0,
+          110,
+          "linear"
+        ]
+      ]
+    },
+    {
+      "actor": "@object:118",
+      "joint": "$root",
+      "axis": "ry",
+      "keys": [
+        [
+          0,
+          157,
+          "linear"
+        ]
+      ]
+    },
+    {
+      "actor": "@object:119",
+      "joint": "$root",
+      "axis": "ry",
+      "keys": [
+        [
+          0,
+          24,
+          "linear"
+        ]
+      ]
+    },
+    {
+      "actor": "@object:120",
+      "joint": "$root",
+      "axis": "ry",
+      "keys": [
+        [
+          0,
+          71,
+          "linear"
+        ]
+      ]
+    },
+    {
+      "actor": "@object:121",
+      "joint": "$root",
+      "axis": "ry",
+      "keys": [
+        [
+          0,
+          118,
+          "linear"
+        ]
+      ]
+    },
+    {
+      "actor": "@object:122",
+      "joint": "$root",
+      "axis": "ry",
+      "keys": [
+        [
+          0,
+          165,
+          "linear"
+        ]
+      ]
+    },
+    {
+      "actor": "@object:123",
+      "joint": "$root",
+      "axis": "ry",
+      "keys": [
+        [
+          0,
+          32,
+          "linear"
+        ]
+      ]
+    },
+    {
+      "actor": "@object:124",
+      "joint": "$root",
+      "axis": "ry",
+      "keys": [
+        [
+          0,
+          79,
+          "linear"
+        ]
+      ]
+    },
+    {
+      "actor": "@object:125",
+      "joint": "$root",
+      "axis": "ry",
+      "keys": [
+        [
+          0,
+          126,
+          "linear"
+        ]
+      ]
+    },
+    {
+      "actor": "@object:126",
+      "joint": "$root",
+      "axis": "ry",
+      "keys": [
+        [
+          0,
+          173,
+          "linear"
+        ]
+      ]
+    },
+    {
+      "actor": "@object:127",
+      "joint": "$root",
+      "axis": "ry",
+      "keys": [
+        [
+          0,
+          40,
+          "linear"
+        ]
+      ]
+    },
+    {
+      "actor": "@object:128",
+      "joint": "$root",
+      "axis": "ry",
+      "keys": [
+        [
+          0,
+          87,
+          "linear"
+        ]
+      ]
+    },
+    {
+      "actor": "@object:129",
+      "joint": "$root",
+      "axis": "ry",
+      "keys": [
+        [
+          0,
+          134,
+          "linear"
+        ]
+      ]
+    },
+    {
+      "actor": "@object:130",
+      "joint": "$root",
+      "axis": "ry",
+      "keys": [
+        [
+          0,
+          1,
+          "linear"
+        ]
+      ]
+    },
+    {
+      "actor": "@object:131",
+      "joint": "$root",
+      "axis": "ry",
+      "keys": [
+        [
+          0,
+          48,
+          "linear"
+        ]
+      ]
+    },
+    {
+      "actor": "@object:132",
+      "joint": "$root",
+      "axis": "ry",
+      "keys": [
+        [
+          0,
+          95,
+          "linear"
+        ]
+      ]
+    },
+    {
+      "actor": "@object:133",
+      "joint": "$root",
+      "axis": "ry",
+      "keys": [
+        [
+          0,
+          142,
+          "linear"
+        ]
+      ]
+    },
+    {
+      "actor": "@object:134",
+      "joint": "$root",
+      "axis": "ry",
+      "keys": [
+        [
+          0,
+          9,
+          "linear"
+        ]
+      ]
+    },
+    {
+      "actor": "@object:135",
+      "joint": "$root",
+      "axis": "ry",
+      "keys": [
+        [
+          0,
+          56,
+          "linear"
+        ]
+      ]
+    },
+    {
+      "actor": "@object:136",
+      "joint": "$root",
+      "axis": "ry",
+      "keys": [
+        [
+          0,
+          103,
+          "linear"
+        ]
+      ]
+    },
+    {
+      "actor": "@object:137",
+      "joint": "$root",
+      "axis": "ry",
+      "keys": [
+        [
+          0,
+          150,
+          "linear"
+        ]
+      ]
+    },
+    {
+      "actor": "@object:138",
+      "joint": "$root",
+      "axis": "ry",
+      "keys": [
+        [
+          0,
+          17,
+          "linear"
+        ]
+      ]
+    },
+    {
+      "actor": "@object:139",
+      "joint": "$root",
+      "axis": "ry",
+      "keys": [
+        [
+          0,
+          64,
+          "linear"
+        ]
+      ]
+    },
+    {
+      "actor": "@object:140",
+      "joint": "$root",
+      "axis": "ry",
+      "keys": [
+        [
+          0,
+          111,
+          "linear"
+        ]
+      ]
+    },
+    {
+      "actor": "@object:141",
+      "joint": "$root",
+      "axis": "ry",
+      "keys": [
+        [
+          0,
+          158,
+          "linear"
+        ]
+      ]
+    },
+    {
+      "actor": "@object:142",
+      "joint": "$root",
+      "axis": "ry",
+      "keys": [
+        [
+          0,
+          25,
+          "linear"
+        ]
+      ]
+    }
+  ],
+  "cameraKeys": [
+    [
+      0,
+      -3,
+      3,
+      19,
+      "smooth",
+      0.8,
+      2.4,
+      -3.5
+    ],
+    [
+      5,
+      -2,
+      4,
+      15,
+      "smooth",
+      0.8,
+      2.4,
+      -4.5
+    ],
+    [
+      11.5,
+      8,
+      7,
+      9,
+      "smooth",
+      1.5,
+      2.8,
+      -10
+    ]
+  ],
+  "notes": [
+    {
+      "t": 0,
+      "text": "Đại sảnh hang rồng ánh lam, phong cách dark fantasy."
+    }
+  ],
+  "environment": {
+    "kind": "dragon-cave",
+    "quality": "high",
+    "seed": 42,
+    "mist": 0.55,
+    "rays": 0.9,
+    "reflection": 0.52,
+    "embers": 0.8,
+    "wind": 0.55
+  },
+  "studio": {
+    "lighting": "night"
+  },
+  "floorSizeCm": [
+    2600,
+    12,
+    3800
+  ]
+}

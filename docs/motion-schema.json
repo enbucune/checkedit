@@ -89,8 +89,13 @@
           "libraryId": {
             "type": "string"
           },
-          "modelId": {"type":"string", "description":"Xbot hoặc ID GLB trong kho trình duyệt"},
-          "modelName": {"type":"string"},
+          "modelId": {
+            "type": "string",
+            "description": "Xbot hoặc ID GLB trong kho trình duyệt"
+          },
+          "modelName": {
+            "type": "string"
+          },
           "bodyScale": {
             "type": "number",
             "minimum": 0.05,
@@ -252,11 +257,39 @@
           },
           "unit": {
             "type": "string",
-            "enum": ["mm", "cm", "m"],
+            "enum": [
+              "mm",
+              "cm",
+              "m"
+            ],
             "description": "Đơn vị hiển thị và nhập số cho vật thể (mm, cm, m). position/size trong JSON luôn là mét."
           },
           "assetId": {
             "type": "string"
+          },
+          "visual": {
+            "type": "object",
+            "required": [
+              "kind"
+            ],
+            "properties": {
+              "kind": {
+                "enum": [
+                  "stone",
+                  "rock",
+                  "stalactite",
+                  "pillar",
+                  "banner",
+                  "brazier",
+                  "paving"
+                ]
+              },
+              "seed": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 2147483647
+              }
+            }
           }
         }
       }
@@ -823,6 +856,58 @@
               }
             }
           }
+        }
+      }
+    },
+    "environment": {
+      "type": "object",
+      "required": [
+        "kind",
+        "quality",
+        "seed",
+        "mist",
+        "rays"
+      ],
+      "properties": {
+        "kind": {
+          "const": "dragon-cave"
+        },
+        "quality": {
+          "enum": [
+            "low",
+            "high",
+            "ultra"
+          ]
+        },
+        "seed": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483647
+        },
+        "mist": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "rays": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "reflection": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "embers": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "wind": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
         }
       }
     }

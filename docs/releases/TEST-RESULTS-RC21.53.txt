@@ -1,0 +1,1355 @@
+
+> ai-motion-studio-rc21@1.0.0-rc.21 test
+> node --test tests/*.test.mjs
+
+TAP version 13
+# Subtest: dùng lại clip khuyên tai (uid "ear.left", dịch py + xoay z) ở giây 2: cảnh vẫn hợp lệ, key đầu đúng giá trị đang có
+ok 1 - dùng lại clip khuyên tai (uid "ear.left", dịch py + xoay z) ở giây 2: cảnh vẫn hợp lệ, key đầu đúng giá trị đang có
+  ---
+  duration_ms: 5.399168
+  type: 'test'
+  ...
+# Subtest: tìm động tác tương thích tách tên kênh ở dấu chấm cuối (mã nguồn)
+ok 2 - tìm động tác tương thích tách tên kênh ở dấu chấm cuối (mã nguồn)
+  ---
+  duration_ms: 0.4292
+  type: 'test'
+  ...
+# Subtest: lưu lại pose / đòn khi ghi lỗi giữ bản cũ; thêm đòn cá nhân chép clip sau snapshot (mã nguồn)
+ok 3 - lưu lại pose / đòn khi ghi lỗi giữ bản cũ; thêm đòn cá nhân chép clip sau snapshot (mã nguồn)
+  ---
+  duration_ms: 1.684171
+  type: 'test'
+  ...
+# Subtest: prop-rig: builds custom bone chains, skins arbitrary meshes without non-uniform scale shear, and poses in O(1)
+ok 4 - prop-rig: builds custom bone chains, skins arbitrary meshes without non-uniform scale shear, and poses in O(1)
+  ---
+  duration_ms: 5.105371
+  type: 'test'
+  ...
+# Subtest: accessories: built-in jewelry/hats construct rigged scenes, attach to character bones, and animate via poseCharacterAccessories
+ok 5 - accessories: built-in jewelry/hats construct rigged scenes, attach to character bones, and animate via poseCharacterAccessories
+  ---
+  duration_ms: 9.794582
+  type: 'test'
+  ...
+# Subtest: extractAssetBones: preserves native skeleton from imported rigged accessory/prop scenes
+ok 6 - extractAssetBones: preserves native skeleton from imported rigged accessory/prop scenes
+  ---
+  duration_ms: 0.788245
+  type: 'test'
+  ...
+# Subtest: keyframes, independentEdits, library sync, editorial clip extraction, bakeProject, GLB export, and add-character wiring
+ok 7 - keyframes, independentEdits, library sync, editorial clip extraction, bakeProject, GLB export, and add-character wiring
+  ---
+  duration_ms: 86.564086
+  type: 'test'
+  ...
+# PASS ragdoll deterministic, ground projection, recovery, protected contacts, actor isolation, source intact
+# Subtest: tests/active-ragdoll.test.mjs
+ok 3 - tests/active-ragdoll.test.mjs
+  ---
+  duration_ms: 251.99719
+  type: 'test'
+  ...
+# Subtest: all eight new presets are finite, deterministic and reach exact keys
+ok 9 - all eight new presets are finite, deterministic and reach exact keys
+  ---
+  duration_ms: 5.994936
+  type: 'test'
+  ...
+# Subtest: old curves keep the exact legacy behavior
+ok 10 - old curves keep the exact legacy behavior
+  ---
+  duration_ms: 7.411468
+  type: 'test'
+  ...
+# Subtest: camera and motion share a normalized sampler, but changing one layer leaves the other intact
+ok 11 - camera and motion share a normalized sampler, but changing one layer leaves the other intact
+  ---
+  duration_ms: 1.504623
+  type: 'test'
+  ...
+# Subtest: spring cannot drive camera distance or lens negative and no new curve changes times
+ok 12 - spring cannot drive camera distance or lens negative and no new curve changes times
+  ---
+  duration_ms: 3.310425
+  type: 'test'
+  ...
+# Subtest: HTML controls, schema and source label are wired in both entrypoints
+ok 13 - HTML controls, schema and source label are wired in both entrypoints
+  ---
+  duration_ms: 20.529114
+  type: 'test'
+  ...
+# Subtest: static site automatically samples all eight curves from pinned CDN loader (mock)
+ok 14 - static site automatically samples all eight curves from pinned CDN loader (mock)
+  ---
+  duration_ms: 7.278051
+  type: 'test'
+  ...
+# Subtest: failed CDN or timeout retains working offline fallback
+ok 15 - failed CDN or timeout retains working offline fallback
+  ---
+  duration_ms: 10.490179
+  type: 'test'
+  ...
+# Subtest: pre-baked tables bypass CDN and Node offline runs do not load network
+ok 16 - pre-baked tables bypass CDN and Node offline runs do not load network
+  ---
+  duration_ms: 0.77183
+  type: 'test'
+  ...
+# PASS asset library links, independent tracks, environment shape preservation, both HTML entrypoints and startup regression checks
+# Subtest: tests/asset-studios.test.mjs
+ok 6 - tests/asset-studios.test.mjs
+  ---
+  duration_ms: 71.085561
+  type: 'test'
+  ...
+# Subtest: linked anatomy changes only its instances; keys and camera untouched
+ok 18 - linked anatomy changes only its instances; keys and camera untouched
+  ---
+  duration_ms: 3.49531
+  type: 'test'
+  ...
+# Subtest: resized limb solves reachable world pin; contact uses actual limb lengths
+ok 19 - resized limb solves reachable world pin; contact uses actual limb lengths
+  ---
+  duration_ms: 3.430734
+  type: 'test'
+  ...
+# Subtest: BVH GLB metric use same changed rest offsets
+ok 20 - BVH GLB metric use same changed rest offsets
+  ---
+  duration_ms: 30.972453
+  type: 'test'
+  ...
+# PASS duration without fixed cap, event guard, synchronized stretch, waypoint endpoints & leg keys, landmark retarget, skipped frames and actor isolation
+# Subtest: tests/capture-motion.test.mjs
+ok 8 - tests/capture-motion.test.mjs
+  ---
+  duration_ms: 93.761335
+  type: 'test'
+  ...
+# Subtest: form nhân vật: ảnh chụp đủ các trường được lưu
+ok 22 - form nhân vật: ảnh chụp đủ các trường được lưu
+  ---
+  duration_ms: 0.843167
+  type: 'test'
+  ...
+# Subtest: rời nhân vật đang sửa dở thì lưu trước (đổi thẻ, đổi studio, đổi loại tài nguyên, nhân bản)
+ok 23 - rời nhân vật đang sửa dở thì lưu trước (đổi thẻ, đổi studio, đổi loại tài nguyên, nhân bản)
+  ---
+  duration_ms: 1.274029
+  type: 'test'
+  ...
+# Subtest: kho Bối cảnh / Phụ kiện cũng không mất chỉnh sửa dở
+ok 24 - kho Bối cảnh / Phụ kiện cũng không mất chỉnh sửa dở
+  ---
+  duration_ms: 0.439906
+  type: 'test'
+  ...
+# Subtest: legacy characters default to Xbot; custom model survives library and JSON roundtrip
+ok 25 - legacy characters default to Xbot; custom model survives library and JSON roundtrip
+  ---
+  duration_ms: 2.954855
+  type: 'test'
+  ...
+# Subtest: bundled Xbot is a self-contained skinned GLB; reject missing rig and invalid GLB
+ok 26 - bundled Xbot is a self-contained skinned GLB; reject missing rig and invalid GLB
+  ---
+  duration_ms: 25.591741
+  type: 'test'
+  ...
+# Subtest: preview and scene share the same rig factory, model loading is asynchronous and stale previews are discarded
+ok 27 - preview and scene share the same rig factory, model loading is asynchronous and stale previews are discarded
+  ---
+  duration_ms: 5.319741
+  type: 'test'
+  ...
+# Subtest: RC21.9: unrigged GLB passes the import check so auto-rig can bind a Mixamo skeleton
+ok 28 - RC21.9: unrigged GLB passes the import check so auto-rig can bind a Mixamo skeleton
+  ---
+  duration_ms: 1.076726
+  type: 'test'
+  ...
+# Subtest: RC21.11: accessories validate, survive library sync, and rebuild the rig; joint edits re-skin the model
+ok 29 - RC21.11: accessories validate, survive library sync, and rebuild the rig; joint edits re-skin the model
+  ---
+  duration_ms: 5.092711
+  type: 'test'
+  ...
+# Subtest: RC21.11.1: rig edit cannot be stranded; scene / prop assets can come from an imported 3D file
+ok 30 - RC21.11.1: rig edit cannot be stranded; scene / prop assets can come from an imported 3D file
+  ---
+  duration_ms: 9.692058
+  type: 'test'
+  ...
+# Subtest: RC21.11.2: startup reopens the autosaved scene instead of overwriting it with the sample
+ok 31 - RC21.11.2: startup reopens the autosaved scene instead of overwriting it with the sample
+  ---
+  duration_ms: 2.559566
+  type: 'test'
+  ...
+# Subtest: RC21.12: studio pack zip roundtrips stored and deflated entries
+ok 32 - RC21.12: studio pack zip roundtrips stored and deflated entries
+  ---
+  duration_ms: 53.578312
+  type: 'test'
+  ...
+# Subtest: every browser module parses (catches syntax slips in one-line patches)
+ok 33 - every browser module parses (catches syntax slips in one-line patches)
+  ---
+  duration_ms: 1829.605356
+  type: 'test'
+  ...
+# Subtest: RC21.12.3: removing a character from the scene drops everything that points at it and keeps the project valid
+ok 34 - RC21.12.3: removing a character from the scene drops everything that points at it and keeps the project valid
+  ---
+  duration_ms: 7.263438
+  type: 'test'
+  ...
+# Subtest: side accepts L/R, left/right and trái/phải; dodge goes the named way; bad values fail loudly
+ok 35 - side accepts L/R, left/right and trái/phải; dodge goes the named way; bad values fail loudly
+  ---
+  duration_ms: 23.013598
+  type: 'test'
+  ...
+# Subtest: walk and approach handle short adjustments (4–15 cm) exactly instead of skipping them
+ok 36 - walk and approach handle short adjustments (4–15 cm) exactly instead of skipping them
+  ---
+  duration_ms: 15.541779
+  type: 'test'
+  ...
+# Subtest: hit lands a punch on the frame with ≤ 1 cm gap, never sinks deeper than 4 mm, and marks it intended
+ok 37 - hit lands a punch on the frame with ≤ 1 cm gap, never sinks deeper than 4 mm, and marks it intended
+  ---
+  duration_ms: 222.259523
+  type: 'test'
+  ...
+# Subtest: hit reports when the target is out of reach and how much closer to stand
+ok 38 - hit reports when the target is out of reach and how much closer to stand
+  ---
+  duration_ms: 430.657248
+  type: 'test'
+  ...
+# Subtest: hit side kick turns the hip toward the target and lands on the belly without joint-limit warnings
+ok 39 - hit side kick turns the hip toward the target and lands on the belly without joint-limit warnings
+  ---
+  duration_ms: 559.137625
+  type: 'test'
+  ...
+# Subtest: evade finds a dodge that clears every part by ≥ 2 cm and proves the attack would have hit
+ok 40 - evade finds a dodge that clears every part by ≥ 2 cm and proves the attack would have hit
+  ---
+  duration_ms: 2147.008365
+  type: 'test'
+  ...
+# Subtest: a side kick at close range reports the guard that blocks it instead of spinning the hip
+ok 41 - a side kick at close range reports the guard that blocks it instead of spinning the hip
+  ---
+  duration_ms: 2896.610133
+  type: 'test'
+  ...
+# Subtest: expect reports a touch that only happens between two frames
+ok 42 - expect reports a touch that only happens between two frames
+  ---
+  duration_ms: 26.420076
+  type: 'test'
+  ...
+# Subtest: the fight example in agent-guide.md builds through the CLI with every hit, evade and expect passing
+ok 43 - the fight example in agent-guide.md builds through the CLI with every hit, evade and expect passing
+  ---
+  duration_ms: 4264.870756
+  type: 'test'
+  ...
+# Subtest: expect touch also fails when a reaction swings another part into the held strike
+ok 44 - expect touch also fails when a reaction swings another part into the held strike
+  ---
+  duration_ms: 140.955285
+  type: 'test'
+  ...
+# Subtest: equip gives a character a sword that counts as part of its body for contacts, hit and expect
+ok 45 - equip gives a character a sword that counts as part of its body for contacts, hit and expect
+  ---
+  duration_ms: 2012.434219
+  type: 'test'
+  ...
+# Subtest: the new sword poses point the blade the way each pose means it; the old sword_ready is kept as it was
+ok 46 - the new sword poses point the blade the way each pose means it; the old sword_ready is kept as it was
+  ---
+  duration_ms: 87.455963
+  type: 'test'
+  ...
+# Subtest: a sword hit stops the blade on the head (no arm IK), parries on the other sword, and recovers cleanly
+ok 47 - a sword hit stops the blade on the head (no arm IK), parries on the other sword, and recovers cleanly
+  ---
+  duration_ms: 5081.504124
+  type: 'test'
+  ...
+# Subtest: a character holding a sword keeps the sword arm in guard while approaching and dodging
+ok 48 - a character holding a sword keeps the sword arm in guard while approaching and dodging
+  ---
+  duration_ms: 1014.864019
+  type: 'test'
+  ...
+# Subtest: hit push: the target is shoved exactly `push` m away from the attacker (hips and both feet), at any angle
+ok 49 - hit push: the target is shoved exactly `push` m away from the attacker (hips and both feet), at any angle
+  ---
+  duration_ms: 1052.135492
+  type: 'test'
+  ...
+# Subtest: lưu clip 1–2 s giữ kênh đầu dù hai key điều khiển ở giây 0 và 4
+ok 50 - lưu clip 1–2 s giữ kênh đầu dù hai key điều khiển ở giây 0 và 4
+  ---
+  duration_ms: 2.182935
+  type: 'test'
+  ...
+# Subtest: đổi tốc độ 2× và cắt đoạn 1–3 s: khoá key và mục tiêu IK đi theo tư thế
+ok 51 - đổi tốc độ 2× và cắt đoạn 1–3 s: khoá key và mục tiêu IK đi theo tư thế
+  ---
+  duration_ms: 8.115578
+  type: 'test'
+  ...
+# Subtest: GLB: lưới đạo cụ có xương được skin, đầu gậy bám đốt trên
+ok 52 - GLB: lưới đạo cụ có xương được skin, đầu gậy bám đốt trên
+  ---
+  duration_ms: 30.1189
+  type: 'test'
+  ...
+# Subtest: GLB: cảnh 1,01 s ở 30 fps có frame cuối đúng 1,01 s, cảnh tròn giây không đổi
+ok 53 - GLB: cảnh 1,01 s ở 30 fps có frame cuối đúng 1,01 s, cảnh tròn giây không đổi
+  ---
+  duration_ms: 7.173374
+  type: 'test'
+  ...
+# Subtest: timeline: khoá chân và tư thế bàn tay thuộc đúng chi
+ok 54 - timeline: khoá chân và tư thế bàn tay thuộc đúng chi
+  ---
+  duration_ms: 0.332756
+  type: 'test'
+  ...
+# Subtest: Graph Editor và tự lưu phụ kiện (mã nguồn)
+ok 55 - Graph Editor và tự lưu phụ kiện (mã nguồn)
+  ---
+  duration_ms: 2.396532
+  type: 'test'
+  ...
+# PASS multi-effector root assist, support feet, deterministic pin order, fade, unreachable goals, export bake, gimbal crossing, range scan, active contact protection, held prop collision; wrists 0.000mm, foot drift 0.000mm, root 5.07cm, bake error 0.03mm
+# Subtest: tests/contact-motion.test.mjs
+ok 13 - tests/contact-motion.test.mjs
+  ---
+  duration_ms: 525.079953
+  type: 'test'
+  ...
+# Subtest: segment closest points are exact on crossing and parallel segments
+ok 57 - segment closest points are exact on crossing and parallel segments
+  ---
+  duration_ms: 1.577061
+  type: 'test'
+  ...
+# Subtest: gap ≤ 1 cm counts as touching, more does not; gap < 0 is penetration
+ok 58 - gap ≤ 1 cm counts as touching, more does not; gap < 0 is penetration
+  ---
+  duration_ms: 17.182414
+  type: 'test'
+  ...
+# Subtest: body capsules scale with bodyScale: a double-size neighbour touches from twice as far
+ok 59 - body capsules scale with bodyScale: a double-size neighbour touches from twice as far
+  ---
+  duration_ms: 6.351639
+  type: 'test'
+  ...
+# Subtest: fists and the crown are part of the body (old capsules stopped at the wrist and the head joint)
+ok 60 - fists and the crown are part of the body (old capsules stopped at the wrist and the head joint)
+  ---
+  duration_ms: 0.916356
+  type: 'test'
+  ...
+# Subtest: fight scene: run 3 m together, straight punches to the head — report says who touched what, when and how fast
+ok 61 - fight scene: run 3 m together, straight punches to the head — report says who touched what, when and how fast
+  ---
+  duration_ms: 382.293334
+  type: 'test'
+  ...
+# Subtest: first touch time is bisected between samples, not rounded to the sample grid
+ok 62 - first touch time is bisected between samples, not rounded to the sample grid
+  ---
+  duration_ms: 5.962128
+  type: 'test'
+  ...
+# Subtest: CLI: contacts command prints the rule, the pair summary and accepts a threshold in cm
+ok 63 - CLI: contacts command prints the rule, the pair summary and accepts a threshold in cm
+  ---
+  duration_ms: 1385.746032
+  type: 'test'
+  ...
+# Subtest: Animation Studio has a contact card; lens preview is light while editing and full when recording
+ok 64 - Animation Studio has a contact card; lens preview is light while editing and full when recording
+  ---
+  duration_ms: 2.647777
+  type: 'test'
+  ...
+# Subtest: switching Studio with an unsaved key asks save / discard / stay instead of silently refusing
+ok 65 - switching Studio with an unsaved key asks save / discard / stay instead of silently refusing
+  ---
+  duration_ms: 1.994262
+  type: 'test'
+  ...
+# Subtest: RC21.10: commands are transactions; strict rolls back new errors/warnings; contactGraph classifies spans
+ok 66 - RC21.10: commands are transactions; strict rolls back new errors/warnings; contactGraph classifies spans
+  ---
+  duration_ms: 323.385457
+  type: 'test'
+  ...
+# Subtest: nút Xoá vật thể ở đầu bảng "Đang chọn" (cả hai trang)
+ok 67 - nút Xoá vật thể ở đầu bảng "Đang chọn" (cả hai trang)
+  ---
+  duration_ms: 1.830749
+  type: 'test'
+  ...
+# Subtest: chọn vật thể thì hiện nút và mở nhóm "Vật thể"; nút gọi đúng hàm xoá có hoàn tác (mã nguồn)
+ok 68 - chọn vật thể thì hiện nút và mở nhóm "Vật thể"; nút gọi đúng hàm xoá có hoàn tác (mã nguồn)
+  ---
+  duration_ms: 2.480007
+  type: 'test'
+  ...
+# PASS synchronized retime, frame-exact clip, attachment, camera, IK, boundary identity, ZIP and compatibility
+# Subtest: tests/editorial.test.mjs
+ok 16 - tests/editorial.test.mjs
+  ---
+  duration_ms: 400.552229
+  type: 'test'
+  ...
+# Subtest: dragon cave environment is deterministic, terrain and arch remain editable, roundtrip clean
+ok 70 - dragon cave environment is deterministic, terrain and arch remain editable, roundtrip clean
+  ---
+  duration_ms: 12.867972
+  type: 'test'
+  ...
+# Subtest: invalid options roll back; build false updates quality without duplicating objects; old scenes unchanged
+ok 71 - invalid options roll back; build false updates quality without duplicating objects; old scenes unchanged
+  ---
+  duration_ms: 4.969568
+  type: 'test'
+  ...
+# Subtest: custom visual on normal object is preserved with transform
+ok 72 - custom visual on normal object is preserved with transform
+  ---
+  duration_ms: 0.591051
+  type: 'test'
+  ...
+# Subtest: Flow: đoạn 0–2 s của "Hành lang pha lê" tách tại điểm cắt camera giây 1
+ok 73 - Flow: đoạn 0–2 s của "Hành lang pha lê" tách tại điểm cắt camera giây 1
+  ---
+  duration_ms: 113.549994
+  type: 'test'
+  ...
+# Subtest: Flow: ghi chú đúng mốc chuyển đoạn không bị mất
+ok 74 - Flow: ghi chú đúng mốc chuyển đoạn không bị mất
+  ---
+  duration_ms: 3.745473
+  type: 'test'
+  ...
+# Subtest: video điều khiển: đoạn 1 s ở 30 fps có đúng 30 frame, dài đúng 1 s
+ok 75 - video điều khiển: đoạn 1 s ở 30 fps có đúng 30 frame, dài đúng 1 s
+  ---
+  duration_ms: 2.449201
+  type: 'test'
+  ...
+# Subtest: Flow: nhân vật bodyScale 2 đứng yên không bị mô tả là đang nhảy
+ok 76 - Flow: nhân vật bodyScale 2 đứng yên không bị mô tả là đang nhảy
+  ---
+  duration_ms: 3.278497
+  type: 'test'
+  ...
+# Subtest: OpenPose: mắt và đầu ngón tay co theo bodyScale như cổ tay
+ok 77 - OpenPose: mắt và đầu ngón tay co theo bodyScale như cổ tay
+  ---
+  duration_ms: 0.784409
+  type: 'test'
+  ...
+# Subtest: xuất giữ bản nháp tư thế / camera (mã nguồn)
+ok 78 - xuất giữ bản nháp tư thế / camera (mã nguồn)
+  ---
+  duration_ms: 1.986812
+  type: 'test'
+  ...
+# Subtest: Flow: camera trượt ngang 2 m, giữ góc và khoảng cách → "truck", không phải "static camera"
+ok 79 - Flow: camera trượt ngang 2 m, giữ góc và khoảng cách → "truck", không phải "static camera"
+  ---
+  duration_ms: 27.825901
+  type: 'test'
+  ...
+# Subtest: kịch bản review đợt 9 đã sửa trước đó vẫn đúng
+ok 80 - kịch bản review đợt 9 đã sửa trước đó vẫn đúng
+  ---
+  duration_ms: 28.371966
+  type: 'test'
+  ...
+# Subtest: table and chair: the 3D model and the collision boxes are the same pieces, inside the object box
+ok 81 - table and chair: the 3D model and the collision boxes are the same pieces, inside the object box
+  ---
+  duration_ms: 2.998229
+  type: 'test'
+  ...
+# Subtest: sitting on a chair and standing with the feet under a table are no longer false collisions; real hits still are
+ok 82 - sitting on a chair and standing with the feet under a table are no longer false collisions; real hits still are
+  ---
+  duration_ms: 10.819699
+  type: 'test'
+  ...
+# Subtest: furniture pieces follow the object rotation and size
+ok 83 - furniture pieces follow the object rotation and size
+  ---
+  duration_ms: 0.410762
+  type: 'test'
+  ...
+# Subtest: sit_down / stand_up: feet planted, hips travel back onto the seat, the actor really stands up again
+ok 84 - sit_down / stand_up: feet planted, hips travel back onto the seat, the actor really stands up again
+  ---
+  duration_ms: 110.88379
+  type: 'test'
+  ...
+# Subtest: hướng dẫn có 3 ví dụ, mỗi ví dụ mở đầu bằng reset
+ok 85 - hướng dẫn có 3 ví dụ, mỗi ví dụ mở đầu bằng reset
+  ---
+  duration_ms: 0.733804
+  type: 'test'
+  ...
+# Subtest: mọi ví dụ trong hướng dẫn chạy sạch: 0 lệnh lỗi, 0 vấn đề trong báo cáo
+ok 86 - mọi ví dụ trong hướng dẫn chạy sạch: 0 lệnh lỗi, 0 vấn đề trong báo cáo
+  ---
+  duration_ms: 4695.476934
+  type: 'test'
+  ...
+# Subtest: tên lệnh, tư thế, chuyển động, ánh sáng, bộ cảnh nêu trong hướng dẫn đều có thật
+ok 87 - tên lệnh, tư thế, chuyển động, ánh sáng, bộ cảnh nêu trong hướng dẫn đều có thật
+  ---
+  duration_ms: 1.450472
+  type: 'test'
+  ...
+# Subtest: số khối mỗi bộ cảnh world đúng như hướng dẫn ghi
+ok 88 - số khối mỗi bộ cảnh world đúng như hướng dẫn ghi
+  ---
+  duration_ms: 0.631752
+  type: 'test'
+  ...
+# Subtest: reset xoá cảnh cũ, giữ thư viện đòn, đặt lại mốc "end"
+ok 89 - reset xoá cảnh cũ, giữ thư viện đòn, đặt lại mốc "end"
+  ---
+  duration_ms: 1.755727
+  type: 'test'
+  ...
+# Subtest: stripChat lấy đúng phần JSON từ câu trả lời chat
+ok 90 - stripChat lấy đúng phần JSON từ câu trả lời chat
+  ---
+  duration_ms: 0.842606
+  type: 'test'
+  ...
+# Subtest: sceneReport bắt lệnh sai và nhân vật xuyên vật thể, kèm lời nhắn gửi lại toàn bộ mảng
+ok 91 - sceneReport bắt lệnh sai và nhân vật xuyên vật thể, kèm lời nhắn gửi lại toàn bộ mảng
+  ---
+  duration_ms: 37.720741
+  type: 'test'
+  ...
+# Subtest: frame tính cả độ nâng địa hình (người đứng trên bục)
+ok 92 - frame tính cả độ nâng địa hình (người đứng trên bục)
+  ---
+  duration_ms: 0.819071
+  type: 'test'
+  ...
+# Subtest: Bảng JSON có nút chép hướng dẫn và nút chép báo cáo ở cả hai bản HTML
+ok 93 - Bảng JSON có nút chép hướng dẫn và nút chép báo cáo ở cả hai bản HTML
+  ---
+  duration_ms: 2.607407
+  type: 'test'
+  ...
+# Subtest: idle stand keeps feet on the floor, hands off the thighs, palms facing in
+ok 94 - idle stand keeps feet on the floor, hands off the thighs, palms facing in
+  ---
+  duration_ms: 1.340448
+  type: 'test'
+  ...
+# Subtest: new character in Animation Studio gets the idle stand as keys at 0 s
+ok 95 - new character in Animation Studio gets the idle stand as keys at 0 s
+  ---
+  duration_ms: 3.573417
+  type: 'test'
+  ...
+# Subtest: accessory quick slots are measured on the real mesh and calibrated to Xbot
+ok 96 - accessory quick slots are measured on the real mesh and calibrated to Xbot
+  ---
+  duration_ms: 2.788887
+  type: 'test'
+  ...
+# PASS isolated keyframes: first and middle IK edits, FK pose, other actors, camera, interpolated fingers, roundtrip, contact detach, atomic budget
+# Subtest: tests/independent-keys.test.mjs
+ok 23 - tests/independent-keys.test.mjs
+  ---
+  duration_ms: 181.216964
+  type: 'test'
+  ...
+# Subtest: vật thể mới: chỉnh X ở giây 2 chỉ tạo track X, vật thể trượt tới vị trí mới rồi đứng yên
+ok 98 - vật thể mới: chỉnh X ở giây 2 chỉ tạo track X, vật thể trượt tới vị trí mới rồi đứng yên
+  ---
+  duration_ms: 4.002256
+  type: 'test'
+  ...
+# Subtest: nhân vật: tư thế ở mọi key của chính nhân vật giữ nguyên; key nhân vật khác không làm khớp mới bị nháy
+ok 99 - nhân vật: tư thế ở mọi key của chính nhân vật giữ nguyên; key nhân vật khác không làm khớp mới bị nháy
+  ---
+  duration_ms: 0.728096
+  type: 'test'
+  ...
+# Subtest: auto-key truyền skipUnchanged (mã nguồn)
+ok 100 - auto-key truyền skipUnchanged (mã nguồn)
+  ---
+  duration_ms: 1.509129
+  type: 'test'
+  ...
+# Subtest: straight limb reaches target without false bend; preserve two segment lengths
+ok 101 - straight limb reaches target without false bend; preserve two segment lengths
+  ---
+  duration_ms: 0.921784
+  type: 'test'
+  ...
+# Subtest: unreachable and fully folded limbs stay finite and keep segment lengths
+ok 102 - unreachable and fully folded limbs stay finite and keep segment lengths
+  ---
+  duration_ms: 0.27526
+  type: 'test'
+  ...
+# Subtest: both arm and leg use source bend plane across body scales and yaw
+ok 103 - both arm and leg use source bend plane across body scales and yaw
+  ---
+  duration_ms: 1.624041
+  type: 'test'
+  ...
+# Subtest: forearm twist does not rotate the long axis, swing is not applied as twist
+ok 104 - forearm twist does not rotate the long axis, swing is not applied as twist
+  ---
+  duration_ms: 0.212466
+  type: 'test'
+  ...
+# Subtest: retarget connects both limbs to source middle hints; forearm has independent picking segment
+ok 105 - retarget connects both limbs to source middle hints; forearm has independent picking segment
+  ---
+  duration_ms: 1.795757
+  type: 'test'
+  ...
+# metric checks passed
+# Subtest: tests/metric.test.mjs
+ok 26 - tests/metric.test.mjs
+  ---
+  duration_ms: 55.510548
+  type: 'test'
+  ...
+# Subtest: mocap chèn ở giây 3–4: trước 3 s và sau 4 s giữ nguyên tư thế cũ
+ok 107 - mocap chèn ở giây 3–4: trước 3 s và sau 4 s giữ nguyên tư thế cũ
+  ---
+  duration_ms: 8.837274
+  type: 'test'
+  ...
+# Subtest: Studio SDK: .motion() rồi .motion({at:"end"}) nối tiếp như một runCommands
+ok 108 - Studio SDK: .motion() rồi .motion({at:"end"}) nối tiếp như một runCommands
+  ---
+  duration_ms: 16.230836
+  type: 'test'
+  ...
+# Subtest: bake v0.11 giữ bodyScale / bodyProportions: khớp đầu đọc lại đúng độ cao
+ok 109 - bake v0.11 giữ bodyScale / bodyProportions: khớp đầu đọc lại đúng độ cao
+  ---
+  duration_ms: 5.268655
+  type: 'test'
+  ...
+# Subtest: bake camera đứng yên, zoom 24 → 85 → 24 mm: giữ key 85 mm
+ok 110 - bake camera đứng yên, zoom 24 → 85 → 24 mm: giữ key 85 mm
+  ---
+  duration_ms: 7.256928
+  type: 'test'
+  ...
+# Subtest: mọi cảnh mẫu vẫn bake được (không vượt ngưỡng sai lệch)
+ok 111 - mọi cảnh mẫu vẫn bake được (không vượt ngưỡng sai lệch)
+  ---
+  duration_ms: 1885.145151
+  type: 'test'
+  ...
+# Subtest: AI brief mức tối đa giữ nguyên chuỗi có ngoặc và khoảng trắng
+ok 112 - AI brief mức tối đa giữ nguyên chuỗi có ngoặc và khoảng trắng
+  ---
+  duration_ms: 17.544764
+  type: 'test'
+  ...
+# PASS layer capture, masks, actor/camera isolation, override, additive, fade, mute, source immutability, graph limits, assist cap, BVH, GLB
+# Subtest: tests/motion-lab.test.mjs
+ok 28 - tests/motion-lab.test.mjs
+  ---
+  duration_ms: 216.554842
+  type: 'test'
+  ...
+# PASS dynamic actor and moving object pins, cycle guard, export bake, torso assist, quaternion bridge, floor/OBB collision and bounded correction; max wrist error 0.000 mm
+# Subtest: tests/motion-polish.test.mjs
+ok 29 - tests/motion-polish.test.mjs
+  ---
+  duration_ms: 212.297746
+  type: 'test'
+  ...
+# PASS module worker message protocol, scan 21 samples, repair 11 frames, invalid task guard
+# Subtest: tests/motion-worker.test.mjs
+ok 30 - tests/motion-worker.test.mjs
+  ---
+  duration_ms: 136.936193
+  type: 'test'
+  ...
+# Subtest: ô tự lưu: trang mặc định và trang ?scene= là hai ô khác nhau, giống engine.js
+ok 116 - ô tự lưu: trang mặc định và trang ?scene= là hai ô khác nhau, giống engine.js
+  ---
+  duration_ms: 2.041373
+  type: 'test'
+  ...
+# Subtest: xuất / nhập kho trên trang ?scene= dùng đúng cảnh của link đó
+ok 117 - xuất / nhập kho trên trang ?scene= dùng đúng cảnh của link đó
+  ---
+  duration_ms: 1.628748
+  type: 'test'
+  ...
+# Subtest: nhập kho gộp tư thế / đòn riêng vào thư viện đã có trên máy
+ok 118 - nhập kho gộp tư thế / đòn riêng vào thư viện đã có trên máy
+  ---
+  duration_ms: 1.538203
+  type: 'test'
+  ...
+# Subtest: gói thiếu file: báo lỗi trước khi ghi, model đang có trên máy không bị thay
+ok 119 - gói thiếu file: báo lỗi trước khi ghi, model đang có trên máy không bị thay
+  ---
+  duration_ms: 0.73794
+  type: 'test'
+  ...
+# Subtest: xoá nhân vật từng cầm kiếm: key gắn được dọn, cảnh vẫn hợp lệ
+ok 120 - xoá nhân vật từng cầm kiếm: key gắn được dọn, cảnh vẫn hợp lệ
+  ---
+  duration_ms: 17.229615
+  type: 'test'
+  ...
+# Subtest: nhân bản kiếm đang cầm ở giây 8: bản sao nằm cạnh tay, chỉ lệch đúng 0,6 m theo X
+ok 121 - nhân bản kiếm đang cầm ở giây 8: bản sao nằm cạnh tay, chỉ lệch đúng 0,6 m theo X
+  ---
+  duration_ms: 13.3554
+  type: 'test'
+  ...
+# Subtest: đòn dùng "left_elbow.x" bị từ chối khi nạp thư viện, đòn đúng vẫn vào
+ok 122 - đòn dùng "left_elbow.x" bị từ chối khi nạp thư viện, đòn đúng vẫn vào
+  ---
+  duration_ms: 1.8649
+  type: 'test'
+  ...
+# Subtest: áp đòn lỗi không đổi gì trong cảnh; cảnh sau khi áp đòn đúng vẫn mở lại được
+ok 123 - áp đòn lỗi không đổi gì trong cảnh; cảnh sau khi áp đòn đúng vẫn mở lại được
+  ---
+  duration_ms: 3.087282
+  type: 'test'
+  ...
+# Subtest: đòn của phụ kiện: nhân vật không đeo phụ kiện đó thì bỏ qua kênh, cảnh vẫn hợp lệ
+ok 124 - đòn của phụ kiện: nhân vật không đeo phụ kiện đó thì bỏ qua kênh, cảnh vẫn hợp lệ
+  ---
+  duration_ms: 0.651131
+  type: 'test'
+  ...
+# Subtest: lưu tư thế giữa preset mở (0 s) và nắm (2 s): áp sang nhân vật khác ra đúng góc đang thấy
+ok 125 - lưu tư thế giữa preset mở (0 s) và nắm (2 s): áp sang nhân vật khác ra đúng góc đang thấy
+  ---
+  duration_ms: 2.771391
+  type: 'test'
+  ...
+# Subtest: tư thế lưu cả ngón chân; tư thế đầy đủ đưa ngón chân không có trong tư thế về 0
+ok 126 - tư thế lưu cả ngón chân; tư thế đầy đủ đưa ngón chân không có trong tư thế về 0
+  ---
+  duration_ms: 1.154651
+  type: 'test'
+  ...
+# Subtest: đổi tên / xoá / nạp thư viện: ghi thất bại thì trả về như cũ, không báo thành công (mã nguồn)
+ok 127 - đổi tên / xoá / nạp thư viện: ghi thất bại thì trả về như cũ, không báo thành công (mã nguồn)
+  ---
+  duration_ms: 1.767554
+  type: 'test'
+  ...
+# PASS precision: per-key targets, FK preservation, roundtrip, stale targets, limits, locks, timeline transfer/collision, pose comparison, hit scan
+# Subtest: tests/precision.test.mjs
+ok 33 - tests/precision.test.mjs
+  ---
+  duration_ms: 55.935294
+  type: 'test'
+  ...
+# Subtest: lưu thông tin tập phim giữ mục tiêu IK, khoá key và workBudget
+ok 129 - lưu thông tin tập phim giữ mục tiêu IK, khoá key và workBudget
+  ---
+  duration_ms: 1.44916
+  type: 'test'
+  ...
+# Subtest: gói sản xuất giữ khoá key đã dời theo từng clip
+ok 130 - gói sản xuất giữ khoá key đã dời theo từng clip
+  ---
+  duration_ms: 8.065483
+  type: 'test'
+  ...
+# Subtest: camera tự động cho đoạn 2–3 s không đổi góc máy ngoài đoạn
+ok 131 - camera tự động cho đoạn 2–3 s không đổi góc máy ngoài đoạn
+  ---
+  duration_ms: 10.345242
+  type: 'test'
+  ...
+# Subtest: camera bám nhân vật không ghi shot đã ghép vào camera nền
+ok 132 - camera bám nhân vật không ghi shot đã ghép vào camera nền
+  ---
+  duration_ms: 7.032003
+  type: 'test'
+  ...
+# Subtest: directCamera cũng không chép shot vào camera nền
+ok 133 - directCamera cũng không chép shot vào camera nền
+  ---
+  duration_ms: 4.369454
+  type: 'test'
+  ...
+# Subtest: Bake giữ layer đang tắt; lưu nhận diện ghi tên / mô tả vào kho (mã nguồn)
+ok 134 - Bake giữ layer đang tắt; lưu nhận diện ghi tên / mô tả vào kho (mã nguồn)
+  ---
+  duration_ms: 1.943207
+  type: 'test'
+  ...
+# balance changed 61 skipped 0
+# PASS production camera cuts, repeat bake, group key isolation, balance safety, contact events, storyboard timing and export
+# Subtest: tests/production.test.mjs
+ok 35 - tests/production.test.mjs
+  ---
+  duration_ms: 132.682622
+  type: 'test'
+  ...
+# PASS 20 models: finite geometry, normalized bounds, schema, add/duplicate, attach/release, GLB and AI Brief
+# Subtest: tests/props.test.mjs
+ok 36 - tests/props.test.mjs
+  ---
+  duration_ms: 314.060502
+  type: 'test'
+  ...
+# PASS quick equip: 17 props × both hands, grip alignment, attachment follows motion, occupied-hand prevention, release and schema
+# Subtest: tests/quick-equip.test.mjs
+ok 37 - tests/quick-equip.test.mjs
+  ---
+  duration_ms: 166.739952
+  type: 'test'
+  ...
+# Subtest: RC21: checkMotion handles miniature and giant characters without false floor/airborne/lock warnings
+ok 138 - RC21: checkMotion handles miniature and giant characters without false floor/airborne/lock warnings
+  ---
+  duration_ms: 43.402521
+  type: 'test'
+  ...
+# Subtest: RC21: autoContacts, twoHandGrip and balanceInfo adapt accurately to bodyScale and proportions
+ok 139 - RC21: autoContacts, twoHandGrip and balanceInfo adapt accurately to bodyScale and proportions
+  ---
+  duration_ms: 34.348053
+  type: 'test'
+  ...
+# Subtest: RC21: body presets are valid, height estimator is calibrated, and rigBodyOffsets detects in-place edits
+ok 140 - RC21: body presets are valid, height estimator is calibrated, and rigBodyOffsets detects in-place edits
+  ---
+  duration_ms: 0.705793
+  type: 'test'
+  ...
+# Subtest: RC21: unified ES module graph has zero duplicate query specifiers and complete Three 0.180.0 importmap
+ok 141 - RC21: unified ES module graph has zero duplicate query specifiers and complete Three 0.180.0 importmap
+  ---
+  duration_ms: 7.015558
+  type: 'test'
+  ...
+# Subtest: RC21: O(1) rig scaling/tinting, IK orientation auto-unlock, live IK preview and leak-free Character Studio handles
+ok 142 - RC21: O(1) rig scaling/tinting, IK orientation auto-unlock, live IK preview and leak-free Character Studio handles
+  ---
+  duration_ms: 1.723999
+  type: 'test'
+  ...
+# Subtest: Shift+Delete luôn xoá mọi key tại mốc như menu ghi; vùng chọn dùng Ctrl/⌘+Delete
+ok 143 - Shift+Delete luôn xoá mọi key tại mốc như menu ghi; vùng chọn dùng Ctrl/⌘+Delete
+  ---
+  duration_ms: 2.71678
+  type: 'test'
+  ...
+# Subtest: bấm lại thẻ nhân vật / tài nguyên đang chỉnh dở không nạp lại form
+ok 144 - bấm lại thẻ nhân vật / tài nguyên đang chỉnh dở không nạp lại form
+  ---
+  duration_ms: 0.525223
+  type: 'test'
+  ...
+# Subtest: dán cùng một vùng hai lần cho cùng chuyển động dù lần dán đầu đè lên vùng nguồn
+ok 145 - dán cùng một vùng hai lần cho cùng chuyển động dù lần dán đầu đè lên vùng nguồn
+  ---
+  duration_ms: 1.614817
+  type: 'test'
+  ...
+# Subtest: dán vùng: không đè key đang khoá, tạo lại track đã bị xoá, nối dài cảnh
+ok 146 - dán vùng: không đè key đang khoá, tạo lại track đã bị xoá, nối dài cảnh
+  ---
+  duration_ms: 0.542279
+  type: 'test'
+  ...
+# Subtest: giãn đoạn 1–2 s thành 1–3 s ở cảnh 2 s: khoá và mục tiêu IK theo key tới frame 90
+ok 147 - giãn đoạn 1–2 s thành 1–3 s ở cảnh 2 s: khoá và mục tiêu IK theo key tới frame 90
+  ---
+  duration_ms: 1.759834
+  type: 'test'
+  ...
+# Subtest: nhập ZIP khi localStorage đầy: báo lỗi và model cũ KHÔNG bị ghi đè
+ok 148 - nhập ZIP khi localStorage đầy: báo lỗi và model cũ KHÔNG bị ghi đè
+  ---
+  duration_ms: 2.399757
+  type: 'test'
+  ...
+# Subtest: nhập ZIP: IndexedDB đầy giữa chừng thì trả lại model cũ, xoá model mới và hoàn lại localStorage
+ok 149 - nhập ZIP: IndexedDB đầy giữa chừng thì trả lại model cũ, xoá model mới và hoàn lại localStorage
+  ---
+  duration_ms: 1.295512
+  type: 'test'
+  ...
+# Subtest: BVH nhiều nhân vật: id ra cùng tên tệp thì thêm hậu tố, không file nào bị đè (mã nguồn)
+ok 150 - BVH nhiều nhân vật: id ra cùng tên tệp thì thêm hậu tố, không file nào bị đè (mã nguồn)
+  ---
+  duration_ms: 2.291226
+  type: 'test'
+  ...
+# Subtest: Flow: điểm cắt camera — khung cuối shot trước dùng camera shot trước, mô tả không thành "orbit"
+ok 151 - Flow: điểm cắt camera — khung cuối shot trước dùng camera shot trước, mô tả không thành "orbit"
+  ---
+  duration_ms: 14.397333
+  type: 'test'
+  ...
+# Subtest: Flow: điểm cắt lệch lưới frame làm tròn lên; cảnh 1,01 s giữ mốc cuối 1,01 s
+ok 152 - Flow: điểm cắt lệch lưới frame làm tròn lên; cảnh 1,01 s giữ mốc cuối 1,01 s
+  ---
+  duration_ms: 3.499446
+  type: 'test'
+  ...
+# Subtest: a character standing in the neutral pose touches the floor exactly, at any size
+ok 153 - a character standing in the neutral pose touches the floor exactly, at any size
+  ---
+  duration_ms: 2.322913
+  type: 'test'
+  ...
+# Subtest: neutral stance is not reported as floor penetration
+ok 154 - neutral stance is not reported as floor penetration
+  ---
+  duration_ms: 3.571314
+  type: 'test'
+  ...
+# Subtest: capsule radii follow bodyScale so contact distances scale with the body
+ok 155 - capsule radii follow bodyScale so contact distances scale with the body
+  ---
+  duration_ms: 2.611803
+  type: 'test'
+  ...
+# Subtest: strike reach grows with the size of attacker and defender
+ok 156 - strike reach grows with the size of attacker and defender
+  ---
+  duration_ms: 0.706704
+  type: 'test'
+  ...
+# Subtest: scale tool resizes characters through the shared library with undo
+ok 157 - scale tool resizes characters through the shared library with undo
+  ---
+  duration_ms: 1.883027
+  type: 'test'
+  ...
+# Subtest: reopening an unlinked scene reuses the library entries instead of adding copies
+ok 158 - reopening an unlinked scene reuses the library entries instead of adding copies
+  ---
+  duration_ms: 0.738601
+  type: 'test'
+  ...
+# Subtest: proportion edits stretch Xbot segments instead of opening gaps between them
+ok 159 - proportion edits stretch Xbot segments instead of opening gaps between them
+  ---
+  duration_ms: 0.334058
+  type: 'test'
+  ...
+# Subtest: bounded character values have a slider plus exact number box
+ok 160 - bounded character values have a slider plus exact number box
+  ---
+  duration_ms: 0.492173
+  type: 'test'
+  ...
+# Subtest: IK: precise panel sliders, visible handles in Animation Studio, test pose in Character Studio
+ok 161 - IK: precise panel sliders, visible handles in Animation Studio, test pose in Character Studio
+  ---
+  duration_ms: 3.081194
+  type: 'test'
+  ...
+# Subtest: character test-pose IK reaches a target with the scaled rig
+ok 162 - character test-pose IK reaches a target with the scaled rig
+  ---
+  duration_ms: 1.244605
+  type: 'test'
+  ...
+# Subtest: both entry pages carry the IK test-pose toolbar and auto-apply toggle
+ok 163 - both entry pages carry the IK test-pose toolbar and auto-apply toggle
+  ---
+  duration_ms: 1.299017
+  type: 'test'
+  ...
+# Subtest: RC21.1: height badge follows body proportions and IK dots carry a dark ring
+ok 164 - RC21.1: height badge follows body proportions and IK dots carry a dark ring
+  ---
+  duration_ms: 1.720124
+  type: 'test'
+  ...
+# Subtest: hanh-lang-pha-le.json: 0 lỗi, 0 cảnh báo, đủ 10 shot camera cắt cứng
+ok 165 - hanh-lang-pha-le.json: 0 lỗi, 0 cảnh báo, đủ 10 shot camera cắt cứng
+  ---
+  duration_ms: 240.992637
+  type: 'test'
+  ...
+# Subtest: nhát chém trúng ngực quái đúng một lần, ngoài ra không ai chạm ai
+ok 166 - nhát chém trúng ngực quái đúng một lần, ngoài ra không ai chạm ai
+  ---
+  duration_ms: 795.097005
+  type: 'test'
+  ...
+# Subtest: engine: ?scene= chỉ nhận file .json cùng thư mục và tự lưu vào ngăn riêng
+ok 167 - engine: ?scene= chỉ nhận file .json cùng thư mục và tự lưu vào ngăn riêng
+  ---
+  duration_ms: 1.619334
+  type: 'test'
+  ...
+# Subtest: lighting: ghi studio.lighting, từ chối giá trị lạ, giữ các trường studio khác
+ok 168 - lighting: ghi studio.lighting, từ chối giá trị lạ, giữ các trường studio khác
+  ---
+  duration_ms: 1.939712
+  type: 'test'
+  ...
+# Subtest: world: cùng kết quả với nút World Builder, trả chỉ số + tên, có dịch và tỷ lệ
+ok 169 - world: cùng kết quả với nút World Builder, trả chỉ số + tên, có dịch và tỷ lệ
+  ---
+  duration_ms: 3.448741
+  type: 'test'
+  ...
+# Subtest: object rotation: số = ry, mảng = [rx,ry,rz], áp vào hướng thật của khối
+ok 170 - object rotation: số = ry, mảng = [rx,ry,rz], áp vào hướng thật của khối
+  ---
+  duration_ms: 0.634636
+  type: 'test'
+  ...
+# Subtest: catalog liệt kê lightings, worlds, objectShapes (cỡ mẫu)
+ok 171 - catalog liệt kê lightings, worlds, objectShapes (cỡ mẫu)
+  ---
+  duration_ms: 0.536771
+  type: 'test'
+  ...
+# Subtest: CLI scenery: bắt người đi xuyên tường (check không bắt), bỏ qua nền phẳng dưới sàn
+ok 172 - CLI scenery: bắt người đi xuyên tường (check không bắt), bỏ qua nền phẳng dưới sàn
+  ---
+  duration_ms: 552.662043
+  type: 'test'
+  ...
+# Subtest: agent-guide mục 5f: có đủ các phần, hai ví dụ JSON chạy sạch (check + scenery)
+ok 173 - agent-guide mục 5f: có đủ các phần, hai ví dụ JSON chạy sạch (check + scenery)
+  ---
+  duration_ms: 2201.118348
+  type: 'test'
+  ...
+# PASS scene project.json
+# PASS scene samples/don-phan.json
+# PASS scene samples/song-dau.json
+# PASS scene samples/kiem-roi.json
+# PASS scene samples/don-phan-v011.json
+# PASS scene samples/song-dau-v011.json
+# PASS scene samples/kiem-roi-v011.json
+# PASS scoped editing, isolation, preset seeding, snap, camera isolation, JSON optimize, AI brief, BVH, GLB
+# Subtest: tests/scoped-edit.test.mjs
+ok 43 - tests/scoped-edit.test.mjs
+  ---
+  duration_ms: 370.170569
+  type: 'test'
+  ...
+# Subtest: giãn đoạn camera: key trước đoạn giữ nguyên, key sau dời đúng một lượng
+ok 175 - giãn đoạn camera: key trước đoạn giữ nguyên, key sau dời đúng một lượng
+  ---
+  duration_ms: 1.837549
+  type: 'test'
+  ...
+# Subtest: 24fps: key cắt cảnh x.98s cùng frame với x+1s không bị xoá khi chỉnh đoạn khác
+ok 176 - 24fps: key cắt cảnh x.98s cùng frame với x+1s không bị xoá khi chỉnh đoạn khác
+  ---
+  duration_ms: 0.330813
+  type: 'test'
+  ...
+# Subtest: key nằm trong đoạn vẫn giãn theo tỉ lệ và gộp khi nén trùng frame
+ok 177 - key nằm trong đoạn vẫn giãn theo tỉ lệ và gộp khi nén trùng frame
+  ---
+  duration_ms: 0.298595
+  type: 'test'
+  ...
+# Subtest: Camera Studio: C/V sao chép và dán góc máy thành key camera (mã nguồn)
+ok 178 - Camera Studio: C/V sao chép và dán góc máy thành key camera (mã nguồn)
+  ---
+  duration_ms: 2.54259
+  type: 'test'
+  ...
+# Subtest: Timeline chi tiết: copy một lần, dán được nhiều lần (mã nguồn)
+ok 179 - Timeline chi tiết: copy một lần, dán được nhiều lần (mã nguồn)
+  ---
+  duration_ms: 1.707495
+  type: 'test'
+  ...
+# Subtest: giãn đoạn chuyển động: ghim, tiếp xúc dự kiến, khoá key đi theo key
+ok 180 - giãn đoạn chuyển động: ghim, tiếp xúc dự kiến, khoá key đi theo key
+  ---
+  duration_ms: 0.963667
+  type: 'test'
+  ...
+# Subtest: kéo key trên timeline: khoá đi theo key, không đè lên key đang khoá
+ok 181 - kéo key trên timeline: khoá đi theo key, không đè lên key đang khoá
+  ---
+  duration_ms: 2.518955
+  type: 'test'
+  ...
+# PASS semantic direction selection, moving target, isolated interval, explicit direction, unreachable warning, CLI; palm error mm 9.934014815290039e-13
+# Subtest: tests/semantic-motion.test.mjs
+ok 45 - tests/semantic-motion.test.mjs
+  ---
+  duration_ms: 3137.524278
+  type: 'test'
+  ...
+# PASS smart motion: two-hand IK measured palm error, occupied/released guards, isolation, mirrored range, smoothing, foot contacts, root path, GLB/BVH
+# Subtest: tests/smart-motion.test.mjs
+ok 46 - tests/smart-motion.test.mjs
+  ---
+  duration_ms: 200.871824
+  type: 'test'
+  ...
+# Subtest: link existing characters, preserve actor IDs, tracks and camera; body change propagates
+ok 184 - link existing characters, preserve actor IDs, tracks and camera; body change propagates
+  ---
+  duration_ms: 2.189824
+  type: 'test'
+  ...
+# Subtest: camera retime/delete cannot modify motion keys and vice versa
+ok 185 - camera retime/delete cannot modify motion keys and vice versa
+  ---
+  duration_ms: 0.591672
+  type: 'test'
+  ...
+# Subtest: shared scene duration keeps the independent tracks intact
+ok 186 - shared scene duration keeps the independent tracks intact
+  ---
+  duration_ms: 0.376211
+  type: 'test'
+  ...
+# Subtest: workspace wiring excludes other key lanes and forwards load options
+ok 187 - workspace wiring excludes other key lanes and forwards load options
+  ---
+  duration_ms: 2.000833
+  type: 'test'
+  ...
+# PASS impact and pin protection, ballistic flight, matching, insertion, script, local joint repair, terrain, grip, 600s scoped edit, camera sampling equivalence, source isolation
+# Subtest: tests/studio-motion.test.mjs
+ok 48 - tests/studio-motion.test.mjs
+  ---
+  duration_ms: 125.668981
+  type: 'test'
+  ...
+# PASS 6 environments, A* route around obstacle, camera tracking/orbit, head aim, identity and episode roundtrip, continuity ZIP, multi-person landmark import, 3901-frame camera baking, isolation
+# Subtest: tests/studio-production.test.mjs
+ok 49 - tests/studio-production.test.mjs
+  ---
+  duration_ms: 157.969955
+  type: 'test'
+  ...
+# PASS module worker, match result, transferable ZIP, ragdoll and invalid action
+# Subtest: tests/studio-worker.test.mjs
+ok 50 - tests/studio-worker.test.mjs
+  ---
+  duration_ms: 222.862222
+  type: 'test'
+  ...
+# PASS root warp target and isolation; live wrist error 0.000 mm; unreachable target diagnostics, resize/retime, baked clip, camera target and contact events
+# Subtest: tests/target-motion.test.mjs
+ok 51 - tests/target-motion.test.mjs
+  ---
+  duration_ms: 113.819836
+  type: 'test'
+  ...
+# Subtest: không có khối terrain dưới chân thì tư thế y như cũ
+ok 192 - không có khối terrain dưới chân thì tư thế y như cũ
+  ---
+  duration_ms: 38.507726
+  type: 'test'
+  ...
+# Subtest: groundAt: mặt trên cao nhất, tính cả khối xoay (dốc)
+ok 193 - groundAt: mặt trên cao nhất, tính cả khối xoay (dốc)
+  ---
+  duration_ms: 1.223194
+  type: 'test'
+  ...
+# Subtest: đi lên cầu thang 6 bậc: hông lên 0,84 m, chân đặt đúng mặt bậc, không xuyên, không giật
+ok 194 - đi lên cầu thang 6 bậc: hông lên 0,84 m, chân đặt đúng mặt bậc, không xuyên, không giật
+  ---
+  duration_ms: 404.220113
+  type: 'test'
+  ...
+# Subtest: người chỉ có pose đứng trong vùng bục được nâng lên mặt bục; đi xuống dốc cũng mượt
+ok 195 - người chỉ có pose đứng trong vùng bục được nâng lên mặt bục; đi xuống dốc cũng mượt
+  ---
+  duration_ms: 50.227787
+  type: 'test'
+  ...
+# Subtest: bake giữ độ cao một lần (bỏ cờ terrain ở bản bake)
+ok 196 - bake giữ độ cao một lần (bỏ cờ terrain ở bản bake)
+  ---
+  duration_ms: 94.496831
+  type: 'test'
+  ...
+# Subtest: dốc 15°: bàn chân đặt nằm theo mặt dốc, mũi chạm mặt dốc, cổ chân cách mặt 8,7/cos15° cm
+ok 197 - dốc 15°: bàn chân đặt nằm theo mặt dốc, mũi chạm mặt dốc, cổ chân cách mặt 8,7/cos15° cm
+  ---
+  duration_ms: 68.948224
+  type: 'test'
+  ...
+# Subtest: người đứng yên (chỉ pose) trên dốc cũng đặt bàn chân theo mặt dốc
+ok 198 - người đứng yên (chỉ pose) trên dốc cũng đặt bàn chân theo mặt dốc
+  ---
+  duration_ms: 0.850899
+  type: 'test'
+  ...
+# Subtest: bộ nhớ tạm chỉ sống trong một lần tính: dời bậc thì kết quả đổi ngay
+ok 199 - bộ nhớ tạm chỉ sống trong một lần tính: dời bậc thì kết quả đổi ngay
+  ---
+  duration_ms: 137.499896
+  type: 'test'
+  ...
+# Subtest: dốc 15°: suốt cảnh mũi chân không lún vào mặt dốc quá 1,5 cm (như trên sàn phẳng), check sạch
+ok 200 - dốc 15°: suốt cảnh mũi chân không lún vào mặt dốc quá 1,5 cm (như trên sàn phẳng), check sạch
+  ---
+  duration_ms: 134.188349
+  type: 'test'
+  ...
+# Subtest: Topview: đủ 121 tư thế, tên tiếng Việt, khớp và kiểu tay hợp lệ, ghi nguồn CC BY
+ok 201 - Topview: đủ 121 tư thế, tên tiếng Việt, khớp và kiểu tay hợp lệ, ghi nguồn CC BY
+  ---
+  duration_ms: 3.848307
+  type: 'test'
+  ...
+# Subtest: Topview: tư thế áp lên nhân vật ra đúng dáng và chạm sàn
+ok 202 - Topview: tư thế áp lên nhân vật ra đúng dáng và chạm sàn
+  ---
+  duration_ms: 5.322103
+  type: 'test'
+  ...
+# Subtest: khung hình: toàn thân và cận mặt không báo gì, các lỗi khung được nhận ra
+ok 203 - khung hình: toàn thân và cận mặt không báo gì, các lỗi khung được nhận ra
+  ---
+  duration_ms: 25.861682
+  type: 'test'
+  ...
+# Subtest: khung hình: gộp thành khoảng thời gian, gắn tên shot, báo shot chưa ghép
+ok 204 - khung hình: gộp thành khoảng thời gian, gắn tên shot, báo shot chưa ghép
+  ---
+  duration_ms: 3.909918
+  type: 'test'
+  ...
+# Subtest: giao diện: nút kiểm tra khung hình, nhóm tư thế Topview, ghi nguồn, importmap
+ok 205 - giao diện: nút kiểm tra khung hình, nhóm tư thế Topview, ghi nguồn, importmap
+  ---
+  duration_ms: 2.813294
+  type: 'test'
+  ...
+# Subtest: objects carry a display unit: kit defaults, conversions, validation, metrics, worlds
+ok 206 - objects carry a display unit: kit defaults, conversions, validation, metrics, worlds
+  ---
+  duration_ms: 3.707847
+  type: 'test'
+  ...
+# PASS 2-hour scene, scoped edits and original boundaries, adjustable budgets, rigid-body preflight and quaternion motor math, optional renderer disposal (not WASM or GPU integration)
+# Subtest: tests/unlimited.test.mjs
+ok 55 - tests/unlimited.test.mjs
+  ---
+  duration_ms: 107.117974
+  type: 'test'
+  ...
+# PASS viewport wheel: mouse, trackpad, line/page deltas, modifiers and zoom bounds
+# Subtest: tests/viewport-wheel.test.mjs
+ok 56 - tests/viewport-wheel.test.mjs
+  ---
+  duration_ms: 44.795989
+  type: 'test'
+  ...
+# PASS geometry transform, projection matrix, mesh filtering (not GPU hardware)
+# PASS unsupported WebGPU fallback
+# Subtest: tests/webgpu-preview.test.mjs
+ok 57 - tests/webgpu-preview.test.mjs
+  ---
+  duration_ms: 47.656222
+  type: 'test'
+  ...
+# Subtest: ghép shot lần 2 giữ key camera anh chỉnh sau lần ghép đầu
+ok 210 - ghép shot lần 2 giữ key camera anh chỉnh sau lần ghép đầu
+  ---
+  duration_ms: 3.708809
+  type: 'test'
+  ...
+# Subtest: ghép shot lần đầu không đổi key camera ngoài shot
+ok 211 - ghép shot lần đầu không đổi key camera ngoài shot
+  ---
+  duration_ms: 0.867092
+  type: 'test'
+  ...
+# Subtest: đợt 1: một nút Lưu key ▾ / Xoá key ▾, menu Xuất chung, tên tab Camera Studio (mã nguồn)
+ok 212 - đợt 1: một nút Lưu key ▾ / Xoá key ▾, menu Xuất chung, tên tab Camera Studio (mã nguồn)
+  ---
+  duration_ms: 2.885591
+  type: 'test'
+  ...
+# Subtest: chọn cả nhân vật: phạm vi không có joint:null để nút Xoá key đang chọn bật khi có key
+ok 213 - chọn cả nhân vật: phạm vi không có joint:null để nút Xoá key đang chọn bật khi có key
+  ---
+  duration_ms: 1.41509
+  type: 'test'
+  ...
+# Subtest: đợt 2: vùng thời gian dùng chung, C/V theo vùng dán nhiều lần, một nút ＋ Thêm (mã nguồn)
+ok 214 - đợt 2: vùng thời gian dùng chung, C/V theo vùng dán nhiều lần, một nút ＋ Thêm (mã nguồn)
+  ---
+  duration_ms: 1.707145
+  type: 'test'
+  ...
+# Subtest: đợt 3: tab theo trình tự làm việc, không đụng tab Xuất, tìm công cụ theo tab hiện tại (mã nguồn)
+ok 215 - đợt 3: tab theo trình tự làm việc, không đụng tab Xuất, tìm công cụ theo tab hiện tại (mã nguồn)
+  ---
+  duration_ms: 1.368099
+  type: 'test'
+  ...
+# Subtest: calibration belongs to original GLB, one rig for the pure FK and editor
+ok 216 - calibration belongs to original GLB, one rig for the pure FK and editor
+  ---
+  duration_ms: 10.535056
+  type: 'test'
+  ...
+# Subtest: native neutral feet and scaled hinge reach are consistent
+ok 217 - native neutral feet and scaled hinge reach are consistent
+  ---
+  duration_ms: 2.151497
+  type: 'test'
+  ...
+# Subtest: native skin path does not remap neutral bones or add a second floor lift
+ok 218 - native skin path does not remap neutral bones or add a second floor lift
+  ---
+  duration_ms: 0.461818
+  type: 'test'
+  ...
+1..218
+# tests 218
+# suites 0
+# pass 218
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 20480.243426

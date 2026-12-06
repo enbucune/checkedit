@@ -282,3 +282,7 @@ Luôn gửi lại **toàn bộ mảng** (bắt đầu bằng `reset`), chỉ tha
 ```
 
 Giờ hãy đọc yêu cầu cảnh của người dùng ở bên dưới và trả về mảng lệnh JSON theo đúng B1.
+
+### B12. RC21.53 — Môi trường 3D chi tiết (thử nghiệm)
+
+Dùng `{"op":"environment","kind":"dragon-cave","quality":"low","seed":42,"mist":0.55,"rays":0.9}` sau reset để dựng toàn bộ đại sảnh (143 vật thể). `quality` là `low` hoặc `high`. `mist` và `rays` 0–1. Dùng `build:false` nếu chỉ đổi cấu hình. Đơn vị vẫn là mét. Sàn, bậc và thềm có `terrain:true`. Có thể dùng thêm `object` với `visual:{"kind":"rock","seed":5}` (các kind: stone, rock, stalactite, pillar, banner, brazier, paving). Chi tiết hình học, chất liệu, ánh sáng được dựng tự động ở màn hình AI Motion Studio chính. GLB và depth vẫn là hình khối xấp xỉ. Không thêm nhân vật nếu chỉ cần môi trường. 

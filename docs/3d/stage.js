@@ -1,3 +1,4 @@
+import {buildEnvironmentProp} from './environment.js';
 // Bối cảnh: ánh sáng, sàn, bầu trời, vật thể ams và hậu kỳ.
 import * as THREE from 'three';
 import {propModel,PROP_MODELS} from '../prop-models.js';
@@ -270,12 +271,13 @@ export class Stage {
   }
 
   // ---------- Vật thể ams ----------
-  buildProps(objects) {
+  buildProps(objects, quality='low',env={}) {
     for (const m of this.props) {
       if (!m.userData.sharedAsset) {
         m.traverse(o => {
           if (o.isSkinnedMesh) o.skeleton?.dispose?.();
-          if (o.isMesh) { o.geometry?.dispose?.(); for (const x of [].concat(o.material)) x?.dispose?.(); }
+          if(o.userData.reflector)o.dispose();
+          if (o.isMesh || o.isSprite || o.isPoints) { o.geometry?.dispose?.(); for (const x of [].concat(o.material)) x?.dispose?.(); } if(o.isLight)o.shadow?.map?.dispose();
         });
       }
       this.propGroup.remove(m);
@@ -286,6 +288,7 @@ export class Stage {
         if (g) { this.propGroup.add(g); return g; }
       }
       let base;
+      if(o.visual){base=buildEnvironmentProp(o,quality,env);base.name=o.name;this.propGroup.add(base);return base;}
       if (SHAPE_BUILDERS[o.shape] || PROP_MODELS.includes(o.shape)) base = buildShape(o);
       else {
         base = new THREE.Mesh(new RoundedBoxGeometry(1, 1, 1, 8, .04), materialFor(o));

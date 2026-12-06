@@ -1,0 +1,59 @@
+[
+  {
+    "op": "reset",
+    "duration": 12,
+    "fps": 30
+  },
+  {
+    "op": "environment",
+    "kind": "dragon-cave",
+    "quality": "high",
+    "seed": 42,
+    "mist": 0.55,
+    "rays": 0.9,
+    "reflection": 0.52,
+    "embers": 0.8,
+    "wind": 0.55
+  },
+  {
+    "op": "camera",
+    "at": 0,
+    "azimuth": -3,
+    "elevation": 3,
+    "distance": 19,
+    "target": [
+      0.8,
+      2.4,
+      -3.5
+    ]
+  },
+  {
+    "op": "camera",
+    "at": 5,
+    "azimuth": -2,
+    "elevation": 4,
+    "distance": 15,
+    "target": [
+      0.8,
+      2.4,
+      -4.5
+    ]
+  },
+  {
+    "op": "camera",
+    "at": 11.5,
+    "azimuth": 8,
+    "elevation": 7,
+    "distance": 9,
+    "target": [
+      1.5,
+      2.8,
+      -10
+    ]
+  },
+  {
+    "op": "note",
+    "at": 0,
+    "text": "Đại sảnh hang rồng ánh lam, phong cách dark fantasy."
+  }
+]
