@@ -45,7 +45,7 @@ test('đợt 1: một nút Lưu key ▾ / Xoá key ▾, menu Xuất chung, tên 
 
 test('chọn cả nhân vật: phạm vi không có joint:null để nút Xoá key đang chọn bật khi có key',()=>{
   const fs=globalThis.process.getBuiltinModule('node:fs'),e=fs.readFileSync(new URL('../engine.js',import.meta.url),'utf8');
-  assert.match(e,/function scope\(\)\{if\(workspace\(\)==='film'\)return \{camera:true\};[^\n]*if\(selected\?\.actor\)return selected\.kind==='joint'\?\{actor:selected\.actor,joint:selected\.name\}:\{actor:selected\.actor\};return null\}/);
+  assert.match(e,/function scope\(\)\{if\(workspace\(\)==='film'\)return project\?\.cameraRig\?\{camera:true,cam:project\.cameraRig\.edit\}:\{camera:true\};[^\n]*if\(selected\?\.actor\)return selected\.kind==='joint'\?\{actor:selected\.actor,joint:selected\.name\}:\{actor:selected\.actor\};return null\}/);
 });
 
 test('đợt 2: vùng thời gian dùng chung, C/V theo vùng dán nhiều lần, một nút ＋ Thêm (mã nguồn)',()=>{

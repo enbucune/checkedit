@@ -341,6 +341,7 @@ body[data-workspace=film] #camRigGroup{display:block}
   const tOf = e => { const b = cv.getBoundingClientRect(); return Math.max(0, Math.min(1, (e.clientX - b.left) / b.width)) * E.duration; };
   const paint = () => {
     const r = rig(), show = !!r && E.workspace === 'film' && lanes && !lanes.hidden;
+    document.body.classList.toggle('multicam', !!r);
     row.hidden = !show; if (!show) return;
     const w = cv.clientWidth, h = cv.clientHeight, s = JSON.stringify([w, h, fr(E.time), r.cuts, r.cams.map(c => c.name), E.duration, drag?.to]);
     if (!w || s === psig) return; psig = s;
