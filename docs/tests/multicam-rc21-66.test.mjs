@@ -47,6 +47,12 @@ test('giao diện: bảng Nhiều camera, hàng timeline Bật / tắt cam, hộ
   assert.match(ui,/keyBtn/);assert.match(ui,/E\.keyCam\(c\.id\)/);assert.match(e,/keyCam\(id\)\{/,'nút Ghi key của từng cam');
   assert.match(e,/scopes=rg\?rg\.cams\.map\(c=>\(\{camera:true,cam:c\.id\}\)\)/,'mỗi cam một hàng key riêng');
   assert.match(readFileSync(new URL('workspaces.css',here),'utf8'),/body\[data-workspace=film\]:not\(\.multicam\) #scopeLanes/);
-  assert.match(e,/updateActiveMarker\(\);camBoxes\.visible=false\}/,'hộp camera tắt ngay sau khi vẽ màn hình');
+  assert.match(e,/updateActiveMarker\(\);applySegHi\(\);camBoxes\.visible=false\}/,'hộp camera tắt ngay sau khi vẽ màn hình');
   assert.match(e,/!recording&&!exporting\?rigCams/,'không hiện khi ghi / xuất video');
+});
+
+test('đoạn giữa 2 key đang chỉnh độ mượt: 2 key sáng lên trên timeline', () => {
+  let e=readFileSync(new URL('engine.js',here),'utf8'),c=readFileSync(new URL('workflow.css',here),'utf8');
+  assert.match(e,/segSig=sig;seg=s;segHi=s;/);assert.match(e,/function applySegHi\(\)/);assert.match(e,/updateActiveMarker\(\);applySegHi\(\);/);
+  assert.match(c,/\.dot\.segEnd\{/);assert.match(c,/#dots>\.segBand\{/);
 });
