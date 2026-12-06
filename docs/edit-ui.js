@@ -1,7 +1,7 @@
 // RC21.62 · Giao diện dễ dùng (đợt 1). Chỉ sắp xếp lại + đặt tên rõ, không đổi tính năng có sẵn.
 // 1. Thanh "Đang chỉnh": nhân vật › khớp · frame · chế độ (Xoay / IK, tự đổi theo khớp) · báo "chưa ghi key".
 // 2. Hàng phát: lùi / tới 1 frame, nhãn Key trước / Key sau, "🔁 Lặp nhịp này" (lặp ±0,5 s quanh mốc, 0,5×).
-// 3. Nút "🤖 GPT dựng cảnh" mở Bảng JSON. Nút gốc giữ nguyên id nên phím tắt và test cũ vẫn chạy.
+// 3. (RC21.68: đã bỏ nút "GPT dựng cảnh"; Bảng JSON vẫn mở bằng nút { } JSON.)
 const E = globalThis.__amsEdit;
 const $ = id => document.getElementById(id);
 const el = (tag, props = {}, kids = []) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
@@ -35,7 +35,6 @@ body[data-workspace=film] #amsQuick{display:none}
 .quickPop .row{display:flex;gap:5px}.quickPop select{flex:1;min-width:0;height:28px}
 .quickPop #applyPreset{text-align:center!important;justify-content:center!important;background:var(--accent2)!important;color:#fff!important}
 body[data-workspace=animation] .tab[data-tab="edit"]>details:is(:has(#handCard),:has(#pinCard)){display:none!important}
-#gptBtn{background:#2b6b4f;border-color:#3d9a72;color:#fff;font-weight:600}
 ` }));
 
   // ---------- Thanh "Đang chỉnh" ----------
@@ -124,17 +123,11 @@ body[data-workspace=animation] .tab[data-tab="edit"]>details:is(:has(#handCard),
   $('loopSel')?.closest('label')?.after(loopBtn);
   $('loopSel')?.addEventListener('change', () => { if ($('loopSel').checked) loopOff(false); });
 
-  // ---------- Thanh trên: tên rõ nghĩa + GPT ----------
+  // ---------- Thanh trên: tên rõ nghĩa (RC21.68: bỏ nút GPT dựng cảnh) ----------
   const up = document.querySelector('label[for="upload"]');
   if (up) { up.textContent = '📂 Mở project'; up.title = 'Mở file project .json đã tải về'; }
   const dl = $('download');
   if (dl) { dl.textContent = '⬇ Tải project'; dl.title = 'Tải file project .json về máy (khác với ◆ Ghi key: ghi tư thế vào timeline)'; }
-  const jb = $('jsonBtn');
-  if (jb) {
-    const g = el('button', { id: 'gptBtn', textContent: '🤖 GPT dựng cảnh', title: 'Bước 1: Chép hướng dẫn → dán cho GPT kèm mô tả cảnh. Bước 2: dán mảng lệnh GPT trả về → Chạy. Bước 3: chép báo cáo gửi lại GPT nếu có ✖' });
-    g.onclick = () => { jb.click(); g.blur(); };
-    jb.before(g);
-  }
 
   // ---------- RC21.65 · Bàn tay + Khoá lên thanh công cụ trên khung 3D ----------
   const more = [...document.querySelectorAll('.tidyMenuBtn')].find(b => b.title?.startsWith('Công cụ khác'))?.closest('.tidyMenu');

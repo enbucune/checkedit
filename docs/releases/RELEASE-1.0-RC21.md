@@ -894,3 +894,8 @@ Tìm thấy khi rà Animation Studio. Thêm vật thể, chọn giây 2, gõ v�
 - **Mở cảnh từ Drive** liệt kê các cảnh trong mục `Cảnh` để mở lại (dùng được trên máy khác).
 - **File xuất** vẫn tải về máy như cũ, đồng thời gửi lên đúng mục: video, video điều khiển và gói Flow vào `Video`; GLB và BVH vào `3D`; prompt, brief và storyboard vào `AI`; gói kho .zip và thư viện vào `Kho`; báo cáo vào `Khác`. Tên file có tên cảnh và giờ phía trước. Tắt được bằng ô "File xuất … cũng lưu lên Drive".
 - Module `drive-sync.js`, `?v=1.0.0-rc.21.96`. Test: `tests/drive-sync-rc21-67.test.mjs` (dùng Drive giả).
+
+## RC21.68 — Bỏ nút "GPT dựng cảnh"
+
+- Bỏ nút "GPT dựng cảnh" trên thanh trên cùng. Bảng JSON vẫn mở bằng nút `{ } JSON` như cũ.
+- Module `?v=1.0.0-rc.21.97`.
