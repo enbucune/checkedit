@@ -1,0 +1,443 @@
+"""Sinh dữ liệu thế giới từ bản đồ: độ cao (có xói mòn thủy lực), sông hồ, sinh thái, đường, vùng.
+
+Chạy: python3 tools/generate.py
+Đầu ra:
+  public/data/height.bin  Uint16 W*H  (mét: h = v/65535*(HMAX-HMIN)+HMIN)
+  public/data/biome.png   R=rừng G=sa mạc B=đất đỏ
+  public/data/water.png   R=độ lạnh G=đường B=sông/hồ
+  public/data/region.png  R=mã vùng*32 G=nền thành phố
+  public/data/world.json
+"""
+import heapq, json, os, sys
+import numpy as np
+from PIL import Image, ImageDraw, ImageFilter
+from scipy import ndimage as nd
+
+sys.path.insert(0, os.path.dirname(__file__))
+from mapdata import *
+
+ROOT = os.path.join(os.path.dirname(__file__), "..")
+OUT = os.path.join(ROOT, "public", "data")
+SW, SH = 1448, 1086
+W, H = 2048, 1536
+SX, SY = W / SW, H / SH
+HMIN, HMAX = -1500.0, 9000.0
+rng = np.random.default_rng(7)
+
+yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
+
+
+def value_noise(freq, seed):
+    r = np.random.default_rng(seed)
+    gw, gh = int(freq) + 3, int(freq * H / W) + 3
+    g = r.random((gh, gw)).astype(np.float32)
+    cy = yy * (freq / W)
+    cx = xx * (freq / W)
+    return nd.map_coordinates(g, [cy, cx], order=3, mode="reflect").astype(np.float32)
+
+
+def fbm(freq, octaves, seed, gain=0.5):
+    s = np.zeros((H, W), np.float32)
+    a, t = 1.0, 0.0
+    for i in range(octaves):
+        s += a * value_noise(freq * 2**i, seed + i * 31)
+        t += a
+        a *= gain
+    return s / t
+
+
+def ridged(freq, octaves, seed):
+    s = np.zeros((H, W), np.float32)
+    a, t = 1.0, 0.0
+    prev = 1.0
+    for i in range(octaves):
+        n = 1.0 - np.abs(value_noise(freq * 2**i, seed + i * 17) * 2 - 1)
+        n = n * n
+        s += a * n * prev
+        prev = np.clip(n * 1.6, 0, 1)
+        t += a
+        a *= 0.55
+    return s / t
+
+
+def smooth(a, b, x):
+    t = np.clip((x - a) / (b - a), 0, 1)
+    return t * t * (3 - 2 * t)
+
+
+# ---------------------------------------------------------------- ảnh gốc
+img = Image.open(os.path.join(ROOT, "public", "map.webp")).convert("RGB")
+rgb = np.asarray(img).astype(np.float32)
+r, g, b = rgb[..., 0], rgb[..., 1], rgb[..., 2]
+
+water = (b > r + 18) & (b > g - 8)
+water = nd.median_filter(water.astype(np.uint8), 3).astype(bool)
+
+deco = Image.new("L", (SW, SH), 0)
+d = ImageDraw.Draw(deco)
+for rc in DECOR_RECTS:
+    d.rectangle(rc, fill=255)
+for cx, cy, rx, ry in CLOUDS:
+    d.ellipse((cx - rx, cy - ry, cx + rx, cy + ry), fill=255)
+d.rectangle((0, 0, SW, 16), fill=255)
+d.rectangle((0, SH - 20, SW, SH), fill=255)
+d.rectangle((0, 0, 20, SH), fill=255)
+d.rectangle((SW - 20, 0, SW, SH), fill=255)
+deco = np.asarray(deco) > 0
+land = ~water & ~deco
+
+# Chữ & ký hiệu: lỗ nước nhỏ giữa đất liền thuộc đất, đảo vụn 1-2 px bỏ đi
+lab, n = nd.label(land)
+sizes = nd.sum_labels(np.ones_like(lab), lab, np.arange(n + 1))
+land = (sizes > 14)[lab] & land
+lab, n = nd.label(~land)
+sizes = nd.sum_labels(np.ones_like(lab), lab, np.arange(n + 1))
+land |= (sizes < 40)[lab] & ~land
+# Sông vẽ trên bản đồ được dựng lại từ RIVERS, nên khép các khe hẹp trong đất liền
+core = Image.new("L", (SW, SH), 0)
+dc = ImageDraw.Draw(core)
+for reg in REGIONS:
+    if reg["id"] != 6:
+        dc.polygon(reg["poly"], fill=255)
+core = nd.binary_erosion(np.asarray(core) > 0, iterations=22)
+# chỉ khép ở nơi xung quanh chủ yếu là đất, giữ nguyên vịnh và quần đảo
+land |= core & (nd.uniform_filter(water.astype(np.float32), 17) < 0.3)
+fl = Image.new("L", (SW, SH), 0)
+df = ImageDraw.Draw(fl)
+for poly in FORCE_LAND:
+    df.polygon(poly, fill=255)
+land |= np.asarray(fl) > 0
+
+
+def upscale(a, order=1):
+    return nd.zoom(a.astype(np.float32), (H / SH, W / SW), order=order)
+
+
+# Bờ biển tự nhiên hơn nhờ làm méo miền tọa độ
+warp_x = (fbm(60, 4, 11) - 0.5) * 14
+warp_y = (fbm(60, 4, 12) - 0.5) * 14
+landf = upscale(land)
+landf = nd.map_coordinates(landf, [np.clip(yy + warp_y, 0, H - 1), np.clip(xx + warp_x, 0, W - 1)], order=1)
+land_hi = landf > 0.5
+coast_in = nd.distance_transform_edt(land_hi).astype(np.float32)
+coast_out = nd.distance_transform_edt(~land_hi).astype(np.float32)
+print("land fraction", land_hi.mean())
+
+
+# ---------------------------------------------------------------- vùng
+def raster_regions():
+    m = Image.new("L", (W, H), 0)
+    dd = ImageDraw.Draw(m)
+    for reg in REGIONS:
+        dd.polygon([(x * SX, y * SY) for x, y in reg["poly"]], fill=reg["id"])
+    a = np.asarray(m)
+    a = nd.map_coordinates(a, [np.clip(yy + warp_y * 0.8, 0, H - 1), np.clip(xx + warp_x * 0.8, 0, W - 1)], order=0)
+    # đảo nằm ngoài đa giác lấy theo vùng gần nhất
+    idx = nd.distance_transform_edt(a == 0, return_distances=False, return_indices=True)
+    return a[idx[0], idx[1]]
+
+
+region = raster_regions()
+
+
+def region_weight(i, sigma=14):
+    return nd.gaussian_filter((region == i).astype(np.float32), sigma)
+
+
+w_sand = region_weight(3, 9)
+w_red = region_weight(4, 10)
+w_north = region_weight(1, 28)
+
+
+# ---------------------------------------------------------------- núi
+def seg_dist(pts):
+    """khoảng cách (px bản đồ) tới đường gấp khúc và tham số dọc đường 0..1"""
+    px = (xx + warp_x * 1.8) / SX
+    py = (yy + warp_y * 1.8) / SY
+    best = np.full((H, W), 1e9, np.float32)
+    along = np.zeros((H, W), np.float32)
+    lens = [np.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1]) for i in range(len(pts) - 1)]
+    tot, acc = sum(lens), 0.0
+    for i in range(len(pts) - 1):
+        ax, ay = pts[i]
+        bx, by = pts[i + 1]
+        vx, vy = bx - ax, by - ay
+        t = np.clip(((px - ax) * vx + (py - ay) * vy) / (vx * vx + vy * vy + 1e-6), 0, 1)
+        dist = np.hypot(px - ax - t * vx, py - ay - t * vy).astype(np.float32)
+        m = dist < best
+        best = np.where(m, dist, best)
+        along = np.where(m, (acc + t * lens[i]) / tot, along)
+        acc += lens[i]
+    return best, along
+
+
+ridge_a = ridged(55, 6, 101)
+ridge_b = ridged(130, 4, 202)
+peaks = fbm(48, 3, 303)
+mount = np.zeros((H, W), np.float32)
+rocky = np.zeros((H, W), np.float32)
+snowy = np.zeros((H, W), np.float32)
+for pts, width, height, kind in RANGES:
+    dist, along = seg_dist(pts)
+    env = np.exp(-((dist / (width * 0.72)) ** 2))
+    ends = 0.55 + 0.45 * np.sin(np.pi * np.clip(along * 0.86 + 0.07, 0, 1))
+    shape = 0.10 + 0.66 * ridge_a + 0.24 * ridge_b
+    var = 0.45 + 1.1 * peaks
+    top = {"snow": 7600, "rock": 6400, "desert": 4600, "red": 4000, "hill": 3200}[kind]
+    m = env * ends * shape * var * height * top * 1.28
+    mount = np.maximum(mount, m)
+    core_w = np.exp(-((dist / width) ** 2))
+    rocky = np.maximum(rocky, core_w * (0.4 if kind == "hill" else 1.0))
+    if kind == "snow":
+        snowy = np.maximum(snowy, core_w)
+
+# ---------------------------------------------------------------- nền đất
+base = 40 + 520 * smooth(0, 90, coast_in) * (0.35 + fbm(14, 4, 5))
+hills = (ridged(40, 5, 55) - 0.25) * 520 * smooth(0.35, 0.75, fbm(10, 3, 56)) + (fbm(90, 4, 57) - 0.5) * 260
+# đồng bằng Trung Hòa bằng phẳng
+flat = region_weight(5, 18)
+hills *= 1 - 0.75 * flat
+base = base * (1 - 0.55 * flat) + 130 * 0.55 * flat
+# cao nguyên đỏ dạng bậc (mesa)
+mesa_n = fbm(34, 5, 77)
+mesa = smooth(0.52, 0.56, mesa_n) * 620 + smooth(0.62, 0.65, mesa_n) * 520
+hills += mesa * w_red * smooth(2, 20, coast_in)
+# cồn cát Kim Sa: sống cồn bất đối xứng theo hướng gió
+phase = (xx * 0.55 + yy * 0.83) / 17.0 + (fbm(20, 3, 88) - 0.5) * 9 + (fbm(75, 2, 87) - 0.5) * 2.4
+saw = np.mod(phase, 1.0)
+dune = np.where(saw < 0.75, saw / 0.75, (1 - saw) / 0.25) ** 1.6
+dune_mask = w_sand * smooth(0.36, 0.6, fbm(17, 3, 89)) * (1 - smooth(0.05, 0.5, rocky))
+hills = hills * (1 - 0.7 * dune_mask) + dune * dune_mask * 620
+
+h = base + np.maximum(hills, -60) + mount
+# đảo: núi đá nhô khỏi biển
+island = smooth(60, 8, coast_in) * smooth(0.45, 0.7, fbm(70, 4, 90)) * (1 - w_sand)
+h += island * ridged(80, 4, 91) * 900 * smooth(0, 10, coast_in)
+h *= smooth(-0.5, 7, coast_in) * 0.96 + 0.04
+h = np.where(land_hi, np.maximum(h, 12), 0)
+
+# ---------------------------------------------------------------- xói mòn (stream power trên lưới nửa độ phân giải)
+EW, EH = W // 2, H // 2
+e_land = land_hi[::2, ::2]
+z = h[::2, ::2].astype(np.float64)
+NB = [(-1, -1), (-1, 0), (-1, 1), (0, -1), (0, 1), (1, -1), (1, 0), (1, 1)]
+
+
+def flow(z, e_land):
+    """priority-flood: trả về thứ tự từ cửa sông lên và ô hạ lưu của mỗi ô"""
+    zf = z.ravel().tolist()
+    lf = e_land.ravel().tolist()
+    N = EW * EH
+    recv = [-1] * N
+    seen = bytearray(N)
+    pq = []
+    for i in range(N):
+        if not lf[i]:
+            seen[i] = 1
+    for i in np.flatnonzero(nd.binary_dilation(~e_land) & e_land).tolist():
+        seen[i] = 1
+        heapq.heappush(pq, (zf[i], i))
+    order = []
+    offs = [(dy * EW + dx, dx) for dy, dx in NB]
+    while pq:
+        v, i = heapq.heappop(pq)
+        order.append(i)
+        x = i % EW
+        for o, dx in offs:
+            j = i + o
+            if j < 0 or j >= N or seen[j] or not (0 <= x + dx < EW):
+                continue
+            seen[j] = 1
+            recv[j] = i
+            heapq.heappush(pq, (max(zf[j], v + 0.01), j))
+    return np.array(order), np.array(recv)
+
+
+for it in range(3):
+    order, recv = flow(z, e_land)
+    acc = np.ones(EW * EH)
+    al, rl = acc.tolist(), recv.tolist()
+    for i in order[::-1].tolist():
+        j = rl[i]
+        if j >= 0:
+            al[j] += al[i]
+    acc = np.array(al)
+    A = acc.reshape(EH, EW)
+    cut = np.clip(np.power(A, 0.42) * 22, 0, 520).astype(np.float32)
+    cut = nd.gaussian_filter(np.where(e_land, cut, 0), 0.9)
+    strength = smooth(150, 1800, z)
+    z = np.where(e_land, np.maximum(z - cut * strength * 0.62, 10), z)
+    # trượt lở nhẹ làm mềm sườn quá dốc
+    z = np.where(e_land, z * 0.8 + nd.gaussian_filter(z, 1.0) * 0.2, z)
+    print("erosion", it + 1)
+
+delta = z - h[::2, ::2]
+delta = nd.zoom(delta.astype(np.float32), 2, order=1)
+h = np.where(land_hi, np.maximum(h + delta, 10), 0).astype(np.float32)
+
+
+# ---------------------------------------------------------------- sông & hồ
+def spline(pts, step=1.5):
+    p = [pts[0]] + list(pts) + [pts[-1]]
+    out = []
+    for i in range(1, len(p) - 2):
+        p0, p1, p2, p3 = map(np.array, (p[i - 1], p[i], p[i + 1], p[i + 2]))
+        n = max(2, int(np.linalg.norm(p2 - p1) / step))
+        for k in range(n):
+            t = k / n
+            out.append(0.5 * ((2 * p1) + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t + (-p0 + 3 * p1 - 3 * p2 + p3) * t**3))
+    out.append(np.array(pts[-1], float))
+    return out
+
+
+def meander(pts, amp, seed):
+    r2 = np.random.default_rng(seed)
+    s = spline(pts)
+    n = len(s)
+    off = nd.gaussian_filter1d(r2.standard_normal(n), 2.5) * amp
+    out = []
+    for i, p in enumerate(s):
+        t = s[min(i + 1, n - 1)] - s[max(i - 1, 0)]
+        nrm = np.array([-t[1], t[0]]) / (np.linalg.norm(t) + 1e-6)
+        k = min(1.0, i / 6, (n - 1 - i) / 6)
+        out.append(p + nrm * off[i] * k)
+    return out
+
+
+river = Image.new("L", (W * 2, H * 2), 0)
+dr = ImageDraw.Draw(river)
+for ri, (pts, wmax) in enumerate(RIVERS):
+    s = meander(pts, 3.4, 400 + ri)
+    n = len(s)
+    for i in range(n - 1):
+        wd = (0.45 + 0.55 * i / n) * wmax * SX * 2 * 0.95
+        a = (s[i][0] * SX * 2, s[i][1] * SY * 2)
+        c = (s[i + 1][0] * SX * 2, s[i + 1][1] * SY * 2)
+        dr.line([a, c], fill=255, width=max(2, int(round(wd))))
+        dr.ellipse((c[0] - wd / 2, c[1] - wd / 2, c[0] + wd / 2, c[1] + wd / 2), fill=255)
+for lx, ly, rx, ry in LAKES:
+    ang = np.linspace(0, 2 * np.pi, 48, endpoint=False)
+    k = 1 + nd.gaussian_filter1d(np.random.default_rng(int(lx)).standard_normal(48), 1.5, mode="wrap") * 0.5
+    dr.polygon([((lx + np.cos(a) * rx * q) * SX * 2, (ly + np.sin(a) * ry * q) * SY * 2) for a, q in zip(ang, k)], fill=255)
+river = np.asarray(river.resize((W, H), Image.LANCZOS)).astype(np.float32) / 255
+
+# khắc thung lũng: hạ nền quanh sông xuống mực nước trơn
+rmask = river > 0.35
+dist_r, idx = nd.distance_transform_edt(~rmask, return_indices=True)
+dist_r = dist_r.astype(np.float32)
+level = nd.minimum_filter(h, 9)
+level = nd.gaussian_filter(level, 5) * 0.8
+level_near = np.maximum(level[idx[0], idx[1]], 6)
+valley_w = 6 + 16 * smooth(300, 3000, nd.gaussian_filter(h, 8))
+k = smooth(0, 1, dist_r / valley_w)
+h = np.where(land_hi, np.where(h > level_near, level_near + (h - level_near) * k**1.4, h), h)
+bed = np.maximum(level_near - 60, 4)
+h = np.where(rmask & land_hi, bed, h)
+# làm mượt hai bờ để không bị răng cưa
+soft = nd.gaussian_filter(h, 1.6)
+bank = smooth(9, 2, dist_r) * land_hi
+h = h * (1 - bank) + np.maximum(soft, 6) * bank
+h = np.where(rmask & land_hi, np.minimum(h, nd.gaussian_filter(h, 3)), h)
+
+# ---------------------------------------------------------------- thành phố: san phẳng nền
+flatmask = np.zeros((H, W), np.float32)
+for name, cx, cy, kind, reg in CITIES:
+    inner, outer = (7.5, 12.5) if kind == "capital" else (4.5, 8.5)
+    flatmask = np.maximum(flatmask, smooth(outer * SX, inner * SX, np.hypot(xx - cx * SX, yy - cy * SY)).astype(np.float32))
+    rad = (17 if kind == "capital" else 11) * SX
+    dist = np.hypot(xx - cx * SX, yy - cy * SY)
+    near = (dist < rad) & land_hi & ~rmask
+    if not near.any():
+        continue
+    target = max(float(np.percentile(h[near], 30)), 25.0)
+    w = smooth(rad * 1.7, rad * 0.75, dist) * (land_hi & ~rmask)
+    h = h * (1 - w) + target * w
+
+# ---------------------------------------------------------------- đáy biển
+shelf = -25 - 190 * smooth(0, 22, coast_out) - 1000 * smooth(18, 130, coast_out) - 200 * fbm(22, 4, 600)
+# sát mép bản đồ hạ dần xuống đại dương sâu để không lộ đường viền vuông
+edge = np.minimum(np.minimum(xx, W - 1 - xx), np.minimum(yy, H - 1 - yy))
+shelf = -1450 + (shelf + 1450) * smooth(2, 70, edge)
+h = np.where(land_hi, h, shelf).astype(np.float32)
+h = np.clip(h, HMIN, HMAX)
+
+# ---------------------------------------------------------------- đường bộ
+roads = Image.new("L", (W * 2, H * 2), 0)
+dd = ImageDraw.Draw(roads)
+pos = {c[0]: (c[1], c[2]) for c in CITIES}
+road_lines = []
+for ri, chain in enumerate(ROADS):
+    for a, bb in zip(chain, chain[1:]):
+        p, q = np.array(pos[a], float), np.array(pos[bb], float)
+        mid = (p + q) / 2
+        nrm = np.array([-(q - p)[1], (q - p)[0]]) * 0.08
+        s = meander([tuple(p), tuple((p + mid) / 2 + nrm), tuple(mid - nrm * 0.3), tuple((mid + q) / 2 - nrm), tuple(q)], 2.0, 900 + ri)
+        road_lines.append([[round(float(v[0]), 2), round(float(v[1]), 2)] for v in s])
+        dd.line([(v[0] * SX * 2, v[1] * SY * 2) for v in s], fill=255, width=3, joint="curve")
+roads = np.asarray(roads.resize((W, H), Image.LANCZOS)).astype(np.float32) / 255
+roads = np.clip(roads * 1.5, 0, 1) * land_hi
+
+# ---------------------------------------------------------------- sinh thái
+green = ((g > r * 0.98) & (g > b * 1.08) & (g < 128)).astype(np.float32)
+green[~land] = 0
+# bỏ các ô chữ: nội suy rừng từ xung quanh thay vì lấy hình dạng chữ
+valid = np.ones((SH, SW), np.float32)
+for x0, y0, x1, y1 in LABEL_RECTS:
+    valid[y0:y1, x0:x1] = 0
+for _, cx, cy, _, _ in CITIES:
+    valid[cy - 12 : cy + 12, cx - 10 : cx + 95] = 0
+fill = nd.gaussian_filter(green * valid, 14) / (nd.gaussian_filter(valid, 14) + 1e-4)
+green = np.where(valid > 0, green, fill)
+green = nd.gaussian_filter(green, 2.2)
+forest = upscale(green)
+forest = nd.map_coordinates(forest, [np.clip(yy + warp_y, 0, H - 1), np.clip(xx + warp_x, 0, W - 1)], order=1)
+forest = smooth(0.16, 0.62, forest + (fbm(150, 3, 700) - 0.5) * 0.45)
+forest *= (1 - 0.92 * w_sand) * land_hi * (1 - smooth(3600, 4800, h))
+forest *= 1 - smooth(0.2, 0.5, river)
+
+cold = np.clip(w_north * 1.15 + 0.55 * nd.gaussian_filter(snowy, 12), 0, 1) * (1 - w_sand)
+desert = np.clip(w_sand * smooth(1, 14, coast_in), 0, 1)
+
+# ---------------------------------------------------------------- xuất
+os.makedirs(OUT, exist_ok=True)
+((h - HMIN) / (HMAX - HMIN) * 65535 + 0.5).astype("<u2").tofile(os.path.join(OUT, "height.bin"))
+
+
+def u8(a):
+    return (np.clip(a, 0, 1) * 255 + 0.5).astype(np.uint8)
+
+
+# Hai ảnh RGB (không dùng alpha để trình duyệt không nhân trước alpha)
+Image.fromarray(np.dstack([u8(forest), u8(desert), u8(w_red)])).save(os.path.join(OUT, "biome.png"))
+Image.fromarray(np.dstack([u8(cold), u8(roads), u8(river * land_hi)])).save(os.path.join(OUT, "water.png"))
+Image.fromarray(np.dstack([(region * 32).astype(np.uint8), u8(flatmask), u8(river * 0)])).save(os.path.join(OUT, "region.png"))
+
+json.dump(
+    {
+        "width": W, "height": H, "srcWidth": SW, "srcHeight": SH,
+        "kmPerPx": KM_PER_PX, "hMin": HMIN, "hMax": HMAX, "modelScale": 100000000,
+        "regions": [{"id": r_["id"], "name": r_["name"], "color": r_["color"]} for r_ in REGIONS],
+        "cities": [{"name": n_, "x": x_, "y": y_, "kind": k_, "region": g_} for n_, x_, y_, k_, g_ in CITIES],
+        "roads": road_lines,
+        "seas": [{"name": n_, "x": x_, "y": y_} for n_, x_, y_ in SEAS],
+    },
+    open(os.path.join(OUT, "world.json"), "w"), ensure_ascii=False, indent=1,
+)
+
+# ảnh xem trước (đổ bóng) để kiểm tra bằng mắt
+gy, gx = np.gradient(h)
+shade = np.clip(0.75 + (gx + gy) / 700, 0.35, 1.25)
+col = np.zeros((H, W, 3), np.float32)
+col[:] = (110, 150, 80)
+col = col + (np.array((50, 90, 45)) - col) * forest[..., None]
+col = col + (np.array((214, 180, 120)) - col) * desert[..., None]
+col = col + (np.array((165, 100, 75)) - col) * (w_red * 0.7)[..., None]
+col = col + (np.array((130, 120, 105)) - col) * smooth(1800, 3200, h)[..., None]
+col = col + (np.array((240, 244, 248)) - col) * smooth(3800, 4800, h + cold * 1200)[..., None]
+col *= shade[..., None]
+col[river > 0.4] = (70, 140, 190)
+col[roads > 0.5] = (200, 190, 160)
+col[~land_hi] = (45, 95, 130)
+preview = Image.fromarray(np.clip(col, 0, 255).astype(np.uint8))
+preview.resize((1448, 1086)).save(sys.argv[1] if len(sys.argv) > 1 else "/dev/null", "PNG")
+print("done; h range", h.min(), h.max())

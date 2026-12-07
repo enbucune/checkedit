@@ -1,0 +1,179 @@
+// Lớp phủ mặt đất gần camera: cỏ, hoa, bụi cây, lau sậy, đá cuội.
+import * as THREE from 'three';
+import { heightAt, masksAt, mulberry } from './world.js';
+import { part, merge, instancedMaterial } from './models.js';
+import { clearings, inField } from './settlements.js';
+
+const CELL = 24;
+const SPACING = 0.68;
+const RADIUS = 90;
+const CAP = { grass: 80000, flower: 9000, bush: 9000, reed: 7000, pebble: 5000 };
+
+function models() {
+  // một lá = một tam giác mảnh
+  const blade = (x, z, h, lean, ry, color) => {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute([-0.035, 0, 0, 0.035, 0, 0, lean, h, 0], 3));
+    return part(g, color, { x, z, ry });
+  };
+  const tuft = (n, h, spread, color1, color2) =>
+    merge(Array.from({ length: n }, (_, i) => {
+      const a = i * 2.4;
+      return blade(Math.cos(a) * spread * (i / n), Math.sin(a) * spread * (i / n), h * (0.7 + ((i * 7) % 5) / 10), ((i % 3) - 1) * 0.09, a, i % 2 ? color1 : color2);
+    }));
+  const bloom = (x, z, y) => [
+    blade(x, z, y, 0, 0.4, 0x4d7a2c),
+    part(new THREE.OctahedronGeometry(0.065, 0), 0xffffff, { x, y, z, tint: 1 }),
+  ];
+  const shrub = new THREE.IcosahedronGeometry(0.26, 0);
+  shrub.scale(1, 0.75, 1);
+  return {
+    grass: tuft(9, 0.26, 0.24, 0x9cb452, 0x82a042),
+    flower: merge([...bloom(0, 0, 0.24), ...bloom(0.17, 0.09, 0.18), ...bloom(-0.12, 0.14, 0.2), ...bloom(0.04, -0.17, 0.16)]),
+    bush: merge([part(shrub.clone(), 0x4c7a30, { y: 0.15 }), part(shrub.clone().scale(0.7, 0.7, 0.7), 0x63903a, { x: 0.22, y: 0.1, z: 0.06 })]),
+    reed: merge([tuft(9, 0.75, 0.2, 0x9aa656, 0x7d8c40), part(new THREE.CylinderGeometry(0.025, 0.025, 0.14, 4), 0x6e4a2a, { y: 0.66 })]),
+    pebble: merge([part(new THREE.DodecahedronGeometry(0.12, 0), 0x9a9286, { y: 0.04, tint: 1 })]),
+  };
+}
+
+const FLOWERS = [[1.0, 0.85, 0.12], [0.95, 0.2, 0.25], [0.85, 0.85, 0.9], [0.55, 0.25, 0.85], [1.0, 0.4, 0.62]];
+
+export class GroundCover {
+  constructor() {
+    const mat = instancedMaterial({ fadeStart: RADIUS * 0.6, fadeEnd: RADIUS * 0.95, sway: 3.5 });
+    const rockMat = instancedMaterial({ fadeStart: RADIUS * 0.6, fadeEnd: RADIUS * 0.95 });
+    // hoa: chỉ phần cánh nhận màu riêng
+    const flowerMat = instancedMaterial({ fadeStart: RADIUS * 0.6, fadeEnd: RADIUS * 0.95 });
+    this.group = new THREE.Group();
+    this.meshes = {};
+    for (const [name, geo] of Object.entries(models())) {
+      const m = new THREE.InstancedMesh(geo, name === 'pebble' ? rockMat : name === 'flower' ? flowerMat : mat, CAP[name]);
+      m.setColorAt(0, new THREE.Color(1, 1, 1));
+      m.count = 0;
+      m.frustumCulled = false;
+      this.meshes[name] = m;
+      this.group.add(m);
+    }
+    this.cache = new Map();
+    this.queue = [];
+    this.wanted = [];
+    this.key = '';
+  }
+
+  buildCell(cx, cz) {
+    const rnd = mulberry(((cx * 92837111) ^ (cz * 689287499)) >>> 0);
+    const by = {};
+    const dummy = new THREE.Object3D();
+    const push = (type, x, y, z, s, color) => {
+      dummy.position.set(x, y, z);
+      dummy.rotation.set(0, rnd() * Math.PI * 2, 0);
+      dummy.scale.setScalar(s);
+      dummy.updateMatrix();
+      const list = (by[type] ||= { m: [], c: [] });
+      list.m.push(...dummy.matrix.elements);
+      list.c.push(...color);
+    };
+    const n = Math.floor(CELL / SPACING);
+    const step = CELL / n;
+    const centre = masksAt((cx + 0.5) * CELL, (cz + 0.5) * CELL);
+    for (let j = 0; j < n; j++) {
+      for (let i = 0; i < n; i++) {
+        const x = cx * CELL + (i + rnd()) * step;
+        const z = cz * CELL + (j + rnd()) * step;
+        const roll = rnd(), size = 0.7 + rnd() * 0.8, tint = 0.85 + rnd() * 0.3;
+        const m = masksAt(x, z);
+        if (m.road > 0.25 || m.river > 0.42 || clearings.some((c) => inField(c, x, z) || (c.noFarm && Math.abs(c.x - x) < c.r && Math.abs(c.z - z) < c.r))) continue;
+        const h = heightAt(x, z);
+        if (h < 0.22 || h > 52) continue;
+        // không mọc trên vách dốc
+        if (h > 6 && Math.hypot(heightAt(x + 0.8, z) - h, heightAt(x, z + 0.8) - h) > 0.9) continue;
+        const flower = Math.sin(x * 0.19 + Math.sin(z * 0.11) * 2) * Math.sin(z * 0.17 + Math.sin(x * 0.07) * 2);
+        if (m.river > 0.12 || h < 0.42) {
+          if (roll < 0.55 && m.desert < 0.5) push('reed', x, h - 0.05, z, size * 0.75, [tint, tint, tint]);
+        } else if (m.flat > 0.35 || centre.flat > 0.8) {
+          if (roll < 0.04) push('grass', x, h - 0.03, z, size * 0.8, [tint, tint, tint]);
+        } else if (m.desert > 0.5) {
+          if (roll < 0.025) push('grass', x, h - 0.04, z, size * 0.8, [1.7 * tint, 1.25 * tint, 0.8 * tint]);
+          else if (roll < 0.04) push('pebble', x, h - 0.02, z, size, [1.2, 0.9, 0.65]);
+        } else {
+          let col = [tint, tint, tint];
+          if (m.red > 0.5) col = [1.55 * tint, 1.05 * tint, 0.75 * tint];
+          if (m.cold > 0.5) col = [1.25 * tint, 1.3 * tint, 1.7 * tint];
+          if (flower > 0.45 && roll < 0.42 && m.cold < 0.5) push('flower', x, h - 0.03, z, size, FLOWERS[(Math.floor(x / 17) * 3 + Math.floor(z / 17)) & 3 || (rnd() < 0.5 ? 0 : 4)]);
+          else if (roll < 0.74) push('grass', x, h - 0.04, z, size * (1 + m.forest * 0.3), col);
+          else if (roll < 0.74 + 0.04 + m.forest * 0.16) push('bush', x, h - 0.05, z, size, col);
+          else if (roll > 0.992) push('pebble', x, h - 0.02, z, size * 1.4, [tint, tint, tint]);
+        }
+      }
+    }
+    const out = {};
+    for (const k in by) out[k] = { m: new Float32Array(by[k].m), c: new Float32Array(by[k].c) };
+    return out;
+  }
+
+  update(camera) {
+    const cam = camera.position;
+    const above = cam.y - Math.max(heightAt(cam.x, cam.z), 0);
+    this.group.visible = above < RADIUS * 0.75;
+    if (!this.group.visible) return;
+    // tâm vùng phủ đặt lệch về phía trước camera
+    const dir = camera.getWorldDirection(this.dir || (this.dir = new THREE.Vector3()));
+    const fx = cam.x + dir.x * RADIUS * 0.45, fz = cam.z + dir.z * RADIUS * 0.45;
+    const ccx = Math.floor(fx / CELL), ccz = Math.floor(fz / CELL);
+    const key = `${ccx},${ccz}`;
+    if (key !== this.key) {
+      this.key = key;
+      const r = Math.ceil((RADIUS * 0.65) / CELL);
+      this.wanted = [];
+      for (let dz = -r; dz <= r; dz++) {
+        for (let dx = -r; dx <= r; dx++) {
+          if (Math.hypot(dx, dz) > r + 0.3) continue;
+          this.wanted.push({ cx: ccx + dx, cz: ccz + dz, d: Math.hypot(dx, dz), k: `${ccx + dx},${ccz + dz}` });
+        }
+      }
+      this.wanted.sort((a, b) => a.d - b.d);
+      this.queue = this.wanted.filter((c) => !this.cache.has(c.k));
+      this.dirty = true;
+      if (this.cache.size > 200) {
+        const keep = new Set(this.wanted.map((c) => c.k));
+        for (const k of this.cache.keys()) if (!keep.has(k)) this.cache.delete(k);
+      }
+    }
+    const start = performance.now();
+    while (this.queue.length && performance.now() - start < 4) {
+      const c = this.queue.shift();
+      this.cache.set(c.k, this.buildCell(c.cx, c.cz));
+      this.dirty = true;
+    }
+    this.since = (this.since || 0) + 1;
+    if (this.dirty && (!this.queue.length || this.since > 6)) this.fill();
+  }
+
+  fill() {
+    this.dirty = false;
+    this.since = 0;
+    const counts = {};
+    for (const c of this.wanted) {
+      const items = this.cache.get(c.k);
+      if (!items) continue;
+      for (const type in items) {
+        const src = items[type], mesh = this.meshes[type];
+        const at = counts[type] || 0;
+        const n = Math.min(src.c.length / 3, CAP[type] - at);
+        if (n <= 0) continue;
+        mesh.instanceMatrix.array.set(src.m.subarray(0, n * 16), at * 16);
+        mesh.instanceColor.array.set(src.c.subarray(0, n * 3), at * 3);
+        counts[type] = at + n;
+      }
+    }
+    for (const type in this.meshes) {
+      const m = this.meshes[type];
+      m.count = counts[type] || 0;
+      for (const attr of [m.instanceMatrix, m.instanceColor]) {
+        attr.clearUpdateRanges();
+        attr.addUpdateRange(0, m.count * attr.itemSize);
+        attr.needsUpdate = true;
+      }
+    }
+  }
+}

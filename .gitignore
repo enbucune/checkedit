@@ -1,0 +1,6 @@
+node_modules/
+dist/
+backup-*/
+__pycache__/
+.DS_Store
+.claude/
