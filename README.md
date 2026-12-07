@@ -12,6 +12,8 @@ npm install
 npm run dev
 ```
 
+Chơi trực tuyến: https://enbucune.github.io/meochano2/ (tự cập nhật mỗi khi đẩy lên nhánh `main`).
+
 Mở http://localhost:5173 . Bản tĩnh để đưa lên máy chủ: `npm run build` (kết quả trong `dist/`).
 
 ## Sự sống trong thế giới
