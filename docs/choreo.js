@@ -38,12 +38,12 @@ function hitOnce(p,c){LP=p;const {actor,target,limb='R_hand',part}=c;
  if(typeof peak!=='number')throw Error(`motion "${motion}" không có đỉnh đòn (dùng punch, kick, sword_slash, swing_sword, counter, spin)`);
  const tI=snapT(p,c.at),t0=snapT(p,tI-peak),depth=c.depth??.004,touch=c.touch??.01,step=1/(p.fps*4),stopMax=c.stopMax??(weapon!=null?Math.max(...p.objects[weapon].size)+.3:.6);
  if(t0<0)throw Error(`at quá sớm: ${motion} cần ${peak}s trước lúc trúng`);
- const strike=weapon!=null?['prop:'+weapon,...STRIKE_PARTS.hand(side)]:(leg?STRIKE_PARTS.foot:STRIKE_PARTS.hand)(side);
+ const strike=weapon!=null?['prop:'+weapon,...STRIKE_PARTS.hand(side)]:motion==='knee_strike'?[side+'_thigh',side+'_shin',...STRIKE_PARTS.foot(side)]:(leg?STRIKE_PARTS.foot:STRIKE_PARTS.hand)(side);
  if(weapon!=null&&c.reach!==true)return bladeHit(p,c,{actor,target,part,side,weapon,motion,peak,tI,t0,depth,touch,strike});
  const aim=c.aim||partCenter(p,tI,target,part);   // where the part is at impact, before any reaction of the victim
  const tFace=snapT(p,t0-.35);
  const make=(stop,off,hold)=>{const q=clone(p);if(off!=null)faceTarget(q,actor,target,tFace,{duration:.3,offset:off});
-  const m=applyMotion(q,actor,motion,t0,{side,note:false}),r=stop==null?null:reach(q,actor,limb,aim,tI,{stop,hold,ease:'strike'});return {q,m,r}};
+  const m=applyMotion(q,actor,motion,t0,{side,note:false}),r=stop==null?null:reach(q,actor,limb,aim,tI,{stop,hold,ease:'strike',upPole:motion==='front_kick'});return {q,m,r}};
  let face=typeof c.face==='number'?c.face:null;
  if(face==null&&motion==='kick'&&c.face!==false){if(tFace<0)throw Error('at quá sớm: đá ngang cần thêm 0.35s để xoay hông');
   let best=Infinity;for(const off of [90,-90]){const w=fk(evalPose(make(null,off).q,actor,tI)).pos[side+'_ankle'],d=Math.hypot(w[0]-aim[0],w[1]-aim[1],w[2]-aim[2]);if(d<best){best=d;face=off}}}
@@ -112,7 +112,7 @@ function shove(r,A,B,tI,D){const q=r.project,base=clone(q),fps=q.fps,fr=t=>Math.
 // motion's own recovery (blade springs up, foot steps back to guard) follows. No arm IK — IK would push the HAND onto the target and run the blade through it. tau = how far along the
 // swing (motion-local seconds, from the wind-up to the follow-through) the pose at impact is; bisected so no part of
 // the target is cut deeper than `depth`, then the blade must touch `part` (head, shoulder, or the other sword prop:i).
-export const SWING={sword_slash:[.38,.68],swing_sword:[.4,.7]};
+export const SWING={sword_slash:[.38,.68],swing_sword:[.4,.7],sword_thrust:[.28,.58],sword_combo:[.66,1.0]};
 function bladeHit(p,c,{actor,target,part,side,weapon,motion,peak,tI,t0,depth,touch,strike}){
  const [lo,hi]=SWING[motion]||[peak-.15,peak+.12],hold=c.hold??.15,step=1/(p.fps*4),fr=t=>Math.round(t*p.fps),tFace=snapT(p,t0-.35);
  const make=(tau,face)=>{const q=clone(p);if(face!=null)faceTarget(q,actor,target,tFace,{duration:.3,offset:face});

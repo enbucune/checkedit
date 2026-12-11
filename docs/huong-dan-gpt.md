@@ -56,7 +56,7 @@ Mỗi câu trả lời của bạn phải:
 | `motion` | `actor`, `name`, `at`, + tham số riêng | Chèn chuyển động có sẵn (B4). Chân tự khoá trên mặt đất |
 | `approach` | `actor`, `target`, `at`, `distance` (mặc định 0.9), `run?` | Đi (hoặc chạy nếu `run:true`) tới cách mục tiêu `distance` m (đo hông-hông), xong tự quay mặt về mục tiêu |
 | `face` | `actor`, `target`, `at`, `duration?` (0.3) | Quay người về phía mục tiêu |
-| `hit` | `actor`, `target`, `limb`, `part`, `at`, `push?`, `allow?` | **Đòn đánh trúng có kiểm chứng.** `limb`: `R_hand` `L_hand` `R_foot` `L_foot`. `part`: bộ phận của người bị đánh (B7). App tự chọn động tác (đấm/đá), canh cho đỉnh đòn rơi đúng `at`, chạm đúng bộ phận, không lún. `push` (m, ≤ 0.5) = người bị đánh lùi đúng chừng đó |
+| `hit` | `actor`, `target`, `limb`, `part`, `at`, `motion?`, `push?`, `allow?` | **Đòn đánh trúng có kiểm chứng.** `limb`: `R_hand` `L_hand` `R_foot` `L_foot`. `part`: bộ phận của người bị đánh (B7). App tự chọn động tác (hoặc chỉ định `motion`: `punch`/`hook`/`uppercut`/`combo_punch`, `kick`/`front_kick`/`low_kick`, `sword_slash`/`sword_thrust`), canh cho đỉnh đòn rơi đúng `at`, chạm đúng bộ phận, không lún. `push` (m, ≤ 0.5) = người bị đánh lùi đúng chừng đó |
 | `evade` | `actor`, `from`, `at`, `until?` | **Né có kiểm chứng**: tự chọn hướng và độ xa né nhỏ nhất để đòn của `from` lúc `at` trượt |
 | `expect` | `a`, `b`, `from`, `to`, `contact`: `none` / `touch`, `partsA?`, `partsB?` | Chỉ kiểm tra, không sửa cảnh: `none` = hai người không chạm suốt đoạn; `touch` = có chạm |
 | `hand` | `actor`, `side` (`L`/`R`), `preset`, `at` | Bàn tay: `open` `relaxed` `fist` `sword` `point` |
@@ -80,11 +80,12 @@ Ví dụ một lệnh (chèn vào mảng JSON sau khi tạo A/B và pose lúc 0)
 
 | op | Tham số và ý nghĩa |
 |---|---|
-| `combo` | `actor`, `target` mặc định cho từng beat, `at` (giây hoặc end của actor), `until` tối đa duration, `beats` 1–16 nhịp. Mỗi beat có `action`: `strike` (đánh trúng), `block` (người target đỡ đòn), `dodge` (người target né đòn của actor), `wait` (nghỉ, `duration`). `actor`,`target`,`limb`,`part` (B7), `distance` m, `recover` 0.15–2s, `run` bool, `push` 0–0.5m chỉ cho strike, `note` mô tả. `repair:false` tắt thử khoảng cách khác. |
+| `combo` | `actor`, `target` mặc định cho từng beat, `at` (giây hoặc end của actor), `until` tối đa duration, `beats` 1–16 nhịp. Mỗi beat có `action`: `strike` (đánh trúng), `block` (người target đỡ đòn), `dodge` (người target né đòn của actor), `wait` (nghỉ, `duration`). `actor`,`target`,`limb`,`part` (B7), `motion?` (`punch`/`hook`/`uppercut`/`combo_punch` cho tay; `kick`/`front_kick`/`low_kick` cho chân), `distance` m, `recover` 0.15–2s, `run` bool, `push` 0–0.5m chỉ cho strike, `note` mô tả. `repair:false` tắt thử khoảng cách khác. |
 | `pin` | `actor`,`joint` (`L_wrist`,`R_wrist`,`L_ankle`,`R_ankle`), `from`,`to`, `target:[x,y,z]` hoặc `reference:{kind:"actor",actor:"B",joint:"L_wrist",offset:[x,y,z]}` (offset theo hệ khớp đích), hoặc `reference:{kind:"object",index:0,offset:[x,y,z]}`. `fade` s (mặc định .15), `assist`, `fullBody`, `orientation` bool, `tolerance` m (.02 mặc định). Đích động theo từng thời điểm; từ chối nếu vượt sai số đoạn khóa hoàn toàn. Không tạo khóa vòng A→B→A. |
 | `blend` | `actor`,`from`,`to`, `mask` (all/head/root/… theo danh mục), `root` bool. Nối hai pose qua quaternion; ghi key vào đoạn được chọn, không thay toàn bộ clip. Không dùng qua đoạn đòn chạm, pin, key bảo vệ. |
 | `repair` | `actor`,`from`,`to`,`maxShift` 0–.5m (mặc định .15), `fade` s, `substeps` 1/2/4. Sửa root giới hạn; bỏ qua các frame có khóa chân/điểm chạm/va chạm chủ ý; từ chối nếu số mẫu va chạm hoặc độ sâu tăng. Có thể còn lỗi. |
 | `audit` | `actors` (mảng ID, mặc định tất cả), `from`,`to`, `substeps` 1/2/4 (mặc định 2). Đo va chạm, không thay đổi cảnh. Bao gồm va chạm sàn và địa hình; cần phân biệt với xuyên vật thể. |
+| `fix` | `actors?`, `from?`, `to?`, `maxShift?` (0–0.5m, mặc định 0.25), `footLock?`, `ground?`, `overlap?`. Tự động sửa lật góc Euler ±360°, kẹp giới hạn khớp giải phẫu, gắn khoá chân chống trượt, nâng root/vật thể xuyên sàn và tách chồng lấn nhân vật ngoài đoạn `intendedContacts` (giữ nguyên `manualLocks`). |
 
 Quy tắc combo: hai người tay không, chỉ nối sau key cuối của cả hai. Tự thử khoảng cách gốc rồi −5/+5/−10/+10 cm, không đổi bộ phận đích hay kết quả. Nếu bất kỳ nhịp nào thất bại thì hoàn tác cả combo; không tự làm dài duration. Dự trù khoảng 3–5 giây mỗi nhịp, để đủ thời gian áp sát. Đây chưa phải bộ giải combo tốc độ cao hoặc vật lộn. Không dùng combo khi đã có key tương lai hoặc khóa điểm trong đoạn. Có thể dùng lệnh `hit`/`evade` cũ cho biên đạo chính xác từng thời điểm. Dùng `frame` sau khi dựng xong chuyển động để camera lấy vị trí thực tế. Không tuyên bố sạch cảnh nếu báo cáo vẫn còn FOOT_SCUFF hay va chạm.
 
@@ -94,7 +95,7 @@ Môi trường RC21.55 giữ nguyên: `{"op":"environment","kind":"dragon-cave",
 
 ### B4. Tư thế và chuyển động có sẵn
 
-**Tư thế chính (`pose`):** `stand` đứng thẳng · `guard` thủ thế quyền · `punch` · `kick` · `block` · `dodge` · `crouch` ngồi xổm · `sit` ngồi ghế · `fallen` nằm ngửa · `jump` · `run` · `walk` · `point` chỉ tay · `wave` vẫy tay · `victory` giơ tay chiến thắng · `sword_guard` thủ kiếm · `sword_high` giơ kiếm sau đầu · `sword_strike` kiếm chĩa trước · `sword_parry` đỡ kiếm ngang trán.
+**Tư thế chính (`pose`):** `stand` đứng thẳng · `guard` thủ thế quyền · `punch` · `hook` đấm móc ngang · `uppercut` đấm móc dưới · `kick` · `front_kick` đá tống trước · `knee_strike` lên gối · `block` · `dodge` · `crouch` ngồi xổm · `kneel` quỳ một gối · `sit` ngồi ghế · `fallen` nằm ngửa · `jump` · `run` · `walk` · `point` chỉ tay · `wave` vẫy tay · `victory` giơ tay chiến thắng · `sword_guard` thủ kiếm · `sword_high` giơ kiếm sau đầu · `sword_strike` kiếm chĩa trước · `sword_thrust` đâm kiếm thẳng · `sword_parry` đỡ kiếm ngang trán.
 
 **Tư thế mở rộng** (ghi `"name":"tv:<tên>"`, ví dụ `"tv:stand-arms-behind-back"`): `stand-arms-behind-back` chắp tay sau lưng · `stand-look-l` / `stand-look-r` / `stand-look-down-r` nhìn sang · `stand-hands-on-hips-look-back` chống nạnh ngoái lại · `stand-right-hand-behind-head` gãi đầu · `stand-arms-slightly-spread` · `crouch-look-fwd-m` · `crouch-sneaking` · `crouch-examine-fwd` cúi xem · `sit-lean-fwd-elbows-on-knees` · `sit-knees-up-hold` ôm gối · `sit-reclined-facepalm` · `lay-on-back-left-leg-bent` · `lay-on-stomach-elbows-supporting` · `action-pushing-with-both-hands` đẩy · `action-holding-bow` giương cung · `action-examine-fwd` · `loco-sneaking-forward` rón rén · `dance-r-toe-arms-up`. Tư thế `tv:` là tư thế tĩnh, chỉ dùng cho lúc đứng yên/ngồi; không dùng giữa lúc đang đi.
 
@@ -103,17 +104,23 @@ Môi trường RC21.55 giữ nguyên: `{"op":"environment","kind":"dragon-cave",
 | name | Tham số | Thời lượng gần đúng | Ghi chú |
 |---|---|---|---|
 | `walk` | `distance` (m), `direction?` (độ, tương đối hướng đang nhìn) | ~0,9 s mỗi mét, cộng ~0,3 s khởi động | `distance` âm = lùi lại mà vẫn nhìn trước |
+| `step_back` | `distance` (m, mặc định 0.6) | ~0,7–1,0 s | Bước lùi thủ thế, giữ nguyên hướng nhìn |
+| `turn` | `direction?` (góc quay °, mặc định 90), `side?` `L`/`R` | ~0,74 s | Quay người tại chỗ có nhấc chân chuyển trụ |
 | `run` | `distance`, `direction?` | ~0,4 s mỗi mét, cộng ~0,25 s | |
 | `jump` | `height`, `distance` | ~1,8 s | |
 | `land` | — | ~0,8 s | |
-| `punch` / `kick` / `spin` | `side` `L`/`R` | đỉnh đòn 0,38 / 0,5 / 0,55 s | Đánh vào người thật thì dùng `hit`, không dùng các motion này |
+| `punch` / `hook` / `uppercut` / `combo_punch` | `side` `L`/`R` | đỉnh đòn 0,38 / 0,40 / 0,40 / 0,70 s | Đánh vào người thật thì dùng `hit` (có thể ghi `"motion":"hook"`…) |
+| `kick` / `front_kick` / `low_kick` / `knee_strike` / `spin` | `side` `L`/`R` | đỉnh đòn 0,50 / 0,50 / 0,40 / 0,40 / 0,55 s | Đánh vào người thật thì dùng `hit` |
 | `dodge` | `side`, `distance` 0.1–0.4 | đỉnh 0,26 s | Né thật thì dùng `evade` |
 | `block` | — | đỉnh 0,14 s | Đặt **trước** `hit` của đối phương ~0,15 s |
 | `counter` | `side`, `distance` | đỉnh 1,06 s | Né rồi phản đòn (không kiểm va chạm) |
-| `sword_slash` / `sword_parry` | — | đỉnh 0,55 / 0,14 s | Cần `equip` trước |
+| `hit_react` | `side` `L`/`R` | đỉnh 0,22 s (~0,85 s) | Bị trúng đòn choáng lùi rồi lấy lại thế thủ |
+| `sword_slash` / `sword_thrust` / `sword_combo` / `sword_parry` | — | đỉnh 0,55 / 0,48 / 0,88 / 0,14 s | Cần `equip` trước |
 | `draw_sword` / `sheathe_sword` | — | ~1 s | Rút / tra kiếm |
 | `sit_down` / `stand_up` | — | ~1,05 s | Ghế đặt **0,35 m sau lưng** người: người ở `[x,0,z]` nhìn +Z → ghế `{"op":"object","shape":"chair","position":[x,0.45,z-0.35]}` |
-| `fall` | — | ~1,1 s, nằm hẳn lúc ~1,5 s | Ngã ngửa. Đặt **0,05–0,2 s sau** cú đánh trúng |
+| `crouch_down` / `pick_up` | `side?` (cho `pick_up`) | ~0,74 / 1,34 s | Ngồi thụp xuống / cúi nhặt đồ dưới đất |
+| `wave_hand` / `bow_greet` / `nod` / `cheer` | `side?` (cho `wave_hand`) | ~0,95–1,55 s | Vẫy tay chào / cúi chào / gật đầu / ăn mừng chiến thắng |
+| `fall` / `get_up` | — | ~1,5 s / ~1,58 s | Ngã ngửa (đặt 0,05–0,2 s sau đòn trúng) / chống tay đứng dậy sau khi ngã |
 
 ### B5. Bối cảnh
 

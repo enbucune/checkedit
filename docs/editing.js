@@ -11,6 +11,7 @@ export function scopeFrames(p,scope){
 export function removeScopedFrame(p,scope,t){
  const f=frameIndex(p,t);let removed=0;
  if(scope?.camera){p.cameraKeys=(p.cameraKeys||[]).filter(k=>{if(frameIndex(p,k[0])!==f)return true;removed++;return false});return removed}
+ if(scope?.actor&&(p.studio?.manualLocks||[]).some(l=>l.actor===scope.actor&&l.frame===f)&&p.tracks.some(tr=>inScope(tr,scope)&&tr.keys.some(k=>frameIndex(p,k[0])===f)))throw Error('Key đang được bảo vệ · mở khoá trước khi xoá');
  p.tracks=p.tracks.filter(tr=>{if(!inScope(tr,scope))return true;let n=tr.keys.length;tr.keys=tr.keys.filter(k=>frameIndex(p,k[0])!==f);removed+=n-tr.keys.length;return tr.keys.length>0});return removed;
 }
 export function writeChannel(p,{actor,joint,axis,value,time,ease,base=0,prior=0,seed=[]}){

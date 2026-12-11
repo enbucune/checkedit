@@ -10,6 +10,7 @@ export function sceneReport(project,cmds,results,{scenery=true}={}){let lines=[]
   if(r.op==='combo'){ok(`combo: ${r.verified} nhịp được xác minh, kết thúc ${r.end.toFixed(2)}s`);for(let b of r.beats)if(b.at!=null)ok(`  nhịp ${b.beat}: ${b.action} @${b.at.toFixed(2)}s, ${b.attempts} lần thử, khe ${cm(b.gap)} cm`)}
   else if(r.op==='pin')ok(`pin: sai số tối đa ${cm(r.maxError)} cm trên ${r.samples} mẫu`);
   else if(r.op==='repair'){ok(`repair: ${r.before.frames} → ${r.after.frames} mẫu có va chạm; ${r.changed} mẫu đã sửa`);if(r.after.frames)bad(`repair: còn ${r.after.frames} mẫu có va chạm (bao gồm sàn/terrain) — xem audit`)}
+  else if(r.op==='fix')ok(`fix: ${r.fixed?r.actions.join(' · '):'cảnh đã sạch'} (lỗi ${r.before.errors}→${r.after.errors}, cảnh báo ${r.before.warnings}→${r.after.warnings})`)
   else if(r.op==='audit'){for(let s of r.scans)ok(`audit ${s.actor}: ${s.samples} mẫu, ${s.frames} mẫu có va chạm (bao gồm sàn/terrain), sâu nhất ${cm(s.worst)} cm`)}
   else if(r.op==='hit'){if(r.landed)ok(`lệnh thứ ${r.i+1} hit ${c.actor}→${c.target} @${+r.at.toFixed(2)}s: trúng (lún ${cm(r.maxDepth)} cm)`);else if(c.allow!==false)bad(`lệnh thứ ${r.i+1} hit ${c.actor}→${c.target} @${+r.at.toFixed(2)}s: ${r.problem} → ${r.suggest}`)}
   else if(r.op==='evade'){if(r.evaded)ok(`lệnh thứ ${r.i+1} evade ${c.actor}: né được, khe ${cm(r.gap)} cm`);else bad(`lệnh thứ ${r.i+1} evade ${c.actor}: ${r.problem} → ${r.suggest}`)}

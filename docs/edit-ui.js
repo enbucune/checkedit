@@ -238,13 +238,15 @@ body[data-workspace=film] #camRigGroup{display:block}
   addBtn.onclick = () => {
     if (!E.project) return;
     const t = Math.round(E.time * E.fps) / E.fps, v = E.viewNow();
-    let id;
     const ok = E.mutate(p => {
       if (!p.cameraRig) p.cameraRig = { cams: [{ id: 'cam1', name: 'Cam 1', keys: [] }], cuts: [[0, 'cam1']], edit: 'cam1' };
-      const r = p.cameraRig; id = nextId(r);
-      r.cams.push({ id, name: 'Cam ' + id.slice(3), keys: [keyOf(t, v)] });
+      const r = p.cameraRig, id = nextId(r), old = r.cams.find(x => x.id === r.edit);
+      if (old) old.keys = p.cameraKeys;
+      p.cameraKeys = [keyOf(t, v)];
+      r.cams.push({ id, name: 'Cam ' + id.slice(3), keys: [] });
+      r.edit = id;
     }, 'Đã thêm cam mới · chỉnh góc rồi bấm K để ghi key cho cam này');
-    if (ok) { E.rigProgram = false; E.rigSwap(id); render(); }
+    if (ok) { E.rigProgram = false; render(); }
   };
   prog.onchange = () => { E.rigProgram = prog.checked; render(); };
 
@@ -263,12 +265,17 @@ body[data-workspace=film] #camRigGroup{display:block}
   };
   const remove = id => {
     const r = rig(); if (!r || r.cams.length < 2) return;
-    if (!confirm('Xoá ' + camName(id) + ' và mọi key của nó?')) return;
-    if (r.edit === id && !E.rigSwap(r.cams.find(c => c.id !== id).id)) return;
+    const name = camName(id);
+    if (!confirm('Xoá ' + name + ' và mọi key của nó?')) return;
     E.mutate(p => {
-      const c = p.cameraRig; c.cams = c.cams.filter(x => x.id !== id); c.cuts = (c.cuts || []).filter(x => x[1] !== id);
+      const c = p.cameraRig;
+      if (c.edit === id) {
+        const next = c.cams.find(x => x.id !== id);
+        if (next) { p.cameraKeys = next.keys || []; next.keys = []; c.edit = next.id; }
+      }
+      c.cams = c.cams.filter(x => x.id !== id); c.cuts = (c.cuts || []).filter(x => x[1] !== id);
       if (c.cams.length === 1) { delete p.cameraRig; }
-    }, 'Đã xoá ' + camName(id));
+    }, 'Đã xoá ' + name);
     render();
   };
   const rename = id => {

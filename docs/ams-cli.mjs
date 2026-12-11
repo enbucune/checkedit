@@ -7,6 +7,7 @@ import {metricScene} from './metric.js';
 //   node ams-cli.mjs check <project.json> [report.json] → validation + motion check (exit 1 on errors)
 //   node ams-cli.mjs validate <project.json>
 //   node ams-cli.mjs optimize <in.json> [out.json]   → lossless key reduction
+//   node ams-cli.mjs fix <in.json> [out.json]        → auto-fix timeline, ±360° flips, joint limits, foot slide, floor sink & collisions
 //   node ams-cli.mjs prompt <project.json> [16:9]    → video prompt text
 //   node ams-cli.mjs inspect <project.json> <time>    → world positions, facing, contacts, distances between characters
 //   node ams-cli.mjs bake <in.json> <out.json>       → plain v0.11 JSON (foot lock, presets, eases baked; opens in every version)
@@ -19,15 +20,15 @@ import {metricScene} from './metric.js';
 //   node ams-cli.mjs scenery <in.json> [out.json]   → scenery list + every character ↔ object / floor collision (exit 1 if a body goes into an object)
 import fs from 'fs';import path from 'path';
 import {migrate,validate,optimize,stringifyProject,fullReport} from './core.js';
-import {runCommands,makePrompt,catalog,inspect,bakeProject,makeAiBrief,stringifyBrief} from './library.js';
+import {runCommands,makePrompt,catalog,inspect,bakeProject,makeAiBrief,stringifyBrief,fixProjectLogic} from './library.js';
 import {makeGLB,makeBVH,makeFlowPack} from './exporters.js';
 import {contactReport,contactGraph} from './contact.js';
 import {scanCollisionRange} from './motion-polish.js';import {objectName,propTransform} from './core.js';
 const argv=process.argv.slice(2),flags=argv.filter(x=>x.startsWith('--')),args=argv.filter(x=>!x.startsWith('--')),[cmd,a,b]=args,read=f=>JSON.parse(fs.readFileSync(f,'utf8'));
-const usage=()=>{console.log(fs.readFileSync(new URL(import.meta.url),'utf8').split('\n').slice(1,19).join('\n').replace(/^\/\/ ?/gm,''));process.exit(2)};
+const usage=()=>{console.log(fs.readFileSync(new URL(import.meta.url),'utf8').split('\n').slice(1,20).join('\n').replace(/^\/\/ ?/gm,''));process.exit(2)};
 switch(cmd){
  case 'metric':{if(!a)usage();console.log(JSON.stringify(metricScene(migrate(read(a)),b===undefined?0:Number(b)),null,2));break}
- case 'catalog':console.log(JSON.stringify(catalog(),null,1));break;
+ case 'catalog':{let out=JSON.stringify(catalog(),null,1);if(a)fs.writeFileSync(a,out+'\n');else console.log(out);break}
  case 'build':{if(!a||!b)usage();let spec=read(a),cmds=Array.isArray(spec)?spec:spec.commands,base=spec.base?read(path.resolve(path.dirname(a),spec.base)):spec.project||null;
   let sf=flags.find(f=>f.startsWith('--strict')),strict=sf?(sf==='--strict=errors'?'errors':true):false;let {project,results}=runCommands(base,cmds,{strict});fs.writeFileSync(b,stringifyProject(project));let rep=fullReport(project);
   console.log(`${results.filter(r=>r.ok).length}/${results.length} lệnh OK → ${b} · ${project.duration}s · kiểm tra: ${rep.summary.errors} lỗi, ${rep.summary.warnings} cảnh báo`);for(let r of results)if(!r.ok)console.log(`  ✖ lệnh #${r.i} ${r.op}: ${r.error}${r.rolledBack?' · đã hoàn tác lệnh này':''}`);
@@ -35,6 +36,7 @@ switch(cmd){
   for(let r of results.filter(r=>r.ok)){if(r.op==='combo'){console.log(`  ✔ combo: ${r.verified} nhịp, đến ${r.end.toFixed(2)}s`);for(let x of r.beats)if(x.at!=null)console.log(`    ${x.beat} ${x.action} @${x.at.toFixed(2)}s · ${x.attempts} lần thử · khe ${(x.finalGap*100).toFixed(1)} cm`)}
    else if(r.op==='pin')console.log(`  ✔ pin: sai số ${(r.maxError*1000).toFixed(1)} mm`);
    else if(r.op==='repair')console.log(`  repair: ${r.before.frames} → ${r.after.frames} mẫu va chạm`);
+   else if(r.op==='fix')console.log(`  ✔ fix: ${r.fixed?r.actions.join(' · '):'không cần sửa'} (lỗi ${r.before.errors}→${r.after.errors}, cảnh báo ${r.before.warnings}→${r.after.warnings})`);
    else if(r.op==='audit'){for(let x of r.scans)console.log(`  audit ${x.actor}: ${x.frames}/${x.samples} mẫu va chạm`)}
    else if(r.op==='hit')console.log(`  ${r.landed?'✔':cmds[r.i]?.allow===false?'·':'✖'} hit @${+r.at.toFixed(3)}s${!r.landed&&cmds[r.i]?.allow===false?' (đòn sẽ bị né, allow:false)':''}: ${r.landed?`trúng, khe ${(r.gap*100).toFixed(1)} cm, lún tối đa ${(r.maxDepth*100).toFixed(1)} cm`:r.problem+' → '+r.suggest}`);
    else if(r.op==='evade')console.log(`  ${r.evaded?'✔':'✖'} evade: ${r.evaded?(r.needed?`né ${r.side==='L'?'trái':'phải'} ${r.distance} m, sớm ${r.early}s, khe ${(r.gap*100).toFixed(1)} cm (đứng yên thì ${(r.gapIfStill*100).toFixed(1)} cm)`:r.suggest):r.problem+' → '+r.suggest}`);
@@ -45,6 +47,7 @@ switch(cmd){
  case 'check':{if(!a)usage();let rep=fullReport(migrate(read(a)));if(b)fs.writeFileSync(b,JSON.stringify(rep,null,1));for(let m of rep.validation.errors)console.log('✖',m);for(let m of rep.validation.warnings)console.log('⚠',m);for(let i of rep.motion)console.log(`${i.severity==='error'?'✖':i.severity==='warning'?'⚠':'ℹ'} ${i.code} ${i.from}–${i.to}s ${i.message} → ${i.fix}`);console.log(`${rep.summary.errors} lỗi, ${rep.summary.warnings} cảnh báo`);process.exit(rep.summary.errors?1:0)}
  case 'validate':{if(!a)usage();let r=validate(migrate(read(a)));for(let m of r.errors)console.log('✖',m);for(let m of r.warnings)console.log('⚠',m);console.log(`${r.errors.length} lỗi, ${r.warnings.length} cảnh báo`);process.exit(r.errors.length?1:0)}
  case 'optimize':{if(!a)usage();let p=migrate(read(a)),r=validate(p);if(r.errors.length){console.log(r.errors.join('\n'));process.exit(1)}let {project,report}=optimize(p);fs.writeFileSync(b||a,stringifyProject(project));console.log(`Tối ưu: ${report.keysBefore} → ${report.keysAfter} key, ${report.tracksBefore} → ${report.tracksAfter} track → ${b||a}`);break}
+ case 'fix':{if(!a)usage();let r=fixProjectLogic(read(a));fs.writeFileSync(b||a,stringifyProject(r.project));console.log(`Sửa lỗi logic → ${b||a}: lỗi ${r.before.errors} → ${r.after.errors}, cảnh báo ${r.before.warnings} → ${r.after.warnings}`);for(let act of r.actions)console.log('  ✔',act);if(!r.actions.length)console.log('  ✔ Cảnh đã chuẩn, không có mục cần sửa');process.exit(r.after.errors?1:0)}
  case 'prompt':{if(!a)usage();console.log(makePrompt(migrate(read(a)),{aspect:b||'16:9'}));break}
  case 'inspect':{if(!a||b===undefined)usage();console.log(JSON.stringify(inspect(migrate(read(a)),+b),null,1));break}
  case 'bake':{if(!a||!b)usage();let p=migrate(read(a)),v=validate(p);if(v.errors.length){console.log(v.errors.join('\n'));process.exit(1)}let {project,report,intendedContacts}=bakeProject(p);fs.writeFileSync(b,JSON.stringify(project));let rep=fullReport({...project,intendedContacts});console.log(`Bake → ${b}: ${report.tracks} track, ${report.keys} key, sai lệch khớp tối đa ${report.maxJointError_mm} mm · kiểm tra bản bake: ${rep.summary.errors} lỗi, ${rep.summary.warnings} cảnh báo`);if(report.notes.length)console.log('Ghi chú (v0.11 không hiển thị, giữ ở file riêng):\n'+report.notes.map(n=>`  ${n.t}${n.until!==undefined?'–'+n.until:''}s ${n.text}`).join('\n'));break}

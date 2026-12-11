@@ -3,7 +3,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
-import { migrate, cameraChannel, sample, sampleCamera, lensToFov, DEFAULT_LENS, propTransform, RIG, evalPose, fk } from '@ams/core.js';
+import { migrate, cameraChannel, sample, sampleCamera, flatCameraKeys, lensToFov, DEFAULT_LENS, propTransform, RIG, evalPose, fk } from '@ams/core.js';
 import { bodyOffset, bodyValues } from '@ams/body-proportions.js';
 import { createRig, applyPose, missingMixamoBones } from './retarget.js';
 import { saveModel, listModels, deleteModel, loadAssignments, saveAssignments } from './modelStore.js';
@@ -253,10 +253,10 @@ $('scene').onchange = () => loadScenePath($('scene').value).catch(e => status(e.
 
 // ---------- Camera ----------
 function amsCameraState(t) {
-  const k = project?.cameraKeys || [];
+  const k = project?.cameraRig ? flatCameraKeys(project) : (project?.cameraKeys || []);
   if (!k.length) return [0, 15, 5, 0, 1, 0, DEFAULT_LENS];
   // Phần tử thứ 7 = tiêu cự (mm) đã đặt key trong Camera Studio (cameraKeys[i][8]).
-  return [...[1, 2, 3, 5, 6, 7].map(i => sample(cameraChannel(k, i), t)), sampleCamera(k, t, 8)];
+  return [...[1, 2, 3, 5, 6, 7].map(i => sampleCamera(k, t, i)), sampleCamera(k, t, 8)];
 }
 let embedCam = null;   // camera đang xem trong ams (khi nhúng)
 function placeAmsCamera(t) { return placeStateCamera(amsCameraState(t)); }

@@ -950,3 +950,33 @@ Tìm thấy khi rà Animation Studio. Thêm vật thể, chọn giây 2, gõ v�
 - Đứng ở keyframe nào thì nút và phím Delete xoá được ngay, không cần chọn nhân vật trước.
 - Phần đang chọn có key tại mốc: chỉ xoá phần đó. Khớp đang chọn không có key: xoá key của cả nhân vật đó. Chưa chọn gì, hoặc nhân vật đó không có key: xoá cả mốc. Hoàn tác được.
 - Module `?v=1.0.0-rc.21.107`. Test: `tests/delete-now-rc21-75.test.mjs`.
+
+## RC21.76 — Thêm 18 hành động mới, Tự sửa lỗi logic & sửa 12 lỗi logic
+
+1. **Tăng gấp đôi kho chuyển động dựng sẵn (18 → 36 hành động, +6 tư thế mới)**
+   - **6 tư thế mới (`POSES`)**: `sword_thrust` (đâm kiếm thẳng, lưỡi hướng `+Z`), `hook` (đấm móc ngang), `uppercut` (đấm móc dưới), `front_kick` (đá tống trước), `knee_strike` (lên gối), `kneel` (quỳ một gối).
+   - **18 hành động mới (`MOTIONS`)**, chia 4 nhóm trong menu **Chuyển động**:
+     - *Di chuyển*: `step_back` (bước lùi thủ thế), `turn` (quay người tại chỗ có chuyển trụ).
+     - *Chiến đấu · Tay không*: `hook`, `uppercut`, `combo_punch` (liên hoàn 1-2), `front_kick`, `low_kick` (đá phá trụ), `knee_strike`, `hit_react` (trúng đòn choáng lùi), `get_up` (chống tay đứng dậy sau khi ngã).
+     - *Chiến đấu · Vũ khí*: `sword_thrust` (đâm kiếm thẳng), `sword_combo` (liên hoàn kiếm chém đôi).
+     - *Đời thường & diễn xuất*: `crouch_down` (ngồi thụp xuống), `pick_up` (cúi nhặt đồ), `wave_hand` (vẫy tay chào), `bow_greet` (cúi chào), `nod` (gật đầu), `cheer` (ăn mừng chiến thắng).
+   - Tích hợp đầy đủ vào `hit`, `combo` (`beat.motion`), `PEAK`/`ATTACK` (`ai-brief`), Motion Matching (`daily` group) và kịch bản tiếng Việt (`parseMotionScript`).
+
+2. **Tính năng mới: Tự sửa lỗi logic chuyển động (`fixProjectLogic` / `{op: "fix"}` / CLI `fix` / nút UI)**
+   - Bộ sửa lỗi 6 bước xác định (không phá key đang bảo vệ `manualLocks`, hoàn tác `Ctrl+Z` một bước):
+     1. Sắp xếp key lệch thứ tự, gộp key trùng frame, mở rộng `duration` nếu có key vượt biên và sửa tham chiếu `cameraRig` hỏng.
+     2. Gỡ lật góc Euler ±360° (`ROTATION_FLIP`) trên khớp và `yaw`.
+     3. Kẹp các key vượt giới hạn giải phẫu (`KNEE_HYPEREXTENSION`, `ELBOW_HYPEREXTENSION`, `JOINT_RANGE`).
+     4. Tự bổ sung khoá chân trụ (`autoContacts`) khi phát hiện trượt chân (`FOOT_SLIDE`).
+     5. Nâng vật thể âm sàn (`PROP_UNDER_FLOOR`) và nâng `$root.y` cục bộ tại các mốc xuyên mặt đất/địa hình (`GROUND_PENETRATION`).
+     6. Tách chồng lấn ngang giữa các nhân vật (`ACTOR_OVERLAP`) ngoài khoảng `intendedContacts`.
+   - Dùng qua nút **Tự sửa lỗi logic** (cạnh *Quét lỗi chuyển động*), lệnh JSON `{"op":"fix"}`, `new Studio().fix()`, `window.ams.fixLogic()`, hoặc `node ams-cli.mjs fix <in.json> [out.json]`.
+
+3. **Sửa 12 lỗi logic tồn đọng**
+   - Multi-camera (`cameraRig`): kiểm tra đầy đủ trong `validate(p)`; co giãn/retime đồng bộ trong `scaleRange`, `resizeTimeline('stretch')`, `lastEvent`, `edRetime`; giữ nguyên hard-cut (`hold`) trong `extractScene` và tách clip theo điểm cắt multi-cam trong `clipRanges({byShot:true})`; gom thao tác thêm/xoá camera vào một bước Undo duy nhất trong `edit-ui.js`; đồng bộ `flatCameraKeys` sang `Previs Studio`.
+   - Bảo vệ key (`manualLocks`): chặn xoá nhầm trong `deleteFrames`, `removeScopedFrame`, nút/phím `Delete`, xoá vùng chọn và Graph Editor.
+   - Không cộng đúp độ cao địa hình (`fkRootLift`) khi lưu `$root.y` trên `terrain` (đặc biệt sau khi kéo IK hông).
+   - Co giãn `walk`/`run`/`jump`/`land` theo `bodyScale` (`0.5×`–`2.5×`) không còn xuyên sàn hay rách khoá chân.
+   - Truyền `defaultMotionCtx()` cho `makeAiBrief` và Motion Matching (`clipFrom`) để không còn lỗi khi gặp `sit_down`/`stand_up`/`crouch_down`/`pick_up`.
+   - `setEpisode` chấp nhận đầy đủ ánh sáng rừng (`forest-sunset`, `forest-dark`, `forest-morning`); `autoContacts` nhận diện đúng chân trụ trên địa hình `terrain`.
+   - Module `?v=1.0.0-rc.21.108`. Test: `tests/actions-logic-rc21-76.test.mjs`.
