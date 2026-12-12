@@ -266,7 +266,8 @@ const PLAN = {
       const n = (fbm(X * 0.07, Z * 0.07) - 0.5) * 3;
       let t = hill(lz) + n * ss(4, -6, lz) + Math.abs(lx) * 0.06 * ss(4, -4, lz);
       // hai mũi đất ôm vịnh, nơi đê chắn sóng bám vào
-      t = Math.max(t, (6.5 + n) * ss(16, 24, Math.abs(lx)) * ss(15, 4, lz));
+      const cape = ss(16, 24, Math.abs(lx)) * ss(15, 4, lz);
+      if (cape > 0.01) t = Math.max(t, lerp(t, 6.5 + n, cape));
       const lv = inCity(lx, lz);
       if (lv) t = lv.top - 0.05;
       const w = 1 - ss(42, 62, d);
