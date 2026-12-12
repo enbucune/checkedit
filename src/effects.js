@@ -26,6 +26,7 @@ function createSmoke(chimneys) {
       attribute float seed;
       uniform float uTime;
       uniform float uScale;
+      uniform float uPixelScale;
       varying float vAge;
       varying vec3 vWorld;
       void main() {
@@ -37,7 +38,7 @@ function createSmoke(chimneys) {
         vec4 mv = viewMatrix * vec4(p, 1.0);
         vAge = age;
         vWorld = p;
-        gl_PointSize = clamp(uScale * (0.18 + age * 0.9) / -mv.z, 0.0, 90.0) * step(-mv.z, 260.0);
+        gl_PointSize = clamp(uScale * (0.18 + age * 0.9) / -mv.z, 0.0, 90.0 * uPixelScale) * step(-mv.z, 260.0);
         gl_Position = projectionMatrix * mv;
       }`,
     fragmentShader: /* glsl */ `
@@ -74,13 +75,14 @@ function createDrift({ count, box, size, glow = false }) {
       uAlpha: { value: 0 },
       uSize: { value: size },
       uScale: { value: 800 },
+      uPixelScale: shared.uPixelScale,
       uGlow: { value: glow ? 1 : 0 },
     },
     transparent: true,
     depthWrite: false,
     blending: glow ? THREE.AdditiveBlending : THREE.NormalBlending,
     vertexShader: /* glsl */ `
-      uniform float uTime, uSize, uScale, uGlow;
+      uniform float uTime, uSize, uScale, uGlow, uPixelScale;
       uniform vec3 uCenter, uBox, uVel;
       varying float vTwinkle;
       void main() {
@@ -89,7 +91,7 @@ function createDrift({ count, box, size, glow = false }) {
         p = mod(p - uCenter + uBox * 0.5, uBox) - uBox * 0.5 + uCenter;
         vec4 mv = viewMatrix * vec4(p, 1.0);
         vTwinkle = mix(1.0, smoothstep(0.1, 0.9, 0.5 + 0.5 * sin(uTime * 2.3 + position.x * 90.0)), uGlow);
-        gl_PointSize = clamp(uScale * uSize / -mv.z, 0.0, 14.0);
+        gl_PointSize = clamp(uScale * uSize / -mv.z, 0.0, 14.0 * uPixelScale);
         gl_Position = projectionMatrix * mv;
       }`,
     fragmentShader: /* glsl */ `
@@ -132,14 +134,14 @@ function createFireworks(capitals) {
   geo.setAttribute('aDir', new THREE.BufferAttribute(dir, 3));
   geo.setAttribute('aSeed', new THREE.BufferAttribute(seed, 2));
   const mat = new THREE.ShaderMaterial({
-    uniforms: { uTime: shared.uTime, uNight: shared.uNight, uScale: { value: 800 } },
+    uniforms: { uTime: shared.uTime, uNight: shared.uNight, uPixelScale: shared.uPixelScale, uScale: { value: 800 } },
     transparent: true,
     depthWrite: false,
     blending: THREE.AdditiveBlending,
     vertexShader: /* glsl */ `
       attribute vec3 aDir;
       attribute vec2 aSeed;
-      uniform float uTime, uScale, uNight;
+      uniform float uTime, uScale, uNight, uPixelScale;
       varying vec3 vColor;
       void main() {
         float t = uTime / 4.2 + aSeed.x;
@@ -164,7 +166,7 @@ function createFireworks(capitals) {
         }
         vColor *= a * uNight;
         vec4 mv = viewMatrix * vec4(p, 1.0);
-        gl_PointSize = clamp(uScale * 0.75 / -mv.z, 2.5, 18.0) * step(0.01, a) * step(-mv.z, 900.0);
+        gl_PointSize = clamp(uScale * 0.75 / -mv.z, 2.5 * uPixelScale, 18.0 * uPixelScale) * step(0.01, a) * step(-mv.z, 900.0);
         gl_Position = projectionMatrix * mv;
       }`,
     fragmentShader: /* glsl */ `

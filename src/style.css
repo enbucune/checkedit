@@ -68,3 +68,16 @@ body.incave #info, body.incave #help, body.incave #minimap, body.incave #nations
 .label.race { color: #e0c4ff; }
 .label.eco { color: #b8f0c0; }
 #nations { max-width: calc(100vw - 24px); }
+
+#settings { top: 12px; right: 12px; width: 300px; padding: 10px 14px 12px; z-index: 9; max-height: calc(100vh - 90px); overflow-y: auto; box-sizing: border-box; }
+#settings.hidden { display: none; }
+#settings header { display: flex; justify-content: space-between; align-items: center; }
+#settings header b { font: 700 17px Georgia, serif; color: #ffe2a3; }
+#settings h4 { margin: 12px 0 6px; font-size: 12px; text-transform: uppercase; letter-spacing: 1px; opacity: 0.7; }
+#settings label { display: grid; gap: 3px; margin-bottom: 8px; }
+#settings label.check { display: flex; gap: 6px; align-items: center; }
+#settings select { font: inherit; color: #f3ead6; background: rgba(0, 0, 0, 0.35); border: 1px solid rgba(232, 206, 146, 0.35); border-radius: 6px; padding: 4px 6px; }
+#settings input[type='checkbox'] { accent-color: #e8ce92; }
+#settings .note { font-size: 11px; opacity: 0.7; margin: 2px 0 6px; }
+#settings button { background: rgba(255, 255, 255, 0.1); color: inherit; border: 1px solid rgba(232, 206, 146, 0.35); border-radius: 6px; padding: 3px 9px; font: inherit; cursor: pointer; }
+#settings .reset { margin-top: 4px; }

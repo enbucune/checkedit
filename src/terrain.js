@@ -140,6 +140,10 @@ float detailH(vec2 p) {
   return n1(p * 0.31) * 1.0 + n2(p * 0.83) * 0.45 + n1(p * 2.9) * 0.14;
 }
 
+// Bật một lớp khi nó có mặt ở bất kỳ điểm nào trong nhóm 2x2 điểm ảnh, để cả nhóm cùng vào nhánh
+// và texture() vẫn chọn đúng mức mipmap như khi không rẽ nhánh. Gọi ở luồng chính, không lồng trong if.
+bool on(float w) { return w + 2.0 * fwidth(w) > 0.0; }
+
 int regionAt(vec2 uv) { return int(texture(uRegion, uv).r * 255.0 / 32.0 + 0.5); }
 
 void main() {
@@ -181,71 +185,87 @@ void main() {
   albedo = mix(albedo, srgb(62.0, 94.0, 40.0), smoothstep(0.6, 0.78, n1(p * 0.83 + 5.0)) * 0.6 * (0.4 + 0.6 * nearK));
   albedo = mix(albedo, srgb(156.0, 134.0, 88.0), smoothstep(0.66, 0.84, n2(p * 0.16 + 9.0)) * 0.55);
 
+  // Mỗi lớp dưới đây chỉ được tính khi trọng số của nó > 0: mix(a, b, 0.0) == a,
+  // nên bỏ qua lớp không có mặt cho ra đúng từng điểm ảnh như trước mà GPU đỡ việc.
   // ruộng đồng ở đất thấp, bằng phẳng
-  vec2 warp = vec2(n1(p * 0.07), n2(p * 0.07)) * 5.0;
-  vec2 fp = (p + warp) / vec2(5.5, 4.0);
-  vec2 cellId = floor(fp);
-  float fr = hash(cellId);
   float farmZone = smoothstep(0.52, 0.62, n2(p * 0.013 + 31.0) + city * 0.45) * (1.0 - smoothstep(500.0, 900.0, meters))
-                   * (1.0 - smoothstep(0.03, 0.12, slope)) * (1.0 - desert) * smoothstep(8.0, 30.0, meters);
-  vec3 crop = fr < 0.3 ? srgb(196.0, 170.0, 84.0) : fr < 0.55 ? srgb(108.0, 150.0, 56.0) : fr < 0.8 ? srgb(150.0, 120.0, 78.0) : srgb(160.0, 176.0, 80.0);
-  vec2 edgeD = min(fract(fp), 1.0 - fract(fp)) * vec2(5.5, 4.0);
-  float hedge = 1.0 - smoothstep(0.1, 0.35, min(edgeD.x, edgeD.y));
-  float furrow = 0.92 + 0.16 * step(0.5, fract((fr > 0.5 ? p.x : p.y) * 1.6)) * nearK;
-  crop = mix(crop * furrow, srgb(70.0, 90.0, 40.0), hedge * 0.7);
-  albedo = mix(albedo, crop, farmZone * step(0.2, hash(cellId + 7.0)) * (1.0 - forest));
+                   * (1.0 - smoothstep(0.03, 0.12, slope)) * (1.0 - desert) * smoothstep(8.0, 30.0, meters) * (1.0 - forest);
+  if (on(farmZone)) {
+    vec2 warp = vec2(n1(p * 0.07), n2(p * 0.07)) * 5.0;
+    vec2 fp = (p + warp) / vec2(5.5, 4.0);
+    vec2 cellId = floor(fp);
+    float fr = hash(cellId);
+    vec3 crop = fr < 0.3 ? srgb(196.0, 170.0, 84.0) : fr < 0.55 ? srgb(108.0, 150.0, 56.0) : fr < 0.8 ? srgb(150.0, 120.0, 78.0) : srgb(160.0, 176.0, 80.0);
+    vec2 edgeD = min(fract(fp), 1.0 - fract(fp)) * vec2(5.5, 4.0);
+    float hedge = 1.0 - smoothstep(0.1, 0.35, min(edgeD.x, edgeD.y));
+    float furrow = 0.92 + 0.16 * step(0.5, fract((fr > 0.5 ? p.x : p.y) * 1.6)) * nearK;
+    crop = mix(crop * furrow, srgb(70.0, 90.0, 40.0), hedge * 0.7);
+    albedo = mix(albedo, crop, farmZone * step(0.2, hash(cellId + 7.0)));
+  }
 
+  float band = on(red + desert) ? n1(vec2(meters * 0.012, macro * 3.0)) : 0.0;
   // đất đỏ cao nguyên (Hòa Dương)
-  float band = n1(vec2(meters * 0.012, macro * 3.0));
-  vec3 redCol = mix(srgb(168.0, 96.0, 62.0), srgb(196.0, 142.0, 96.0), smoothstep(0.35, 0.65, macro));
-  redCol = mix(redCol, srgb(122.0, 124.0, 62.0), smoothstep(0.55, 0.75, meso) * (1.0 - smoothstep(0.05, 0.2, slope)));
-  redCol = mix(redCol, mix(srgb(140.0, 66.0, 46.0), srgb(205.0, 128.0, 82.0), band), smoothstep(0.06, 0.22, slope));
-  albedo = mix(albedo, redCol * (0.85 + fine * 0.3), red);
+  if (on(red)) {
+    vec3 redCol = mix(srgb(168.0, 96.0, 62.0), srgb(196.0, 142.0, 96.0), smoothstep(0.35, 0.65, macro));
+    redCol = mix(redCol, srgb(122.0, 124.0, 62.0), smoothstep(0.55, 0.75, meso) * (1.0 - smoothstep(0.05, 0.2, slope)));
+    redCol = mix(redCol, mix(srgb(140.0, 66.0, 46.0), srgb(205.0, 128.0, 82.0), band), smoothstep(0.06, 0.22, slope));
+    albedo = mix(albedo, redCol * (0.85 + fine * 0.3), red);
+  }
 
   // sa mạc: cát, gợn gió, đá
-  vec3 sand = mix(srgb(214.0, 170.0, 104.0), srgb(184.0, 128.0, 72.0), smoothstep(0.35, 0.7, macro));
-  float ripple = sin(dot(p, vec2(0.83, 0.55)) * 4.2 + n1(p * 0.2) * 9.0);
-  sand *= 1.0 + ripple * 0.06 * nearK;
-  sand = mix(sand, mix(srgb(150.0, 102.0, 68.0), srgb(186.0, 136.0, 90.0), band), smoothstep(0.1, 0.3, slope + (meters - 1500.0) / 9000.0));
-  sand *= 1.0 - smoothstep(0.03, 0.16, 1.0 - nGeo.y) * 0.22 * (1.0 - smoothstep(300.0, 900.0, camD));
-  sand = mix(sand, srgb(232.0, 198.0, 138.0), smoothstep(0.55, 0.8, n2(p * 0.035 + 11.0)) * 0.6);
-  albedo = mix(albedo, sand * (0.94 + fine * 0.12), desert);
+  if (on(desert)) {
+    vec3 sand = mix(srgb(214.0, 170.0, 104.0), srgb(184.0, 128.0, 72.0), smoothstep(0.35, 0.7, macro));
+    float ripple = sin(dot(p, vec2(0.83, 0.55)) * 4.2 + n1(p * 0.2) * 9.0);
+    sand *= 1.0 + ripple * 0.06 * nearK;
+    sand = mix(sand, mix(srgb(150.0, 102.0, 68.0), srgb(186.0, 136.0, 90.0), band), smoothstep(0.1, 0.3, slope + (meters - 1500.0) / 9000.0));
+    sand *= 1.0 - smoothstep(0.03, 0.16, 1.0 - nGeo.y) * 0.22 * (1.0 - smoothstep(300.0, 900.0, camD));
+    sand = mix(sand, srgb(232.0, 198.0, 138.0), smoothstep(0.55, 0.8, n2(p * 0.035 + 11.0)) * 0.6);
+    albedo = mix(albedo, sand * (0.94 + fine * 0.12), desert);
+  }
 
   // rừng: tán cây lốm đốm (khi bay gần, cây 3D mọc phía trên)
-  vec3 canopy = mix(srgb(34.0, 66.0, 34.0), srgb(60.0, 96.0, 42.0), n1(p * 0.9));
-  canopy = mix(canopy, srgb(38.0, 62.0, 50.0), cold);
-  canopy *= 0.7 + 0.6 * n2(p * 0.55);
   float fk = smoothstep(0.15, 0.75, forest + (meso - 0.5) * 0.5) * (1.0 - smoothstep(0.2, 0.45, slope));
-  albedo = mix(albedo, mix(canopy, albedo * 0.55, nearK * 0.6), fk);
+  if (on(fk)) {
+    vec3 canopy = mix(srgb(34.0, 66.0, 34.0), srgb(60.0, 96.0, 42.0), n1(p * 0.9));
+    canopy = mix(canopy, srgb(38.0, 62.0, 50.0), cold);
+    canopy *= 0.7 + 0.6 * n2(p * 0.55);
+    albedo = mix(albedo, mix(canopy, albedo * 0.55, nearK * 0.6), fk);
+  }
+
+  // khe xói chạy dọc theo hướng dốc (dùng cho cả đá lẫn tuyết; mặt thoải thì gully = 1)
+  // pha hai mặt chiếu đứng theo pháp tuyến mượt, tránh xoáy vân
+  float gully = 1.0;
+  if (on(slope - 0.1)) {
+    vec2 wB = pow(abs(nBase.xz) + 1e-3, vec2(4.0));
+    wB /= wB.x + wB.y;
+    float g = n1(vec2(vWorld.z * 0.55 + meso * 1.5, vWorld.y * 0.05)) * wB.x
+            + n1(vec2(vWorld.x * 0.55 + meso * 1.5, vWorld.y * 0.05)) * wB.y;
+    gully = mix(1.0, 0.68 + smoothstep(0.3, 0.7, g) * 0.5, smoothstep(0.1, 0.35, slope));
+  }
 
   // đá trên sườn dốc và núi cao
-  // phân tầng địa chất uốn lượn: rõ ở vùng đất đỏ/sa mạc, mờ ở núi đá
-  float bend = n1(p * 0.045) * 900.0 + n2(p * 0.17) * 260.0;
-  float strata = mix(
-    n1(p * 0.11) * 0.6 + n2(p * 0.33) * 0.4,
-    n2(vec2((meters + bend) * 0.014, macro * 2.0)),
-    clamp(red + desert + 0.15, 0.0, 1.0));
-  // chiếu ba mặt cho vân đá, tránh vệt kéo dọc trên vách đứng
-  vec2 side = abs(nGeo.x) > abs(nGeo.z) ? vWorld.zy : vWorld.xy;
-  float cliff = n1(side * 0.45) * 0.6 + n2(side * 1.5) * 0.4;
-  vec3 rock = mix(srgb(96.0, 90.0, 84.0), srgb(150.0, 140.0, 126.0), strata);
-  rock = mix(rock, rock * srgb(255.0, 190.0, 160.0) * 1.25, red);
-  rock = mix(rock, rock * srgb(255.0, 215.0, 160.0) * 1.3, desert);
   float rk = smoothstep(0.16, 0.34, slope + (meso - 0.5) * 0.14);
   rk = max(rk, smoothstep(3000.0, 4200.0, meters + (macro - 0.5) * 1400.0));
-  // khe xói chạy dọc theo hướng dốc
-  // pha hai mặt chiếu đứng theo pháp tuyến mượt, tránh xoáy vân
-  vec2 wB = pow(abs(nBase.xz) + 1e-3, vec2(4.0));
-  wB /= wB.x + wB.y;
-  float gully = n1(vec2(vWorld.z * 0.55 + meso * 1.5, vWorld.y * 0.05)) * wB.x
-              + n1(vec2(vWorld.x * 0.55 + meso * 1.5, vWorld.y * 0.05)) * wB.y;
-  gully = mix(1.0, 0.68 + smoothstep(0.3, 0.7, gully) * 0.5, smoothstep(0.1, 0.35, slope));
-  albedo = mix(albedo, rock * (0.62 + mix(fine, cliff, smoothstep(0.15, 0.45, slope)) * 0.76) * gully, rk);
+  if (on(rk)) {
+    // phân tầng địa chất uốn lượn: rõ ở vùng đất đỏ/sa mạc, mờ ở núi đá
+    float bend = n1(p * 0.045) * 900.0 + n2(p * 0.17) * 260.0;
+    float strata = mix(
+      n1(p * 0.11) * 0.6 + n2(p * 0.33) * 0.4,
+      n2(vec2((meters + bend) * 0.014, macro * 2.0)),
+      clamp(red + desert + 0.15, 0.0, 1.0));
+    // chiếu ba mặt cho vân đá, tránh vệt kéo dọc trên vách đứng
+    vec2 side = abs(nGeo.x) > abs(nGeo.z) ? vWorld.zy : vWorld.xy;
+    float cliff = n1(side * 0.45) * 0.6 + n2(side * 1.5) * 0.4;
+    vec3 rock = mix(srgb(96.0, 90.0, 84.0), srgb(150.0, 140.0, 126.0), strata);
+    rock = mix(rock, rock * srgb(255.0, 190.0, 160.0) * 1.25, red);
+    rock = mix(rock, rock * srgb(255.0, 215.0, 160.0) * 1.3, desert);
+    albedo = mix(albedo, rock * (0.62 + mix(fine, cliff, smoothstep(0.15, 0.45, slope)) * 0.76) * gully, rk);
+  }
 
   // tuyết: phụ thuộc độ cao, độ lạnh và độ dốc
   float snowLine = mix(4300.0, 2300.0, cold) + (macro - 0.5) * 1500.0 + (meso - 0.5) * 500.0;
   float snow = smoothstep(snowLine - 250.0, snowLine + 450.0, meters) * (1.0 - smoothstep(0.3, 0.52, slope + (fine - 0.5) * 0.2));
-  snow = max(snow, cold * smoothstep(0.55, 0.75, n1(p * 0.045) + meso * 0.25) * smoothstep(400.0, 1200.0, meters) * 0.85);
+  if (on(cold)) snow = max(snow, cold * smoothstep(0.55, 0.75, n1(p * 0.045) + meso * 0.25) * smoothstep(400.0, 1200.0, meters) * 0.85);
   snow *= 1.0 - desert;
   // tuyết đọng thành vệt trong khe, trơ đá trên gờ
   snow = clamp(snow * (1.0 + (1.0 - gully) * 2.2 * step(0.18, slope)) - smoothstep(1.0, 1.15, gully) * smoothstep(0.18, 0.4, slope) * 0.7, 0.0, 1.0);
@@ -275,10 +295,12 @@ void main() {
   // mép đường lởm chởm, sỏi và vết bánh xe
   float roadV = road + ((meso - 0.5) * 0.35 + (fine - 0.5) * 0.3) * nearK;
   float roadK = smoothstep(mix(0.35, 0.52, nearK), mix(0.8, 0.66, nearK), roadV);
-  vec3 dirt = srgb(178.0, 150.0, 108.0) * (0.82 + fine * 0.36);
-  dirt *= 1.0 - smoothstep(0.62, 0.8, n1(p * 6.0)) * 0.3 * nearK;
-  dirt *= 1.0 - (1.0 - smoothstep(0.02, 0.07, abs(road - 0.82))) * 0.18 * nearK;
-  albedo = mix(albedo, dirt, roadK * (1.0 - paved * 0.6));
+  if (on(roadK)) {
+    vec3 dirt = srgb(178.0, 150.0, 108.0) * (0.82 + fine * 0.36);
+    dirt *= 1.0 - smoothstep(0.62, 0.8, n1(p * 6.0)) * 0.3 * nearK;
+    dirt *= 1.0 - (1.0 - smoothstep(0.02, 0.07, abs(road - 0.82))) * 0.18 * nearK;
+    albedo = mix(albedo, dirt, roadK * (1.0 - paved * 0.6));
+  }
 
   N = normalize(N + bump * bumpK);
 

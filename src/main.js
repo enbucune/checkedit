@@ -19,12 +19,14 @@ import { createRaces } from './races.js';
 import { Wildlife } from './wildlife.js';
 import { createEcosystems } from './ecosystems.js';
 import { Labels, Hud, Minimap } from './ui.js';
+import { captureFrame, downloadCanvas } from './capture.js';
+import { settings, captureSize, captureLabel, createSettingsPanel } from './settings.js';
 
 const $ = (id) => document.getElementById(id);
 
 async function main() {
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+  renderer.setPixelRatio(window.devicePixelRatio);
   renderer.setSize(window.innerWidth, window.innerHeight);
   $('app').appendChild(renderer.domElement);
 
@@ -154,10 +156,63 @@ async function main() {
   button('R Chủng tộc', '#b080ff', () => nextPlace('race'));
   button('Y Sinh cảnh', '#60d890', () => nextPlace('eco'));
 
-  const toggleBorders = () => {
-    const u = terrain.material.uniforms.uBorders;
-    u.value = u.value ? 0 : 1;
+
+  // ---- chụp ảnh 4K siêu nét (P)
+  let capturing = false;
+  const shotButton = document.createElement('button');
+  shotButton.textContent = captureLabel();
+  shotButton.style.borderBottomColor = '#f0d060';
+  const shoot = async () => {
+    if (capturing) return;
+    capturing = true;
+    shotButton.blur();
+    renderer.setAnimationLoop(null); // dừng thời gian để mọi ô cùng một khoảnh khắc
+    try {
+      const canvas = await captureFrame({
+        renderer,
+        camera,
+        ...captureSize(),
+        ss: settings.ss,
+        prepare: (viewH) => {
+          camera.updateMatrixWorld();
+          if (!caves.active) updateScene(0, viewH);
+        },
+        draw: () => (caves.active ? caves.render(renderer, camera, time) : renderer.render(scene, camera)),
+        onProgress: (k) => (shotButton.textContent = `Đang chụp ${Math.round(k * 100)}%`),
+      });
+      const h = $('timeLabel').textContent.replace(':', 'h');
+      const ext = settings.format === 'jpeg' ? 'jpg' : 'png';
+      await downloadCanvas(canvas, `the-gioi-${canvas.width}x${canvas.height}-${h}-${Date.now().toString(36)}.${ext}`, settings.format);
+    } catch (err) {
+      console.error(err);
+      alert(`Không chụp được: ${err.message}`);
+    } finally {
+      shotButton.textContent = captureLabel();
+      capturing = false;
+      renderer.setAnimationLoop(frame);
+    }
   };
+  shotButton.addEventListener('click', shoot);
+  bar.appendChild(shotButton);
+
+  const toggleBorders = () => {
+    panel.set('borders', !settings.borders);
+    applySettings();
+  };
+
+  // ---- bảng cài đặt (O)
+  const applySettings = () => {
+    terrain.material.uniforms.uBorders.value = settings.borders ? 1 : 0;
+    shotButton.textContent = captureLabel();
+    ratio = settings.preview === 'saver' ? minRatio : maxRatio;
+    acc = samples = 0;
+    renderer.setPixelRatio(ratio);
+  };
+  const panel = createSettingsPanel({
+    onChange: applySettings,
+    status: () => `Đang vẽ ${ratio.toFixed(2).replace(/\.?0+$/, '')} điểm ảnh/điểm màn hình (tối đa ${maxRatio}) · ${$('fps').textContent}`,
+  });
+  button('O Cài đặt', '#a0a8b8', () => panel.toggle());
   window.addEventListener('keydown', (e) => {
     if (e.metaKey || e.ctrlKey || e.target.tagName === 'INPUT') return;
     if (e.code === 'Digit0') {
@@ -186,6 +241,8 @@ async function main() {
     if (e.code === 'KeyM') minimap.toggle();
     if (e.code === 'KeyH') $('help').classList.toggle('hidden');
     if (e.code === 'KeyU') document.body.classList.toggle('clean');
+    if (e.code === 'KeyP') shoot();
+    if (e.code === 'KeyO') panel.toggle();
   });
 
   window.addEventListener('resize', () => {
@@ -194,21 +251,56 @@ async function main() {
     renderer.setSize(window.innerWidth, window.innerHeight);
   });
 
-  // tự hạ/nâng độ phân giải để giữ chuyển động mượt trên mọi máy
-  const maxRatio = Math.min(window.devicePixelRatio, 1.5);
+  // Giữ chuyển động mượt mà không làm hình mờ: bắt đầu ở độ nét gốc của màn hình (Retina = 2),
+  // chỉ hạ khi máy thật sự không theo kịp và không bao giờ thấp hơn 1 điểm ảnh/điểm màn hình.
+  // Ảnh dùng làm phim thì chụp bằng phím P, luôn ở chất lượng tối đa bất kể máy nhanh hay chậm.
+  const maxRatio = window.devicePixelRatio;
+  const minRatio = Math.min(1, maxRatio);
   let ratio = maxRatio, acc = 0, samples = 0;
   const adaptResolution = (raw) => {
-    if (raw > 0.25 || document.hidden) return;
+    if (raw > 0.25 || document.hidden || capturing || settings.preview !== 'auto') return;
     acc += raw;
     if (++samples < 45) return;
     const avg = acc / samples;
     acc = samples = 0;
-    const next = avg > 0.021 ? Math.max(0.65, ratio - 0.15) : avg < 0.0175 ? Math.min(maxRatio, ratio + 0.1) : ratio;
+    const next = avg > 0.024 ? Math.max(minRatio, ratio - 0.1) : avg < 0.018 ? Math.min(maxRatio, ratio + 0.1) : ratio;
     if (next !== ratio) {
       ratio = next;
       renderer.setPixelRatio(ratio);
     }
   };
+
+  applySettings();
+
+  // cập nhật mọi thứ trong cảnh theo camera; viewH là chiều cao khung hình (điểm ảnh) để tính cỡ hạt
+  function updateScene(dt, viewH) {
+    // mặt phẳng gần thay đổi theo độ cao để tránh z-fighting ở bờ biển
+    const above = camera.position.y - Math.max(heightAt(camera.position.x, camera.position.z), 0);
+    const near = THREE.MathUtils.clamp(above * 0.06, 0.5, 40);
+    if (Math.abs(near - camera.near) > camera.near * 0.1) {
+      camera.near = near;
+      camera.updateProjectionMatrix();
+    }
+    camera.updateMatrixWorld();
+    shared.uFogDensity.value = THREE.MathUtils.lerp(0.00042, 0.000045, THREE.MathUtils.smoothstep(camera.position.y, 80, 2200));
+
+    weather.update(camera, dt);
+    waterfalls.update(camera, viewH);
+    sound.update(camera, dt, { rain: weather.rain, storm: weather.storm, night: shared.uNight.value, falls: waterfalls.falls });
+    ocean.position.set(camera.position.x, 0, camera.position.z);
+    terrain.update(camera);
+    vegetation.update(camera);
+    cover.update(camera);
+    settlements.update(time, camera);
+    landmarks.update(time, camera);
+    races.update(time, camera);
+    ecosystems.update(time, camera);
+    wildlife.update(camera, time);
+    birds.update(camera, time);
+    life.update(camera, time, shared.uNight.value);
+    effects.update(camera, time, dt, viewH);
+    clouds.update(camera, dt);
+  }
 
   const clock = new THREE.Timer();
   let time = 0;
@@ -234,32 +326,7 @@ async function main() {
       }
     }
 
-    // mặt phẳng gần thay đổi theo độ cao để tránh z-fighting ở bờ biển
-    const above = camera.position.y - Math.max(heightAt(camera.position.x, camera.position.z), 0);
-    const near = THREE.MathUtils.clamp(above * 0.06, 0.5, 40);
-    if (Math.abs(near - camera.near) > camera.near * 0.1) {
-      camera.near = near;
-      camera.updateProjectionMatrix();
-    }
-    camera.updateMatrixWorld();
-    shared.uFogDensity.value = THREE.MathUtils.lerp(0.00042, 0.000045, THREE.MathUtils.smoothstep(camera.position.y, 80, 2200));
-
-    weather.update(camera, dt);
-    waterfalls.update(camera, renderer.domElement.height);
-    sound.update(camera, dt, { rain: weather.rain, storm: weather.storm, night: shared.uNight.value, falls: waterfalls.falls });
-    ocean.position.set(camera.position.x, 0, camera.position.z);
-    terrain.update(camera);
-    vegetation.update(camera);
-    cover.update(camera);
-    settlements.update(time, camera);
-    landmarks.update(time, camera);
-    races.update(time, camera);
-    ecosystems.update(time, camera);
-    wildlife.update(camera, time);
-    birds.update(camera, time);
-    life.update(camera, time, shared.uNight.value);
-    effects.update(camera, time, dt, renderer.domElement.height);
-    clouds.update(camera, dt);
+    updateScene(dt, renderer.domElement.height);
     renderer.render(scene, camera);
 
     labels.update(camera);
@@ -270,7 +337,7 @@ async function main() {
   $('loading').remove();
 
   // tiện cho việc kiểm tra từ console
-  window.__world = { ecosystems, wildlife, races, landmarks, caves, enterCave, waterfalls, sound, weather, effects, life, cover, renderer, camera, controls, terrain, vegetation, settlements, frame, srcToWorld, heightAt, scene };
+  window.__world = { shoot, captureFrame, updateScene, ecosystems, wildlife, races, landmarks, caves, enterCave, waterfalls, sound, weather, effects, life, cover, renderer, camera, controls, terrain, vegetation, settlements, frame, srcToWorld, heightAt, scene };
 }
 
 main().catch((err) => {

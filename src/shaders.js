@@ -13,6 +13,8 @@ export const shared = {
   uNoise: { value: null },
   uOvercast: { value: 0 },
   uRainbow: { value: 0 },
+  // >1 khi chụp ảnh siêu lấy mẫu: hạt và nét mảnh phải to theo để ảnh gộp lại trông như lúc xem
+  uPixelScale: { value: 1 },
 };
 
 // Đổi giờ trong ngày -> màu mặt trời, trời, ánh sáng môi trường

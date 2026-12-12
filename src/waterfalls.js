@@ -131,7 +131,7 @@ export function createWaterfalls() {
       depthWrite: false,
       vertexShader: /* glsl */ `
         attribute float seed;
-        uniform float uTime, uScale;
+        uniform float uTime, uScale, uPixelScale;
         varying float vAge;
         void main() {
           float age = fract(uTime * 0.55 + seed);
@@ -139,7 +139,7 @@ export function createWaterfalls() {
           vec3 p = position + vec3(cos(a) * age * 2.2, 0.3 + sin(age * 3.14159) * 1.7, sin(a) * age * 2.2);
           vec4 mv = viewMatrix * vec4(p, 1.0);
           vAge = age;
-          gl_PointSize = clamp(uScale * (0.5 + age) / -mv.z, 0.0, 80.0) * step(-mv.z, 500.0);
+          gl_PointSize = clamp(uScale * (0.5 + age) / -mv.z, 0.0, 80.0 * uPixelScale) * step(-mv.z, 500.0);
           gl_Position = projectionMatrix * mv;
         }`,
       fragmentShader: /* glsl */ `

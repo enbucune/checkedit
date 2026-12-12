@@ -63,6 +63,19 @@ phượng không giao nhau. Thế giới chưa có cơ chế phát hiện hay ch
 
 Tên chủng tộc, làng và sinh cảnh là hư cấu thêm vào, không có trên bản đồ gốc.
 
+## Chất lượng hình trên máy yếu (Mac M1 8 GB)
+
+- **Xem:** vẽ ở độ nét gốc của màn hình (Retina = 2 điểm ảnh/điểm). Nếu máy không theo kịp thì hạ dần nhưng
+  không bao giờ thấp hơn 1, nên hình không bị nhoè như trước (trước đây tối đa 1,5 và có thể tụt xuống 0,65).
+- **Mặt đất:** shader chỉ tính lớp nào thật sự có mặt (cát, đất đỏ, ruộng, rừng, đá, tuyết, đường). Ra hình như cũ,
+  nhanh hơn khoảng 20% ở độ nét Retina.
+- **Chụp ảnh làm phim (P):** ảnh 3840×2160 được vẽ ở 7680×4320 theo từng ô 1024 điểm (có MSAA), rồi gộp 2×2
+  trong không gian màu tuyến tính. Mỗi điểm có khoảng 16 mẫu khử răng cưa. Mất khoảng 1–2 giây, cần thêm
+  khoảng 100 MB RAM, và không phụ thuộc tốc độ khung hình lúc xem. Nhãn và giao diện không nằm trong ảnh.
+  Tắt biên giới (B) trước khi chụp nếu không muốn thấy đường biên.
+- **Cài đặt (O):** chọn độ nét khi xem (tự động / luôn nét nhất / tiết kiệm pin) và thông số chụp: khung hình
+  16:9, 2.39:1, 4:3, 1:1, 9:16; cạnh dài 1920/2560/3840; khử răng cưa 1×/2×/3×; PNG hoặc JPEG. Cài đặt được lưu lại.
+
 ## Điều khiển
 
 | Phím / thao tác | Tác dụng |
@@ -77,6 +90,8 @@ Tên chủng tộc, làng và sinh cảnh là hư cấu thêm vào, không có t
 | K | Đổi thời tiết: tự động, quang, mưa, giông bão |
 | V | Bật/tắt âm thanh |
 | B, L, M, H, U | Biên giới, nhãn, bản đồ lớn, trợ giúp, ẩn giao diện |
+| P | Chụp ảnh siêu nét theo cài đặt (mặc định 4K PNG) |
+| O | Bảng cài đặt: độ nét khi xem; khung hình, độ phân giải, khử răng cưa, định dạng ảnh chụp |
 
 Nhấp tên thành phố hoặc một điểm trên bản đồ nhỏ để bay tới. Thanh "Giờ" đổi ngày/đêm.
 Cảm ứng: một ngón nhìn quanh, hai ngón mở ra/chụm lại để bay tới/lùi.

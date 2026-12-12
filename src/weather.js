@@ -23,7 +23,7 @@ function createRain(count = 5000) {
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   geo.setAttribute('end', new THREE.BufferAttribute(end, 1));
   const mat = new THREE.ShaderMaterial({
-    uniforms: { uTime: shared.uTime, uAlpha: { value: 0 }, uCenter: { value: new THREE.Vector3() }, uWind: { value: 0 } },
+    uniforms: { uTime: shared.uTime, uPixelScale: shared.uPixelScale, uAlpha: { value: 0 }, uCenter: { value: new THREE.Vector3() }, uWind: { value: 0 } },
     transparent: true,
     depthWrite: false,
     vertexShader: /* glsl */ `
@@ -41,9 +41,10 @@ function createRain(count = 5000) {
         gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
       }`,
     fragmentShader: /* glsl */ `
-      uniform float uAlpha;
+      uniform float uAlpha, uPixelScale;
       varying float vEnd;
-      void main() { gl_FragColor = vec4(0.72, 0.8, 0.9, uAlpha * (1.0 - vEnd * 0.8)); }`,
+      // nét mưa luôn rộng 1 điểm ảnh: khi siêu lấy mẫu thì đậm lên để sau khi gộp vẫn rõ như lúc xem
+      void main() { gl_FragColor = vec4(0.72, 0.8, 0.9, min(1.0, uAlpha * uPixelScale) * (1.0 - vEnd * 0.8)); }`,
   });
   const lines = new THREE.LineSegments(geo, mat);
   lines.frustumCulled = false;
