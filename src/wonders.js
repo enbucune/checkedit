@@ -343,7 +343,7 @@ export function reserveWonders(clearings) {
   for (const s of WONDERS) clearings.push({ x: s.x, z: s.z, r: s.R * 0.75, noFarm: true, reserve: true });
 }
 
-export function createWonders(settlements) {
+export function createWonders(settlements, blend = {}) {
   const geos = { ...sharedModels(), ...ruinModels(), ...villageModels(), ...templeModels(), ...harborModels() };
   const bm = buildingModels();
   for (const k of ['house', 'hall', 'pagoda', 'wall', 'tower', 'boat', 'dock', 'redlamp', 'stall', 'lamp']) geos[`bm_${k}`] = bm[k];
@@ -358,6 +358,12 @@ export function createWonders(settlements) {
   const matOf = {};
   for (const k of ['fern', 'grass', 'starflower', 'bloom', 'lavender', 'reed', 'redplant']) matOf[k] = mats.sway;
   for (const k of ['ruinTemple', 'ruinArch', 'ruinArchBroken', 'ruinColumn', 'ruinColumnBroken', 'hut', 'goldHall', 'gateHall', 'pavilion', 'bm_house', 'bm_hall', 'bm_pagoda', 'bm_wall', 'bm_tower']) matOf[k] = mats.build;
+  // mô hình dựng trong Blender thay bản dựng bằng mã (đã nướng bóng, không cần hoạ tiết gạch ngói của shader)
+  for (const [k, g] of Object.entries(blend)) {
+    if (!(k in geos)) continue;
+    geos[k] = g;
+    matOf[k] = mats.plain;
+  }
   const kit = createSiteKit(settlements, geos, group, (type) => matOf[type] || mats.plain);
   const def = (key, geo, mat = 'plain') => {
     geos[key] = geo;
@@ -657,8 +663,8 @@ export function createWonders(settlements) {
       for (let v = -1; v < 13; v += 1.2) put('block', 0, v, { y: top + 0.05, s: 3, sy: 0.1, sz: 1.1, c: 0xe0d8c4 });
       for (let v = 0; v < 13; v += 3) for (const u of [-2.6, 2.6]) put('stoneLantern', u, v, { y: top, s: 1.2 });
       for (const u of [-3.4, 3.4]) put('lion', u, 4.2, { y: top, s: 1.2 });
-      put('pavilion', -9, 3, { y: top, s: 1.05 });
-      put('pavilion', 9, 3, { y: top, s: 1.05 });
+      put('pavilion', -9.3, 7.5, { y: top, s: 1.0 });
+      put('pavilion', 9.3, 7.5, { y: top, s: 1.0 });
       put('cauldron', 0, 7.5, { y: top, s: 1.2 });
       const [cx, cz] = W(0, 7.5);
       for (let k = 0; k < 3; k++) chimneys.push({ x: cx + (k - 1) * 0.3, y: top + 2.1, z: cz, p: k * 3 });

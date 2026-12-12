@@ -19,6 +19,7 @@ import { createRaces } from './races.js';
 import { Wildlife } from './wildlife.js';
 import { createEcosystems } from './ecosystems.js';
 import { createWonders, reserveWonders } from './wonders.js';
+import { loadBlendModels } from './blendModels.js';
 import { HallSystem } from './hall.js';
 import { Labels, Hud, Minimap } from './ui.js';
 import { captureFrame, downloadCanvas } from './capture.js';
@@ -54,7 +55,8 @@ async function main() {
   scene.add(ecosystems.group);
   // bỏ vùng giữ chỗ tạm: rừng và cỏ vẫn mọc quanh kỳ cảnh, chỉ lõi công trình là trống
   for (let i = settlements.clearings.length - 1; i >= 0; i--) if (settlements.clearings[i].reserve) settlements.clearings.splice(i, 1);
-  const wonders = createWonders(settlements);
+  const blend = await loadBlendModels(new URL('models/wonders.glb', document.baseURI).href);
+  const wonders = createWonders(settlements, blend);
   scene.add(wonders.group);
   const wildlife = new Wildlife(settlements);
   scene.add(wildlife.group);
