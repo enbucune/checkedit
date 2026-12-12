@@ -55,6 +55,22 @@ hạc, hồng hạc, cá sấu, bọ cạp, công, ếch), cùng rồng phương
 Rừng Nấm Khổng Lồ, Đầm Lầy U Minh, Đầm Sen Bách Hoa, Đồng Pha Lê, Rạn San Hô Ngũ Sắc,
 Thung Lũng Hoa Đào, Suối Khoáng Nóng, Nghĩa Địa Rồng.
 
+## Kỳ cảnh (Z)
+
+Sáu bối cảnh dựng tay để quay phim, bấm `Z` để đi lần lượt:
+
+- **Phế tích Thánh Điện Lục Lâm**: đền đá phủ rêu, cổng sáng phù văn, nước tràn bậc xuống hồ sen,
+  vòm và cột đổ, đa cổ thụ rủ dây leo, một cây hoa tím, vách đá có thác, tia nắng, đom đóm, bướm.
+- **Làng biên ải Phong Tàn**: nhà tranh thủng mái, nhà sập cháy còn bốc khói, hàng rào cọc,
+  cổng gãy, tháp canh cờ rách, xe đổ, thùng, sọt, tên cắm đất, dây phơi vải, quạ bay.
+- **Cảng Vân Nhai**: thành bậc thang bên biển, thành trì trên đỉnh, đại lộ bậc đá, chợ cảng,
+  cầu tàu, thuyền neo và thuyền buồm, đê chắn sóng có hai hải đăng, vòm đá ngoài khơi, thác chảy qua các bậc.
+- **Kim Liên Tự**: chùa mái vàng, cổng tam quan, gác chuông, sư tử đá, đỉnh hương.
+  **Bay sát cửa chính điện để vào trong**: cột son thếp vàng, chuông đồng, phướn, cửa kính hoa sen,
+  sàn gỗ bóng phản chiếu với mandala, đàn thờ ngọn lửa sen, khói hương, tia nắng.
+- **Cao nguyên Thiên Bộc**: núi bàn đổ thác xuống hồ, cầu vồng, vòm đá trên đỉnh, biển mây, đồng hoa, cá chép.
+- **Cổ Thụ Vân Đỉnh**: cây khổng lồ trên núi bàn, rễ rủ qua vách, thác xuống sông uốn khúc, đồng oải hương.
+
 ## Lãnh thổ
 
 Các nhóm được đặt cách xa nhau để không chạm trán: làng chủng tộc cách nhau hơn 320 đơn vị (640 km) và cách
@@ -85,7 +101,7 @@ Tên chủng tộc, làng và sinh cảnh là hư cấu thêm vào, không có t
 | Space / E, Q / C | Lên, xuống |
 | Shift, con lăn | Tăng tốc, chỉnh tốc độ |
 | 1–7, 0 | Bay tới thủ đô, toàn cảnh |
-| J, N, G, R, Y | Lần lượt tới đền chùa, nơi quân sự, hang động, làng chủng tộc, sinh cảnh |
+| J, N, G, R, Y, Z | Lần lượt tới đền chùa, nơi quân sự, hang động, làng chủng tộc, sinh cảnh, kỳ cảnh |
 | T | Chuyến bay tự động |
 | K | Đổi thời tiết: tự động, quang, mưa, giông bão |
 | V | Bật/tắt âm thanh |

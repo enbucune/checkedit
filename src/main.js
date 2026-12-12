@@ -18,6 +18,8 @@ import { CaveSystem } from './cave.js';
 import { createRaces } from './races.js';
 import { Wildlife } from './wildlife.js';
 import { createEcosystems } from './ecosystems.js';
+import { createWonders } from './wonders.js';
+import { HallSystem } from './hall.js';
 import { Labels, Hud, Minimap } from './ui.js';
 import { captureFrame, downloadCanvas } from './capture.js';
 import { settings, captureSize, captureLabel, createSettingsPanel } from './settings.js';
@@ -49,6 +51,8 @@ async function main() {
   const taken = [...races.places, ...landmarks.places.temple, ...landmarks.places.fort, ...landmarks.places.cave];
   const ecosystems = createEcosystems(settlements, taken); // trước Effects để có hơi nước suối nóng
   scene.add(ecosystems.group);
+  const wonders = createWonders(settlements, [...taken, ...ecosystems.places]);
+  scene.add(wonders.group);
   const wildlife = new Wildlife(settlements);
   scene.add(wildlife.group);
   const effects = new Effects(settlements);
@@ -65,16 +69,20 @@ async function main() {
   });
 
   const caves = new CaveSystem();
-  const leaveCave = () => caves.active && caves.leave(camera, controls);
+  const hall = new HallSystem();
+  // cảnh trong nhà đang mở (hang động hoặc chính điện)
+  const inside = () => (caves.active ? caves : hall.active ? hall : null);
+  const leaveCave = () => inside()?.leave(camera, controls);
   const goPlace = (s) => {
     leaveCave();
     controls.flyTo(s.wx, s.wz, s.view[0], s.view[1], s.view[2]);
   };
   landmarks.places.race = races.places;
   landmarks.places.eco = ecosystems.places;
+  landmarks.places.wonder = wonders.places;
   labels.addPlaces(landmarks.places, goPlace);
   // lần lượt đi qua từng địa điểm cùng loại
-  const cursor = { temple: -1, fort: -1, cave: -1, race: -1, eco: -1 };
+  const cursor = { temple: -1, fort: -1, cave: -1, race: -1, eco: -1, wonder: -1 };
   const nextPlace = (kind) => {
     const list = landmarks.places[kind];
     if (!list.length) return;
@@ -155,6 +163,7 @@ async function main() {
   button('G Hang động', '#7fd8ff', () => nextPlace('cave'));
   button('R Chủng tộc', '#b080ff', () => nextPlace('race'));
   button('Y Sinh cảnh', '#60d890', () => nextPlace('eco'));
+  button('Z Kỳ cảnh', '#ffd27a', () => nextPlace('wonder'));
 
 
   // ---- chụp ảnh 4K siêu nét (P)
@@ -175,9 +184,9 @@ async function main() {
         ss: settings.ss,
         prepare: (viewH) => {
           camera.updateMatrixWorld();
-          if (!caves.active) updateScene(0, viewH);
+          if (!inside()) updateScene(0, viewH);
         },
-        draw: () => (caves.active ? caves.render(renderer, camera, time) : renderer.render(scene, camera)),
+        draw: () => (inside() ? inside().render(renderer, camera, time) : renderer.render(scene, camera)),
         onProgress: (k) => (shotButton.textContent = `Đang chụp ${Math.round(k * 100)}%`),
       });
       const h = $('timeLabel').textContent.replace(':', 'h');
@@ -233,6 +242,7 @@ async function main() {
     if (e.code === 'KeyG') nextPlace('cave');
     if (e.code === 'KeyR') nextPlace('race');
     if (e.code === 'KeyY') nextPlace('eco');
+    if (e.code === 'KeyZ') nextPlace('wonder');
     if (e.code === 'KeyX') leaveCave();
     if (e.code === 'KeyV') toggleSound();
     if (e.code === 'KeyK') nextWeather();
@@ -295,6 +305,7 @@ async function main() {
     landmarks.update(time, camera);
     races.update(time, camera);
     ecosystems.update(time, camera);
+    wonders.update(time, camera);
     wildlife.update(camera, time);
     birds.update(camera, time);
     life.update(camera, time, shared.uNight.value);
@@ -313,15 +324,21 @@ async function main() {
     controls.update(dt);
 
     // bay sát cửa hang thì vào trong; trong hang chỉ vẽ cảnh hang
-    if (!caves.active && !controls.jump && !controls.tour) {
+    if (!inside() && !controls.jump && !controls.tour) {
       const mouth = landmarks.places.cave.find((s) => s.mouth.distanceTo(camera.position) < 2.6);
       if (mouth) enterCave(mouth);
+      const d = wonders.door;
+      if (d && Math.hypot(d.x - camera.position.x, d.y - camera.position.y, d.z - camera.position.z) < 2.6) {
+        hall.enter(d, camera, controls);
+        $('caveName').textContent = `${d.name} · Chính điện`;
+      }
     }
-    if (caves.active) {
-      if (caves.wantsExit) leaveCave();
+    const room = inside();
+    if (room) {
+      if (room.wantsExit) leaveCave();
       else {
         camera.updateMatrixWorld();
-        caves.render(renderer, camera, time);
+        room.render(renderer, camera, time);
         return;
       }
     }
@@ -337,7 +354,7 @@ async function main() {
   $('loading').remove();
 
   // tiện cho việc kiểm tra từ console
-  window.__world = { shoot, captureFrame, updateScene, ecosystems, wildlife, races, landmarks, caves, enterCave, waterfalls, sound, weather, effects, life, cover, renderer, camera, controls, terrain, vegetation, settlements, frame, srcToWorld, heightAt, scene };
+  window.__world = { wonders, hall, inside, shoot, captureFrame, updateScene, ecosystems, wildlife, races, landmarks, caves, enterCave, waterfalls, sound, weather, effects, life, cover, renderer, camera, controls, terrain, vegetation, settlements, frame, srcToWorld, heightAt, scene };
 }
 
 main().catch((err) => {

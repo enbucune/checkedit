@@ -37,7 +37,7 @@ export class Labels {
 
   // nhãn cho đền chùa, quân sự, hang động
   addPlaces(places, onPick) {
-    const style = { temple: '☸ ', fort: '⚔ ', cave: '◓ ', race: '✦ ', eco: '❀ ' };
+    const style = { temple: '☸ ', fort: '⚔ ', cave: '◓ ', race: '✦ ', eco: '❀ ', wonder: '✧ ' };
     for (const [kind, list] of Object.entries(places)) {
       for (const s of list) {
         const el = document.createElement('div');
