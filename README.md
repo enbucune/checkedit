@@ -57,7 +57,9 @@ Thung Lũng Hoa Đào, Suối Khoáng Nóng, Nghĩa Địa Rồng.
 
 ## Kỳ cảnh (Z)
 
-Sáu bối cảnh dựng tay để quay phim, bấm `Z` để đi lần lượt:
+Sáu bối cảnh dựng tay để quay phim, bấm `Z` để đi lần lượt. Địa hình quanh mỗi nơi được nắn lại
+(`src/sculpt.js`, chạy ngay khi nạp bản đồ): đồi, vách núi, lòng hồ, vịnh, thung lũng suối, đường mòn,
+rừng và đồng cỏ không ruộng, nên cây cối, làng mạc và đường sá dựng sau đều tự bám theo.
 
 - **Phế tích Thánh Điện Lục Lâm**: đền đá phủ rêu, cổng sáng phù văn, nước tràn bậc xuống hồ sen,
   vòm và cột đổ, đa cổ thụ rủ dây leo, một cây hoa tím, vách đá có thác, tia nắng, đom đóm, bướm.

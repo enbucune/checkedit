@@ -2,12 +2,13 @@
 //  1. Phế tích Thánh Điện Lục Lâm  2. Làng biên ải Phong Tàn  3. Cảng Vân Nhai
 //  4. Kim Liên Tự (bay vào cửa là vào chính điện)  5. Cao nguyên Thiên Bộc  6. Cổ Thụ Vân Đỉnh
 import * as THREE from 'three';
-import { heightAt, srcToWorld, mulberry } from './world.js';
+import { heightAt, mulberry } from './world.js';
+import { WONDERS } from './sculpt.js';
 import { part, instancedMaterial, buildingModels } from './models.js';
 import { createSiteKit, dry } from './sitekit.js';
 import {
   TAU, hash, merge, box, cyl, cone, ball, around, limb, tilt, gable, pagodaRoof, leafBall, bigTree, mesa, rockArch,
-  fallsMesh, lakeMesh, riverMesh, puffMesh, shaftsMesh, rainbowMesh, glowDisk,
+  fallsMesh, lakeMesh, puffMesh, shaftsMesh, rainbowMesh, glowDisk,
 } from './wonderkit.js';
 
 const STONE = 0xc4bea8, STONE2 = 0xa8a290, MOSS = 0x5d7a34, WOOD = 0x6a4e34;
@@ -288,16 +289,19 @@ function harborModels() {
 }
 
 // ---------------------------------------------------------------- tạo kỳ cảnh
-const SITES = [
-  { key: 'ruin', name: 'Phế tích Thánh Điện Lục Lâm', at: [985, 520], r: 12 },
-  { key: 'village', name: 'Làng biên ải Phong Tàn', at: [250, 420], r: 9 },
-  { key: 'harbor', name: 'Cảng Vân Nhai', at: [700, 95], r: 10, coast: true },
-  { key: 'temple', name: 'Kim Liên Tự', at: [600, 470], r: 10 },
-  { key: 'plateau', name: 'Cao nguyên Thiên Bộc', at: [430, 650], r: 13 },
-  { key: 'tree', name: 'Cổ Thụ Vân Đỉnh', at: [915, 230], r: 13 },
-];
+// vùng đất của từng kỳ cảnh đã được nắn sẵn trong sculpt.js (núi, hồ, suối, đường, rừng)
+const SIZE = { ruin: 12, village: 9, harbor: 10, temple: 10, plateau: 13, tree: 13 };
 
-export function createWonders(settlements, taken) {
+/** Chỗ dành riêng cho kỳ cảnh: gọi trước khi đặt đền chùa, làng, sinh cảnh để chúng tránh ra. */
+export function reserveWonders(clearings) {
+  for (const s of WONDERS) for (const c of s.clearings) {
+    const [x, z] = s.W(c.lx, c.lz);
+    clearings.push({ x, z, r: c.r, noFarm: true });
+  }
+  for (const s of WONDERS) clearings.push({ x: s.x, z: s.z, r: s.R * 0.75, noFarm: true, reserve: true });
+}
+
+export function createWonders(settlements) {
   const geos = { ...sharedModels(), ...ruinModels(), ...villageModels(), ...templeModels(), ...harborModels() };
   const bm = buildingModels();
   for (const k of ['house', 'hall', 'pagoda', 'wall', 'tower', 'boat', 'dock', 'redlamp', 'stall', 'lamp']) geos[`bm_${k}`] = bm[k];
@@ -324,52 +328,9 @@ export function createWonders(settlements, taken) {
   const specials = []; // { g, x, z } nhóm hiệu ứng ẩn khi ở xa
   let door = null;
 
-  const apart = (x, z) =>
-    settlements.sites.every((s) => Math.hypot(s.wx - x, s.wz - z) - s.radius > 90) &&
-    taken.every((p) => Math.hypot(p.wx - x, p.wz - z) > 110) &&
-    places.every((p) => Math.hypot(p.wx - x, p.wz - z) > 260);
-
-  // điểm bờ biển: đất thấp, nhìn ra biển sâu
-  function coastSite(at) {
-    const [ox, oz] = srcToWorld(...at);
-    let best = null;
-    for (let i = 0; i < 5000; i++) {
-      const d = Math.sqrt(i) * 3, a0 = i * 2.39996;
-      const x = ox + Math.cos(a0) * d, z = oz + Math.sin(a0) * d;
-      const h = heightAt(x, z);
-      if (h < 0.8 || h > 5 || !apart(x, z)) continue;
-      for (let k = 0; k < 24; k++) {
-        const a = (k / 24) * TAU, fx = Math.sin(a), fz = Math.cos(a);
-        const sea = [10, 18, 28, 38].every((t) => heightAt(x + fx * t, z + fz * t) < -0.8);
-        const land = [-8, -16, -24].every((t) => heightAt(x + fx * t, z + fz * t) > 0.6);
-        const side = [-14, 14].every((t) => heightAt(x - fz * t, z + fx * t) > -0.2);
-        if (!sea || !land) continue;
-        const score = d * 0.01 + (side ? 0 : 1) + Math.abs(h - 2) * 0.2;
-        if (!best || score < best.score) best = { x, z, yaw: a, score };
-      }
-      if (best && best.score < 0.6) break;
-    }
-    return best;
-  }
-
-  for (const s of SITES) {
-    let x, z, yaw;
-    if (s.coast) {
-      const c = coastSite(s.at);
-      if (!c) continue;
-      ({ x, z, yaw } = c);
-    } else {
-      const f = kit.flatSite(s.at, s.r, apart);
-      if (!f) continue;
-      ({ x, z } = f);
-      // hướng mặt tiền: về phía đất thấp hơn trong vòng ngoài
-      let lo = Infinity;
-      yaw = 0;
-      for (let k = 0; k < 16; k++) {
-        const a = (k / 16) * TAU, h = heightAt(x + Math.sin(a) * 40, z + Math.cos(a) * 40);
-        if (h < lo && h > 0.3) [lo, yaw] = [h, a];
-      }
-    }
+  for (const s of WONDERS) {
+    const { x, z, yaw } = s;
+    s.r = SIZE[s.key];
     const rnd = mulberry(Math.round(Math.abs(x * 13 + z * 7)));
     const h = kit.holder(x, z, { range: 520 });
     const fx = new THREE.Group();
@@ -417,41 +378,38 @@ export function createWonders(settlements, taken) {
     let view = [16, 46, yaw];
 
     if (s.key === 'ruin') {
-      // vách đá có thác phía sau
-      const back = [[-11, -20, 8, 22], [3, -24, 9, 27], [15, -17, 7, 19]];
-      back.forEach(([lx, lz, r, ht], i) => {
-        const [mx, mz] = W(lx, lz);
-        const g0 = heightAt(mx, mz);
-        const m = mesa(500 + i, { r, top: g0 + ht, bottom: g0 - 4, grass: 0x4e8a3a, rocks: [0x8a9080, 0x9aa08a, 0x7a8272, 0xa4a894] });
-        h.add(def(`ruin_mesa${i}`, m.geo), mx, 0, mz, 0, 1);
-        const toward = Math.atan2(z - mz, x - mx);
-        for (const off of [-0.35, 0.25]) mist.push(fallFrom(mx, mz, m.R, m.top, toward + off + i * 0.05, g0, 1.2 + i * 0.3));
+      // vách đá có thác phía sau: phần đá nhô khỏi khối núi đã nắn
+      s.mesas.forEach((m, i) => {
+        const M = mesa(m.seed, { r: m.r, top: m.top, bottom: s.base - 4, grass: 0x4e8a3a, rocks: [0x8a9080, 0x9aa08a, 0x7a8272, 0xa4a894] });
+        h.add(def(`ruin_mesa${i}`, M.geo), m.x, 0, m.z, 0, 1);
+        const toward = Math.atan2(z - m.z, x - m.x);
+        for (const off of [-0.35, 0.25]) {
+          const a = toward + off + i * 0.05;
+          mist.push(fallFrom(m.x, m.z, M.R, M.top, a, heightAt(m.x + Math.cos(a) * (M.R(a) + 3), m.z + Math.sin(a) * (M.R(a) + 3)), 1.2 + i * 0.3));
+        }
         for (let k = 0; k < 10; k++) {
-          const a = rnd() * TAU, d = rnd() * r * 0.7;
-          h.add('tree', mx + Math.cos(a) * d, m.top + 0.2, mz + Math.sin(a) * d, rnd() * TAU, 1.6 + rnd() * 1.4, 0xffffff);
+          const a = rnd() * TAU, d = rnd() * m.r * 0.7;
+          h.add('tree', m.x + Math.cos(a) * d, M.top + 0.2, m.z + Math.sin(a) * d, rnd() * TAU, 1.6 + rnd() * 1.4, 0xffffff);
         }
       });
-      put('ruinTemple', 0, -5, { y: Math.min(G(0, -5), G(-6, -8), G(6, -8)) - 0.3 });
+      const ty = s.base - 0.1;
+      put('ruinTemple', 0, -5, { y: ty });
       const [gx, gz] = W(0, -5 + 1.0 + 0.22);
       const portal = glowDisk(1.9);
-      portal.position.set(gx, Math.min(G(0, -5), G(-6, -8), G(6, -8)) - 0.3 + 6.2, gz);
+      portal.position.set(gx, ty + 6.2, gz);
       portal.rotation.y = yaw;
       portal.scale.set(1, 1.5, 1);
       fx.add(portal);
       // nước tràn xuống bậc vào hồ
-      const ty = Math.min(G(0, -5), G(-6, -8), G(6, -8)) - 0.3;
-      const pond = [0, 9];
-      const [px0, pz0] = W(...pond);
-      let lvl = -Infinity;
-      for (let k = 0; k < 24; k++) lvl = Math.max(lvl, G(pond[0] + Math.cos((k / 24) * TAU) * 6, pond[1] + Math.sin((k / 24) * TAU) * 6));
-      lvl = Math.max(lvl, G(...pond)) + 0.12;
-      fx.add(lakeMesh(px0, pz0, 6.6, lvl, 3, 0x1e4a40));
+      const pond = [s.pond.lx, s.pond.lz];
+      const lvl = s.pond.level;
+      fx.add(lakeMesh(s.pond.x, s.pond.z, 7.6, lvl, 3, 0x1e4a40));
       // bậc thềm của đền nằm từ z -2.1 (cao 3) tới 1.6 (sát đất)
       const V3 = (lz, y) => new THREE.Vector3(W(0, lz)[0], y, W(0, lz)[1]);
       falls.push({ pts: [V3(-2.4, ty + 3.12), V3(-0.3, ty + 1.65), V3(1.6, ty + 0.35), V3(3.0, lvl + 0.05)], side: new THREE.Vector3(cos, 0, -sin), w0: 0.9, w1: 1.15 });
       for (let k = 0; k < 26; k++) {
         const a = (k / 26) * TAU;
-        put('rock', pond[0] + Math.cos(a) * 7.1, pond[1] + Math.sin(a) * 7.1, { rot: rnd() * TAU, s: 0.8 + rnd() * 0.8, c: 0x8a9080 });
+        put('rock', pond[0] + Math.cos(a) * 6.9, pond[1] + Math.sin(a) * 6.9, { rot: rnd() * TAU, s: 0.8 + rnd() * 0.8, c: 0x8a9080 });
       }
       for (let k = 0; k < 70; k++) {
         const a = rnd() * TAU, d = Math.sqrt(rnd()) * 5.8;
@@ -482,10 +440,10 @@ export function createWonders(settlements, taken) {
         const [sx, sz] = W(-8 + k * 3.2, -2 + (k % 2) * 6);
         shafts.push({ x: sx + 10, y: ground0 + 26, z: sz - 4, dir: new THREE.Vector3(-0.42, -1, 0.18), len: 28, w: 0.9 + (k % 3) * 0.4 });
       }
-      for (let k = 0; k < 40; k++) {
-        const a = rnd() * TAU, d = 6 + rnd() * 20;
-        const [cx, cz] = W(Math.cos(a) * d, Math.sin(a) * d);
-        clouds.push({ x: cx, y: heightAt(cx, cz) + 0.8 + rnd() * 1.5, z: cz, s: 5 + rnd() * 5 });
+      // sương sớm mỏng bám dưới tán rừng sau đền
+      for (let k = 0; k < 18; k++) {
+        const [cx, cz] = W((rnd() - 0.5) * 50, -12 - rnd() * 14);
+        clouds.push({ x: cx, y: heightAt(cx, cz) + 1.5 + rnd() * 2, z: cz, s: 4 + rnd() * 4 });
       }
       roam('butterfly', 30, { mode: 'flutter', colors: [0x60b0ff, 0x80d8ff, 0xb090ff], rMax: 20, alt: 2.5, speed: 0.6 });
       roam('wisp', 70, { mode: 'float', colors: [0xa8ffb0, 0x80f0ff], rMax: 22, alt: 4, speed: 0.15 });
@@ -530,20 +488,13 @@ export function createWonders(settlements, taken) {
       roam('bird', 14, { mode: 'fly', colors: [0x161616], alt: 9, circle: [3, 8], speed: 1.4, scale: 1.4 });
       view = [10, 32, yaw];
     } else if (s.key === 'harbor') {
-      // bậc thềm dâng dần vào đất liền
-      const levels = [];
-      const defs = [[-1, 4, 16], [-7, -1, 13], [-13, -7, 11], [-23, -13, 8.5]];
-      let prev = 0.4;
-      defs.forEach(([z0, z1, half], i) => {
-        let gmax = -Infinity;
-        for (let u = -half; u <= half; u += 2) for (let v = z0; v <= z1; v += 1.5) gmax = Math.max(gmax, G(u, v));
-        const top = Math.max(prev + (i ? 3.4 : 1.1), gmax + 0.4);
+      // bậc thềm khoét vào sườn đồi (độ cao đã nắn trong sculpt.js); khối đá là tường chắn đất
+      const levels = s.levels;
+      levels.forEach(({ z0, z1, half, top }, i) => {
         if (i) {
           const n = Math.max(1, Math.floor((half * 2) / 10.4));
           for (let k = 0; k < n; k++) put('arcadeFace', (k - (n - 1) / 2) * 10.4, z1 + 0.02, { y: top - 0.05 });
         }
-        levels.push({ z0, z1, half, top });
-        prev = top;
         put('block', 0, (z0 + z1) / 2, { y: (top - 3) / 2, s: half * 2, sy: top + 3, sz: z1 - z0, c: i ? 0xbab2a0 : 0xa8a090 });
       });
       const L = levels;
@@ -625,8 +576,14 @@ export function createWonders(settlements, taken) {
       roam('bird', 14, { mode: 'fly', colors: [0xf8f8f8], alt: 9, cz: 10, circle: [4, 12], speed: 1.8, scale: 1.4 });
       view = [12, 50, yaw];
     } else if (s.key === 'temple') {
-      const base = Math.max(G(0, 0), G(0, -6), G(-8, -6), G(8, -6), G(0, 10)) + 0.1;
+      const base = s.base;
       put('block', 0, 0, { y: base - 1.2, s: 26, sy: 2.6, sz: 34, c: 0xcac2ae });
+      // bậc đá men theo sườn đồi xuống chân, đèn đá hai bên
+      for (let v = s.path.from; v <= s.path.to; v += 0.8) {
+        const gy = Math.min(G(-1.4, v), G(1.4, v), G(0, v));
+        put('block', 0, v, { y: gy - 0.35, s: 3.2, sy: 0.8, sz: 0.85, c: 0xd0c8b4 });
+        if (Math.round(v / 0.8) % 7 === 0) for (const u of [-2.4, 2.4]) put('stoneLantern', u, v, { s: 1 });
+      }
       const top = base + 0.1;
       put('goldHall', 0, -7, { y: top, s: 1 });
       // cửa chính điện sáng, bay vào để vào trong
@@ -649,33 +606,31 @@ export function createWonders(settlements, taken) {
       for (let u = -12; u <= 12; u += 1.5) for (const v of [-16.5, 16.5]) if (!(v > 0 && Math.abs(u) < 5)) put('block', u, v, { y: top + 0.9, s: 1.55, sy: 1.8, sz: 0.5, c: 0xc8483a });
       for (let v = -16.5; v <= 16.5; v += 1.5) for (const u of [-12.5, 12.5]) put('block', u, v, { y: top + 0.9, rot: 0, s: 0.5, sy: 1.8, sz: 1.55, c: 0xc8483a });
       scatter('blossom', 10, { rMax: 11, sc: [1.6, 2.4], colors: [0xffb0cc, 0xffd0e0], ok: (lx, lz) => Math.abs(lx) > 6 && lz > -1 && Math.abs(lx) < 11.5 && lz < 15 && Math.abs(Math.abs(lx) - 9) > 3 });
-      scatter('blossom', 40, { rMin: 20, rMax: 34, sc: [1.6, 2.6], colors: [0xffb0cc, 0xffd0e0, 0xf090b8] });
-      scatter('pine', 40, { rMin: 22, rMax: 38, sc: [1.5, 2.5] });
+      const offPath = (lx, lz) => !(Math.abs(lx) < 4 && lz > 14);
+      scatter('blossom', 40, { rMin: 20, rMax: 34, sc: [1.6, 2.6], colors: [0xffb0cc, 0xffd0e0, 0xf090b8], ok: offPath });
+      scatter('pine', 30, { rMin: 22, rMax: 38, sc: [1.5, 2.5], ok: offPath });
       roam('wisp', 60, { mode: 'petal', colors: [0xffb8d4, 0xffe0ec], rMax: 16, alt: 6, speed: 0.4 });
       view = [14, 44, yaw];
     } else if (s.key === 'plateau' || s.key === 'tree') {
       const isTree = s.key === 'tree';
-      const lake = isTree ? [10, 26] : [0, 2];
-      const [lx0, lz0] = W(...lake);
-      const lakeR = isTree ? 7 : 10;
-      let lvl = -Infinity;
-      for (let k = 0; k < 24; k++) lvl = Math.max(lvl, G(lake[0] + Math.cos((k / 24) * TAU) * lakeR, lake[1] + Math.sin((k / 24) * TAU) * lakeR));
-      lvl = Math.max(lvl, G(...lake)) + 0.15;
-      fx.add(lakeMesh(lx0, lz0, lakeR, lvl, 7, 0x1a6a8a));
-      const mesas = isTree
-        ? [{ lx: -6, lz: -8, r: 11, ht: 21, main: true }, { lx: 18, lz: -10, r: 7, ht: 13 }, { lx: -24, lz: 6, r: 6.5, ht: 11 }]
-        : [{ lx: -14, lz: -12, r: 8, ht: 18, arch: true }, { lx: 4, lz: -17, r: 8.5, ht: 23, main: true }, { lx: 19, lz: -8, r: 7, ht: 16 }, { lx: 4, lz: -9.5, r: 4.5, ht: 10 }, { lx: -20, lz: 6, r: 6, ht: 12 }];
+      const L = s.lake;
+      const lake = [L.lx, L.lz];
+      const [lx0, lz0] = [L.x, L.z];
+      const lakeR = L.r;
+      const lvl = L.level;
+      // mặt hồ rộng hơn lòng hồ: bờ là chỗ mặt nước cắt sườn đất
+      fx.add(lakeMesh(lx0, lz0, lakeR + 3, lvl, 7, 0x1a6a8a));
+      const mesas = s.mesas;
       mesas.forEach((m, i) => {
-        const [mx, mz] = W(m.lx, m.lz);
-        const g0 = heightAt(mx, mz);
-        const M = mesa(900 + i + (isTree ? 50 : 0), { r: m.r, top: g0 + m.ht, bottom: Math.min(g0, lvl) - 4 });
+        const [mx, mz] = [m.x, m.z];
+        const M = mesa(m.seed, { r: m.r, top: m.top, bottom: Math.min(s.base, lvl) - 4 });
         h.add(def(`${s.key}_mesa${i}`, M.geo), mx, 0, mz, 0, 1);
         const toward = Math.atan2(lz0 - mz, lx0 - mx);
         if (!(isTree && m.main)) {
           const nf = m.main ? 3 : 1 + (i % 2);
           for (let k = 0; k < nf; k++) {
             const a = toward + (k - (nf - 1) / 2) * 0.32 + (rnd() - 0.5) * 0.1;
-            const bottom = m.ht < 11 ? lvl : Math.max(lvl, Math.min(...[0, 1, 2].map((t) => heightAt(mx + Math.cos(a) * (M.R(a) + 2 + t), mz + Math.sin(a) * (M.R(a) + 2 + t)))));
+            const bottom = Math.max(lvl, heightAt(mx + Math.cos(a) * (M.R(a) + 2.5), mz + Math.sin(a) * (M.R(a) + 2.5)));
             mist.push(fallFrom(mx, mz, M.R, M.top, a, bottom, m.main ? 2.1 : 1.3));
           }
         }
@@ -713,25 +668,13 @@ export function createWonders(settlements, taken) {
             shafts.push({ x: mx + Math.cos(a) * d, y: M.top + 26, z: mz + Math.sin(a) * d, dir: new THREE.Vector3(0.12, -1, 0.06), len: 25, w: 0.8 + rnd() * 0.8 });
           }
           roam('wisp', 90, { mode: 'float', colors: [0xfff4a0, 0xc8ffb0, 0xffffff], cx: m.lx, cz: m.lz, rMax: 18, base: M.top + 6, alt: 18, speed: 0.12 });
-          view = [M.top - ground0 + 10, 95, yaw];
+          view = [M.top - ground0 + 6, 105, yaw];
         }
       });
-      // sông chảy từ hồ ra xa
-      const river = [];
-      let [ru, rv] = lake;
-      let dir = 0;
-      for (let k = 0; k < 9; k++) {
-        const [px, pz] = W(ru, rv);
-        river.push(new THREE.Vector3(px, Math.min(lvl, heightAt(px, pz) + 0.12), pz));
-        dir += (rnd() - 0.5) * 0.9;
-        ru += Math.sin(dir) * 5.5;
-        rv += Math.cos(dir) * 5.5 + (k === 0 ? lakeR - 3 : 0);
-      }
-      for (let k = 1; k < river.length; k++) river[k].y = Math.min(river[k].y, river[k - 1].y);
-      fx.add(riverMesh(river, 1.4, 0x1a6a8a));
+      // suối chảy ra từ hồ là nước vẽ trên địa hình (mặt nạ sông trong sculpt.js)
       for (let k = 0; k < 30; k++) {
         const a = (k / 30) * TAU;
-        put(k % 3 ? 'reed' : 'rock', lake[0] + Math.cos(a) * (lakeR + 0.6), lake[1] + Math.sin(a) * (lakeR + 0.6), { rot: rnd() * TAU, s: 1 + rnd() * 0.8, c: 0x9a9284 });
+        put(k % 3 ? 'reed' : 'rock', lake[0] + Math.cos(a) * (lakeR + 1.6), lake[1] + Math.sin(a) * (lakeR + 1.6), { rot: rnd() * TAU, s: 1 + rnd() * 0.8, c: 0x9a9284 });
       }
       const flower = isTree ? 'lavender' : 'bloom';
       const fcol = isTree ? [0x9a6ae0, 0xb48af0, 0x8a5ad0, 0xc8a0f8] : [0xffffff, 0xf0d060, 0xffb0d0];
@@ -744,16 +687,18 @@ export function createWonders(settlements, taken) {
       scatter('tree', 60, { rMin: 12, rMax: 40, sc: [1.6, 2.8], ok: (u, v) => Math.hypot(u - lake[0], v - lake[1]) > lakeR + 1.5 });
       scatter('grass', 300, { rMax: 34, sc: [1.4, 2.4], colors: [0x6aa842, 0x7ab84a, 0x5a9a3a], ok: (u, v) => Math.hypot(u - lake[0], v - lake[1]) > lakeR + 0.5 });
       // biển mây quấn quanh chân núi
-      for (let k = 0; k < (isTree ? 70 : 60); k++) {
-        const a = rnd() * TAU, d = 14 + rnd() * 26;
-        const [cx, cz] = W(Math.cos(a) * d, Math.sin(a) * d - 6);
-        clouds.push({ x: cx, y: Math.max(heightAt(cx, cz), lvl) + 4 + rnd() * 6, z: cz, s: 7 + rnd() * 8 });
+      // mây mỏng vắt ngang lưng các vách núi
+      for (const m of mesas) {
+        for (let k = 0; k < 5; k++) {
+          const a = rnd() * TAU, e = m.R(a) + 1 + rnd() * 3;
+          clouds.push({ x: m.x + Math.cos(a) * e, y: m.top - (m.top - s.base) * (0.45 + rnd() * 0.25), z: m.z + Math.sin(a) * e, s: 4 + rnd() * 4 });
+        }
       }
       if (!isTree) {
         const mainFall = mist[Math.min(2, mist.length - 1)];
         const a = Math.atan2(lx0 - mainFall.x, lz0 - mainFall.z);
         fx.add(rainbowMesh(mainFall.x + Math.sin(a) * 3, lvl - 0.5, mainFall.z + Math.cos(a) * 3, 7.5, a));
-        view = [26, 62, yaw];
+        view = [30, 70, yaw];
       }
       roam('bird', 10, { mode: 'fly', colors: [0xf8f8f8], alt: isTree ? 30 : 20, circle: [8, 20], speed: 1.8, scale: 1.8 });
       roam('butterfly', 20, { mode: 'flutter', colors: isTree ? [0xc090ff, 0xffffff] : [0xffe070, 0xffffff, 0xff9ac0], cx: lake[0], cz: lake[1] + 8, rMax: 16, alt: 1.8, speed: 0.5 });
@@ -771,7 +716,6 @@ export function createWonders(settlements, taken) {
     if (clouds.length) fx.add(puffMesh(clouds, { opacity: 0.5 }));
     if (shafts.length) fx.add(shaftsMesh(shafts, 0.16));
     h.build();
-    clearings.push({ x, z, r: s.r * 1.6, noFarm: true });
     places.push({ name: s.name, wx: x, wz: z, wy: s.key === 'harbor' ? 1 : ground0, view });
   }
 
@@ -806,5 +750,5 @@ export function createWonders(settlements, taken) {
     kit.end();
   }
 
-  return { group, places, update, door };
+  return { group, places, update, door, sites: WONDERS };
 }

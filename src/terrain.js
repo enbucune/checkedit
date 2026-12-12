@@ -189,7 +189,8 @@ void main() {
   // nên bỏ qua lớp không có mặt cho ra đúng từng điểm ảnh như trước mà GPU đỡ việc.
   // ruộng đồng ở đất thấp, bằng phẳng
   float farmZone = smoothstep(0.52, 0.62, n2(p * 0.013 + 31.0) + city * 0.45) * (1.0 - smoothstep(500.0, 900.0, meters))
-                   * (1.0 - smoothstep(0.03, 0.12, slope)) * (1.0 - desert) * smoothstep(8.0, 30.0, meters) * (1.0 - forest);
+                   * (1.0 - smoothstep(0.03, 0.12, slope)) * (1.0 - desert) * smoothstep(8.0, 30.0, meters) * (1.0 - forest)
+                   * m1.a; // kênh alpha = 0: đất hoang quanh kỳ cảnh, không có ruộng
   if (on(farmZone)) {
     vec2 warp = vec2(n1(p * 0.07), n2(p * 0.07)) * 5.0;
     vec2 fp = (p + warp) / vec2(5.5, 4.0);

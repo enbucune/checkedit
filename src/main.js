@@ -18,7 +18,7 @@ import { CaveSystem } from './cave.js';
 import { createRaces } from './races.js';
 import { Wildlife } from './wildlife.js';
 import { createEcosystems } from './ecosystems.js';
-import { createWonders } from './wonders.js';
+import { createWonders, reserveWonders } from './wonders.js';
 import { HallSystem } from './hall.js';
 import { Labels, Hud, Minimap } from './ui.js';
 import { captureFrame, downloadCanvas } from './capture.js';
@@ -43,6 +43,7 @@ async function main() {
   const clouds = new Clouds();
   const vegetation = new Vegetation();
   const settlements = createSettlements();
+  reserveWonders(settlements.clearings); // đền chùa, làng chủng tộc, sinh cảnh tránh vùng kỳ cảnh
   const birds = new Birds();
   const cover = new GroundCover();
   const life = new Life(settlements);
@@ -51,7 +52,9 @@ async function main() {
   const taken = [...races.places, ...landmarks.places.temple, ...landmarks.places.fort, ...landmarks.places.cave];
   const ecosystems = createEcosystems(settlements, taken); // trước Effects để có hơi nước suối nóng
   scene.add(ecosystems.group);
-  const wonders = createWonders(settlements, [...taken, ...ecosystems.places]);
+  // bỏ vùng giữ chỗ tạm: rừng và cỏ vẫn mọc quanh kỳ cảnh, chỉ lõi công trình là trống
+  for (let i = settlements.clearings.length - 1; i >= 0; i--) if (settlements.clearings[i].reserve) settlements.clearings.splice(i, 1);
+  const wonders = createWonders(settlements);
   scene.add(wonders.group);
   const wildlife = new Wildlife(settlements);
   scene.add(wildlife.group);

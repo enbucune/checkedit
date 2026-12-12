@@ -1,6 +1,7 @@
 // Dữ liệu thế giới: nạp, lấy mẫu trên CPU, tạo texture cho GPU.
 // Quy ước: 1 đơn vị Three.js = 2 km theo phương ngang. Độ cao được phóng đại để nhìn rõ địa hình.
 import * as THREE from 'three';
+import { sculptWonders } from './sculpt.js';
 
 export const KM_PER_UNIT = 2;
 export const H_SCALE = 0.017; // đơn vị / mét
@@ -77,6 +78,9 @@ export async function loadWorld() {
     regionIds[k] = Math.round(region[k] / 32) * 32;
     regionIds[k + 3] = 255;
   }
+
+  // nắn địa hình cho các kỳ cảnh trước khi tính pháp tuyến, bóng và mọi thứ dựng sau
+  sculptWonders({ heights, mask0, mask1, W, H, sizeX, sizeZ });
 
   // Nhiễu lặp dùng chung cho CPU và GPU
   const rnd = mulberry(1234);
