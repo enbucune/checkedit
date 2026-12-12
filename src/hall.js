@@ -258,6 +258,7 @@ function buildHall() {
     darkwood: new THREE.MeshStandardMaterial({ color: 0x3a1a10, roughness: 0.55 }),
     stone: new THREE.MeshStandardMaterial({ color: 0x8a7a6a, roughness: 0.6 }),
     marble: new THREE.MeshStandardMaterial({ color: 0xece6da, roughness: 0.35 }),
+    mane: new THREE.MeshStandardMaterial({ color: 0xc9c1b2, roughness: 0.5 }),
     bronze: new THREE.MeshStandardMaterial({ color: 0x9a7a3a, roughness: 0.35, metalness: 0.85 }),
     paper: new THREE.MeshStandardMaterial({ color: 0xffe0a0, emissive: 0xffa040, emissiveIntensity: 1.6 }),
     roof: new THREE.MeshStandardMaterial({ color: 0x2a1a2a, roughness: 0.5, metalness: 0.2 }),
@@ -469,20 +470,31 @@ function buildHall() {
   const lion = (x, z, face) => {
     add(B(2.2, 1.6, 2.8), 'stone', x, 0.8, z);
     add(B(2.4, 0.15, 3.0), 'gold', x, 1.6, z);
-    const y = 1.7;
-    add(new THREE.SphereGeometry(0.85, 16, 12).scale(0.95, 0.9, 1.35), 'marble', x, y + 0.85, z - 0.1);
-    add(new THREE.SphereGeometry(0.8, 16, 12).scale(1.1, 1.1, 0.85), 'marble', x, y + 2.0, z + 0.5);
-    add(new THREE.SphereGeometry(0.55, 16, 12), 'marble', x, y + 2.05, z + 0.95);
-    for (let i = 0; i < 14; i++) {
-      const a = (i / 14) * TAU;
-      add(new THREE.SphereGeometry(0.24, 8, 6), 'marble', x + Math.cos(a) * 0.82, y + 2.05 + Math.sin(a) * 0.82, z + 0.75);
-    }
+    // sư tử ngồi, mặt nhìn ra cửa: mông thấp sau, ngực ưỡn, chân trước thẳng
+    const y = 1.68, S = (r) => new THREE.SphereGeometry(r, 14, 10);
+    add(S(0.8).scale(1.05, 0.8, 1.1), 'bronze', x, y + 0.6, z - 0.55);
+    add(S(0.68).scale(1, 1.3, 0.9), 'bronze', x, y + 1.25, z + 0.2);
     for (const s of [-1, 1]) {
-      add(C(0.2, 0.24, 1.3, 10), 'marble', x + s * 0.45, y + 0.6, z + 0.6);
-      add(new THREE.SphereGeometry(0.1, 8, 6), 'darkwood', x + s * 0.22, y + 2.2, z + 1.42);
+      add(C(0.16, 0.2, 1.2, 10), 'bronze', x + s * 0.38, y + 0.6, z + 0.8);
+      add(S(0.22).scale(1, 0.6, 1.3), 'bronze', x + s * 0.38, y + 0.1, z + 0.95);
+      add(S(0.38).scale(1, 0.65, 1.2), 'bronze', x + s * 0.68, y + 0.32, z - 0.62);
     }
-    add(new THREE.SphereGeometry(0.42, 16, 12), 'gold', x + face * 0.45, y + 0.3, z + 1.0);
-    add(new THREE.ConeGeometry(0.15, 1.0, 8), 'marble', x, y + 1.3, z - 1.4, { rx: -1.0 });
+    // bờm tròn sau gáy phủ lọn xoăn, đầu tròn, mõm, mũi, mắt, mày
+    add(S(0.95).scale(1.1, 1.05, 0.85), 'gold', x, y + 2.15, z + 0.3);
+    for (let i = 0; i < 24; i++) {
+      const a = (i / 24) * TAU, r = i % 2 ? 0.85 : 0.62;
+      add(S(0.22).scale(1, 1, 0.8), 'gold', x + Math.cos(a) * r * 1.12, y + 2.15 + Math.sin(a) * r, z + 0.05 - (i % 3) * 0.1);
+    }
+    add(S(0.62).scale(1.08, 0.98, 0.95), 'bronze', x, y + 2.12, z + 0.82);
+    add(S(0.34).scale(1.3, 0.8, 1), 'bronze', x, y + 1.92, z + 1.35);
+    add(S(0.12).scale(1.3, 0.8, 1), 'darkwood', x, y + 2.02, z + 1.68);
+    add(B(0.45, 0.08, 0.16), 'darkwood', x, y + 1.72, z + 1.55);
+    for (const s of [-1, 1]) {
+      add(S(0.1), 'darkwood', x + s * 0.24, y + 2.3, z + 1.34);
+      add(S(0.15).scale(1.5, 0.5, 0.8).rotateZ(-s * 0.35), 'gold', x + s * 0.26, y + 2.44, z + 1.28);
+      add(S(0.16).scale(0.8, 1, 0.6), 'bronze', x + s * 0.52, y + 2.66, z + 0.7);
+    }
+    add(S(0.4), 'gold', x + face * 0.38, y + 0.3, z + 1.45);
   };
   lion(-5.2, -15.5, 1);
   lion(5.2, -15.5, -1);

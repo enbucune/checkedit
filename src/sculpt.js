@@ -166,7 +166,7 @@ function trail(s, lx, lz, dir, len, seed) {
   const pts = [];
   for (let k = 0; k <= len / 6; k++) {
     pts.push({ lx, lz });
-    dir += (vn(k * 0.4, seed) - 0.5) * 0.5;
+    if (k >= 2) dir += (vn(k * 0.4, seed) - 0.5) * 0.5; // vài đoạn đầu đi thẳng ra từ cổng
     lx += Math.sin(dir) * 6;
     lz += Math.cos(dir) * 6;
   }
@@ -175,8 +175,9 @@ function trail(s, lx, lz, dir, len, seed) {
 const roadMask = (roads, lx, lz) => {
   let v = null;
   for (const r of roads) {
-    const [d] = polyDist(r, lx, lz);
-    if (d < 2.2) v = Math.max(v ?? 0, 0.84 * (1 - ss(0.6, 2.2, d)));
+    const [d, at] = polyDist(r, lx, lz);
+    const w = at < 2 ? 3.4 : 2.2; // rộng hơn ở đầu đường để ăn khớp với cổng
+    if (d < w) v = Math.max(v ?? 0, 0.84 * (1 - ss(w * 0.35, w, d)));
   }
   return v;
 };

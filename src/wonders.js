@@ -54,11 +54,16 @@ function sharedModels() {
   ]);
   const pine = merge([limb([0, 0, 0], [0, 0.7, 0], 0.12, 0.08, 0x4a3828), ...[0, 1, 2, 3].map((i) => part(cone(0.85 - i * 0.17, 0.9, 7), 0x2f5a34, { y: 0.9 + i * 0.5 }))]);
   // vật chuyển động
+  const wing = (s) => {
+    const sh = new THREE.Shape([[0, 0], [0.07, 0.5], [-0.05, 0.62], [-0.16, 0.42], [-0.12, 0]].map(([x, y]) => new THREE.Vector2(x, y)));
+    return part(new THREE.ShapeGeometry(sh).rotateX(s * (Math.PI / 2 - 0.4)), 0xffffff, { x: 0.02, tint: 1 });
+  };
   const bird = merge([
-    part(ball(0.1, 2.2, 0.7, 0.7), 0xffffff, { tint: 1 }),
-    part(box(0.18, 0.012, 0.42), 0xffffff, { x: 0.02, z: 0.24, tint: 1 }),
-    part(box(0.18, 0.012, 0.42), 0xffffff, { x: 0.02, z: -0.24, tint: 1 }),
-    part(cone(0.03, 0.08, 4).rotateZ(-Math.PI / 2), 0xe8a030, { x: 0.25 }),
+    part(ball(0.07, 2.4, 0.75, 0.75), 0xffffff, { tint: 1 }),
+    wing(1),
+    wing(-1),
+    part(cone(0.04, 0.12, 3).rotateZ(Math.PI / 2).scale(1, 0.4, 1), 0xffffff, { x: -0.2, tint: 1 }),
+    part(cone(0.02, 0.06, 4).rotateZ(-Math.PI / 2), 0xe8a030, { x: 0.19 }),
   ]);
   const wisp = merge([part(ball(0.07), 0xffffff, { tint: 1, glow: 0.45 }), part(cone(0.045, 0.2, 5).rotateZ(Math.PI / 2), 0xffffff, { x: -0.13, tint: 1, glow: 0.3 })]);
   const butterfly = merge([
@@ -102,11 +107,15 @@ function ruinModels() {
     ...Array.from({ length: 6 }, (_, i) => part(box(4.6, 0.5, 0.7), STONE2, { y: 2.75 - i * 0.5, z: 2.9 + i * 0.7 })),
   ];
   // rêu phủ trên các tầng và vòm
-  for (let i = 0; i < 46; i++) {
-    const t = hash(i, 3), u = hash(i, 4);
-    const tier = i % 4;
-    const [w, y, d] = [[17, 1, 11], [14, 2, 9], [11, 3, 7], [6.5, 14.6, 5]][tier];
-    temple.push(part(ball(0.55 + hash(i, 5) * 0.6, 1.2, 0.35, 1, 0), i % 3 ? MOSS : 0x4a6a2c, { x: (t - 0.5) * w, y: y + 0.05, z: -1 + (u - 0.5) * d }));
+  // rêu bám trên phần gờ lộ ra của từng tầng nền (không nằm lơ lửng hay chui vào tường)
+  const tiers = [[17, 1, 11, -0.5], [14, 2, 9, -0.8], [11, 3, 7, -1], [8.5, 0, 5, -1.5]];
+  for (let i = 0, n = 0; n < 40 && i < 400; i++) {
+    const tr = i % 3, [w, y, d, z0] = tiers[tr], [nw, , nd, nz] = tiers[tr + 1];
+    const x = (hash(i, 3) - 0.5) * (w - 0.6), z = z0 + (hash(i, 4) - 0.5) * (d - 0.6);
+    if (Math.abs(x) < nw / 2 + 0.3 && Math.abs(z - nz) < nd / 2 + 0.3) continue;
+    if (Math.abs(x) < 2.6 && z > 1.2) continue; // bậc thềm
+    temple.push(part(ball(0.35 + hash(i, 5) * 0.4, 1.3, 0.16, 1, 0), i % 3 ? MOSS : 0x4a6a2c, { x, y: y + 0.02, z }));
+    n++;
   }
   for (let i = 0; i < 26; i++) {
     const x = (hash(i, 8) - 0.5) * 9, len = 1 + hash(i, 9) * 3.5;
@@ -115,24 +124,32 @@ function ruinModels() {
   const arch = merge([
     part(box(0.9, 6, 0.9), S, { x: -2.1, y: 3 }), part(box(0.9, 6, 0.9), S, { x: 2.1, y: 3 }),
     part(new THREE.TorusGeometry(2.1, 0.45, 6, 14, Math.PI), S, { y: 6 }),
-    part(ball(0.8, 1.6, 0.4, 0.8, 0), MOSS, { y: 8.1 }),
+    part(ball(0.7, 1.5, 0.22, 0.75, 0), MOSS, { y: 8.5 }),
     ...[-1.6, 0.3, 1.4].map((x, i) => part(cone(0.07, 1.5 + i, 4).rotateX(Math.PI), 0x5d8a3a, { x, y: 7.6 - (1.5 + i) / 2 })),
   ]);
   const archBroken = merge([
     part(box(0.9, 6, 0.9), S, { x: -2.1, y: 3 }), part(box(0.9, 2.6, 0.9), S, { x: 2.1, y: 1.3 }),
     part(new THREE.TorusGeometry(2.1, 0.45, 6, 8, Math.PI * 0.45), S, { y: 6, ry: Math.PI }),
-    part(ball(0.6, 1.4, 0.4, 0.8, 0), MOSS, { x: -2.1, y: 6.2 }),
+    part(ball(0.45, 1.2, 0.2, 1, 0), MOSS, { x: -2.1, y: 6.05 }),
     part(box(0.9, 1.2, 0.9).rotateZ(0.5), S, { x: 3.2, y: 0.4 }),
   ]);
   const column = merge([
     part(box(1.1, 0.4, 1.1), STONE2, { y: 0.2 }),
     part(cyl(0.38, 0.44, 4.6, 10), S, { y: 2.7 }),
     part(box(1.0, 0.35, 1.0), STONE2, { y: 5.15 }),
-    part(ball(0.5, 1.3, 0.4, 1.3, 0), MOSS, { y: 5.4 }),
+    part(ball(0.32, 1.2, 0.14, 1.1, 0), MOSS, { x: 0.15, y: 5.33 }),
+  ]);
+  // cột gãy: chân cột, thân cụt có mặt gãy xiên, mảnh vỡ dưới chân
+  const broken = merge([
+    part(box(1.1, 0.4, 1.1), STONE2, { y: 0.2 }),
+    part(cyl(0.4, 0.44, 2.2, 10), S, { y: 1.5 }),
+    part(cone(0.42, 0.9, 10).rotateZ(0.35), S, { x: 0.12, y: 2.8 }),
+    part(ball(0.28, 1.3, 0.7, 1, 0), STONE2, { x: 0.9, y: 0.12, z: 0.4 }),
+    part(ball(0.2, 1, 0.8, 1.2, 0), STONE2, { x: -0.7, y: 0.1, z: -0.6 }),
   ]);
   const fallen = merge([part(cyl(0.4, 0.4, 3.4, 10).rotateZ(Math.PI / 2), S, { y: 0.35 }), part(cyl(0.42, 0.4, 1.4, 10).rotateZ(1.2), S, { x: 2.4, y: 0.4, z: 0.6 }), part(ball(0.4, 1.6, 0.3, 1, 0), MOSS, { y: 0.72 })]);
   const redplant = merge(around(6, (a, i) => part(cone(0.05, 0.6 + (i % 2) * 0.2, 3).rotateX(0.35).rotateY(-a), 0xc84a3a, { y: 0.3 })));
-  return { ruinTemple: merge(temple), ruinArch: arch, ruinArchBroken: archBroken, ruinColumn: column, ruinFallen: fallen, redplant };
+  return { ruinTemple: merge(temple), ruinArch: arch, ruinArchBroken: archBroken, ruinColumn: column, ruinColumnBroken: broken, ruinFallen: fallen, redplant };
 }
 
 // ---------------------------------------------------------------- 2. làng bị đốt phá
@@ -148,7 +165,6 @@ function villageModels() {
     const rw = W + 0.6, rh = 1.35, slope = Math.atan2(rh, rw / 2);
     if (!ruined) {
       P.push(part(gable(rw, rh, D + 0.7), THATCH, { y: H }));
-      for (const [s, z] of [[1, 0.3], [-1, -0.4], [1, -0.6]]) P.push(part(tilt(box(0.55, 0.05, 0.5), -s * slope), 0x2a1e12, { x: (s * rw) / 4, y: H + rh / 2 + 0.03, z }));
       P.push(part(box(0.3, 0.6, 0.3), 0x6a5a4a, { x: 0.6, y: H + rh * 0.75, z: -0.4 }));
     } else {
       // mái sụp lệch một bên, xà cháy đen
@@ -162,8 +178,9 @@ function villageModels() {
   const gate = merge([
     part(cyl(0.2, 0.22, 3.8, 7), WOOD, { x: -1.6, y: 1.9 }), part(cyl(0.2, 0.22, 3.8, 7), WOOD, { x: 1.6, y: 1.9 }),
     part(box(4.2, 0.3, 0.3), WOOD, { y: 3.5 }), part(box(3.6, 0.2, 0.25), WOOD, { y: 3.0 }),
-    part(box(1.5, 2.6, 0.15), 0x5a4230, { x: -0.85, y: 1.35, ry: -0.9 }),
-    part(tilt(box(1.5, 0.15, 2.6), 0.08).rotateY(0.3), 0x4a3424, { x: 1.4, y: 0.12, z: 1.4 }),
+    part(box(1.5, 2.6, 0.15).translate(0.75, 0, 0).rotateY(-1.1), 0x8a6844, { x: -1.45, y: 1.35, z: 0.1 }),
+    part(box(1.5, 2.6, 0.13).rotateY(0.35).rotateZ(-0.3), 0x7a5a3a, { x: 2.15, y: 1.15, z: 0.7 }),
+    part(box(0.12, 0.2, 1.2), 0x3a2a1c, { x: 1.6, y: 1.4, z: 0.15 }),
   ]);
   const legs = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
   const tower = merge([
@@ -185,7 +202,7 @@ function villageModels() {
   const barrel = merge([part(cyl(0.3, 0.3, 0.75, 10), 0x7a5634, { y: 0.375 }), part(cyl(0.34, 0.34, 0.07, 10), 0x3a3a3a, { y: 0.15 }), part(cyl(0.34, 0.34, 0.07, 10), 0x3a3a3a, { y: 0.6 })]);
   const barrelTipped = merge([part(cyl(0.3, 0.3, 0.75, 10).rotateZ(Math.PI / 2), 0x7a5634, { y: 0.3 }), part(cyl(0.34, 0.34, 0.07, 10).rotateZ(Math.PI / 2), 0x3a3a3a, { x: 0.22, y: 0.3 }), part(cyl(0.34, 0.34, 0.07, 10).rotateZ(Math.PI / 2), 0x3a3a3a, { x: -0.22, y: 0.3 })]);
   const crate = merge([part(box(0.7, 0.6, 0.7), 0x8a6a44, { y: 0.3 }), part(box(0.72, 0.08, 0.72), 0x5a4230, { y: 0.58 }), part(box(0.08, 0.6, 0.72), 0x5a4230, { y: 0.3 })]);
-  const arrow = merge([part(cyl(0.012, 0.012, 0.9, 4).rotateZ(0.35), 0x5a4a34, { y: 0.4 }), part(box(0.02, 0.12, 0.08).rotateZ(0.35), 0xe8e0d0, { x: -0.14, y: 0.78 })]);
+  const arrow = merge([part(cyl(0.008, 0.008, 0.5, 4).rotateZ(0.4), 0x5a4a34, { y: 0.18 }), part(box(0.012, 0.07, 0.05).rotateZ(0.4), 0xd8d0c0, { x: -0.09, y: 0.4 })]);
   const cloth = (c, w, h) => part(new THREE.ShapeGeometry(new THREE.Shape([[0, 0], [w, 0], [w * 0.9, -h * 0.7], [w * 0.6, -h], [w * 0.35, -h * 0.75], [0.05, -h * 0.9]].map(([x, y]) => new THREE.Vector2(x, y)))), c);
   const line = merge([
     part(cyl(0.05, 0.06, 2.2, 5), WOOD, { x: -2, y: 1.1 }), part(cyl(0.05, 0.06, 2.2, 5), WOOD, { x: 2, y: 1.1 }),
@@ -241,13 +258,34 @@ function templeModels() {
     part(box(0.55, 0.12, 0.55), STONE, { y: 1.15 }), part(box(0.42, 0.42, 0.42), 0xffe0a0, { y: 1.42, glow: 1.5 }),
     part(cone(0.55, 0.4, 4).rotateY(Math.PI / 4), STONE, { y: 1.85 }), part(ball(0.08), STONE, { y: 2.1 }),
   ]);
+  const LS = 0xb8b2a4, LD = 0x9a948a;
   const lion = merge([
-    part(box(1.2, 1.2, 1.6), STONE2, { y: 0.6 }),
-    part(ball(0.48, 1, 0.9, 1.4), MARBLE, { y: 1.65, z: -0.1 }),
-    part(ball(0.48, 1.15, 1.15, 0.8), MARBLE, { y: 2.3, z: 0.4 }),
-    part(ball(0.34), MARBLE, { y: 2.35, z: 0.72 }),
-    ...around(9, (a) => part(ball(0.16, 1, 1, 0.6, 0), 0xd8d0c0, { x: Math.cos(a) * 0.48, y: 2.35 + Math.sin(a) * 0.48, z: 0.55 })),
-    ...[-1, 1].map((s) => [part(cyl(0.12, 0.14, 0.8, 6), MARBLE, { x: s * 0.28, y: 1.5, z: 0.45 }), part(ball(0.06, 1, 1, 1, 0), 0x2a2a2a, { x: s * 0.13, y: 2.45, z: 1.0 })]).flat(),
+    part(box(1.3, 1.1, 1.8), STONE2, { y: 0.55 }),
+    part(box(1.45, 0.14, 1.95), LD, { y: 1.12 }),
+    // thân ngồi: mông thấp phía sau, ngực ưỡn phía trước
+    part(ball(0.5, 1.05, 0.8, 1.1), LS, { y: 1.55, z: -0.35 }),
+    part(ball(0.42, 1, 1.25, 0.9), LS, { y: 1.95, z: 0.15 }),
+    ...[-1, 1].flatMap((s) => [
+      part(cyl(0.1, 0.13, 0.78, 8), LS, { x: s * 0.24, y: 1.55, z: 0.5 }),
+      part(ball(0.14, 1, 0.6, 1.3, 0), LS, { x: s * 0.24, y: 1.24, z: 0.6 }),
+      part(ball(0.24, 1, 0.65, 1.2, 0), LS, { x: s * 0.42, y: 1.35, z: -0.4 }),
+    ]),
+    part(ball(0.16), LD, { x: 0.24, y: 1.38, z: 0.82 }),
+    // bờm: khối tròn lớn sau gáy phủ lọn xoăn, đầu tròn nhô ra trước, mõm, mũi, mắt, mày
+    part(ball(0.56, 1.1, 1.05, 0.85), LD, { y: 2.5, z: 0.1 }),
+    ...Array.from({ length: 22 }, (_, i) => {
+      const a = (i / 22) * TAU * 1.0, ring = i % 2 ? 0.5 : 0.36;
+      return part(ball(0.13, 1, 1, 0.8, 0), LD, { x: Math.cos(a) * ring * 1.15, y: 2.5 + Math.sin(a) * ring, z: -0.05 - (i % 3) * 0.08 });
+    }),
+    part(ball(0.36, 1.08, 0.98, 0.95), LS, { y: 2.48, z: 0.45 }),
+    part(ball(0.2, 1.3, 0.8, 1), LS, { y: 2.36, z: 0.76 }),
+    part(ball(0.07, 1.3, 0.8, 1, 0), 0x6a6258, { y: 2.42, z: 0.95 }),
+    part(box(0.26, 0.05, 0.1), 0x5a5046, { y: 2.24, z: 0.88 }),
+    ...[-1, 1].flatMap((s) => [
+      part(ball(0.06, 1, 1, 0.7, 0), 0x4a4440, { x: s * 0.14, y: 2.58, z: 0.76 }),
+      part(ball(0.09, 1.5, 0.5, 0.8, 0), LS, { x: s * 0.15, y: 2.68, z: 0.72 }),
+      part(ball(0.09, 0.8, 1, 0.6, 0), LS, { x: s * 0.3, y: 2.78, z: 0.35 }),
+    ]),
   ]);
   const cauldron = merge([
     part(new THREE.SphereGeometry(1, 12, 6, 0, TAU, Math.PI / 2, Math.PI / 2), 0x6a5a3a, { y: 1.6 }),
@@ -270,13 +308,17 @@ function harborModels() {
   const stack = merge([part(ball(1.2, 1, 3.2, 1, 1), 0x9a8e7a, { y: 1.5 }), leafBall(0.9, 0x4a8a3a, 0, 4.9, 0, 0.5)]);
   const block = part(box(1, 1, 1), 0xffffff, { y: 0, tint: 1 });
   // mặt tường có vòm cuốn trang trí (nhìn ra biển)
+  // y = 0 là mặt thềm dưới: kho hàng khoét vào chân tường, cửa gỗ, cửa sổ nhỏ, gờ đá
   const arcadeFace = merge([
     ...[-2, -1, 0, 1, 2].flatMap((i) => [
-      part(box(1.2, 1.6, 0.12), 0x2a2a30, { x: i * 2, y: -1.2, z: 0.06 }),
-      part(new THREE.CircleGeometry(0.6, 10, 0, Math.PI), 0x2a2a30, { x: i * 2, y: -0.4, z: 0.13 }),
-      part(new THREE.TorusGeometry(0.66, 0.1, 4, 10, Math.PI), 0xd8d0bc, { x: i * 2, y: -0.4, z: 0.14 }),
+      part(box(0.9, 1.15, 0.1), 0x4a3020, { x: i * 2, y: 0.58, z: 0.05 }),
+      part(new THREE.CircleGeometry(0.45, 10, 0, Math.PI), 0x4a3020, { x: i * 2, y: 1.15, z: 0.06 }),
+      part(new THREE.TorusGeometry(0.5, 0.08, 4, 10, Math.PI), 0xd8d0bc, { x: i * 2, y: 1.15, z: 0.08 }),
+      part(box(0.08, 1.15, 0.12), 0xd8d0bc, { x: i * 2 - 0.5, y: 0.58, z: 0.06 }),
+      part(box(0.08, 1.15, 0.12), 0xd8d0bc, { x: i * 2 + 0.5, y: 0.58, z: 0.06 }),
+      part(box(0.36, 0.3, 0.08), 0x2a2420, { x: i * 2 + 1, y: 2.2, z: 0.04 }),
     ]),
-    part(box(10.4, 0.25, 0.3), 0xd8d0bc, { y: 0.05, z: 0.1 }),
+    part(box(10.4, 0.18, 0.25), 0xd8d0bc, { y: 1.85, z: 0.1 }),
   ]);
   const lightTop = merge([
     part(cyl(1.0, 1.25, 4.5, 12), 0xe8e2d4, { y: 2.25 }),
@@ -315,7 +357,7 @@ export function createWonders(settlements) {
   mats.leaf.uniforms.uTree.value = 1;
   const matOf = {};
   for (const k of ['fern', 'grass', 'starflower', 'bloom', 'lavender', 'reed', 'redplant']) matOf[k] = mats.sway;
-  for (const k of ['ruinTemple', 'ruinArch', 'ruinArchBroken', 'ruinColumn', 'hut', 'goldHall', 'gateHall', 'pavilion', 'bm_house', 'bm_hall', 'bm_pagoda', 'bm_wall', 'bm_tower']) matOf[k] = mats.build;
+  for (const k of ['ruinTemple', 'ruinArch', 'ruinArchBroken', 'ruinColumn', 'ruinColumnBroken', 'hut', 'goldHall', 'gateHall', 'pavilion', 'bm_house', 'bm_hall', 'bm_pagoda', 'bm_wall', 'bm_tower']) matOf[k] = mats.build;
   const kit = createSiteKit(settlements, geos, group, (type) => matOf[type] || mats.plain);
   const def = (key, geo, mat = 'plain') => {
     geos[key] = geo;
@@ -416,14 +458,25 @@ export function createWonders(settlements) {
         put(k % 3 ? 'lily' : 'lotus', pond[0] + Math.cos(a) * d, pond[1] + Math.sin(a) * d, { y: lvl, lift: 0.02, rot: rnd() * TAU, s: 0.9 + rnd() * 0.8, c: pick([0xff7aa8, 0xffb0d0, 0xffffff]) });
       }
       // vòm đổ, cột gãy, cột đổ
-      const ring1 = [[-12, -2, 0.3], [12, -1, -0.3], [-15, 6, 0.9], [15, 7, -0.9], [-9, 15, 0.2], [10, 16, -0.4], [-18, -9, 1.2]];
-      ring1.forEach(([lx, lz, r], i) => put(i % 3 === 1 ? 'ruinArchBroken' : 'ruinArch', lx, lz, { rot: r, s: 1 + rnd() * 0.25, lift: -0.2 }));
-      for (let k = 0; k < 14; k++) {
-        const a = rnd() * TAU, d = 9 + rnd() * 10;
-        put(k % 4 === 0 ? 'ruinFallen' : 'ruinColumn', Math.cos(a) * d, Math.sin(a) * d + 2, { rot: rnd() * TAU, s: 0.8 + rnd() * 0.5, sy: k % 4 === 0 ? 1 : 0.4 + rnd() * 0.8, lift: -0.1 });
+      // cổng vòm đón lối vào, hai bên là vòm phụ đã sập một nửa
+      put('ruinArch', 0, 17.5, { s: 1.15, lift: -0.1 });
+      put('ruinArchBroken', -6.5, 17.5, { s: 1.0, lift: -0.1 });
+      put('ruinArchBroken', 6.5, 17.5, { rot: Math.PI, s: 1.0, lift: -0.1 });
+      // hàng cột hai bên sân: cột còn, cột gãy, cột đổ nằm cạnh chỗ nó từng đứng
+      for (const side of [-1, 1]) {
+        for (let k = 0, v = 13; v > -9; v -= 4.4, k++) {
+          const kind = hash(k * 2 + side, 11);
+          const u = side * 13.5;
+          if (kind < 0.5) put('ruinColumn', u, v, { rot: 0, lift: -0.05 });
+          else if (kind < 0.8) put('ruinColumnBroken', u, v, { rot: kind * 9, lift: -0.05 });
+          else {
+            put('ruinColumnBroken', u, v, { rot: kind * 9, lift: -0.05, sy: 0.45 });
+            put('ruinFallen', u + side * 2.2, v + 0.6, { rot: side * 0.3 + Math.PI / 2 + (kind - 0.9), lift: -0.15 });
+          }
+        }
       }
       // đa cổ thụ rủ dây leo, một cây hoa tím
-      const trees = [[-19, 10, 1.3, 0], [18, 13, 1.15, 1], [-23, -6, 1.0, 2], [22, -6, 1.05, 3], [0, 23, 0.9, 4], [-12, 22, 0.95, 5]];
+      const trees = [[-20, 10, 1.3, 0], [19, 12, 1.15, 1], [-23, -6, 1.0, 2], [22, -6, 1.05, 3], [12, 27, 0.9, 4], [-14, 25, 0.95, 5]];
       trees.forEach(([lx, lz, sc, i]) => {
         const purple = i === 1;
         const t = bigTree(700 + i, { h: 13 * sc, spread: 10 * sc, trunk: 1.25 * sc, vines: 46, leaf: purple ? [0x9a5ad8, 0xb478e8, 0x7a48b8] : [0x3f7a34, 0x4c8a3a, 0x356a2e, 0x5a8a3a] });
@@ -432,13 +485,13 @@ export function createWonders(settlements) {
         put(`ruin_wood${i}`, lx, lz, { lift: -0.3, rot: i });
         put(`ruin_leaf${i}`, lx, lz, { lift: -0.3, rot: i });
       });
-      scatter('fern', 260, { rMax: 28, sc: [0.9, 2.2], ok: (lx, lz) => Math.hypot(lx, lz - 9) > 7.5 && !(Math.abs(lx) < 9 && lz < 3 && lz > -11) });
+      scatter('fern', 260, { rMax: 28, sc: [0.9, 2.2], ok: (lx, lz) => Math.hypot(lx, lz - 9.5) > 7.5 && !(Math.abs(lx) < 9 && lz < 3 && lz > -11) && !(Math.abs(lx) < 2.5 && lz > 15) });
       scatter('starflower', 160, { rMax: 26, sc: [1, 2.2], colors: [0x5a7aff, 0x7a9aff, 0x9a6aff], ok: (lx, lz) => Math.hypot(lx, lz - 9) > 7.2 });
       scatter('redplant', 70, { rMax: 26, sc: [1, 1.8], ok: (lx, lz) => Math.hypot(lx, lz - 9) > 7.2 });
       scatter('grass', 220, { rMax: 28, sc: [1, 2], colors: [0x5a9a3a, 0x6aa848, 0x4a8a30] });
       for (let k = 0; k < 7; k++) {
         const [sx, sz] = W(-8 + k * 3.2, -2 + (k % 2) * 6);
-        shafts.push({ x: sx + 10, y: ground0 + 26, z: sz - 4, dir: new THREE.Vector3(-0.42, -1, 0.18), len: 28, w: 0.9 + (k % 3) * 0.4 });
+        shafts.push({ x: sx + 6, y: ground0 + 15, z: sz - 2, dir: new THREE.Vector3(-0.42, -1, 0.18), len: 16, w: 0.8 + (k % 3) * 0.3 }); // lọt qua tán rừng
       }
       // sương sớm mỏng bám dưới tán rừng sau đền
       for (let k = 0; k < 18; k++) {
@@ -447,7 +500,7 @@ export function createWonders(settlements) {
       }
       roam('butterfly', 30, { mode: 'flutter', colors: [0x60b0ff, 0x80d8ff, 0xb090ff], rMax: 20, alt: 2.5, speed: 0.6 });
       roam('wisp', 70, { mode: 'float', colors: [0xa8ffb0, 0x80f0ff], rMax: 22, alt: 4, speed: 0.15 });
-      roam('bird', 6, { mode: 'fly', colors: [0xf0f0e8], alt: 26, circle: [12, 22], speed: 2.2, scale: 2.2 });
+      roam('bird', 7, { mode: 'fly', colors: [0xf0f0e8], alt: 30, circle: [14, 26], speed: 2.0, scale: 0.9 });
       view = [14, 44, yaw];
     } else if (s.key === 'village') {
       const R = 11;
@@ -466,7 +519,7 @@ export function createWonders(settlements) {
       put('flagTorn', -8.5 + 0.8, -5 + 0.8, { y: G(-8.5, -5) + 9, rot: -0.4, s: 1.1, c: 0x9a2a24 });
       const huts = [[-4.5, 4, 0.15, 0], [-6.5, -1, 1.5, 1], [-2, -6, 0.1, 0], [3.5, -5, -0.2, 1], [5.5, 1, -1.6, 0], [1.5, 2, 0.4, 1], [-1, 8, 3.1, 0], [-7.5, 5.5, 1.2, 1]];
       huts.forEach(([lx, lz, r, ruined]) => {
-        put(ruined ? 'hutRuin' : 'hut', lx, lz, { rot: r, s: 1.05 + rnd() * 0.2, lift: -0.1 });
+        put(ruined ? 'hutRuin' : 'hut', lx, lz, { rot: r, s: 1.25 + rnd() * 0.15, lift: -0.1 });
         put('scorch', lx + 1, lz + 1.5, { rot: rnd() * TAU, s: 1.5 + rnd(), lift: 0.06 });
         if (ruined) {
           const [cx, cz] = W(lx, lz);
@@ -481,11 +534,16 @@ export function createWonders(settlements) {
         put('crate', lx + 0.9, lz + 0.4, { rot: rnd() * TAU, s: 0.8 + rnd() * 0.4 });
       }
       for (let k = 0; k < 6; k++) put('stonewall', -10 + k * 2.4, -8.5 + Math.sin(k) * 0.6, { rot: 0.1, c: 0xa8a090 });
-      for (let k = 0; k < 40; k++) put('arrow', (rnd() - 0.5) * 16, (rnd() - 0.3) * 18, { rot: rnd() * TAU, lift: -0.1 });
+      // tên bắn từ ngoài vào: dày quanh cổng và chân hàng rào, cắm nghiêng về phía làng
+      for (let k = 0; k < 46; k++) {
+        const a = Math.PI / 2 + (rnd() - 0.5) * (k < 26 ? 1.1 : 4.5), d = k % 3 ? 11.6 + rnd() * 4 : 3 + rnd() * 7;
+        const lx = Math.cos(a) * d, lz = Math.sin(a) * d;
+        put('arrow', lx, lz, { rot: Math.atan2(lz, lx) + Math.PI / 2 + (rnd() - 0.5) * 0.5, lift: -0.08 });
+      }
       scatter('grass', 380, { rMax: 26, sc: [1.2, 2.4], colors: [0xc8a048, 0xb89040, 0xd8b060, 0x9a8a40] });
       scatter('rock', 40, { rMax: 24, sc: [0.6, 1.5], colors: [0xa09888, 0x8a8478] });
       scatter('tree', 16, { rMin: 15, rMax: 26, sc: [1.6, 2.4] });
-      roam('bird', 14, { mode: 'fly', colors: [0x161616], alt: 9, circle: [3, 8], speed: 1.4, scale: 1.4 });
+      roam('bird', 6, { mode: 'fly', colors: [0x1a1a1a], alt: 16, circle: [6, 12], speed: 1.3, scale: 0.8 });
       view = [10, 32, yaw];
     } else if (s.key === 'harbor') {
       // bậc thềm khoét vào sườn đồi (độ cao đã nắn trong sculpt.js); khối đá là tường chắn đất
@@ -493,7 +551,7 @@ export function createWonders(settlements) {
       levels.forEach(({ z0, z1, half, top }, i) => {
         if (i) {
           const n = Math.max(1, Math.floor((half * 2) / 10.4));
-          for (let k = 0; k < n; k++) put('arcadeFace', (k - (n - 1) / 2) * 10.4, z1 + 0.02, { y: top - 0.05 });
+          for (let k = 0; k < n; k++) put('arcadeFace', (k - (n - 1) / 2) * 10.4, z1 + 0.02, { y: levels[i - 1].top - 0.02 });
         }
         put('block', 0, (z0 + z1) / 2, { y: (top - 3) / 2, s: half * 2, sy: top + 3, sz: z1 - z0, c: i ? 0xbab2a0 : 0xa8a090 });
       });
@@ -504,9 +562,9 @@ export function createWonders(settlements) {
         put('bm_stall', u, 1.5, { y: L[0].top, rot: Math.PI, s: 1.1, c: pick([0xc8a060, 0x9a3a2a, 0x4a7a9a]) });
         put('bm_redlamp', u + 2, 3.2, { y: L[0].top, s: 1.2 });
       }
-      for (let v = 4; v < 17; v += 1.1) {
-        put('bm_dock', 5, v, { y: 0.35, rot: Math.PI / 2, s: 1.2 });
-        put('bm_dock', -7, v + 1, { y: 0.35, rot: Math.PI / 2, s: 1.2 });
+      for (let v = 5.6; v < 17; v += 3.5) {
+        put('bm_dock', 5, v, { y: 0.4, rot: Math.PI / 2, s: 1.2 });
+        put('bm_dock', -7, v + 0.6, { y: 0.4, rot: Math.PI / 2, s: 1.2 });
       }
       for (const [u, v, r] of [[6.8, 8, 0.1], [3.2, 12, 3.2], [-5.2, 9, 0.2], [-8.8, 14, 3.0], [6.9, 15, -0.1]]) put('bm_boat', u, v, { y: 0.05, rot: r - Math.PI / 2, s: 1.6, c: pick([0xf4efe4, 0xe8dcc0, 0xb8a888]) });
       // nhà trên các bậc
@@ -522,11 +580,13 @@ export function createWonders(settlements) {
       // bậc thang lớn từ cảng lên thành
       for (let i = 0; i < 3; i++) {
         const a = L[i], b = L[i + 1], n = 8;
-        // bậc nằm trên thềm dưới, dựa vào mặt tường thềm trên
-        for (let k = 0; k < n; k++) {
-          const stepTop = a.top + ((b.top - a.top) * (k + 1)) / n;
-          put('block', -4, a.z0 + 0.25 + (n - 1 - k) * 0.5, { y: (a.top - 0.2 + stepTop) / 2, s: 2.2, sy: stepTop - a.top + 0.2, sz: 0.5, c: 0xd8d0bc });
+        // bậc nằm trên thềm dưới, dựa vào mặt tường thềm trên; mỗi bậc cao cỡ bậc thang thật
+        const m = Math.ceil((b.top - a.top) / 0.22), dz = Math.min(0.36, (a.z1 - a.z0 - 1) / m);
+        for (let k = 0; k < m; k++) {
+          const stepTop = a.top + ((b.top - a.top) * (k + 1)) / m;
+          put('block', -4, a.z0 + dz / 2 + (m - 1 - k) * dz, { y: (a.top - 0.2 + stepTop) / 2, s: 2.2, sy: stepTop - a.top + 0.2, sz: dz + 0.01, c: 0xd8d0bc });
         }
+        for (const u of [-5.25, -2.75]) put('block', u, a.z0 + (m * dz) / 2, { y: (a.top + b.top) / 2, s: 0.3, sy: b.top - a.top + 0.6, sz: m * dz, c: 0xbab2a0 });
       }
       // thành trì trên đỉnh
       const c = L[3];
@@ -540,16 +600,16 @@ export function createWonders(settlements) {
       put('bm_pagoda', 3.5, c.z0 + 2.5, { y: c.top, s: 1.25, c: 0x34404e });
       put('bm_pagoda', -4, c.z0 + 2, { y: c.top, s: 1.0, c: 0x34404e });
       // thác chảy từ thành xuống từng bậc rồi ra biển
-      const fxu = 6.5, pts = [];
-      for (let i = 3; i >= 0; i--) {
-        const lv = L[i];
-        const [a1, b1] = W(fxu, lv.z1 - 0.8), [a2, b2] = W(fxu, lv.z1 + 0.25);
-        pts.push(new THREE.Vector3(a1, lv.top + 0.12, b1), new THREE.Vector3(a2, lv.top - 0.05, b2));
+      // con suối trên đồi đổ xuống theo vách mũi đất bên cạnh thành, không chảy qua nhà dân
+      const pts = [];
+      for (let v = -34; v <= 22; v += 2) {
+        const [a1, b1] = W(19.5, v);
+        const gy = heightAt(a1, b1);
+        pts.push(new THREE.Vector3(a1, Math.max(gy + 0.15, 0.05), b1));
+        if (gy < 0) break;
       }
-      const [ea, eb] = W(fxu, 4.6);
-      pts.push(new THREE.Vector3(ea, 0.05, eb));
-      falls.push({ pts, side: new THREE.Vector3(cos, 0, -sin), w0: 0.7, w1: 1.0 });
-      mist.push(new THREE.Vector3(ea, 0, eb));
+      falls.push({ pts, side: new THREE.Vector3(cos, 0, -sin), w0: 0.8, w1: 1.2 });
+      mist.push(pts[pts.length - 1].clone().setY(0));
       // đê chắn sóng hai bên, hải đăng ở đầu đê
       const breakwater = (u0, v0, u1, v1, bend) => {
         const n = 16;
@@ -562,7 +622,7 @@ export function createWonders(settlements) {
           }
           last = [u, v];
         }
-        put('lightTop', u1, v1, { y: 0.8, s: 1.2 });
+        put('lightTop', u1, v1, { y: 0.8, s: 0.85 });
       };
       breakwater(-17, 5, -9, 22, -4);
       breakwater(17, 4, 11, 20, 3);
@@ -573,7 +633,7 @@ export function createWonders(settlements) {
       scatter('tree', 30, { rMin: 18, rMax: 34, sc: [1.4, 2.2], ok: (lx, lz) => lz < 0 });
       scatter('bloom', 90, { rMax: 30, sc: [1.2, 2], colors: [0x8a70e0, 0xa890f0, 0x6a8af0, 0xffffff], ok: (lx, lz) => lz < 0 && Math.abs(lx) > 17 });
       roam('bm_boat', 9, { mode: 'sail', base: 0, cz: 30, rMax: 10, circle: [8, 16], speed: 1.2, scale: 1.8, colors: [0xf4efe4, 0xe8dcc0] });
-      roam('bird', 14, { mode: 'fly', colors: [0xf8f8f8], alt: 9, cz: 10, circle: [4, 12], speed: 1.8, scale: 1.4 });
+      roam('bird', 9, { mode: 'fly', colors: [0xf8f8f8], alt: 12, cz: 12, circle: [5, 14], speed: 1.8, scale: 0.75 });
       view = [12, 50, yaw];
     } else if (s.key === 'temple') {
       const base = s.base;
@@ -603,8 +663,15 @@ export function createWonders(settlements) {
       const [cx, cz] = W(0, 7.5);
       for (let k = 0; k < 3; k++) chimneys.push({ x: cx + (k - 1) * 0.3, y: top + 2.1, z: cz, p: k * 3 });
       // tường bao, mái ngói
-      for (let u = -12; u <= 12; u += 1.5) for (const v of [-16.5, 16.5]) if (!(v > 0 && Math.abs(u) < 5)) put('block', u, v, { y: top + 0.9, s: 1.55, sy: 1.8, sz: 0.5, c: 0xc8483a });
-      for (let v = -16.5; v <= 16.5; v += 1.5) for (const u of [-12.5, 12.5]) put('block', u, v, { y: top + 0.9, rot: 0, s: 0.5, sy: 1.8, sz: 1.55, c: 0xc8483a });
+      // tường bao: chân đá, thân trát vôi đỏ son nhạt, mái ngói xanh xám trên đỉnh
+      const wallSeg = (u, v, along) => {
+        const [sx, sz] = along ? [1.55, 0.5] : [0.5, 1.55];
+        put('block', u, v, { y: top + 0.25, s: sx + 0.08, sy: 0.5, sz: sz + 0.08, c: 0x9a9284 });
+        put('block', u, v, { y: top + 1.2, s: sx, sy: 1.5, sz, c: 0xa8503e });
+        put('block', u, v, { y: top + 2.02, s: along ? sx : 0.9, sy: 0.16, sz: along ? 0.9 : sz, c: 0x3e5462 });
+      };
+      for (let u = -12; u <= 12; u += 1.5) for (const v of [-16.5, 16.5]) if (!(v > 0 && Math.abs(u) < 5)) wallSeg(u, v, true);
+      for (let v = -16.5; v <= 16.5; v += 1.5) for (const u of [-12.5, 12.5]) wallSeg(u, v, false);
       scatter('blossom', 10, { rMax: 11, sc: [1.6, 2.4], colors: [0xffb0cc, 0xffd0e0], ok: (lx, lz) => Math.abs(lx) > 6 && lz > -1 && Math.abs(lx) < 11.5 && lz < 15 && Math.abs(Math.abs(lx) - 9) > 3 });
       const offPath = (lx, lz) => !(Math.abs(lx) < 4 && lz > 14);
       scatter('blossom', 40, { rMin: 20, rMax: 34, sc: [1.6, 2.6], colors: [0xffb0cc, 0xffd0e0, 0xf090b8], ok: offPath });
@@ -654,8 +721,9 @@ export function createWonders(settlements) {
           h.add(def('tree_giantLeaf', t.leaf, 'leaf'), mx, M.top - 0.4, mz, 0.4, 1);
           for (let k = 0; k < 9; k++) {
             const a = (k / 9) * TAU + 0.2, e = M.R(a);
-            const g = limb([Math.cos(a) * e * 0.55, 1.5, Math.sin(a) * e * 0.55], [Math.cos(a) * (e + 0.5), -0.6, Math.sin(a) * (e + 0.5)], 0.55, 0.4, 0x5e5040, {}, 6);
-            const g2 = limb([Math.cos(a) * (e + 0.5), -0.6, Math.sin(a) * (e + 0.5)], [Math.cos(a) * (e + 1.2), -m.ht * (0.3 + hash(k, 2) * 0.4), Math.sin(a) * (e + 1.2)], 0.4, 0.12, 0x5d7a34, {}, 6);
+            // rễ bò trên mặt đất tới mép vách rồi bám vách buông xuống, nhỏ dần
+            const g = limb([Math.cos(a) * e * 0.3, 0.6, Math.sin(a) * e * 0.3], [Math.cos(a) * (e + 0.2), -0.25, Math.sin(a) * (e + 0.2)], 0.32, 0.2, 0x5e5040, {}, 6);
+            const g2 = limb([Math.cos(a) * (e + 0.2), -0.25, Math.sin(a) * (e + 0.2)], [Math.cos(a + 0.05) * (e * 1.06 + 0.6), -m.ht * (0.25 + hash(k, 2) * 0.35), Math.sin(a + 0.05) * (e * 1.06 + 0.6)], 0.2, 0.05, 0x54483a, {}, 5);
             h.add(def(`tree_root${k}`, merge([g, g2])), mx, M.top, mz, 0, 1);
           }
           for (const off of [-1.1, 0, 1.15]) {
@@ -665,7 +733,7 @@ export function createWonders(settlements) {
           }
           for (let k = 0; k < 9; k++) {
             const a = rnd() * TAU, d = 4 + rnd() * 12;
-            shafts.push({ x: mx + Math.cos(a) * d, y: M.top + 26, z: mz + Math.sin(a) * d, dir: new THREE.Vector3(0.12, -1, 0.06), len: 25, w: 0.8 + rnd() * 0.8 });
+            shafts.push({ x: mx + Math.cos(a) * d, y: M.top + 18, z: mz + Math.sin(a) * d, dir: new THREE.Vector3(0.12, -1, 0.06), len: 17, w: 0.7 + rnd() * 0.6 }); // chỉ dưới tán lá
           }
           roam('wisp', 90, { mode: 'float', colors: [0xfff4a0, 0xc8ffb0, 0xffffff], cx: m.lx, cz: m.lz, rMax: 18, base: M.top + 6, alt: 18, speed: 0.12 });
           view = [M.top - ground0 + 6, 105, yaw];
@@ -700,7 +768,7 @@ export function createWonders(settlements) {
         fx.add(rainbowMesh(mainFall.x + Math.sin(a) * 3, lvl - 0.5, mainFall.z + Math.cos(a) * 3, 7.5, a));
         view = [30, 70, yaw];
       }
-      roam('bird', 10, { mode: 'fly', colors: [0xf8f8f8], alt: isTree ? 30 : 20, circle: [8, 20], speed: 1.8, scale: 1.8 });
+      roam('bird', 8, { mode: 'fly', colors: [0xf8f8f8], alt: isTree ? 34 : 24, circle: [10, 24], speed: 1.8, scale: 0.85 });
       roam('butterfly', 20, { mode: 'flutter', colors: isTree ? [0xc090ff, 0xffffff] : [0xffe070, 0xffffff, 0xff9ac0], cx: lake[0], cz: lake[1] + 8, rMax: 16, alt: 1.8, speed: 0.5 });
       roam('koi', 12, { mode: 'swim', base: lvl - 0.03, cx: lake[0], cz: lake[1], rMax: lakeR * 0.5, circle: [1, 3], speed: 0.4, colors: [0xff7a20, 0xfff0e0, 0xffc030] });
     }

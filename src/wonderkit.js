@@ -41,7 +41,8 @@ export function pagodaRoof(w, h, d, color, y, { tip = 0xd8b048, ridge = true } =
   const out = [part(roof, color, { y: y + h / 2 })];
   const ex = w * 0.51, ez = d * 0.51;
   for (const [sx, sz] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) {
-    out.push(limb([sx * ex * 0.86, y + 0.02, sz * ez * 0.86], [sx * (ex + h * 0.35), y + h * 0.55, sz * (ez + h * 0.35)], h * 0.12, h * 0.02, tip, {}, 4));
+    const c0 = [sx * ex * 0.9, y + 0.03, sz * ez * 0.9], c1 = [sx * (ex * 0.9 + h * 0.12), y + h * 0.1, sz * (ez * 0.9 + h * 0.12)];
+    out.push(limb(c0, c1, h * 0.07, h * 0.05, tip, {}, 4), limb(c1, [c1[0] + sx * h * 0.06, c1[1] + h * 0.2, c1[2] + sz * h * 0.06], h * 0.05, h * 0.012, tip, {}, 4));
   }
   if (ridge) out.push(part(box(w * 0.22, h * 0.14, d * 0.22), tip, { y: y + h + h * 0.05 }));
   return out;
@@ -66,24 +67,27 @@ export function leafBall(r, color, x, y, z, squash = 0.62, seed = 0) {
 }
 
 // cây cổ thụ: thân xoắn, rễ bạnh, cành toả, tán nhiều tầng, dây leo rủ
+const shade = (c, k) => new THREE.Color(c).multiplyScalar(k).getHex();
+
 export function bigTree(seed, { h = 8, spread = 7, trunk = 1, leaf = [0x3f7a34, 0x4c8a3a, 0x356a2e], bark = 0x5e5040, moss = 0x5d7a34, vines = 30, vine = 0x6a8a3a, roots = 9, layers = 3 }) {
   let k = 0;
   const r = () => hash(seed + 0.37, k++);
   const wood = [], leaves = [];
   const spine = [[0, -0.6, 0]];
   for (let i = 1; i <= 4; i++) spine.push([(r() - 0.5) * trunk * 1.4, h * 0.55 * (i / 4), (r() - 0.5) * trunk * 1.4]);
-  for (let i = 0; i < 4; i++) wood.push(limb(spine[i], spine[i + 1], trunk * (1 - i * 0.17), trunk * (1 - (i + 1) * 0.17), i % 2 ? bark : moss, {}, 10));
+  for (let i = 0; i < 4; i++) wood.push(limb(spine[i], spine[i + 1], trunk * (1 - i * 0.17), trunk * (1 - (i + 1) * 0.17), bark, {}, 10));
   // thân phụ quấn quanh (kiểu cây đa)
   for (let j = 0; j < 4; j++) {
     const a = r() * TAU;
-    wood.push(limb([Math.cos(a) * trunk * 0.85, -0.3, Math.sin(a) * trunk * 0.85], [Math.cos(a + 0.8) * trunk * 0.4, h * (0.35 + r() * 0.15), Math.sin(a + 0.8) * trunk * 0.4], trunk * 0.32, trunk * 0.2, j % 2 ? bark : moss, {}, 7));
+    wood.push(limb([Math.cos(a) * trunk * 0.85, -0.3, Math.sin(a) * trunk * 0.85], [Math.cos(a + 0.8) * trunk * 0.4, h * (0.35 + r() * 0.15), Math.sin(a + 0.8) * trunk * 0.4], trunk * 0.3, trunk * 0.18, j % 2 ? bark : shade(bark, 0.85), {}, 7));
   }
   for (let j = 0; j < roots; j++) {
-    const a = (j / roots) * TAU + r() * 0.4, d = trunk * (2.4 + r() * 2.4);
-    const from = [Math.cos(a) * trunk * 0.7, trunk * 1.1, Math.sin(a) * trunk * 0.7];
-    const knee = [Math.cos(a) * d * 0.55, trunk * (0.55 + r() * 0.3), Math.sin(a) * d * 0.55];
-    const end = [Math.cos(a) * d, -0.3, Math.sin(a) * d];
-    wood.push(limb(from, knee, trunk * 0.42, trunk * 0.24, j % 2 ? bark : moss, {}, 6), limb(knee, end, trunk * 0.24, trunk * 0.06, moss, {}, 6));
+    // rễ bạnh: loe ra từ gốc, bò sát đất rồi chui xuống
+    const a = (j / roots) * TAU + r() * 0.4, d = trunk * (1.8 + r() * 1.4);
+    const from = [Math.cos(a) * trunk * 0.55, trunk * (0.7 + r() * 0.3), Math.sin(a) * trunk * 0.55];
+    const knee = [Math.cos(a) * d * 0.55, trunk * 0.12, Math.sin(a) * d * 0.55];
+    const end = [Math.cos(a + 0.15) * d, -0.35, Math.sin(a + 0.15) * d];
+    wood.push(limb(from, knee, trunk * 0.3, trunk * 0.16, bark, {}, 6), limb(knee, end, trunk * 0.16, trunk * 0.04, shade(bark, 0.9), {}, 5));
   }
   const top = spine[4];
   const ends = [];
@@ -103,10 +107,14 @@ export function bigTree(seed, { h = 8, spread = 7, trunk = 1, leaf = [0x3f7a34, 
     }
   }
   leaves.push(leafBall(spread * 0.45, leaf[0], top[0], h * 0.9, top[2], 0.55, seed));
-  for (let j = 0; j < vines; j++) {
-    const e = ends[(r() * ends.length) | 0], a = r() * TAU, d = r() * spread * 0.28;
-    const len = h * (0.14 + r() * 0.36);
-    leaves.push(part(cone(0.05 * trunk + 0.03, len, 4).rotateX(Math.PI), vine, { x: e[0] + Math.cos(a) * d, y: e[1] - len / 2, z: e[2] + Math.sin(a) * d }));
+  // dây leo / rễ khí: mảnh, dài ngắn khác nhau, hơi cong, mọc dưới tán
+  for (let j = 0; j < Math.round(vines * 0.45); j++) {
+    const e = ends[(r() * ends.length) | 0], a = r() * TAU, d = r() * spread * 0.3;
+    const len = h * (0.08 + Math.pow(r(), 2) * 0.3);
+    const x = e[0] + Math.cos(a) * d, y = e[1] - spread * 0.05, z = e[2] + Math.sin(a) * d;
+    const sway = (r() - 0.5) * len * 0.12;
+    leaves.push(limb([x, y, z], [x + sway, y - len * 0.6, z], 0.012 * trunk + 0.012, 0.01 * trunk + 0.008, vine, {}, 3));
+    leaves.push(limb([x + sway, y - len * 0.6, z], [x + sway * 0.4, y - len, z + sway * 0.5], 0.01 * trunk + 0.008, 0.004, vine, {}, 3));
   }
   return { wood: merge(wood), leaf: merge(leaves) };
 }
@@ -517,15 +525,14 @@ export function glowDisk(radius, { warm = false, rect = null } = {}) {
             gl_FragColor = vec4(vec3(1.0, 0.74, 0.36) * a * glow * (1.2 - q.y * 0.4), 1.0);
             return;
           }
+          // ánh sáng thần bí đọng trong lòng cửa: sáng dần từ trong ra, gợn như sương lay động
           vec2 q = vP / (uRect * 0.5);
-          float r = length(q), ang = atan(q.y, q.x);
-          float ring = smoothstep(0.05, 0.0, abs(r - 0.9)) + smoothstep(0.035, 0.0, abs(r - 0.6)) * 0.8;
-          float runes = step(0.55, fract(ang * 5.0 / 3.14159 + uTime * 0.06)) * step(abs(r - 0.75), 0.07) * (0.55 + 0.45 * sin(uTime * 2.0 + ang * 3.0));
-          float spokes = smoothstep(0.04, 0.0, abs(sin(ang * 4.0 - uTime * 0.25))) * step(r, 0.58) * 0.4;
-          float core = exp(-r * r * 4.0) * (0.7 + 0.3 * sin(uTime * 1.6));
-          float k = (ring + runes + spokes) * step(r, 1.0) + core;
-          vec3 col = mix(vec3(0.3, 1.0, 0.8), vec3(1.0, 0.93, 0.6), core);
-          gl_FragColor = vec4(col * k * 1.3, 1.0);
+          float r = length(q * vec2(1.0, 0.8));
+          float haze = exp(-r * r * 2.2);
+          float drift = 0.85 + 0.15 * sin(q.y * 5.0 + uTime * 0.7 + sin(q.x * 3.0 + uTime * 0.4) * 1.5);
+          float edge = 1.0 - smoothstep(0.75, 1.0, r);
+          vec3 col = mix(vec3(0.35, 0.75, 0.62), vec3(0.95, 0.92, 0.7), haze);
+          gl_FragColor = vec4(col * haze * drift * edge * 0.75, 1.0);
         }`,
     }),
   );
