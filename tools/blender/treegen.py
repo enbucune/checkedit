@@ -288,9 +288,59 @@ def flower_patch():
     return a
 
 
+def grain():
+    """Khóm lúa anime: lá cong rủ, ba bông trĩu hạt. Màu sáng để nhận màu instance (chín vàng / còn xanh)."""
+    a = Asset('cGenGrain')
+    rng = Random(23)
+    for i in range(10):
+        ang = TAU * i / 10 + rng.uniform(-.2, .2)
+        h = rng.uniform(.4, .56)
+        out = rng.uniform(.06, .14)
+        d = Vector((cos(ang), 0, sin(ang)))
+        side = Vector((-d.z, 0, d.x))
+        col = rng.choice([0xe8ecd8, 0xd8dcc4, 0xf4f4e4])
+        def fn(u, v, d=d, side=side, h=h, out=out):
+            p = d * (out * u * u) + Vector((0, h * (u - .35 * u * u * u), 0))
+            w = .03 * (1 - u * .85)
+            return tuple(p + side * (v - .5) * w * 2)
+        a.surface(fn, 4, 1, col, smooth=False)
+    for i in range(3):
+        ang = TAU * i / 3 + .4
+        d = Vector((cos(ang), 0, sin(ang)))
+        top = .5 + .04 * i
+        pts = [Vector((0, 0, 0)), d * .02 + Vector((0, top * .7, 0)), d * .08 + Vector((0, top, 0)), d * .16 + Vector((0, top - .08, 0))]
+        a.tube([tuple(p) for p in pts], [.006, .005, .004, .002], 0xe0e4c8, rseg=3, smooth=False)
+        for k in range(6):
+            t = .45 + k * .1
+            p = pts[2].lerp(pts[3], (t - .45) / .55) if t > .45 else pts[2]
+            off = Vector((rng.uniform(-.012, .012), -.006 * k, rng.uniform(-.012, .012)))
+            a.box(.014, .026, .014, 0xfff8e0, T(*(p + off)) @ R(rz=rng.uniform(-.5, .5), rx=rng.uniform(-.5, .5)))
+    return a
+
+
+def cabbage():
+    """Bắp cải anime: lõi tròn chặt, lá ngoài xoè cong mép, gân sáng."""
+    a = Asset('cGenVeg')
+    rng = Random(29)
+    puff(a, rng, (0, .07, 0), (.11, .07, .11), 0x9cd068, sub=2, lumps=.08)
+    for layer, (n, r, tilt, col) in enumerate([(5, .1, .5, 0x88c058), (7, .14, .95, 0x6aa040)]):
+        for i in range(n):
+            ang = TAU * i / n + layer * .4
+            def fn(u, v, ang=ang, r=r, tilt=tilt):
+                rad = r * (.2 + u)
+                lift = .02 + .2 * u * (1 - tilt * .5) - .07 * u * u * tilt
+                spread = (v - .5) * (.12 + .1 * u) * sin(pi * min(1, u * 1.1 + .1))
+                x = cos(ang) * rad - sin(ang) * spread
+                z = sin(ang) * rad + cos(ang) * spread
+                return (x, lift + .02 * abs(v - .5), z)
+            a.surface(fn, 4, 4, col, smooth=True)
+    return a
+
+
 BUILDERS = {'cGenBroad': broad, 'cGenMaple': maple, 'cGenBlossom': blossom, 'cGenPine': pine, 'cGenSnowPine': snow_pine,
             'cGenPalm': coconut, 'cGenBirch': birch, 'cGenWillow': willow,
-            'cGenBush': bush, 'cGenAzalea': azalea, 'cGenFlowers': flower_patch}
+            'cGenBush': bush, 'cGenAzalea': azalea, 'cGenFlowers': flower_patch,
+            'cGenGrain': grain, 'cGenVeg': cabbage}
 
 
 # tán lá mềm (không cạnh sắc), thân cành giữ cạnh

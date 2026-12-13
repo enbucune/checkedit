@@ -12,11 +12,13 @@ const DETAIL_RADIUS = 28;
 const NEAR_SWAP = {
   bush: { radius: 42, pick: (x, z) => (((x * 7.3 + z * 3.1) & 3) === 0 ? 'azaleaGen' : 'bushGen') },
   flower: { radius: 34, pick: () => 'flowerGen' },
+  grain: { radius: 26, pick: () => 'grainGen' },
+  veg: { radius: 30, pick: () => 'vegGen' },
 };
-const BUSH_GEN = { bushGen: 'cGenBush', azaleaGen: 'cGenAzalea', flowerGen: 'cGenFlowers' };
-const GEN_BASE = { bushGen: 'bush', azaleaGen: 'bush', flowerGen: 'flower' };
+const BUSH_GEN = { bushGen: 'cGenBush', azaleaGen: 'cGenAzalea', flowerGen: 'cGenFlowers', grainGen: 'cGenGrain', vegGen: 'cGenVeg' };
+const GEN_BASE = { bushGen: 'bush', azaleaGen: 'bush', flowerGen: 'flower', grainGen: 'grain', vegGen: 'veg' };
 const ACCENTS = { shelfStump: 96, nurseLog: 80, wildIris: 180, fern: 900, toadstools: 320, agave: 480, snowRock: 520, bulrush: 600 };
-const CAP = { ...ACCENTS, bushGen: 2500, azaleaGen: 1200, flowerGen: 4000, grain: 70000, veg: 12000, grass: 80000, flower: 9000, bush: 9000, reed: 7000, pebble: 5000 };
+const CAP = { ...ACCENTS, bushGen: 2500, azaleaGen: 1200, flowerGen: 4000, grainGen: 14000, vegGen: 3000, grain: 70000, veg: 12000, grass: 80000, flower: 9000, bush: 9000, reed: 7000, pebble: 5000 };
 
 function models() {
   // một lá = một tam giác mảnh

@@ -79,6 +79,11 @@ Khi bay sát đất (dưới khoảng 80 đơn vị), bốn lớp đồ vật đ
 - **Lễ hội** (`src/festival.js`, do Antigravity viết): diều giấy có dây và đuôi bay trên làng ban ngày, đèn trời
   bay lên từ 19h đến 2h, dây cờ đuôi nheo và đèn lồng đỏ giăng ngang phố, cột cờ lễ hội phấp phới theo gió.
 
+- **Lúa và rau anime**: gần camera, khóm lúa có lá cong rủ và ba bông trĩu hạt (chín vàng hoặc còn xanh theo ruộng),
+  rau thành bắp cải lá xoè (`cGenGrain`, `cGenVeg`).
+- **Sinh vật nhỏ** (`src/critters.js`, do Antigravity viết): bướm và ong trên đồng hoa, chuồn chuồn trên mặt nước,
+  cá nhảy khỏi sông hồ kèm vòng sóng và tia nước, vịt mẹ dắt vịt con với vệt sóng chữ V; ban đêm chỉ còn cá nhảy.
+
 Bờ nước, núi cao, ven sông, đầm lầy dùng chung khung `src/scatter.js` (rải theo ô quanh camera, dựng dần trong 2,5 ms mỗi khung hình) và
 mẫu Blender `public/models/shore.glb` (`tools/blender/shore.py`).
 

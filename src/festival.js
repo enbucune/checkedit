@@ -174,7 +174,7 @@ export function planFestival(sites = [], land = { heightAt, masksAt }) {
         anchorY: anchorY + 0.25,
         anchorZ: az,
         yaw: jitterA,
-        s: 0.9 + rnd() * 0.32,
+        s: 1.9 + rnd() * 0.7, // diều to cho thấy rõ từ xa
         color: KITE_COLORS[ci],
         tailColor: TAIL_COLORS[(ci + 1 + Math.floor(rnd() * 2)) % TAIL_COLORS.length],
         phase: rnd() * TAU,
