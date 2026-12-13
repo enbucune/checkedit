@@ -35,6 +35,7 @@ import { Festival } from './festival.js';
 import { Critters } from './critters.js';
 import { Sacred } from './sacred.js';
 import { NightSky } from './nightsky.js';
+import { Orchard } from './orchard.js';
 import { Labels, Hud, Minimap } from './ui.js';
 import { captureFrame, downloadCanvas } from './capture.js';
 import { settings, captureSize, captureLabel, createSettingsPanel } from './settings.js';
@@ -106,7 +107,8 @@ async function main() {
   const critters = new Critters();
   const sacred = new Sacred(settlements);
   const nightSky = new NightSky();
-  scene.add(yards.group, desert.group, forestFloor.group, countryside.group, shore.group, highlands.group, riverside.group, wetlands.group, roadside.group, festival.group, critters.group, sacred.group, nightSky.group);
+  const orchard = new Orchard(settlements);
+  scene.add(yards.group, desert.group, forestFloor.group, countryside.group, shore.group, highlands.group, riverside.group, wetlands.group, roadside.group, festival.group, critters.group, sacred.group, nightSky.group, orchard.group);
   const wildlife = new Wildlife(settlements);
   scene.add(wildlife.group);
   const effects = new Effects(settlements);
@@ -384,6 +386,7 @@ async function main() {
     wetlands.update(camera);
     roadside.update(camera);
     sacred.update(camera);
+    orchard.update(camera, shared.uTime.value);
     festival.update(camera, shared.uTime.value, +timeInput.value);
     critters.update(camera, shared.uTime.value, +timeInput.value);
     nightSky.update(camera, shared.uTime.value, +timeInput.value);
@@ -441,7 +444,7 @@ async function main() {
   $('loading').remove();
 
   // tiện cho việc kiểm tra từ console
-  window.__world = { nightSky, sacred, critters, festival, roadside, wetlands, riverside, shore, highlands, yards, desert, forestFloor, countryside, wonders, hall, inside, shoot, captureFrame, updateScene, ecosystems, wildlife, races, landmarks, caves, enterCave, waterfalls, sound, weather, effects, life, cover, renderer, camera, controls, terrain, vegetation, settlements, frame, srcToWorld, heightAt, scene };
+  window.__world = { orchard, nightSky, sacred, critters, festival, roadside, wetlands, riverside, shore, highlands, yards, desert, forestFloor, countryside, wonders, hall, inside, shoot, captureFrame, updateScene, ecosystems, wildlife, races, landmarks, caves, enterCave, waterfalls, sound, weather, effects, life, cover, renderer, camera, controls, terrain, vegetation, settlements, frame, srcToWorld, heightAt, scene };
 }
 
 main().catch((err) => {

@@ -96,6 +96,10 @@ Khi bay sát đất (dưới khoảng 80 đơn vị), bốn lớp đồ vật đ
 - **Trời đêm** (`src/nightsky.js`, do Antigravity viết): cực quang xanh ngọc - tím gợn sóng ở phía bắc, mạnh hơn khi
   ở vùng lạnh hoặc trên cao; sao băng vụt qua; dải Ngân Hà lấp lánh khi trời thật tối.
 
+- **Cỏ nến anime** ven sông, hồ: gần camera thành khóm lá dài cong rủ với bông nến nâu có kim trắng (`cGenReed`).
+- **Vườn quanh làng** (`src/orchard.js`, do Codex viết): vườn táo, cam, đào xếp hàng có thang tựa cây, giỏ quả,
+  hàng rào thấp; giàn nho và luống chè chạy theo đường đồng mức, người hái chè đội nón; tổ ong có ong bay quanh.
+
 Bờ nước, núi cao, ven sông, đầm lầy dùng chung khung `src/scatter.js` (rải theo ô quanh camera, dựng dần trong 2,5 ms mỗi khung hình) và
 mẫu Blender `public/models/shore.glb` (`tools/blender/shore.py`).
 

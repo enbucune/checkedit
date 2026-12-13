@@ -318,6 +318,36 @@ def grain():
     return a
 
 
+def reeds():
+    """Khóm cỏ nến anime: lá dài cong rủ hai tông xanh, bốn bông nến nâu thuôn có kim trắng trên đỉnh."""
+    a = Asset('cGenReed')
+    rng = Random(61)
+    for i in range(16):
+        ang = TAU * i / 16 + rng.uniform(-.2, .2)
+        h = rng.uniform(.6, .95)
+        out = rng.uniform(.12, .3)
+        d = Vector((cos(ang), 0, sin(ang)))
+        side = Vector((-d.z, 0, d.x))
+        col = rng.choice([0x6f9a3c, 0x86b04a, 0x5c8a34, 0x9ab85a])
+        def fn(u, v, d=d, side=side, h=h, out=out):
+            p = d * (out * u * u) + Vector((0, h * (u - .3 * u * u * u), 0))
+            w = .034 * (1 - u * .9)
+            return tuple(p + side * (v - .5) * w * 2)
+        a.surface(fn, 5, 1, col, smooth=False)
+    for i in range(4):
+        ang = TAU * i / 4 + .3
+        d = Vector((cos(ang), 0, sin(ang)))
+        top = .78 + .07 * i
+        lean = .03 + .02 * i
+        base = d * .03
+        pts = [base, base + d * lean * .3 + Vector((0, top * .5, 0)), base + d * lean + Vector((0, top, 0))]
+        a.tube([tuple(p) for p in pts], [.008, .007, .006], 0x7a9a44, rseg=4, smooth=False)
+        c = pts[2]
+        a.lathe([(.001, -.11), (.022, -.1), (.026, -.05), (.024, .02), (.001, .035)], 0x6b4226, M=T(c.x, c.y - .02, c.z), seg=8)
+        a.cyl(.004, .002, .07, 0xe8e0c8, T(c.x, c.y + .05, c.z), seg=3)
+    return a
+
+
 def cabbage():
     """Bắp cải anime: lõi tròn chặt, lá ngoài xoè cong mép, gân sáng."""
     a = Asset('cGenVeg')
@@ -458,7 +488,7 @@ BUILDERS = {'cGenBroad': broad, 'cGenMaple': maple, 'cGenBlossom': blossom, 'cGe
             'cGenBush': bush, 'cGenAzalea': azalea, 'cGenFlowers': flower_patch,
             'cGenGrain': grain, 'cGenVeg': cabbage,
             'cGenBamboo': bamboo, 'cGenCypress': cypress,
-            'cGenRock': mossy_rock, 'cGenRockBare': lambda: mossy_rock('cGenRockBare', False), 'cGenCactus': saguaro}
+            'cGenRock': mossy_rock, 'cGenRockBare': lambda: mossy_rock('cGenRockBare', False), 'cGenCactus': saguaro, 'cGenReed': reeds}
 
 
 # tán lá mềm (không cạnh sắc), thân cành giữ cạnh
