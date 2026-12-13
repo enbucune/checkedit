@@ -6,6 +6,10 @@ export const PREVIEW_MODES = [
   { key: 'max', label: 'Luôn nét nhất (có thể giật)' },
   { key: 'saver', label: 'Tiết kiệm pin (1×)' },
 ];
+export const STYLES = [
+  { key: 'anime', label: 'Anime: tô mảng, viền nét' },
+  { key: 'real', label: 'Tự nhiên (đổ bóng mượt)' },
+];
 export const ASPECTS = [
   { key: '16:9', label: '16:9 (phim, YouTube)', value: 16 / 9 },
   { key: '2.39:1', label: '2.39:1 (màn ảnh rộng điện ảnh)', value: 2.39 },
@@ -28,7 +32,7 @@ export const FORMATS = [
   { key: 'jpeg', label: 'JPEG 95% (file nhẹ)' },
 ];
 
-const DEFAULTS = { preview: 'auto', aspect: '16:9', size: 3840, ss: 2, format: 'png', borders: true };
+const DEFAULTS = { style: 'anime', preview: 'auto', aspect: '16:9', size: 3840, ss: 2, format: 'png', borders: true };
 
 export const settings = { ...DEFAULTS };
 try {
@@ -66,6 +70,7 @@ export function createSettingsPanel({ onChange, status }) {
   panel.innerHTML = `
     <header><b>Cài đặt</b><button data-close title="Đóng (O)">✕</button></header>
     <h4>Khi xem</h4>
+    ${select('style', 'Phong cách hình ảnh', STYLES)}
     ${select('preview', 'Độ nét', PREVIEW_MODES)}
     <label class="check"><input type="checkbox" data-k="borders" /> Hiện biên giới quốc gia (B)</label>
     <div class="note" data-status></div>

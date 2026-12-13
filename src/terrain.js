@@ -339,7 +339,7 @@ void main() {
   float diff = max(dot(N, uSunDir), 0.0);
   float sunVis = sh * (1.0 - cloud * 0.55);
   float ao = nm.a;
-  vec3 col = albedo * (uSunColor * diff * sunVis + uAmbient * (0.55 + 0.45 * N.y) * ao);
+  vec3 col = albedo * (uSunColor * cel(diff * sunVis) + uAmbient * mix(0.55 + 0.45 * N.y, 0.82 + 0.18 * N.y, uAnime) * ao);
 
   // ---- sông hồ
   float wk = smoothstep(0.36, 0.56, river + (meso - 0.5) * 0.12) * step(0.0, h);

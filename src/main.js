@@ -20,6 +20,7 @@ import { Wildlife } from './wildlife.js';
 import { createEcosystems } from './ecosystems.js';
 import { createWonders, reserveWonders } from './wonders.js';
 import { loadBlendModels } from './blendModels.js';
+import { Outline } from './outline.js';
 import { HallSystem } from './hall.js';
 import { Labels, Hud, Minimap } from './ui.js';
 import { captureFrame, downloadCanvas } from './capture.js';
@@ -65,6 +66,9 @@ async function main() {
   const effects = new Effects(settlements);
   scene.add(cover.group, life.group, effects.group, landmarks.group, races.group);
   scene.add(createSky(), terrain.mesh, ocean, vegetation.group, settlements.group, birds.mesh, clouds.mesh);
+  const outline = new Outline();
+  // vẽ cảnh ngoài trời: phong cách anime đi qua lớp viền nét
+  const drawWorld = () => (settings.style === 'anime' ? outline.render(renderer, scene, camera) : renderer.render(scene, camera));
 
   const controls = new FlyControls(camera, renderer.domElement);
   const goCity = (s) => controls.flyTo(s.wx, s.wz, s.kind === 'capital' ? 34 : 24, s.kind === 'capital' ? 52 : 38);
@@ -193,7 +197,7 @@ async function main() {
           camera.updateMatrixWorld();
           if (!inside()) updateScene(0, viewH);
         },
-        draw: () => (inside() ? inside().render(renderer, camera, time) : renderer.render(scene, camera)),
+        draw: () => (inside() ? inside().render(renderer, camera, time) : drawWorld()),
         onProgress: (k) => (shotButton.textContent = `Đang chụp ${Math.round(k * 100)}%`),
       });
       const h = $('timeLabel').textContent.replace(':', 'h');
@@ -219,6 +223,7 @@ async function main() {
   // ---- bảng cài đặt (O)
   const applySettings = () => {
     terrain.material.uniforms.uBorders.value = settings.borders ? 1 : 0;
+    shared.uAnime.value = settings.style === 'anime' ? 1 : 0;
     shotButton.textContent = captureLabel();
     ratio = settings.preview === 'saver' ? minRatio : maxRatio;
     acc = samples = 0;
@@ -351,7 +356,7 @@ async function main() {
     }
 
     updateScene(dt, renderer.domElement.height);
-    renderer.render(scene, camera);
+    drawWorld();
 
     labels.update(camera);
     minimap.update(camera, controls.yaw);

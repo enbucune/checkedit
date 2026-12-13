@@ -432,7 +432,7 @@ export function instancedMaterial({ fadeStart = 1e6, fadeEnd = 2e6, sway = 0, bu
         vec3 albedo = vColor;
         if (uTree > 0.5) {
           // đốm lá sáng tối, nhạt dần theo khoảng cách để không nhiễu
-          float nearK = 1.0 - smoothstep(25.0, 110.0, distance(cameraPosition, vWorld));
+          float nearK = (1.0 - smoothstep(25.0, 110.0, distance(cameraPosition, vWorld))) * (1.0 - uAnime * 0.6);
           float n = leafNoise(vWorld * 9.0) * 0.6 + leafNoise(vWorld * 23.0) * 0.4;
           albedo *= mix(0.9, 0.35 + n * 1.2, nearK);
           albedo *= 0.86;
@@ -459,7 +459,7 @@ export function instancedMaterial({ fadeStart = 1e6, fadeEnd = 2e6, sway = 0, bu
           }
           albedo *= mix(1.0, k, nearK);
         }
-        vec3 col = albedo * (uSunColor * diff + uAmbient * (0.65 + 0.35 * N.y));
+        vec3 col = albedo * (uSunColor * (cel(min(diff, 1.0)) + max(diff - 1.0, 0.0)) + uAmbient * (0.65 + 0.35 * N.y));
         // glow < 0.5: vật tự phát đúng màu của nó (đèn lồng đỏ); còn lại: ánh vàng của cửa sổ, đèn
         col += (vGlow > 0.5 ? vec3(1.6, 0.85, 0.3) * vGlow : vColor * vGlow * 4.0) * uNight;
         gl_FragColor = vec4(finalColor(applyFog(col, vWorld)), 1.0);

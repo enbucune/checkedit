@@ -15,6 +15,8 @@ export const shared = {
   uRainbow: { value: 0 },
   // >1 khi chụp ảnh siêu lấy mẫu: hạt và nét mảnh phải to theo để ảnh gộp lại trông như lúc xem
   uPixelScale: { value: 1 },
+  // 1: phong cách anime (đổ bóng theo mảng, màu tươi, bóng ngả lạnh)
+  uAnime: { value: 1 },
 };
 
 // Đổi giờ trong ngày -> màu mặt trời, trời, ánh sáng môi trường
@@ -54,6 +56,14 @@ uniform vec3 uAmbient;
 uniform float uNight;
 uniform float uFogDensity;
 uniform float uOvercast;
+uniform float uAnime;
+
+// ánh nắng 0..1 -> ba mảng sáng / bán bóng / bóng, mép mảng mịn theo điểm ảnh
+float cel(float x) {
+  float w = fwidth(x) * 0.8 + 0.008;
+  float b = smoothstep(0.1 - w, 0.1 + w, x) * 0.62 + smoothstep(0.52 - w, 0.52 + w, x) * 0.38;
+  return mix(x, b, uAnime);
+}
 
 vec3 skyColor(vec3 dir) {
   float y = max(dir.y, 0.0);
@@ -79,8 +89,16 @@ vec3 applyFog(vec3 col, vec3 wpos) {
 
 vec3 finalColor(vec3 c) {
   c *= 0.86;
-  c = clamp((c * (2.51 * c + 0.03)) / (c * (2.43 * c + 0.59) + 0.14), 0.0, 1.0);
-  return pow(c, vec3(1.0 / 2.2));
+  vec3 t = clamp((c * (2.51 * c + 0.03)) / (c * (2.43 * c + 0.59) + 0.14), 0.0, 1.0);
+  if (uAnime > 0.5) {
+    // nén sáng mềm như tranh vẽ: ít cháy trắng, màu tươi, vùng tối ngả xanh tím chứ không đen
+    vec3 a = c * 1.08 / (c * 0.92 + 0.5);
+    float l = dot(a, vec3(0.299, 0.587, 0.114));
+    a = mix(vec3(l), a, 1.25);
+    a += vec3(-0.012, 0.004, 0.05) * (1.0 - smoothstep(0.05, 0.5, l));
+    t = clamp(a, 0.0, 1.0);
+  }
+  return pow(t, vec3(1.0 / 2.2));
 }
 `;
 
