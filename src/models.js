@@ -357,7 +357,10 @@ export function buildingModels() {
     part(box(0.02, 0.07, 0.02), 0xe0b030, { x: 0.18, y: 0.61 }),
   ]);
 
-  return { redlamp, crop, shop, longhouse, well, lamp, garden, house, hall, adobe, pagoda: merge(pagodaParts), wall, tower, boat, tent, hay, fence, windmill, blades, bridge, dock, lighthouse, flag, stall };
+  // đồ vật quanh nhà (mẫu xa thô, gần thay mẫu Blender)
+  const cart = merge([part(box(0.62, 0.14, 0.36), 0x8a6840, { y: 0.26 }), part(box(0.05, 0.26, 0.42), 0x5a3c26, { y: 0.13 })]);
+  const crates = merge([part(box(0.34, 0.16, 0.18), 0x9a7a4c, { x: 0.1, y: 0.08 }), part(cyl(0.08, 0.08, 0.2, 6), 0x7a5230, { x: -0.2, y: 0.1 })]);
+  return { cart, crates, redlamp, crop, shop, longhouse, well, lamp, garden, house, hall, adobe, pagoda: merge(pagodaParts), wall, tower, boat, tent, hay, fence, windmill, blades, bridge, dock, lighthouse, flag, stall };
 }
 
 export function instancedMaterial({ fadeStart = 1e6, fadeEnd = 2e6, sway = 0, build = false, swap = null } = {}) {
@@ -375,6 +378,7 @@ export function instancedMaterial({ fadeStart = 1e6, fadeEnd = 2e6, sway = 0, bu
       varying vec3 vNormalW;
       varying vec3 vWorld;
       varying float vGlow;
+      varying float vTint;
       varying vec3 vLocal;
       varying vec3 vLocalN;
       void main() {
@@ -399,6 +403,7 @@ export function instancedMaterial({ fadeStart = 1e6, fadeEnd = 2e6, sway = 0, bu
         vNormalW = normalize(mat3(im) * normal);
         vWorld = w.xyz;
         vGlow = fx.x;
+        vTint = fx.y;
         gl_Position = projectionMatrix * viewMatrix * w;
       }`,
     fragmentShader: /* glsl */ `
@@ -406,7 +411,9 @@ export function instancedMaterial({ fadeStart = 1e6, fadeEnd = 2e6, sway = 0, bu
       varying vec3 vNormalW;
       varying vec3 vWorld;
       varying float vGlow;
+      varying float vTint;
       uniform float uFoliage;
+      uniform float uSway;
       uniform float uTree;
       uniform float uBuild;
       varying vec3 vLocal;
@@ -437,6 +444,19 @@ export function instancedMaterial({ fadeStart = 1e6, fadeEnd = 2e6, sway = 0, bu
           albedo *= mix(0.9, 0.35 + n * 1.2, nearK);
           albedo *= 0.86;
         }
+        // anime: kẻ nét hàng ngói và đường ống ngói trên mái nhuộm màu (mẫu Blender)
+        if (uAnime > 0.5 && uBuild < 0.5 && uSway == 0.0 && vTint > 0.5) {
+          vec3 an = abs(normalize(vLocalN));
+          if (an.y > 0.3 && an.y < 0.97) {
+            float along = an.x > an.z ? vLocal.z : vLocal.x;
+            float ry = vLocal.y * 10.0, cx = along * 8.0;
+            float dr = min(fract(ry), 1.0 - fract(ry)), dc = min(fract(cx), 1.0 - fract(cx));
+            float lr = 1.0 - smoothstep(0.6, 1.6, dr / max(fwidth(ry), 1e-4));
+            float lc = 1.0 - smoothstep(0.6, 1.6, dc / max(fwidth(cx), 1e-4));
+            float nearK = 1.0 - smoothstep(18.0, 55.0, distance(cameraPosition, vWorld));
+            albedo *= 1.0 - max(lr, lc * 0.75) * 0.42 * nearK;
+          }
+        }
         if (uBuild > 0.5 && vGlow < 0.5) {
           float nearK = 1.0 - smoothstep(30.0, 90.0, distance(cameraPosition, vWorld));
           vec3 an = abs(normalize(vLocalN));
@@ -462,7 +482,8 @@ export function instancedMaterial({ fadeStart = 1e6, fadeEnd = 2e6, sway = 0, bu
         vec3 col = albedo * (uSunColor * (cel(min(diff, 1.0)) + max(diff - 1.0, 0.0)) + uAmbient * (0.65 + 0.35 * N.y));
         // glow < 0.5: vật tự phát đúng màu của nó (đèn lồng đỏ); còn lại: ánh vàng của cửa sổ, đèn
         col += (vGlow > 0.5 ? vec3(1.6, 0.85, 0.3) * vGlow : vColor * vGlow * 4.0) * uNight;
-        gl_FragColor = vec4(finalColor(applyFog(col, vWorld)), 1.0);
+        // kênh alpha 0.5 = vật có viền nét chi tiết (nhà, đá, người, thú); lớp viền nét đọc lại
+        gl_FragColor = vec4(finalColor(applyFog(col, vWorld)), uAnime > 0.5 && uSway == 0.0 ? 0.5 : 1.0);
       }`,
     side: THREE.DoubleSide,
   });

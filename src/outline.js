@@ -43,6 +43,18 @@ export class Outline {
           // nếp gãy trên cùng một mặt (mái, vách): đạo hàm bậc hai
           float crease = max(l + r - 2.0 * c, u + d - 2.0 * c) / c;
           e = max(e, smoothstep(0.03, 0.07, crease) * 0.6);
+          // nét chi tiết trên nhà cửa: chỗ độ sáng đổi gắt (hàng ngói, khung cửa, cột, mép mái)
+          vec4 cc = texture2D(tColor, vUv);
+          float marked = step(cc.a, 0.75);
+          if (marked > 0.0 && c < 90.0) {
+            float lc = dot(cc.rgb, vec3(0.299, 0.587, 0.114));
+            float gx = dot(texture2D(tColor, vUv + vec2(o.x, 0.0)).rgb - texture2D(tColor, vUv - vec2(o.x, 0.0)).rgb, vec3(0.299, 0.587, 0.114));
+            float gy = dot(texture2D(tColor, vUv + vec2(0.0, o.y)).rgb - texture2D(tColor, vUv - vec2(0.0, o.y)).rgb, vec3(0.299, 0.587, 0.114));
+            float g = length(vec2(gx, gy)) / (lc + 0.25);
+            // chỉ tô phía tối của bậc sáng để nét gọn một bên
+            float darkSide = step(lc, dot(texture2D(tColor, vUv + vec2(o.x, o.y)).rgb + texture2D(tColor, vUv - vec2(o.x, o.y)).rgb, vec3(0.1495, 0.2935, 0.057)) + 0.01);
+            e = max(e, smoothstep(0.22, 0.42, g) * darkSide * 0.75 * (1.0 - smoothstep(35.0, 90.0, c)));
+          }
           e *= 1.0 - smoothstep(120.0, 380.0, c);
           e *= step(c, uFar * 0.98);
           vec3 ink = col * vec3(0.3, 0.27, 0.36);

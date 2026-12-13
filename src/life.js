@@ -354,7 +354,8 @@ export class Life {
           const ang = (w.dir * (time * (w.boat ? 0.5 : 0.22) - n * 0.38)) / Math.max(w.r, 1) + w.p;
           const r = w.r * (w.boat ? 0.9 : 0.75 + (n % 3) * 0.1);
           const x = w.x + Math.cos(ang) * r, z = w.z + Math.sin(ang) * r;
-          const y = heightAt(x, z) + 0.02 + Math.sin(time * 2.2 + n + w.p) * 0.012;
+          // nổi trên mặt nước: sông vẽ ngay trên mặt đất, ra cửa biển thì mặt nước ở 0
+          const y = Math.max(heightAt(x, z), 0) + 0.02 + Math.sin(time * 2.2 + n + w.p) * 0.012;
           const yaw = Math.atan2(-Math.cos(ang) * w.dir, -Math.sin(ang) * w.dir);
           if (w.boat) this.add('sampan', x, y, z, yaw, 1.15, CLOTHES[(w.p | 0) % CLOTHES.length]);
           else this.add('duck', x, y, z, yaw, n ? 1.1 : 1.4, w.p > 20 ? 0xf4f1ea : 0x9a7448);

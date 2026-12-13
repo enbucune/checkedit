@@ -140,3 +140,105 @@ def well():
 
 BUILDERS = {'c_house': house, 'c_shop': shop, 'c_longhouse': longhouse, 'c_well': well}
 FINISH = {k: dict(weather=dict(amount=0.15, scale=2.0, grime=0.6, grime_h=0.25)) for k in BUILDERS}
+
+
+def garden():
+    # cây vườn: thân cong, ba bốn chùm tán (màu tán theo instance: xanh, hồng đào, đỏ phong)
+    A = Asset('c_garden')
+    rng = random.Random(31)
+    pts = [(0, 0, 0), (0.02, 0.2, 0.01), (-0.03, 0.38, 0.02), (0.0, 0.52, 0.0)]
+    A.tube(pts, [0.065, 0.055, 0.045, 0.035], 0x5a4030, rseg=6)
+    for a, L in ((0.3, 0.22), (2.4, 0.2), (4.3, 0.18)):
+        A.tube([(0, 0.42, 0), (math.cos(a) * L, 0.56, math.sin(a) * L)], 0.022, 0x5a4030, rseg=5)
+    for (x, y, z, r) in ((0, 0.7, 0, 0.3), (0.2, 0.6, 0.08, 0.2), (-0.18, 0.62, -0.1, 0.21), (0.04, 0.86, -0.04, 0.19), (-0.08, 0.58, 0.18, 0.17)):
+        A.ico(r, 0xf4f4f4, T(x, y, z) @ S(1, 0.82, 1), sub=1, flag='t')
+    return A
+
+
+def lamp():
+    A = Asset('c_lamp')
+    A.box(0.12, 0.05, 0.12, STONE, T(0, 0.025, 0), bevel=0.01)
+    A.cyl(0.018, 0.024, 0.55, 0x3a2a1c, T(0, 0.3, 0), seg=6)
+    A.box(0.13, 0.02, 0.13, 0x3a2a1c, T(0, 0.53, 0))
+    A.box(0.1, 0.13, 0.1, 0xffb040, T(0, 0.6, 0), flag='g1')
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            A.box(0.012, 0.14, 0.012, 0x3a2a1c, T(sx * 0.05, 0.6, sz * 0.05))
+    A.cyl(0.0, 0.1, 0.07, 0x3a2a1c, T(0, 0.7, 0), seg=4)
+    A.sphere(0.015, 0x3a2a1c, T(0, 0.745, 0), seg=6, rings=4)
+    return A
+
+
+def cart():
+    A = Asset('c_cart')
+    A.box(0.62, 0.04, 0.36, 0x8a6840, T(0, 0.2, 0), bevel=0.005)
+    for z in (-0.18, 0.18):
+        A.box(0.62, 0.1, 0.02, 0x7a5a36, T(0, 0.27, z))
+    A.box(0.02, 0.1, 0.36, 0x7a5a36, T(-0.3, 0.27, 0))
+    for z in (-0.21, 0.21):
+        A.torus(0.13, 0.018, 0x5a3c26, T(0.02, 0.13, z), seg=14, rseg=4)
+        for k in range(6):
+            A.box(0.012, 0.24, 0.012, 0x5a3c26, T(0.02, 0.13, z) @ R(rz=k * math.pi / 6))
+    A.cyl(0.012, 0.012, 0.48, 0x5a3c26, T(0.02, 0.13, 0) @ R(rx=math.pi / 2), seg=5)
+    for z in (-0.12, 0.12):
+        A.box(0.5, 0.025, 0.025, 0x6a4a30, T(0.54, 0.16, z) @ R(rz=-0.25))
+    # hàng chở: bao tải, bó rơm
+    for i in range(3):
+        A.sphere(0.08, 0xc8b48a, T(-0.15 + i * 0.13, 0.29, -0.06) @ S(1.1, 0.75, 0.9), seg=8, rings=5)
+    A.cyl(0.07, 0.07, 0.24, 0xd8b04e, T(0.02, 0.3, 0.09) @ R(rx=math.pi / 2), seg=8)
+    return A
+
+
+def crates():
+    A = Asset('c_crates')
+    rng = random.Random(41)
+    for (x, z, y) in ((0, 0, 0), (0.2, 0.03, 0), (0.08, 0.02, 0.16)):
+        A.box(0.17, 0.16, 0.17, 0x9a7a4c, T(x, y + 0.08, z) @ R(ry=rng.uniform(-0.3, 0.3)), bevel=0.006)
+    for (x, z) in ((-0.2, 0.08), (-0.18, -0.14)):
+        A.lathe([(0, 0), (0.07, 0), (0.085, 0.1), (0.07, 0.2), (0, 0.2)], 0x7a5230, T(x, 0, z), seg=10)
+        for y in (0.04, 0.16):
+            A.torus(0.078, 0.007, 0x3a3a3a, T(x, y, z) @ R(rx=math.pi / 2), seg=12, rseg=3)
+    A.lathe([(0, 0), (0.06, 0), (0.08, 0.07), (0.06, 0.14), (0.04, 0.16), (0, 0.16)], 0x8a4a2a, T(0.05, 0, -0.2), seg=10)
+    return A
+
+
+BUILDERS.update({'c_garden': garden, 'c_lamp': lamp, 'c_cart': cart, 'c_crates': crates})
+FINISH.update({k: dict(weather=dict(amount=0.1, scale=2.0, grime=0.4, grime_h=0.2)) for k in ('c_lamp', 'c_cart', 'c_crates')})
+FINISH['c_garden'] = dict(ao_strength=0.6, sharp_deg=180)
+
+
+def adobe():
+    # nhà đất nện sa mạc: tường nhuộm theo instance (sắc cát từng thành), xà gỗ chìa, mái bằng có gờ
+    A = Asset('c_adobe')
+    W = 0xf2f2f2
+    A.box(1.0, 0.7, 0.9, W, T(0, 0.35, 0), bevel=0.03, flag='t')
+    A.box(1.06, 0.09, 0.96, 0xe6e6e6, T(0, 0.74, 0), bevel=0.015, flag='t')
+    for x in (-0.5, 0.5):
+        A.box(0.04, 0.06, 0.96, 0xe6e6e6, T(x, 0.81, 0), flag='t')
+    for z in (-0.46, 0.46):
+        A.box(1.04, 0.06, 0.04, 0xe6e6e6, T(0, 0.81, z), flag='t')
+    for k in range(6):
+        x = -0.4 + k * 0.16
+        A.cyl(0.022, 0.022, 0.12, 0x6a4a30, T(x, 0.64, 0.48) @ R(rx=math.pi / 2), seg=5)
+    A.box(0.45, 0.35, 0.45, W, T(0.2, 0.95, -0.18), bevel=0.02, flag='t')
+    A.box(0.12, 0.14, 0.02, 0x3a2416, T(0.2, 0.95, 0.05), flag='g1')
+    # cửa vòm, cửa sổ nhỏ
+    A.box(0.2, 0.34, 0.03, 0x4a2c18, T(-0.22, 0.17, 0.455))
+    A.cyl(0.1, 0.1, 0.03, 0x4a2c18, T(-0.22, 0.34, 0.455) @ R(rx=math.pi / 2), seg=10)
+    for x in (0.18, 0.36):
+        A.box(0.1, 0.12, 0.03, 0x3a2416, T(x, 0.45, 0.455), flag='g1')
+    A.box(0.03, 0.12, 0.1, 0x3a2416, T(0.505, 0.45, 0), flag='g1')
+    # mái che vải trên cửa, cột gỗ
+    A.surface(lambda u, v: (-0.4 + u * 0.36, 0.5 - 0.08 * v, 0.46 + v * 0.26), 3, 2, 0xc8502a, thick=0.008)
+    for x in (-0.4, -0.04):
+        A.box(0.025, 0.42, 0.025, 0x6a4a30, T(x, 0.21, 0.72))
+    # bậc thang đất lên mái bên hông
+    for i in range(5):
+        A.box(0.16, 0.14 * (i + 1), 0.14, 0xe0e0e0, T(-0.6, 0.07 * (i + 1), -0.35 + i * 0.14), flag='t')
+    # chum nước, bó cỏ khô
+    A.lathe([(0, 0), (0.05, 0), (0.08, 0.08), (0.05, 0.16), (0.035, 0.17), (0, 0.17)], 0xb06a3a, T(0.36, 0, 0.6), seg=8)
+    return A
+
+
+BUILDERS['c_adobe'] = adobe
+FINISH['c_adobe'] = dict(weather=dict(amount=0.0, scale=2.0, grime=0.8, grime_h=0.3))

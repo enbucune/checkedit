@@ -228,6 +228,21 @@ function texNoise(x, y, ch) {
   return ((a + (b - a) * fx) * (1 - fy) + (c + (d - c) * fx) * fy) / 255;
 }
 
+export function cellHash(ix, iy) {
+  const N = NOISE_SIZE;
+  return world.noise[((((iy % N) + N) % N) * N + (((ix % N) + N) % N)) * 4 + 1] / 255;
+}
+
+/** Ô ruộng tại (x, z) đúng như shader: { fr, on, edge, axis } hoặc null. */
+export function fieldAt(x, z) {
+  const wx = texNoise(x * 0.07, z * 0.07, 0) * 5, wz = texNoise(x * 0.07, z * 0.07, 2) * 5;
+  const fx = (x + wx) / 5.5, fz = (z + wz) / 4;
+  const ix = Math.floor(fx), iz = Math.floor(fz);
+  const ex = Math.min(fx - ix, 1 - (fx - ix)) * 5.5, ez = Math.min(fz - iz, 1 - (fz - iz)) * 4;
+  const fr = cellHash(ix, iz);
+  return { fr, on: cellHash(ix + 7, iz + 7) >= 0.2, edge: Math.min(ex, ez), axis: fr > 0.5 ? 0 : 1 };
+}
+
 // mức "ruộng" giống farmZone của shader địa hình (bỏ phần độ dốc, nơi gọi tự xét)
 export function farmAt(x, z, m) {
   const [u, v] = uvAt(x, z);

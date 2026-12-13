@@ -1,13 +1,13 @@
 // Lớp phủ mặt đất gần camera: cỏ, hoa, bụi cây, lau sậy, đá cuội.
 import * as THREE from 'three';
-import { heightAt, masksAt, mulberry } from './world.js';
+import { heightAt, masksAt, mulberry, farmAt, fieldAt } from './world.js';
 import { part, merge, instancedMaterial } from './models.js';
 import { clearings, inField } from './settlements.js';
 
 const CELL = 24;
 const SPACING = 0.68;
 const RADIUS = 90;
-const CAP = { grass: 80000, flower: 9000, bush: 9000, reed: 7000, pebble: 5000 };
+const CAP = { grain: 70000, veg: 12000, grass: 80000, flower: 9000, bush: 9000, reed: 7000, pebble: 5000 };
 
 function models() {
   // một lá = một tam giác mảnh
@@ -27,10 +27,26 @@ function models() {
   ];
   const shrub = new THREE.IcosahedronGeometry(0.26, 0);
   shrub.scale(1, 0.75, 1);
+  // khóm lúa/lúa mì: lá mảnh cao, bông trĩu (màu theo instance: chín vàng hoặc còn xanh)
+  const grain = merge([
+    ...Array.from({ length: 7 }, (_, i) => {
+      const a = i * 2.4, r = 0.05 * (i / 7);
+      return blade(Math.cos(a) * r, Math.sin(a) * r, 0.42 + (i % 3) * 0.05, ((i % 3) - 1) * 0.06, a, i % 2 ? 0xd8d4b0 : 0xc8c4a0);
+    }),
+    ...[0, 2.1, 4.2].map((a) => part(new THREE.ConeGeometry(0.02, 0.1, 4).rotateZ(0.35), 0xe8e0b0, { x: Math.cos(a) * 0.04, y: 0.44, z: Math.sin(a) * 0.04, ry: a })),
+  ]);
+  // rau: búp lá xoè sát đất
+  const leaf = new THREE.OctahedronGeometry(0.09, 0).scale(1.3, 0.45, 0.8);
+  const veg = merge([0, 1.26, 2.5, 3.8, 5.0].map((a) => part(leaf.clone().translate(0.06, 0, 0).rotateZ(-0.35), 0x6aa040, { y: 0.06, ry: a })).concat([part(new THREE.IcosahedronGeometry(0.07, 0), 0x8cc058, { y: 0.09 })]));
   return {
+    grain,
+    veg,
     grass: tuft(9, 0.26, 0.24, 0x9cb452, 0x82a042),
     flower: merge([...bloom(0, 0, 0.24), ...bloom(0.17, 0.09, 0.18), ...bloom(-0.12, 0.14, 0.2), ...bloom(0.04, -0.17, 0.16)]),
-    bush: merge([part(shrub.clone(), 0x4c7a30, { y: 0.15 }), part(shrub.clone().scale(0.7, 0.7, 0.7), 0x63903a, { x: 0.22, y: 0.1, z: 0.06 })]),
+    // bụi: ba bốn chùm tròn lệch nhau, chùm dưới sẫm, chùm trên sáng
+    bush: merge([
+      [0, 0.16, 0, 0.24, 0x4a7a2e], [0.2, 0.11, 0.08, 0.17, 0x568a34], [-0.17, 0.1, -0.06, 0.16, 0x44702a], [0.03, 0.27, -0.02, 0.15, 0x6a9c3e],
+    ].map(([x, y, z, r, c]) => part(new THREE.IcosahedronGeometry(r, 1).scale(1, 0.8, 1), c, { x, y, z }))),
     reed: merge([tuft(9, 0.75, 0.2, 0x9aa656, 0x7d8c40), part(new THREE.CylinderGeometry(0.025, 0.025, 0.14, 4), 0x6e4a2a, { y: 0.66 })]),
     pebble: merge([part(new THREE.DodecahedronGeometry(0.12, 0), 0x9a9286, { y: 0.04, tint: 1 })]),
   };
@@ -99,6 +115,35 @@ export class GroundCover {
           let col = [tint, tint, tint];
           if (m.red > 0.5) col = [1.55 * tint, 1.05 * tint, 0.75 * tint];
           if (m.cold > 0.5) col = [1.25 * tint, 1.3 * tint, 1.7 * tint];
+          // ruộng shader đã vẽ: lúa, lúa mì, rau mọc thẳng theo luống, bờ ruộng để cỏ
+          const slope = Math.hypot(heightAt(x + 0.8, z) - h, heightAt(x, z + 0.8) - h) / 0.8;
+          const f = slope < 0.35 && farmAt(x, z, m) > 0.5 ? fieldAt(x, z) : null;
+          if (f && f.on && f.edge > 0.4) {
+            if (f.fr >= 0.55 && f.fr < 0.8) {
+              if (roll < 0.05) push('grass', x, h - 0.04, z, size * 0.6, col);
+              continue; // ruộng vừa cày
+            }
+            // dồn vào giữa luống sáng (sọc furrow của shader, chu kỳ 1/1.6)
+            const snap = (c) => (Math.floor(c * 1.6) + 0.75) / 1.6;
+            const sx = f.axis === 0 ? snap(x) : x, sz = f.axis === 1 ? snap(z) : z;
+            const hs = heightAt(sx, sz);
+            if (f.fr < 0.55) {
+              const ripe = f.fr < 0.3;
+              const c = ripe ? [1.15 * tint, 0.82 * tint, 0.26 * tint] : [0.34 * tint, 0.78 * tint, 0.2 * tint];
+              const sc = ripe ? 0.9 + size * 0.25 : 0.65 + size * 0.2;
+              // hai khóm mỗi điểm, xếp dọc theo luống
+              for (const o of [-0.17, 0.17]) {
+                const px = f.axis === 0 ? sx : sx + o, pz = f.axis === 1 ? sz : sz + o;
+                push('grain', px, heightAt(px, pz) - 0.03, pz, sc, c);
+              }
+            }
+            else if (roll < 0.7) push('veg', sx, hs - 0.02, sz, 0.8 + size * 0.3, [tint, tint, tint]);
+            continue;
+          }
+          if (f && f.on && roll < 0.6) {
+            push('grass', x, h - 0.04, z, size * 1.2, col);
+            continue;
+          }
           if (flower > 0.45 && roll < 0.42 && m.cold < 0.5) push('flower', x, h - 0.03, z, size, FLOWERS[(Math.floor(x / 17) * 3 + Math.floor(z / 17)) & 3 || (rnd() < 0.5 ? 0 : 4)]);
           else if (roll < 0.74) push('grass', x, h - 0.04, z, size * (1 + m.forest * 0.3), col);
           else if (roll < 0.74 + 0.04 + m.forest * 0.16) push('bush', x, h - 0.05, z, size, col);

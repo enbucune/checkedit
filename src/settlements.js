@@ -36,7 +36,7 @@ function createLampGlow(lamps) {
 }
 
 // kiểu nhà -> mẫu Blender trong models/wonders.glb
-const DETAIL = { house: 'c_house', shop: 'c_shop', longhouse: 'c_longhouse', well: 'c_well', hall: 'bm_hall', pagoda: 'bm_pagoda', wall: 'bm_wall', tower: 'bm_tower', stall: 'bm_stall' };
+const DETAIL = { adobe: 'c_adobe', garden: 'c_garden', lamp: 'c_lamp', cart: 'c_cart', crates: 'c_crates', house: 'c_house', shop: 'c_shop', longhouse: 'c_longhouse', well: 'c_well', hall: 'bm_hall', pagoda: 'bm_pagoda', wall: 'bm_wall', tower: 'bm_tower', stall: 'bm_stall' };
 const DETAIL_NEAR = 42;
 const CHUNK = 48;
 
@@ -80,6 +80,7 @@ export function createSettlements() {
     const placed = [];
     const free = (x, z, r) => placed.every((p) => Math.hypot(p.x - x, p.z - z) > p.r + r);
     const roof = () => st.roofs[(rnd() * st.roofs.length) | 0];
+    const prng = mulberry(2600 + ci); // đồ vật cạnh nhà, tách riêng để không xô lệch bố cục phố
 
     // công trình trung tâm
     if (dry(cx, cz)) {
@@ -121,6 +122,14 @@ export function createSettlements() {
         if (kind === 'longhouse' && !free(x, z, 1.3)) continue;
         add(kind, x, heightAt(x, z) - 0.06, z, -base + (rnd() < 0.5 ? 0 : Math.PI / 2), s, kind === 'house' ? sy : s, s, type === 'tent' ? 0xeadcc0 : roof());
         placed.push({ x, z, r: 0.6 });
+        // thùng, chum, xe kéo dựng sát hồi nhà
+        const roll = prng();
+        if (type === 'house' && roll < 0.16) {
+          const side = prng() < 0.5 ? 1 : -1, rot = -base + (prng() < 0.5 ? 0 : Math.PI / 2);
+          const ox = Math.cos(-rot) * 0.8 * side, oz = Math.sin(-rot) * 0.8 * side;
+          const px = x + ox, pz = z + oz;
+          if (dry(px, pz) && free(px, pz, 0.3)) add(roll < 0.05 ? 'cart' : 'crates', px, heightAt(px, pz) - 0.02, pz, rot + prng() * 0.6 - 0.3, 1, 1, 1, 0xffffff);
+        }
         if (type === 'house' && rnd() < 0.16) chimneys.push({ x, y: heightAt(x, z) + sy * 1.15, z, p: rnd() * 10 });
       }
     }
@@ -269,7 +278,7 @@ export function createSettlements() {
   const farSwap = { value: new THREE.Vector2(0, 1e9) };
   const matSwap = instancedMaterial({ build: true, swap: farSwap });
   const smallMatSwap = instancedMaterial({ fadeStart: 260, fadeEnd: 340, build: true, swap: farSwap });
-  const SMALL = new Set(['redlamp', 'crop', 'lamp', 'well', 'stall', 'fence', 'hay', 'garden']);
+  const SMALL = new Set(['cart', 'crates', 'redlamp', 'crop', 'lamp', 'well', 'stall', 'fence', 'hay', 'garden']);
   const TILE = 420;
   const smallMeshes = [];
   let boats = null, blades = null, flagMesh = null;

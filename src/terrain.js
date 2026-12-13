@@ -136,6 +136,8 @@ ${cloudShadowGLSL}
 float n1(vec2 p) { return texture(uNoise, p / 256.0).r; }
 float n2(vec2 p) { return texture(uNoise, p / 256.0).b; }
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+// ngẫu nhiên theo ô đọc thẳng bảng nhiễu: JS (world.cellHash) ra đúng cùng giá trị
+float cellHash(vec2 c) { return texelFetch(uNoise, ivec2(mod(c, 256.0)), 0).g; }
 vec3 srgb(float r, float g, float b) { return pow(vec3(r, g, b) / 255.0, vec3(2.2)); }
 
 float detailH(vec2 p) {
@@ -197,13 +199,13 @@ void main() {
     vec2 warp = vec2(n1(p * 0.07), n2(p * 0.07)) * 5.0;
     vec2 fp = (p + warp) / vec2(5.5, 4.0);
     vec2 cellId = floor(fp);
-    float fr = hash(cellId);
+    float fr = cellHash(cellId);
     vec3 crop = fr < 0.3 ? srgb(196.0, 170.0, 84.0) : fr < 0.55 ? srgb(108.0, 150.0, 56.0) : fr < 0.8 ? srgb(150.0, 120.0, 78.0) : srgb(160.0, 176.0, 80.0);
     vec2 edgeD = min(fract(fp), 1.0 - fract(fp)) * vec2(5.5, 4.0);
     float hedge = 1.0 - smoothstep(0.1, 0.35, min(edgeD.x, edgeD.y));
     float furrow = 0.92 + 0.16 * step(0.5, fract((fr > 0.5 ? p.x : p.y) * 1.6)) * nearK;
     crop = mix(crop * furrow, srgb(70.0, 90.0, 40.0), hedge * 0.7);
-    albedo = mix(albedo, crop, farmZone * step(0.2, hash(cellId + 7.0)));
+    albedo = mix(albedo, crop, farmZone * step(0.2, cellHash(cellId + 7.0)));
   }
 
   float band = on(red + desert) ? n1(vec2(meters * 0.012, macro * 3.0)) : 0.0;
@@ -298,13 +300,19 @@ void main() {
     float core = cap ? ci.w + 0.4 : 6.5;
     float inner = 1.0 - smoothstep(core - 0.5, core + 0.5, best + jag);
     // đất nện, chỗ đậm chỗ nhạt, vá cỏ ở chỗ ít người qua
-    vec3 earth = mix(srgb(158.0, 138.0, 98.0), srgb(132.0, 124.0, 80.0), smoothstep(0.4, 0.75, n1(p * 0.45 + 3.0)));
-    earth = mix(earth, srgb(98.0, 122.0, 58.0), smoothstep(0.58, 0.8, n2(p * 0.9 + 7.0)) * 0.7);
+    vec3 earth = mix(srgb(140.0, 124.0, 90.0), srgb(122.0, 116.0, 78.0), smoothstep(0.4, 0.75, n1(p * 0.45 + 3.0)));
+    // đám cỏ mọc lại ở chỗ ít người qua, sỏi lấm tấm, vệt ẩm sẫm
+    earth = mix(earth, srgb(92.0, 120.0, 56.0), smoothstep(0.52, 0.72, n2(p * 0.9 + 7.0)) * 0.8);
+    earth = mix(earth, srgb(84.0, 110.0, 50.0), smoothstep(0.62, 0.7, n1(p * 3.1 + 2.0)) * 0.5 * nearK);
+    earth *= 1.0 - smoothstep(0.7, 0.78, n2(p * 7.0)) * 0.22 * nearK;
+    earth *= 1.0 - smoothstep(0.55, 0.8, n1(p * 0.21 + 9.0)) * 0.12;
+    // thành sa mạc: cát nện vàng thay cho đất cỏ
+    earth = mix(earth, srgb(204.0, 168.0, 112.0) * (0.9 + fine * 0.2), desert);
     float outskirts = smoothstep(cap ? 30.0 : 19.0, cap ? 40.0 : 28.0, best + jag * 4.0);
     albedo = mix(albedo, earth * (0.86 + fine * 0.28), town * (1.0 - inner) * (1.0 - outskirts) * 0.85);
     // phố: mặt đá lát giữa hai rãnh nước, ra ngoại ô thành đường đất sáng màu
     float street = 1.0 - smoothstep(0.5, 0.8, min(sd.x, sd.y));
-    lane = street * town * (1.0 - outskirts) * (1.0 - inner) * step(core * 0.5, best);
+    lane = street * town * (1.0 - outskirts) * (1.0 - inner) * step(core * 0.5, best) * (1.0 - desert * 0.6);
     paved = inner * town * (1.0 - desert * 0.6);
   }
   if (paved > 0.0) {
@@ -316,9 +324,13 @@ void main() {
     albedo = mix(albedo, stone, paved * 0.85);
   }
   if (lane > 0.0) {
-    vec3 grit = srgb(186.0, 168.0, 130.0) * (0.86 + fine * 0.26);
+    vec3 grit = srgb(176.0, 160.0, 124.0) * (0.86 + fine * 0.26);
     grit *= 1.0 - smoothstep(0.62, 0.8, n1(p * 6.0)) * 0.25 * nearK;
     albedo = mix(albedo, grit, lane * 0.8);
+    // mép phố sẫm như nét vẽ, hai vệt bánh xe giữa phố
+    float rim = lane * (1.0 - lane) * 4.0;
+    albedo *= 1.0 - rim * 0.28 * nearK;
+    albedo *= 1.0 - smoothstep(0.88, 0.99, lane) * smoothstep(0.4, 0.9, n1(p * 1.3)) * 0.12 * nearK;
   }
 
   // mép đường lởm chởm, sỏi và vết bánh xe
