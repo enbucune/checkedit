@@ -18,15 +18,23 @@ function models() {
   const cobble = merge([0, 1, 2, 3].map((i) => part(new THREE.DodecahedronGeometry(0.1 + (i % 2) * 0.06, 0).scale(1, 0.55, 0.85), 0x8e887c, { x: Math.cos(i * 1.9) * 0.22, z: Math.sin(i * 1.9) * 0.22, y: 0.03, tint: 1 })));
   const step = flat(0.28, 0x9a948a, { y: 0.03 });
   const dock = merge([part(new THREE.BoxGeometry(1, 0.06, 1.4), 0x7a5232, { y: 0.02, z: 1.6 }), part(new THREE.BoxGeometry(1.2, 0.12, 0.8), 0x9a948a, { y: 0.03, z: 0.5 })]);
-  const wheel = merge([part(new THREE.TorusGeometry(0.9, 0.04, 4, 16), 0xb8a060, { y: 0.95, z: 0.6 })]);
+  const wheel = merge([part(new THREE.BoxGeometry(0.06, 1.1, 0.06), 0x4a3020, { y: 0.45, z: 0.35 }), part(new THREE.BoxGeometry(0.06, 1.1, 0.06), 0x4a3020, { y: 0.45, z: 0.85 })]);
   const sampan = merge([part(new THREE.SphereGeometry(0.5, 8, 4, 0, TAU, Math.PI / 2, Math.PI / 2).scale(2.2, 0.5, 0.9), 0x5a4030, { y: 0.2 })]);
   const trap = merge([part(new THREE.ConeGeometry(0.18, 0.7, 8).rotateZ(Math.PI / 2.4), 0xb8a060, { y: 0.05 })]);
-  const camp = merge([part(new THREE.IcosahedronGeometry(0.15, 0), 0xff9a30, { y: 0.2, glow: 1 })]);
+  const camp = merge([part(new THREE.CylinderGeometry(0.35, 0.35, 0.08, 9), 0x8a8478, { y: 0.04 })]);
   const lamp = merge([part(new THREE.ConeGeometry(0.14, 0.12, 8), 0xf6b0c8, { y: 0.06, tint: 1 }), part(new THREE.SphereGeometry(0.03, 6, 4), 0xffc860, { y: 0.15, glow: 1 })]);
-  return { lily, cobble, step, dock, wheel, sampan, trap, camp, lamp };
+  // bánh guồng và ngọn lửa tách riêng để chuyển động (gốc ở tâm trục / đáy lửa)
+  const rim = merge([part(new THREE.TorusGeometry(0.9, 0.05, 4, 16), 0xb8a060)]);
+  const flame = merge([part(new THREE.ConeGeometry(0.12, 0.4, 6), 0xff9a30, { y: 0.2, glow: 1 })]);
+  // guồng có việc: nước gáo đổ vào máng, chảy vào bờ xuống ruộng mạ; bọt nơi gáo quẫy
+  const spill = merge([part(new THREE.BoxGeometry(0.12, 0.16, 0.03), 0xbfe8ff, { y: -0.08, z: -0.1 })]);
+  const flow = merge([part(new THREE.BoxGeometry(0.17, 0.02, 3.1), 0x7cc8f0, { y: 1.35, z: -1.1 })]);
+  const foam = merge([part(new THREE.CircleGeometry(0.5, 10).rotateX(-Math.PI / 2), 0xffffff, { y: 0.01 })]);
+  const paddy = merge([part(new THREE.BoxGeometry(1.8, 0.04, 1.8), 0x6aa8c0, { y: 0.05 }), part(new THREE.BoxGeometry(2, 0.14, 0.14), 0x7a6040, { y: 0.06, z: 0.95 })]);
+  return { lily, cobble, step, dock, wheel, rim, spill, flow, foam, paddy, sampan, trap, camp, flame, lamp };
 }
 
-const CAPS = { lily: 700, cobble: 900, step: 260, dock: 40, wheel: 24, sampan: 50, trap: 120, camp: 30, lamp: 400 };
+const CAPS = { spill: 24, flow: 24, foam: 24, paddy: 24, rim: 24, flame: 30, lily: 700, cobble: 900, step: 260, dock: 40, wheel: 24, sampan: 50, trap: 120, camp: 30, lamp: 400 };
 const PETAL = [0xffffff, 0xffc0d8, 0xfff0a0];
 const STONE = [0xffffff, 0xe6e0d8, 0xd4ccc0, 0xf2eee6];
 
@@ -99,7 +107,16 @@ export function planRiverCell(cx, cz, ctx = {}, land = { heightAt, masksAt }) {
     else if (focal < 0.55) {
       // guồng đứng ở mép nước, mặt bánh xe song song dòng chảy, gáo dưới nhúng xuống sông
       const wx = x + Math.sin(yaw) * 1.4, wz = z + Math.cos(yaw) * 1.4;
-      put('wheel', wx, wz, { yaw, s: 1 + rnd() * 0.25, y: land.heightAt(wx, wz) - 0.3 });
+      const s = 1 + rnd() * 0.25, y = land.heightAt(wx, wz) - 0.3;
+      if (put('wheel', wx, wz, { yaw, s, y })) {
+        const base = items.at(-1);
+        for (const type of ['rim', 'spill', 'flow', 'foam']) items.push({ ...base, type });
+        // ruộng mạ nhận nước ở cuối máng (3,6 đơn vị vào trong bờ theo hệ của guồng)
+        const px = wx - Math.sin(yaw) * 3.6 * s, pz = wz - Math.cos(yaw) * 3.6 * s;
+        const ph = land.heightAt(px, pz);
+        if (ph - y < 1.1 && land.masksAt(px, pz).river < 0.1 && land.masksAt(px, pz).road < 0.2 && !blocked(px, pz, 1.3))
+          items.push({ type: 'paddy', x: px, y: ph - 0.04, z: pz, yaw, s, tint: 1 });
+      }
     }
     else if (focal < 0.75) {
       // thuyền nan đậu ngay mép nước, dọc theo dòng
@@ -107,7 +124,7 @@ export function planRiverCell(cx, cz, ctx = {}, land = { heightAt, masksAt }) {
       put('sampan', bx, bz, { yaw: yaw + Math.PI / 2, s: 0.9 + rnd() * 0.2, y: land.heightAt(bx, bz) - 0.12 });
     } else if (focal < 0.85) {
       const bx = x - Math.sin(yaw) * 2.5, bz = z - Math.cos(yaw) * 2.5;
-      if (land.masksAt(bx, bz).river < 0.12 && !blocked(bx, bz, 1.2)) put('camp', bx, bz, { s: 1 });
+      if (land.masksAt(bx, bz).river < 0.12 && !blocked(bx, bz, 1.2) && put('camp', bx, bz, { s: 1 })) items.push({ ...items.at(-1), type: 'flame' });
     }
     break;
   }
@@ -116,7 +133,8 @@ export function planRiverCell(cx, cz, ctx = {}, land = { heightAt, masksAt }) {
 
 export class Riverside extends CellScatter {
   constructor(settlements, blend = {}) {
-    super({ name: 'Riverside', geos: models(), blend, swap: { dock: 'rDock', wheel: 'rWheel', sampan: 'rSampan', trap: 'rTrap', camp: 'rCamp', lamp: 'rLamp' }, caps: CAPS, cell: CELL, range: 84, fade: 58 });
+    super({ name: 'Riverside', geos: models(), blend, swap: { spill: 'rSpill', flow: 'rFlow', foam: 'rFoam', paddy: 'rPaddy', rim: 'rWheelRim', flame: 'rFlame', dock: 'rDock', wheel: 'rWheel', sampan: 'rSampan', trap: 'rTrap', camp: 'rCamp', lamp: 'rLamp' }, caps: CAPS, cell: CELL, range: 84, fade: 58,
+      anim: { rim: { pivot: [0, 0.95, 0.6], spin: -0.9 }, spill: { pivot: [0, 1.85, 0.6], pulse: 0.35 }, foam: { pivot: [0, 0.3, 0.6], spinY: 0.6 }, flame: { pulse: 0.18 } } });
     this.ctx = { clearings: settlements.clearings, towns: settlements.sites };
   }
 

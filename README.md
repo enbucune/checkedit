@@ -52,7 +52,16 @@ Khi bay sát đất (dưới khoảng 80 đơn vị), bốn lớp đồ vật đ
 
 ![Mẫu ven sông](tools/blender/river.png)
 
-Bờ nước, núi cao và ven sông dùng chung khung `src/scatter.js` (rải theo ô quanh camera, dựng dần trong 2,5 ms mỗi khung hình) và
+- **Guồng nước có việc**: bánh guồng quay, gáo múc nước đổ vào máng tre, máng dẫn qua bờ xuống ruộng mạ ngập nước;
+  bọt trắng quẫy dưới chân guồng. Lửa trại phập phồng.
+- **Đầm lầy và đồng tuyết** (`src/wetlands.js`): gốc mục, cây chết đứng trong nước, sậy, nấm phát sáng về đêm,
+  ếch trên lá súng, vũng rêu, cầu ván, chòi trên cọc; đụn tuyết, thông nhỏ phủ tuyết, đá phủ tuyết, băng treo,
+  vết chân thú, người tuyết, xe trượt bỏ lại, lửa trại bỏ hoang. Mẫu Blender `public/models/wetland.glb`
+  (`tools/blender/wetland.py`).
+
+![Mẫu đầm lầy và đồng tuyết](tools/blender/wetland.png)
+
+Bờ nước, núi cao, ven sông, đầm lầy dùng chung khung `src/scatter.js` (rải theo ô quanh camera, dựng dần trong 2,5 ms mỗi khung hình) và
 mẫu Blender `public/models/shore.glb` (`tools/blender/shore.py`).
 
 ![Mẫu bờ biển và núi cao](tools/blender/shore.png)

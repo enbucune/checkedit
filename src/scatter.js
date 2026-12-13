@@ -19,7 +19,10 @@ export function relief(x, z, r, land = { heightAt }) {
 }
 
 export class CellScatter {
-  constructor({ name, geos, blend = {}, swap = {}, caps, cell = 20, range = 90, fade = 64, sway = 0 }) {
+  // anim: { loại: { pivot: [x,y,z] (tâm quay trong hệ của mẫu), spin: rad/giây quanh trục Z, spinY: quanh trục đứng, pulse: biên độ phập phồng } }
+  constructor({ name, geos, blend = {}, swap = {}, caps, cell = 20, range = 90, fade = 64, sway = 0, anim = {} }) {
+    this.anim = anim;
+    this.live = {};
     this.group = new THREE.Group();
     this.group.name = name;
     this.cell = cell;
@@ -79,15 +82,18 @@ export class CellScatter {
         this._m.toArray(mats, i * 16);
         this._c.set(it.color ?? 0xffffff).multiplyScalar(it.tint ?? 1).toArray(cols, i * 3);
       });
-      batches[type] = { mats, cols, n: list.length };
+      // vật chuyển động: giữ vị trí, hướng, cỡ để dựng lại ma trận mỗi khung hình
+      const params = this.anim[type] ? new Float32Array(list.flatMap((it) => [it.x, it.y, it.z, it.yaw || 0, it.s ?? 1])) : null;
+      batches[type] = { mats, cols, n: list.length, params };
     }
     return batches;
   }
 
-  update(camera) {
+  update(camera, time = performance.now() / 1000) {
     const { x, y, z } = camera.position;
     this.group.visible = y - Math.max(0, heightAt(x, z)) < this.range;
     if (!this.group.visible) return;
+    this.animate(time);
     const cx = Math.floor(x / this.cell), cz = Math.floor(z / this.cell);
     const moved = cx !== this.cx || cz !== this.cz;
     if (moved) {
@@ -106,6 +112,7 @@ export class CellScatter {
       this.cache.set(k, this.buildCell(i, j));
     }
     for (const mesh of Object.values(this.meshes)) mesh.count = 0;
+    for (const t in this.anim) this.live[t] = [];
     for (const k of this.wanted) {
       const b = this.cache.get(k);
       if (!b) continue;
@@ -115,6 +122,7 @@ export class CellScatter {
         if (n <= 0) continue;
         mesh.instanceMatrix.array.set(mats.subarray(0, n * 16), mesh.count * 16);
         mesh.instanceColor.array.set(cols.subarray(0, n * 3), mesh.count * 3);
+        if (b[type].params) this.live[type].push(b[type].params.subarray(0, n * 5));
         mesh.count += n;
       }
     }
@@ -123,6 +131,30 @@ export class CellScatter {
       if (!mesh.visible) continue;
       mesh.instanceMatrix.needsUpdate = true;
       mesh.instanceColor.needsUpdate = true;
+    }
+    this.animate(time);
+  }
+
+  // dựng lại ma trận cho vật quay (bánh guồng) hoặc phập phồng (ngọn lửa)
+  animate(time) {
+    const m = this._m, q = this._q, e = this._e, v = this._v, sc = this._s;
+    const local = this._local || (this._local = new THREE.Matrix4());
+    for (const type in this.anim) {
+      const mesh = this.meshes[type], parts = this.live[type];
+      if (!mesh || !parts?.length) continue;
+      const { pivot = [0, 0, 0], spin = 0, spinY = 0, pulse = 0 } = this.anim[type];
+      let i = 0;
+      for (const p of parts)
+        for (let k = 0; k < p.length; k += 5, i++) {
+          const [px, py, pz, yaw, s] = [p[k], p[k + 1], p[k + 2], p[k + 3], p[k + 4]];
+          const phase = px * 0.37 + pz * 0.61;
+          const f = pulse ? 1 + pulse * (Math.sin(time * 9 + phase) * 0.6 + Math.sin(time * 23 + phase * 3) * 0.4) : 1;
+          m.compose(v.set(px, py, pz), q.setFromEuler(e.set(0, yaw, 0)), sc.set(s, s, s));
+          local.compose(v.set(pivot[0], pivot[1], pivot[2]), q.setFromEuler(e.set(0, spinY ? spinY * time + phase : 0, spin ? spin * time + phase : 0)), sc.set(1, f, 1));
+          m.multiply(local);
+          m.toArray(mesh.instanceMatrix.array, i * 16);
+        }
+      mesh.instanceMatrix.needsUpdate = true;
     }
   }
 }

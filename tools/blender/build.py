@@ -6,7 +6,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 from lib import *
 from preview import preview
 import temple
-import ruin, village, tree, harbor, city, accents, coast, grotto, ravine, hamlets, biomes, fauna, props, shore, river
+import ruin, village, tree, harbor, city, accents, coast, grotto, ravine, hamlets, biomes, fauna, props, shore, river, wetland
 
 argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
 names = argv[0].split(',') if argv and not argv[0].startswith('--') else []
@@ -21,7 +21,7 @@ for mod in (ruin, village, tree, harbor, city):
         BUILDERS.update(getattr(mod, 'BUILDERS', {}))
         FINISH.update(getattr(mod, 'FINISH', {}))
 
-packs = {module.__name__: module.BUILDERS for module in (hamlets, ravine, grotto, biomes, fauna, props, shore, river)}
+packs = {module.__name__: module.BUILDERS for module in (hamlets, ravine, grotto, biomes, fauna, props, shore, river, wetland)}
 packs['accents'] = {**accents.BUILDERS, **coast.BUILDERS}
 if len(names) == 1 and names[0] in packs:
     BUILDERS = packs[names[0]]
