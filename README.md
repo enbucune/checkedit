@@ -84,6 +84,12 @@ Khi bay sát đất (dưới khoảng 80 đơn vị), bốn lớp đồ vật đ
 - **Sinh vật nhỏ** (`src/critters.js`, do Antigravity viết): bướm và ong trên đồng hoa, chuồn chuồn trên mặt nước,
   cá nhảy khỏi sông hồ kèm vòng sóng và tia nước, vịt mẹ dắt vịt con với vệt sóng chữ V; ban đêm chỉ còn cá nhảy.
 
+- **Tre và bách anime**: gần camera, khóm tre có đốt sáng, cành nhỏ và lá mũi mác rủ; cây bách thuôn như ngọn lửa
+  ghép từ các chùm phồng (`cGenBamboo`, `cGenCypress`).
+- **Lối lên đền** (`src/sacred.js`, do Antigravity viết): trên đồi rừng, chuỗi cổng torii đỏ nối nhau lên dốc,
+  bậc đá phủ rêu, hai hàng đèn đá sáng đêm, tượng jizo đội mũ yếm đỏ, cây thiêng quấn dây shimenawa, bảng ema,
+  hồ rửa tay có gáo tre, hòn đá thiêng buộc thừng.
+
 Bờ nước, núi cao, ven sông, đầm lầy dùng chung khung `src/scatter.js` (rải theo ô quanh camera, dựng dần trong 2,5 ms mỗi khung hình) và
 mẫu Blender `public/models/shore.glb` (`tools/blender/shore.py`).
 

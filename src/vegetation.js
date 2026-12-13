@@ -10,7 +10,7 @@ const RADIUS = 440;
 const NEAR = 100; // trong khoảng này dùng mô hình chi tiết
 const CLOSE = 62; // ô gần hơn nữa dùng cây anime dựng trên khung cành TreeGen (public/models/treegen.glb)
 // cây sát camera: loại → mẫu Blender; bạch dương và liễu là biến thể của cây lá rộng, ở xa vẽ như 'broad'
-const GEN = { broad: 'cGenBroad', maple: 'cGenMaple', blossom: 'cGenBlossom', pine: 'cGenPine', snowPine: 'cGenSnowPine', palm: 'cGenPalm', birch: 'cGenBirch', willow: 'cGenWillow' };
+const GEN = { broad: 'cGenBroad', maple: 'cGenMaple', blossom: 'cGenBlossom', pine: 'cGenPine', snowPine: 'cGenSnowPine', palm: 'cGenPalm', bamboo: 'cGenBamboo', cypress: 'cGenCypress', birch: 'cGenBirch', willow: 'cGenWillow' };
 const BASE = { birch: 'broad', willow: 'broad' };
 const CLOSE_CAP = 6000;
 const CAP = { pine: 56000, snowPine: 26000, broad: 68000, palm: 10000, cactus: 3000, rock: 10000, blossom: 7000, maple: 9000, bamboo: 7000, cypress: 14000, giant: 1500 };

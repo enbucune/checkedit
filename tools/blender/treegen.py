@@ -337,10 +337,68 @@ def cabbage():
     return a
 
 
+def bamboo():
+    """Khóm tre anime: thân cong nhẹ có đốt sáng, cành nhỏ ở nửa trên, chùm lá mảnh hình mũi mác rủ xuống."""
+    a = Asset('cGenBamboo')
+    rng = Random(41)
+    for i in range(9):
+        ang = TAU * i / 9 + rng.uniform(-.3, .3)
+        r0 = rng.uniform(.03, .2)
+        x0, z0 = cos(ang) * r0, sin(ang) * r0
+        h = rng.uniform(1.5, 2.3)
+        lean = rng.uniform(.1, .35)
+        pts = [Vector((x0 + cos(ang) * lean * (k / 6) ** 2, h * k / 6, z0 + sin(ang) * lean * (k / 6) ** 2)) for k in range(7)]
+        col = rng.choice([0x8ab048, 0x7aa040, 0x9cbc58])
+        a.tube([tuple(p) for p in pts], [.032, .03, .028, .025, .02, .014, .006], col, rseg=6)
+        for k in range(1, 6):  # đốt tre
+            a.torus(.03 - k * .003, .006, mix(col, 0xe8f0c0, .4), T(*pts[k]) @ R(rx=pi / 2), seg=8, rseg=3, smooth=False)
+        for k in range(3, 7):
+            p = pts[k]
+            for j in range(3):
+                b = rng.uniform(0, TAU)
+                L = rng.uniform(.18, .3)
+                tip = p + Vector((cos(b) * L, rng.uniform(-.02, .08), sin(b) * L))
+                a.tube([tuple(p), tuple(p.lerp(tip, .5) + Vector((0, .03, 0))), tuple(tip)], [.006, .004, .002], col, rseg=3, smooth=False)
+                for m in range(4):  # lá mũi mác rủ
+                    c = Vector(p).lerp(tip, .45 + m * .18)
+                    la = b + rng.uniform(-1.2, 1.2)
+                    d = Vector((cos(la), 0, sin(la)))
+                    side = Vector((-d.z, 0, d.x))
+                    lc = rng.choice([0x6aa840, 0x7cb848, 0x5a9838])
+                    def fn(u, v, c=c, d=d, side=side):
+                        q = c + d * (.16 * u) + Vector((0, -.07 * u * u, 0))
+                        w = .025 * sin(pi * min(1, u * 1.15 + .05))
+                        return tuple(q + side * (v - .5) * w * 2)
+                    a.surface(fn, 3, 1, lc, smooth=False)
+    return a
+
+
+def cypress():
+    """Cây bách anime: thân thẳng, tán thuôn như ngọn lửa ghép từ các chùm phồng xoắn lên, ngọn nhọn."""
+    a = Asset('cGenCypress')
+    rng = Random(43)
+    a.cyl(.035, .06, .5, 0x5a4030, T(0, .25), seg=7)
+    H = 2.1
+    n = 26
+    for k in range(n):
+        t = k / (n - 1)
+        y = .38 + t * (H - .5)
+        rad = .2 * sin(pi * (.1 + .9 * t) ** .75) * (1 - t * .45) + .04
+        ang = k * 2.4
+        off = rad * .5
+        col = mix(0x1e4428, 0x4e8040, t * .85)
+        r = rad * (.95 if k % 2 else .8)
+        puff(a, rng, (cos(ang) * off, y, sin(ang) * off), (r, r * 1.4, r), col, sub=2, lumps=.15)
+    # lõi thuôn liền mạch để tán không thủng
+    a.lathe([(.001, .36), (.09, .5), (.12, .9), (.1, 1.4), (.05, 1.85), (.001, H + .05)], 0x24482c, seg=10)
+    return a
+
+
 BUILDERS = {'cGenBroad': broad, 'cGenMaple': maple, 'cGenBlossom': blossom, 'cGenPine': pine, 'cGenSnowPine': snow_pine,
             'cGenPalm': coconut, 'cGenBirch': birch, 'cGenWillow': willow,
             'cGenBush': bush, 'cGenAzalea': azalea, 'cGenFlowers': flower_patch,
-            'cGenGrain': grain, 'cGenVeg': cabbage}
+            'cGenGrain': grain, 'cGenVeg': cabbage,
+            'cGenBamboo': bamboo, 'cGenCypress': cypress}
 
 
 # tán lá mềm (không cạnh sắc), thân cành giữ cạnh
