@@ -327,7 +327,7 @@ class Roof:
     def corner(self, k, t):
         return self.side(k, 0.0, t)
 
-def roof(A, R, col, M=None, ridge_col=None, tile=0.07, tile_w=0.34, nv=9, thick=0.22, ends=True, finial=None):
+def roof(A, R, col, M=None, ridge_col=None, tile=0.07, tile_w=0.34, nv=9, thick=0.22, ends=True, finial=None, orn=None, flag=''):
     ridge_col = ridge_col if ridge_col is not None else col
     for k in range(4):
         L = 2 * (R.a if k % 2 == 0 else R.b)
@@ -337,11 +337,11 @@ def roof(A, R, col, M=None, ridge_col=None, tile=0.07, tile_w=0.34, nv=9, thick=
             p = R.side(k, u, v)
             p.y += tile * abs(math.sin(u * n * math.pi)) * (1 - 0.7 * v)
             return tuple(p)
-        A.surface(fn, nu, nv, col, M, thick=thick, smooth=False)
+        A.surface(fn, nu, nv, col, M, thick=thick, smooth=False, flag=flag)
     # sống mái góc (bờ dải) và đầu đao cuộn, cỡ theo độ lớn mái
-    sc = max(0.45, min(1.0, R.H / 2.6))
+    sc = orn if orn is not None else max(0.45, min(1.0, R.H / 2.6))
     for k in range(4):
-        pts = [R.corner(k, i / 10) + Vector((0, 0.1, 0)) for i in range(11)]
+        pts = [R.corner(k, i / 10) + Vector((0, 0.1 * sc, 0)) for i in range(11)]
         A.tube(pts, [(0.15 - 0.05 * i / 10) * sc for i in range(11)], ridge_col, M, rseg=6)
         c = pts[0]
         d = Vector((c.x, 0, c.z)).normalized()

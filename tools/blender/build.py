@@ -6,7 +6,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 from lib import *
 from preview import preview
 import temple
-import ruin, village
+import ruin, village, tree, harbor
 
 argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
 names = argv[0].split(',') if argv and not argv[0].startswith('--') else []
@@ -16,7 +16,7 @@ noao = '--noao' in argv
 
 BUILDERS = {'goldHall': temple.gold_hall, 'gateHall': temple.gate_hall, 'pavilion': temple.pavilion, 'lion': temple.lion}
 FINISH = {}
-for mod in (ruin, village):
+for mod in (ruin, village, tree, harbor):
     if mod:
         BUILDERS.update(getattr(mod, 'BUILDERS', {}))
         FINISH.update(getattr(mod, 'FINISH', {}))
@@ -30,11 +30,11 @@ for n in names or BUILDERS:
     tris = sum(len(p.vertices) - 2 for p in ob.data.polygons)
     print(f'BUILT {n} tris={tris}')
     for o in built:
-        o.hide_render = True
+        o.hide_render = not ('Leaf' in n and o.name == n.replace('Leaf', 'Wood'))
     built.append(ob)
     if want_preview:
         views = [tuple(map(float, os.environ.get('VIEW', '0.75,-1.15,0.5').split(','))), (-0.9, 0.9, 0.45)]
-        preview([ob], os.path.join(out, f'{n}.png'), size=820, views=views, dist=float(os.environ.get('DIST', '0.85')))
+        preview([o for o in built if not o.hide_render], os.path.join(out, f'{n}.png'), size=820, views=views, dist=float(os.environ.get('DIST', '0.85')))
 for o in built:
     o.hide_render = False
 if export:

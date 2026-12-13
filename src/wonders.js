@@ -366,7 +366,7 @@ export function createWonders(settlements, blend = {}) {
   }
   const kit = createSiteKit(settlements, geos, group, (type) => matOf[type] || mats.plain);
   const def = (key, geo, mat = 'plain') => {
-    geos[key] = geo;
+    geos[key] = blend[key] || geo;
     matOf[key] = mats[mat];
     return key;
   };
@@ -485,6 +485,14 @@ export function createWonders(settlements, blend = {}) {
       const trees = [[-20, 10, 1.3, 0], [19, 12, 1.15, 1], [-23, -6, 1.0, 2], [22, -6, 1.05, 3], [12, 27, 0.9, 4], [-14, 25, 0.95, 5]];
       trees.forEach(([lx, lz, sc, i]) => {
         const purple = i === 1;
+        if (blend[`banyanWood${i % 3}`]) {
+          // cây đa dựng trong Blender: ba dáng cây, lá nhuộm xanh hoặc tím theo instance
+          def(`banyanWood${i % 3}`, blend[`banyanWood${i % 3}`]);
+          def(`banyanLeaf${i % 3}`, blend[`banyanLeaf${i % 3}`], 'leaf');
+          put(`banyanWood${i % 3}`, lx, lz, { lift: -0.3, rot: i, s: sc });
+          put(`banyanLeaf${i % 3}`, lx, lz, { lift: -0.3, rot: i, s: sc, c: purple ? 0xa070e0 : pick([0x4c8a3a, 0x569a40, 0x447e34]) });
+          return;
+        }
         const t = bigTree(700 + i, { h: 13 * sc, spread: 10 * sc, trunk: 1.25 * sc, vines: 46, leaf: purple ? [0x9a5ad8, 0xb478e8, 0x7a48b8] : [0x3f7a34, 0x4c8a3a, 0x356a2e, 0x5a8a3a] });
         def(`ruin_wood${i}`, t.wood);
         def(`ruin_leaf${i}`, t.leaf, 'leaf');
@@ -722,9 +730,9 @@ export function createWonders(settlements, blend = {}) {
         }
         if (m.main && isTree) {
           // cổ thụ khổng lồ trên đỉnh: tán ô rộng, rễ rủ qua mép núi
-          const t = bigTree(4242, { h: 30, spread: 22, trunk: 3.3, roots: 14, vines: 90, layers: 4, leaf: [0x4a9a3a, 0x5aaa44, 0x3e8a32, 0x68b84c] });
+          const t = blend.tree_giantWood ? { wood: null, leaf: null } : bigTree(4242, { h: 30, spread: 22, trunk: 3.3, roots: 14, vines: 90, layers: 4, leaf: [0x4a9a3a, 0x5aaa44, 0x3e8a32, 0x68b84c] });
           h.add(def('tree_giantWood', t.wood), mx, M.top - 0.4, mz, 0.4, 1);
-          h.add(def('tree_giantLeaf', t.leaf, 'leaf'), mx, M.top - 0.4, mz, 0.4, 1);
+          h.add(def('tree_giantLeaf', t.leaf, 'leaf'), mx, M.top - 0.4, mz, 0.4, 1, blend.tree_giantLeaf ? 0x5aa844 : 0xffffff);
           for (let k = 0; k < 9; k++) {
             const a = (k / 9) * TAU + 0.2, e = M.R(a);
             // rễ bò trên mặt đất tới mép vách rồi bám vách buông xuống, nhỏ dần
@@ -794,7 +802,7 @@ export function createWonders(settlements, blend = {}) {
   }
 
   const meshes = {};
-  for (const type of new Set(actors.map((a) => a.type))) meshes[type] = kit.mover(geos[type], type === 'bm_boat' ? mats.build : mats.plain, actors.filter((a) => a.type === type).length);
+  for (const type of new Set(actors.map((a) => a.type))) meshes[type] = kit.mover(geos[type], type === 'bm_boat' && !blend.bm_boat ? mats.build : mats.plain, actors.filter((a) => a.type === type).length);
 
   function update(time, camera) {
     const cam = camera.position;
