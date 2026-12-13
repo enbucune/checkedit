@@ -479,7 +479,7 @@ export function planRoadCell(cx, cz, ctx = {}, land = { heightAt, masksAt }) {
     if (bestSpot && signpostCount < 1) {
       const y = canPlace(bestSpot.x, bestSpot.z, 0.48, VERGE_MIN_H, 0.75, 0.76);
       if (y !== null) {
-        emit('signpost', bestSpot.x, bestSpot.z, y - 0.02, 0.65, {
+        emit('signpost', bestSpot.x, bestSpot.z, y - 0.02, 0.42, {
           yaw: bestSpot.info.inwardYaw + (rnd() - 0.5) * 0.25,
           color: WOOD_TINTS[Math.floor(rnd() * WOOD_TINTS.length)],
           s: 0.92 + rnd() * 0.22,

@@ -8,10 +8,15 @@ const CELL = 24;
 const SPACING = 0.68;
 const RADIUS = 90;
 const DETAIL_RADIUS = 28;
-const BUSH_RADIUS = 42; // bụi trong khoảng này dùng mẫu anime dựng trên khung TreeGen
-const BUSH_GEN = { bushGen: 'cGenBush', azaleaGen: 'cGenAzalea' };
+// gần camera đổi sang mẫu Blender chi tiết: bụi dựng trên khung TreeGen, khóm hoa dại anime
+const NEAR_SWAP = {
+  bush: { radius: 42, pick: (x, z) => (((x * 7.3 + z * 3.1) & 3) === 0 ? 'azaleaGen' : 'bushGen') },
+  flower: { radius: 34, pick: () => 'flowerGen' },
+};
+const BUSH_GEN = { bushGen: 'cGenBush', azaleaGen: 'cGenAzalea', flowerGen: 'cGenFlowers' };
+const GEN_BASE = { bushGen: 'bush', azaleaGen: 'bush', flowerGen: 'flower' };
 const ACCENTS = { shelfStump: 96, nurseLog: 80, wildIris: 180, fern: 900, toadstools: 320, agave: 480, snowRock: 520, bulrush: 600 };
-const CAP = { ...ACCENTS, bushGen: 2500, azaleaGen: 1200, grain: 70000, veg: 12000, grass: 80000, flower: 9000, bush: 9000, reed: 7000, pebble: 5000 };
+const CAP = { ...ACCENTS, bushGen: 2500, azaleaGen: 1200, flowerGen: 4000, grain: 70000, veg: 12000, grass: 80000, flower: 9000, bush: 9000, reed: 7000, pebble: 5000 };
 
 function models() {
   // một lá = một tam giác mảnh
@@ -105,11 +110,12 @@ export class GroundCover {
       this.group.add(m);
     }
     // bụi gần camera: mẫu Blender cGenBush / cGenAzalea, cao bằng bụi thường
-    const ref = models().bush;
+    const base = models();
     for (const [name, blendName] of Object.entries(BUSH_GEN)) {
+      const ref = base[GEN_BASE[name]];
       const geo = swapBlend({ [name]: ref }, gen, { [name]: blendName })[name];
       if (geo === ref) continue;
-      const m = new THREE.InstancedMesh(geo, mat, CAP[name]);
+      const m = new THREE.InstancedMesh(geo, name === 'flowerGen' ? flowerMat : mat, CAP[name]);
       m.setColorAt(0, new THREE.Color(1, 1, 1));
       m.count = 0;
       m.frustumCulled = false;
@@ -289,16 +295,18 @@ export class GroundCover {
       if (!items) continue;
       for (const type in items) {
         const detail = type in ACCENTS;
-        const split = type === 'bush' && this.meshes.bushGen;
+        const swap = NEAR_SWAP[type];
+        const split = swap && this.meshes[swap.pick(0.5, 0.5)] ? swap : null;
         if (detail ? !c.near : onlyDetails && !split) continue;
         const src = items[type], mesh = this.meshes[type];
         const at = counts[type] || 0;
         if (split) {
-          // bụi gần: mẫu chi tiết (1/4 là đỗ quyên nở hoa), xa: bụi thường
+          // gần camera: mẫu chi tiết (bụi: 1/4 là đỗ quyên nở hoa), xa: mẫu thường
           for (let i = 0; i < src.m.length; i += 16) {
             const dx = src.m[i + 12] - cam.x, dy = src.m[i + 13] - cam.y, dz = src.m[i + 14] - cam.z;
-            let t = 'bush';
-            if (dx * dx + dy * dy + dz * dz < BUSH_RADIUS ** 2) t = this.meshes.azaleaGen && ((src.m[i + 12] * 7.3 + src.m[i + 14] * 3.1) & 3) === 0 ? 'azaleaGen' : 'bushGen';
+            let t = type;
+            if (dx * dx + dy * dy + dz * dz < split.radius ** 2) t = split.pick(src.m[i + 12], src.m[i + 14]);
+            if (!this.meshes[t]) t = type;
             const k = counts[t] || 0;
             if (k >= CAP[t]) continue;
             this.meshes[t].instanceMatrix.array.set(src.m.subarray(i, i + 16), k * 16);
@@ -328,7 +336,7 @@ export class GroundCover {
       }
     }
     for (const type in this.meshes) {
-      if (onlyDetails && !(type in ACCENTS) && !(this.meshes.bushGen && (type === 'bush' || type in BUSH_GEN))) continue;
+      if (onlyDetails && !(type in ACCENTS) && !(type in NEAR_SWAP) && !(type in BUSH_GEN)) continue;
       const m = this.meshes[type];
       m.count = counts[type] || 0;
       for (const attr of [m.instanceMatrix, m.instanceColor]) {

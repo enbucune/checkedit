@@ -239,9 +239,58 @@ def azalea():
     return a
 
 
+def flower_patch():
+    """Khóm hoa dại anime: cúc, cánh bướm, chuông, bông nến; cánh trắng nhận màu instance (t), nhụy vàng, thân lá xanh."""
+    a = Asset('cGenFlowers')
+    rng = Random(17)
+    STEM, LEAF, HEART = 0x4d7a2c, 0x5e9038, 0xffd040
+    def stem(x, z, h, lean):
+        tip = (x + lean[0], h, z + lean[1])
+        a.tube([(x, 0, z), (x + lean[0] * .3, h * .55, z + lean[1] * .3), tip], [.012, .009, .007], STEM, rseg=4, smooth=False)
+        for k in range(2):
+            ang = rng.uniform(0, TAU)
+            y = h * (.18 + .2 * k)
+            a.box(.05, .006, .018, LEAF, T(x + cos(ang) * .03, y, z + sin(ang) * .03) @ R(ry=-ang, rz=.5))
+        return tip
+    def daisy(p, r=.07, n=9):
+        a.sphere(1, HEART, T(*p) @ S(r * .35, r * .22, r * .35), seg=8, rings=4)
+        for i in range(n):
+            ang = TAU * i / n
+            a.box(r, .006, r * .32, 0xffffff, T(p[0] + cos(ang) * r * .6, p[1], p[2] + sin(ang) * r * .6) @ R(ry=-ang, rz=-.18), flag='t')
+    def cosmos(p, r=.08):
+        a.sphere(1, 0xe8b030, T(*p) @ S(r * .25, r * .2, r * .25), seg=6, rings=4)
+        for i in range(6):
+            ang = TAU * i / 6 + .3
+            a.sphere(1, 0xffffff, T(p[0] + cos(ang) * r * .6, p[1] + .005, p[2] + sin(ang) * r * .6) @ R(ry=-ang) @ S(r * .55, .008, r * .32), seg=8, rings=3, flag='t')
+    def bell(p, r=.028):
+        a.lathe([(.001, .05), (r * .5, .045), (r * .9, .01), (r * 1.1, -.03), (r * .95, -.035)], 0xffffff, T(p[0], p[1] - .02, p[2]), seg=8, flag='t')
+    def spike(x, z, h):
+        stem(x, z, h * .97, (0, 0))
+        for k in range(9):
+            y = h * .5 + k * h * .055
+            ang = k * 2.4
+            rr = .035 * (1 - k / 11)
+            a.sphere(1, 0xffffff, T(x + cos(ang) * rr, y, z + sin(ang) * rr) @ S(.022, .016, .022), seg=6, rings=3, flag='t')
+    for i in range(4):
+        ang, d = rng.uniform(0, TAU), rng.uniform(.02, .16)
+        x, z = cos(ang) * d, sin(ang) * d
+        tip = stem(x, z, rng.uniform(.2, .3), (rng.uniform(-.04, .04), rng.uniform(-.04, .04)))
+        daisy(tip) if i % 2 == 0 else cosmos(tip)
+    for i in range(2):
+        ang, d = rng.uniform(0, TAU), rng.uniform(.08, .18)
+        x, z = cos(ang) * d, sin(ang) * d
+        tip = stem(x, z, .22, (.06, 0))
+        bell(tip)
+    spike(-.12, .1, .36)
+    for i in range(6):  # lá gốc xoè
+        ang = TAU * i / 6
+        a.box(.12, .006, .035, LEAF, T(cos(ang) * .06, .015, sin(ang) * .06) @ R(ry=-ang, rz=.35))
+    return a
+
+
 BUILDERS = {'cGenBroad': broad, 'cGenMaple': maple, 'cGenBlossom': blossom, 'cGenPine': pine, 'cGenSnowPine': snow_pine,
             'cGenPalm': coconut, 'cGenBirch': birch, 'cGenWillow': willow,
-            'cGenBush': bush, 'cGenAzalea': azalea}
+            'cGenBush': bush, 'cGenAzalea': azalea, 'cGenFlowers': flower_patch}
 
 
 # tán lá mềm (không cạnh sắc), thân cành giữ cạnh

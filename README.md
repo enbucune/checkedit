@@ -74,6 +74,11 @@ Khi bay sát đất (dưới khoảng 80 đơn vị), bốn lớp đồ vật đ
 - **Ven đường** (`src/roadside.js`, do Antigravity viết): vết bánh xe, vũng nước, sỏi giữa đường; cột chỉ đường,
   ghế đá, đèn đá sáng về đêm gần thị trấn, miếu nhỏ có nến, hàng rào gỗ, cột mốc, hoa dại, lá rụng, xe rơm bỏ lại.
 
+- **Hoa dại anime**: khóm hoa trong 34 đơn vị quanh camera dùng mẫu Blender `cGenFlowers` (cúc, cánh bướm, hoa chuông,
+  bông nến; cánh nhận màu riêng từng khóm).
+- **Lễ hội** (`src/festival.js`, do Antigravity viết): diều giấy có dây và đuôi bay trên làng ban ngày, đèn trời
+  bay lên từ 19h đến 2h, dây cờ đuôi nheo và đèn lồng đỏ giăng ngang phố, cột cờ lễ hội phấp phới theo gió.
+
 Bờ nước, núi cao, ven sông, đầm lầy dùng chung khung `src/scatter.js` (rải theo ô quanh camera, dựng dần trong 2,5 ms mỗi khung hình) và
 mẫu Blender `public/models/shore.glb` (`tools/blender/shore.py`).
 
