@@ -483,12 +483,67 @@ def saguaro():
     return a
 
 
+def fruit_tree(name, leaves, fruit, seed, blossom=None):
+    """Cây ăn trái anime trong vườn: thân ngắn chia ba cành, tán tròn ghép chùm phồng, quả bóng tròn
+    nằm trên mặt tán và lủng lẳng dưới tán, có cuống và lá nhỏ."""
+    a = Asset(name)
+    rng = Random(seed)
+    bark = 0x6a4a34
+    a.tube([(0, 0, 0), (.02, .5, 0), (0, .95, .02)], [.14, .11, .09], bark, rseg=7)
+    heads = []
+    for i in range(3):
+        ang = TAU * i / 3 + .5
+        d = Vector((cos(ang), 0, sin(ang)))
+        tip = d * .55 + Vector((0, 1.65, 0))
+        a.tube([(0, .9, 0), tuple(d * .2 + Vector((0, 1.2, 0))), tuple(tip)], [.06, .045, .03], bark, rseg=5)
+        heads.append(tip)
+    puffs = [(Vector((0, 2.15, 0)), .62)] + [(h + Vector((0, .1, 0)), .55) for h in heads]
+    for i in range(5):
+        ang = TAU * i / 5 + .2
+        puffs.append((Vector((cos(ang) * .62, 1.75 + rng.uniform(-.08, .12), sin(ang) * .62)), .42))
+    for i in range(3):
+        ang = TAU * i / 3 + 1.1
+        puffs.append((Vector((cos(ang) * .3, 2.45, sin(ang) * .3)), .36))
+    lo, mid, hi = leaves
+    for c, r in puffs:
+        t = min(1, max(0, (c.y - 1.6) / 1.0))
+        col = mix(lo, mid, t * 2) if t < .5 else mix(mid, hi, (t - .5) * 2)
+        puff(a, rng, tuple(c), (r, r * .82, r), col, sub=2, lumps=.16)
+    # quả trên mặt tán
+    for i in range(56):
+        c, r = rng.choice(puffs[1:9])
+        u = rng.uniform(0, TAU); v = rng.uniform(-.5, .6)
+        p = c + Vector((cos(u) * (1 - v * v) ** .5 * r * 1.12, v * r * .9, sin(u) * (1 - v * v) ** .5 * r * 1.12))
+        fr = rng.uniform(.06, .075)
+        a.sphere(fr, fruit, T(*p), seg=8, rings=5)
+        a.cyl(.006, .008, .05, 0x5a3a24, T(p.x, p.y + fr + .015, p.z), seg=3, smooth=False)
+        if i % 3 == 0:
+            a.box(.05, .006, .025, 0x4f8a34, T(p.x + .03, p.y + fr + .02, p.z) @ R(rz=-.5), )
+    # quả lủng lẳng dưới tán
+    for i in range(10):
+        ang = rng.uniform(0, TAU); d = rng.uniform(.35, .8)
+        x, z = cos(ang) * d, sin(ang) * d
+        y = rng.uniform(1.25, 1.42)
+        a.cyl(.005, .005, .12, 0x5a3a24, T(x, y + .1, z), seg=3, smooth=False)
+        a.sphere(.065, fruit, T(x, y, z), seg=8, rings=5)
+    if blossom:
+        for i in range(60):
+            c, r = rng.choice(puffs)
+            u = rng.uniform(0, TAU); v = rng.uniform(0, .9)
+            p = c + Vector((cos(u) * (1 - v * v) ** .5 * r, v * r * .82, sin(u) * (1 - v * v) ** .5 * r))
+            a.box(.04, .012, .04, blossom, T(*p) @ R(ry=rng.uniform(0, TAU)))
+    return a
+
+
 BUILDERS = {'cGenBroad': broad, 'cGenMaple': maple, 'cGenBlossom': blossom, 'cGenPine': pine, 'cGenSnowPine': snow_pine,
             'cGenPalm': coconut, 'cGenBirch': birch, 'cGenWillow': willow,
             'cGenBush': bush, 'cGenAzalea': azalea, 'cGenFlowers': flower_patch,
             'cGenGrain': grain, 'cGenVeg': cabbage,
             'cGenBamboo': bamboo, 'cGenCypress': cypress,
-            'cGenRock': mossy_rock, 'cGenRockBare': lambda: mossy_rock('cGenRockBare', False), 'cGenCactus': saguaro, 'cGenReed': reeds}
+            'cGenRock': mossy_rock, 'cGenRockBare': lambda: mossy_rock('cGenRockBare', False), 'cGenCactus': saguaro, 'cGenReed': reeds,
+            'cGenApple': lambda: fruit_tree('cGenApple', (0x3f7a30, 0x5f9c3c, 0x8cc450), 0xe8382e, 71),
+            'cGenOrange': lambda: fruit_tree('cGenOrange', (0x24603a, 0x357a44, 0x5a9e50), 0xff9426, 73),
+            'cGenPeach': lambda: fruit_tree('cGenPeach', (0x4f8a3a, 0x72a848, 0x9cc860), 0xffa0a8, 79)}
 
 
 # tán lá mềm (không cạnh sắc), thân cành giữ cạnh

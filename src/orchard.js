@@ -102,7 +102,11 @@ export function orchardModels() {
   return { ...trees, ladder, fruitBasket, fencePost, fenceRails, vinePost, grapeVine: merge(vine), teaBush, teaPicker, beehive, bee };
 }
 
-const LAND = { heightAt, masksAt };
+// grove: cùng công thức lùm cây ngoài rừng của vegetation.js
+export const LAND = {
+  heightAt, masksAt,
+  grove: (x, z) => Math.sin(x * 0.087 + Math.sin(z * 0.031) * 3) * Math.sin(z * 0.073 + Math.sin(x * 0.043) * 3),
+};
 const MAX_GRADE = 0.34;
 const sampleRing = around(8, a => [Math.cos(a), Math.sin(a)]);
 
@@ -128,7 +132,8 @@ export function planOrchardCell(cx, cz, ctx = {}, land = ctx.land ?? LAND) {
   function dry(x, z, h) {
     if (h < 0.5 || h > 34) return false;
     const m = land.masksAt(x, z);
-    return !(m.cold > 0.45 || m.desert > 0.35 || m.river > 0.15 || m.road > 0.2);
+    // tránh rừng và lùm cây của vegetation.js để cây rừng không mọc chen giữa hàng vườn
+    return !(m.cold > 0.45 || m.desert > 0.35 || m.river > 0.15 || m.road > 0.2 || (m.forest ?? 0) > 0.3 || land.grove?.(x, z) > 0.18);
   }
 
   function ground({ x, z }, r) {

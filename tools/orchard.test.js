@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { CELL, CAPS, Orchard, orchardModels, planOrchardCell } from '../src/orchard.js';
+import { CELL, CAPS, LAND, Orchard, orchardModels, planOrchardCell } from '../src/orchard.js';
 import { CellScatter } from '../src/scatter.js';
 import { heightAt, world } from '../src/world.js';
 
@@ -146,6 +146,8 @@ test('update(camera) dựng InstancedMesh có giới hạn, ong bay quanh tổ k
     mask0: new Uint8Array(W * W * 4), mask1: new Uint8Array(W * W * 4),
     noise: new Uint8Array(256 * 256 * 4).fill(128),
   });
+  const grove = LAND.grove;
+  LAND.grove = () => 0; // địa hình giả: không có lùm cây
   try {
     const layer = new Orchard({ clearings: [village] });
     assert.ok(layer instanceof CellScatter);
@@ -173,6 +175,7 @@ test('update(camera) dựng InstancedMesh có giới hạn, ong bay quanh tổ k
     layer.update(camera);
     assert.ok(Object.values(layer.meshes).every(mesh => mesh.count === 0));
   } finally {
+    LAND.grove = grove;
     for (const k in world) if (!(k in saved)) delete world[k];
     Object.assign(world, saved);
   }

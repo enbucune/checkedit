@@ -100,6 +100,13 @@ Khi bay sát đất (dưới khoảng 80 đơn vị), bốn lớp đồ vật đ
 - **Vườn quanh làng** (`src/orchard.js`, do Codex viết): vườn táo, cam, đào xếp hàng có thang tựa cây, giỏ quả,
   hàng rào thấp; giàn nho và luống chè chạy theo đường đồng mức, người hái chè đội nón; tổ ong có ong bay quanh.
 
+- **Cây ăn trái anime**: gần camera, cây táo, cam, đào trong vườn có tán tròn ghép chùm phồng, quả có cuống nằm trên
+  tán và lủng lẳng dưới tán (`cGenApple`, `cGenOrange`, `cGenPeach`). Vườn tránh rừng và lùm cây để cây rừng không
+  mọc chen vào hàng vườn.
+- **Mỏ đá và trại đốn gỗ** (`src/workcamps.js`, do Codex viết): cách làng một quãng, mỏ đá trên sườn đồi có vách cắt
+  bậc thang, đá khối xếp chồng, cần trục gỗ treo khối đá lắc nhẹ, xe chở đá, đục búa; trại gỗ ở bìa rừng có đống gỗ,
+  gốc cây có vòng năm, ngựa cưa, rìu cắm gốc, xe trâu, lán tre, đống lửa bốc khói.
+
 Bờ nước, núi cao, ven sông, đầm lầy dùng chung khung `src/scatter.js` (rải theo ô quanh camera, dựng dần trong 2,5 ms mỗi khung hình) và
 mẫu Blender `public/models/shore.glb` (`tools/blender/shore.py`).
 
