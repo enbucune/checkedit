@@ -430,6 +430,53 @@ def toadstools():
     return a
 
 
+def iris():
+    """Khóm diên vĩ anime: lá kiếm xòe quạt, ba bông tím có ba cánh rủ chấm vàng và ba cánh đứng, nụ thon."""
+    a = Asset('cGenIris')
+    rng = Random(97)
+    for i in range(12):
+        ang = (i - 5.5) * .16 + rng.uniform(-.05, .05)
+        side = 1 if i % 2 else -1
+        h = rng.uniform(.36, .58)
+        d = Vector((sin(ang), 0, side * .25 * rng.uniform(.4, 1))).normalized()
+        sideV = Vector((-d.z, 0, d.x))
+        col = rng.choice([0x4f8a3c, 0x5f9c44, 0x6aa84c])
+        def blade(u, v, d=d, sv=sideV, h=h):
+            p = d * (.16 * u * u) + Vector((0, h * u, 0))
+            w = .03 * (1 - u ** 3)
+            return tuple(p + sv * (v - .5) * w * 2)
+        a.surface(blade, 5, 1, col, smooth=False)
+    def flower(x, z, h, s, purple, light):
+        a.tube([(x * .3, 0, z * .3), (x, h * .6, z), (x, h, z)], [.01, .009, .008], 0x5a8a3a, rseg=4, smooth=False)
+        c = Vector((x, h, z))
+        for k in range(3):
+            ang = TAU * k / 3
+            dv = Vector((cos(ang), 0, sin(ang)))
+            sv = Vector((-dv.z, 0, dv.x))
+            # cánh rủ
+            def fall(u, v, dv=dv, sv=sv):
+                p = c + dv * (s * 1.1 * u) + Vector((0, s * (.25 * u - .9 * u * u), 0))
+                w = s * .42 * sin(pi * min(1, u * .85 + .1))
+                return tuple(p + sv * (v - .5) * w * 2)
+            a.surface(fall, 5, 2, purple, smooth=True)
+            a.box(s * .14, s * .05, s * .5, 0xffd23a, T(*(c + dv * s * .35 + Vector((0, s * .06, 0)))) @ R(ry=-ang + pi / 2))
+            # cánh đứng
+            dv2 = Vector((cos(ang + pi / 3), 0, sin(ang + pi / 3)))
+            sv2 = Vector((-dv2.z, 0, dv2.x))
+            def std(u, v, dv=dv2, sv=sv2):
+                p = c + dv * (s * .35 * u) + Vector((0, s * 1.05 * u, 0))
+                w = s * .3 * sin(pi * min(1, u * .9 + .1))
+                return tuple(p + sv * (v - .5) * w * 2)
+            a.surface(std, 4, 2, light, smooth=True)
+    flower(.02, 0, .74, .11, 0x7a4ae0, 0xa684f4)
+    flower(-.12, .06, .64, .1, 0x6a3cd0, 0x9474ec)
+    flower(.14, -.05, .6, .095, 0x8a58e8, 0xb494f8)
+    for x, z, h in [(.06, .07, .72), (-.04, -.08, .58)]:
+        a.tube([(x * .3, 0, z * .3), (x, h, z)], [.009, .007], 0x5a8a3a, rseg=4, smooth=False)
+        a.lathe([(.001, 0), (.018, .04), (.014, .1), (.001, .14)], 0x5c3aa8, M=T(x, h, z), seg=6)
+    return a
+
+
 def cabbage():
     """Bắp cải anime: lõi tròn chặt, lá ngoài xoè cong mép, gân sáng."""
     a = Asset('cGenVeg')
@@ -623,7 +670,7 @@ BUILDERS = {'cGenBroad': broad, 'cGenMaple': maple, 'cGenBlossom': blossom, 'cGe
             'cGenGrain': grain, 'cGenVeg': cabbage,
             'cGenBamboo': bamboo, 'cGenCypress': cypress,
             'cGenRock': mossy_rock, 'cGenRockBare': lambda: mossy_rock('cGenRockBare', False), 'cGenCactus': saguaro, 'cGenReed': reeds,
-            'cGenFern': fern, 'cGenShroom': toadstools,
+            'cGenFern': fern, 'cGenShroom': toadstools, 'cGenIris': iris,
             'cGenApple': lambda: fruit_tree('cGenApple', (0x3f7a30, 0x5f9c3c, 0x8cc450), 0xe8382e, 71),
             'cGenOrange': lambda: fruit_tree('cGenOrange', (0x24603a, 0x357a44, 0x5a9e50), 0xff9426, 73),
             'cGenPeach': lambda: fruit_tree('cGenPeach', (0x4f8a3a, 0x72a848, 0x9cc860), 0xffa0a8, 79)}

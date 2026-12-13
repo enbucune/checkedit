@@ -118,6 +118,9 @@ Khi bay sát đất (dưới khoảng 80 đơn vị), bốn lớp đồ vật đ
   cổng vòm có dây leo nở hoa, đầu tượng khổng lồ mắt nhắm nửa chìm trong đất, bậc đá lên bệ có viên pha lê xanh
   xoay chậm và đốm sáng lơ lửng.
 
+- **Diên vĩ anime**: gần camera ven nước, khóm lá kiếm xòe quạt với ba bông tím có cánh rủ chấm vàng, cánh đứng
+  và nụ thon (`cGenIris`).
+
 Bờ nước, núi cao, ven sông, đầm lầy dùng chung khung `src/scatter.js` (rải theo ô quanh camera, dựng dần trong 2,5 ms mỗi khung hình) và
 mẫu Blender `public/models/shore.glb` (`tools/blender/shore.py`).
 

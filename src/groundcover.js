@@ -17,11 +17,12 @@ const NEAR_SWAP = {
   reed: { radius: 34, pick: () => 'reedGen' },
   fern: { radius: 26, pick: () => 'fernGen' },
   toadstools: { radius: 26, pick: () => 'shroomGen' },
+  wildIris: { radius: 26, pick: () => 'irisGen' },
 };
-const BUSH_GEN = { bushGen: 'cGenBush', azaleaGen: 'cGenAzalea', flowerGen: 'cGenFlowers', grainGen: 'cGenGrain', vegGen: 'cGenVeg', reedGen: 'cGenReed', fernGen: 'cGenFern', shroomGen: 'cGenShroom' };
-const GEN_BASE = { bushGen: 'bush', azaleaGen: 'bush', flowerGen: 'flower', grainGen: 'grain', vegGen: 'veg', reedGen: 'reed', fernGen: 'fern', shroomGen: 'toadstools' };
+const BUSH_GEN = { bushGen: 'cGenBush', azaleaGen: 'cGenAzalea', flowerGen: 'cGenFlowers', grainGen: 'cGenGrain', vegGen: 'cGenVeg', reedGen: 'cGenReed', fernGen: 'cGenFern', shroomGen: 'cGenShroom', irisGen: 'cGenIris' };
+const GEN_BASE = { bushGen: 'bush', azaleaGen: 'bush', flowerGen: 'flower', grainGen: 'grain', vegGen: 'veg', reedGen: 'reed', fernGen: 'fern', shroomGen: 'toadstools', irisGen: 'wildIris' };
 const ACCENTS = { shelfStump: 96, nurseLog: 80, wildIris: 180, fern: 900, toadstools: 320, agave: 480, snowRock: 520, bulrush: 600 };
-const CAP = { ...ACCENTS, bushGen: 2500, azaleaGen: 1200, flowerGen: 4000, grainGen: 14000, vegGen: 3000, reedGen: 3000, fernGen: 900, shroomGen: 320, grain: 70000, veg: 12000, grass: 80000, flower: 9000, bush: 9000, reed: 7000, pebble: 5000 };
+const CAP = { ...ACCENTS, bushGen: 2500, azaleaGen: 1200, flowerGen: 4000, grainGen: 14000, vegGen: 3000, reedGen: 3000, fernGen: 900, shroomGen: 320, irisGen: 180, grain: 70000, veg: 12000, grass: 80000, flower: 9000, bush: 9000, reed: 7000, pebble: 5000 };
 
 function models() {
   // một lá = một tam giác mảnh
@@ -122,7 +123,7 @@ export class GroundCover {
       const geo = swapBlend({ [name]: ref }, gen, { [name]: blendName })[name];
       if (geo === ref) continue;
       const m = new THREE.InstancedMesh(geo, name === 'flowerGen' ? flowerMat
-        : name === 'fernGen' || name === 'shroomGen' ? instancedMaterial({ fadeStart: 17, fadeEnd: DETAIL_RADIUS, sway: name === 'fernGen' ? 2.5 : 0 }) : mat, CAP[name]);
+        : name === 'fernGen' || name === 'shroomGen' || name === 'irisGen' ? instancedMaterial({ fadeStart: 17, fadeEnd: DETAIL_RADIUS, sway: name === 'shroomGen' ? 0 : 2.5 }) : mat, CAP[name]);
       m.setColorAt(0, new THREE.Color(1, 1, 1));
       m.count = 0;
       m.frustumCulled = false;
