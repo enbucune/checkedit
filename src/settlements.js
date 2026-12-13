@@ -35,6 +35,11 @@ function createLampGlow(lamps) {
   return mesh;
 }
 
+// kiểu nhà -> mẫu Blender trong models/wonders.glb
+const DETAIL = { house: 'c_house', shop: 'c_shop', longhouse: 'c_longhouse', well: 'c_well', hall: 'bm_hall', pagoda: 'bm_pagoda', wall: 'bm_wall', tower: 'bm_tower', stall: 'bm_stall' };
+const DETAIL_NEAR = 42;
+const CHUNK = 48;
+
 const STYLE = {
   1: { roofs: [0x44627a, 0x5a7890, 0xc9d6e0], house: 'house', wall: 0x9aa2a8 },
   2: { roofs: [0x2f6b4a, 0x3f7a52, 0x8a4a30], house: 'house', wall: 0x8f8a76 },
@@ -98,6 +103,7 @@ export function createSettlements() {
     const spacing = 1.75;
     const base = rnd() * Math.PI;
     const ca = Math.cos(base), sa = Math.sin(base);
+    Object.assign(sites[sites.length - 1], { base, wallR, spacing });
     const n = Math.ceil(R / spacing);
     for (let j = -n; j <= n; j++) {
       for (let i = -n; i <= n; i++) {
@@ -259,6 +265,10 @@ export function createSettlements() {
   const mat = instancedMaterial({ build: true });
   // vật nhỏ chỉ hiện khi ở gần
   const smallMat = instancedMaterial({ fadeStart: 260, fadeEnd: 340, build: true });
+  // các kiểu có mẫu Blender: mẫu đơn giản nhường chỗ trong bán kính DETAIL_NEAR khi mẫu chi tiết đã tải
+  const farSwap = { value: new THREE.Vector2(0, 1e9) };
+  const matSwap = instancedMaterial({ build: true, swap: farSwap });
+  const smallMatSwap = instancedMaterial({ fadeStart: 260, fadeEnd: 340, build: true, swap: farSwap });
   const SMALL = new Set(['redlamp', 'crop', 'lamp', 'well', 'stall', 'fence', 'hay', 'garden']);
   const TILE = 420;
   const smallMeshes = [];
@@ -285,7 +295,8 @@ export function createSettlements() {
         tiles.get(k).push(it);
       }
       for (const list of tiles.values()) {
-        const mesh = build(list, SMALL.has(type) ? smallMat : mat);
+        const swap = type in DETAIL;
+        const mesh = build(list, SMALL.has(type) ? (swap ? smallMatSwap : smallMat) : swap ? matSwap : mat);
         if (SMALL.has(type)) smallMeshes.push(mesh);
       }
       continue;
@@ -308,10 +319,42 @@ export function createSettlements() {
   const glow = createLampGlow(lists.lamp);
   group.add(glow);
 
+  // mẫu Blender chi tiết, chia ô nhỏ, chỉ bật các ô quanh camera
+  const detailChunks = [];
+  function addDetail(blend) {
+    const nearSwap = { value: new THREE.Vector2(0, DETAIL_NEAR) };
+    const dmat = instancedMaterial({ swap: nearSwap });
+    let any = false;
+    for (const [type, key] of Object.entries(DETAIL)) {
+      const geo = blend[key];
+      if (!geo || !lists[type]?.length) continue;
+      any = true;
+      const chunks = new Map();
+      for (const it of lists[type]) {
+        const k = `${Math.floor(it.m.elements[12] / CHUNK)},${Math.floor(it.m.elements[14] / CHUNK)}`;
+        if (!chunks.has(k)) chunks.set(k, []);
+        chunks.get(k).push(it);
+      }
+      for (const list of chunks.values()) {
+        const mesh = new THREE.InstancedMesh(geo, dmat, list.length);
+        list.forEach((it, i) => {
+          mesh.setMatrixAt(i, it.m);
+          mesh.setColorAt(i, it.c);
+        });
+        mesh.computeBoundingSphere();
+        mesh.visible = false;
+        group.add(mesh);
+        detailChunks.push(mesh);
+      }
+    }
+    if (any) farSwap.value.x = DETAIL_NEAR;
+  }
+
   function update(time, camera) {
     glow.visible = shared.uNight.value > 0.02;
     if (camera) {
       for (const m of smallMeshes) m.visible = m.boundingSphere.center.distanceTo(camera.position) < m.boundingSphere.radius + 340;
+      for (const m of detailChunks) m.visible = m.boundingSphere.center.distanceTo(camera.position) < m.boundingSphere.radius + DETAIL_NEAR;
     }
     mills.forEach((m, i) => {
       dummy.position.set(m.x, m.y, m.z);
@@ -342,7 +385,7 @@ export function createSettlements() {
     boats.instanceMatrix.needsUpdate = true;
   }
 
-  return { group, sites, chimneys, boatSpots, bridges, streets, clearings, update };
+  return { group, sites, chimneys, boatSpots, bridges, streets, clearings, update, addDetail };
 }
 
 // vùng đất đã khai hoang (không mọc cây lớn)

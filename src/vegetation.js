@@ -1,6 +1,6 @@
 // Cây, xương rồng, đá mọc theo sinh thái quanh camera (chia ô, có bộ nhớ đệm).
 import * as THREE from 'three';
-import { world, heightAt, masksAt, regionAt, mulberry } from './world.js';
+import { world, heightAt, masksAt, regionAt, mulberry, farmAt } from './world.js';
 import { clearings, inField } from './settlements.js';
 import { treeModels, treeModelsFar, instancedMaterial } from './models.js';
 
@@ -74,6 +74,9 @@ export class Vegetation {
         if (h < 0.5) continue;
         const meters = h / 0.017;
         const slope = Math.hypot(heightAt(x + 1, z) - h, heightAt(x, z + 1) - h);
+        // không mọc giữa ruộng shader đã vẽ; chỉ chừa vài cây lẻ trên bờ
+        const farm = m.forest < 0.3 && slope < 0.5 ? farmAt(x, z, m) : 0;
+        if (farm > 0.3 && roll > 0.012) continue;
         let type = null, scale = 0.75 + size * 0.75, tint = 0.82 + rnd() * 0.36;
         const region = regionAt(x, z);
         // ngoài rừng: cây mọc thành từng lùm, xen vài cây lẻ
@@ -96,7 +99,7 @@ export class Vegetation {
           if (cold <= 0.45 && meters < 1800) {
             const id = region ? region.id : 0;
             if (id === 4 && (patch > 0.25 || pick > 0.82)) type = 'maple';
-            else if (patch > 0.62 && (id === 5 || id === 2) && h < 9) type = 'blossom';
+            else if (patch > 0.62 && (id === 5 || id === 2) && h < 9 && size > (patch - 0.62) * 0.9) type = 'blossom'; // đào mọc xen, dày dần vào giữa đám
             else if (patch < -0.55 && (id === 2 || id === 6 || id === 5) && h < 8) type = 'bamboo';
             else if (id === 7 && patch > 0.5) type = 'cypress';
             else if (id === 5 && pick > 0.965) type = 'cypress';
@@ -108,7 +111,20 @@ export class Vegetation {
           scale *= 1.4;
         }
         if (!type) continue;
+        // mỗi khoảnh rừng một sắc (cây già sẫm, cây non vàng xanh), cây to nhỏ không đều
+        const stand = Math.sin(x * 0.031 + Math.sin(z * 0.017) * 2.1) * Math.sin(z * 0.027 + Math.sin(x * 0.013) * 2.3);
+        const age = Math.sin(x * 0.11 + z * 0.07) * Math.sin(z * 0.13 - x * 0.05);
+        if (type === 'broad' || type === 'pine' || type === 'giant') scale *= 0.86 + age * 0.22 + (rnd() < 0.08 ? 0.35 : 0);
         let color = [tint, tint, tint * 0.95];
+        if (type === 'broad' || type === 'giant') {
+          const k = stand * 0.5 + 0.5;
+          color = [tint * (0.6 + k * 0.5), tint * (0.74 + k * 0.28), tint * (0.86 - k * 0.24)];
+          if (age < -0.4) color = color.map((c) => c * 0.8);
+          else if (rnd() < 0.05) color = [tint * 1.18, tint * 1.05, tint * 0.6]; // vài cây ngả vàng
+        } else if (type === 'pine') {
+          const k = stand * 0.5 + 0.5;
+          color = [tint * (0.84 + k * 0.12), tint * (0.9 + k * 0.08), tint * (0.95 - k * 0.04)];
+        }
         if (type === 'broad' && m.red > 0.5) color = [tint * 1.25, tint * 0.95, tint * 0.7];
         if (type === 'rock') color = m.desert > 0.5 || m.red > 0.5 ? [1.25 * tint, 0.9 * tint, 0.68 * tint] : [tint, tint, tint];
         items.push({ type, x, y: h - 0.08, z, s: scale, rot, color });

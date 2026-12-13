@@ -212,13 +212,17 @@ class Asset:
         # gom vật liệu: base / glow / tint
         groups = sorted(set(flag for _, flag in self.mats))
         remap = [groups.index(flag) for _, flag in self.mats]
-        for poly in me.polygons:
-            poly.material_index = remap[poly.material_index]
-        me.materials.clear()
+        idx = [remap[p.material_index] for p in me.polygons]
+        me.materials.clear()  # Blender 5 đặt lại material_index về 0 khi xoá vật liệu
         for g in groups:
             name = f'{self.name}__{g or "base"}'
             m = bpy.data.materials.get(name) or bpy.data.materials.new(name)
+            # màu khác nhau để trình xuất glTF không gộp các nhóm giống hệt nhau làm một
+            k = groups.index(g)
+            m.diffuse_color = (0.2 + 0.1 * k, 0.5, 0.8 - 0.1 * k, 1)
+            m.roughness = 0.5 + 0.05 * k
             me.materials.append(m)
+        me.polygons.foreach_set('material_index', idx)
         me.color_attributes.active_color = me.color_attributes['Col']
         return ob
 

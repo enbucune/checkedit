@@ -6,7 +6,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 from lib import *
 from preview import preview
 import temple
-import ruin, village, tree, harbor
+import ruin, village, tree, harbor, city
 
 argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
 names = argv[0].split(',') if argv and not argv[0].startswith('--') else []
@@ -16,7 +16,7 @@ noao = '--noao' in argv
 
 BUILDERS = {'goldHall': temple.gold_hall, 'gateHall': temple.gate_hall, 'pavilion': temple.pavilion, 'lion': temple.lion}
 FINISH = {}
-for mod in (ruin, village, tree, harbor):
+for mod in (ruin, village, tree, harbor, city):
     if mod:
         BUILDERS.update(getattr(mod, 'BUILDERS', {}))
         FINISH.update(getattr(mod, 'FINISH', {}))

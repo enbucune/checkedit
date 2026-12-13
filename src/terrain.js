@@ -122,6 +122,8 @@ uniform sampler2D uMask1;
 uniform sampler2D uRegion;
 uniform sampler2D uShadow;
 uniform sampler2D uNoise;
+#define CITY_N 28
+uniform vec4 uCities[CITY_N];
 uniform vec2 uWorldSize;
 uniform vec2 uTexSize;
 uniform float uBorders;
@@ -278,12 +280,33 @@ void main() {
   albedo = mix(albedo, srgb(214.0, 194.0, 148.0) * (0.9 + fine * 0.2), beach * (1.0 - smoothstep(0.1, 0.4, river)));
   albedo = mix(albedo, srgb(70.0, 104.0, 96.0), smoothstep(0.0, -6.0, h));
 
-  // quảng trường / nền đất trong thành phố
-  albedo = mix(albedo, srgb(176.0, 152.0, 112.0) * (0.85 + fine * 0.3), smoothstep(0.6, 1.0, city + (meso - 0.5) * 0.5) * 0.55);
-
-  // đường bộ
-  // sân lát đá và lối đi trong phố (khi nhìn gần)
-  float paved = smoothstep(0.9, 1.0, city + (meso - 0.5) * 0.3 + (n1(p * 0.13) - 0.5) * 0.5) * (1.0 - desert * 0.6);
+  // nền thành phố: trong tường thành và quảng trường giữa lát đá, ngoại ô là đất nện
+  // xen cỏ mòn, phố xá chạy theo đúng ô phố của từng thành (uCities: x, z, góc, bán kính tường)
+  float paved = 0.0, lane = 0.0;
+  if (on(city - 0.3)) {
+    // kênh G của uRegion = số thứ tự thành gần nhất + 1 (tính sẵn khi tải)
+    int idx = int(texture(uRegion, uv).g * 255.0 + 0.5) - 1;
+    vec4 ci = uCities[clamp(idx, 0, CITY_N - 1)];
+    float best = idx < 0 ? 1e9 : distance(p, ci.xy);
+    vec2 rel = p - ci.xy;
+    float ca = cos(ci.z), sa = sin(ci.z);
+    vec2 l = vec2(rel.x * ca + rel.y * sa, -rel.x * sa + rel.y * ca);
+    vec2 sd = abs(fract(l / vec2(7.0, 8.75) + 0.5) - 0.5) * vec2(7.0, 8.75);
+    bool cap = ci.w > 0.5;
+    float town = smoothstep(0.35, 0.8, city + (meso - 0.5) * 0.4);
+    float jag = (meso - 0.5) * 1.6 + (fine - 0.5) * 0.5;
+    float core = cap ? ci.w + 0.4 : 6.5;
+    float inner = 1.0 - smoothstep(core - 0.5, core + 0.5, best + jag);
+    // đất nện, chỗ đậm chỗ nhạt, vá cỏ ở chỗ ít người qua
+    vec3 earth = mix(srgb(158.0, 138.0, 98.0), srgb(132.0, 124.0, 80.0), smoothstep(0.4, 0.75, n1(p * 0.45 + 3.0)));
+    earth = mix(earth, srgb(98.0, 122.0, 58.0), smoothstep(0.58, 0.8, n2(p * 0.9 + 7.0)) * 0.7);
+    float outskirts = smoothstep(cap ? 30.0 : 19.0, cap ? 40.0 : 28.0, best + jag * 4.0);
+    albedo = mix(albedo, earth * (0.86 + fine * 0.28), town * (1.0 - inner) * (1.0 - outskirts) * 0.85);
+    // phố: mặt đá lát giữa hai rãnh nước, ra ngoại ô thành đường đất sáng màu
+    float street = 1.0 - smoothstep(0.5, 0.8, min(sd.x, sd.y));
+    lane = street * town * (1.0 - outskirts) * (1.0 - inner) * step(core * 0.5, best);
+    paved = inner * town * (1.0 - desert * 0.6);
+  }
   if (paved > 0.0) {
     vec2 st = p * 2.4 + vec2(step(1.0, mod(floor(p.y * 2.4), 2.0)) * 0.5, 0.0);
     vec2 g = fract(st);
@@ -291,6 +314,11 @@ void main() {
     vec3 stone = srgb(168.0, 158.0, 140.0) * (0.82 + hash(floor(st)) * 0.3);
     stone *= mix(1.0, 0.7 + joint * 0.3, nearK);
     albedo = mix(albedo, stone, paved * 0.85);
+  }
+  if (lane > 0.0) {
+    vec3 grit = srgb(186.0, 168.0, 130.0) * (0.86 + fine * 0.26);
+    grit *= 1.0 - smoothstep(0.62, 0.8, n1(p * 6.0)) * 0.25 * nearK;
+    albedo = mix(albedo, grit, lane * 0.8);
   }
 
   // mép đường lởm chởm, sỏi và vết bánh xe
@@ -367,6 +395,7 @@ export class Terrain {
         uTexSize: { value: new THREE.Vector2(world.W, world.H) },
         uHScale: { value: 0.017 },
         uBorders: { value: 1 },
+        uCities: { value: Array.from({ length: 28 }, () => new THREE.Vector4(1e6, 1e6, 0, 0)) },
       },
       side: THREE.DoubleSide,
     });
@@ -376,6 +405,29 @@ export class Terrain {
     this.frustum = new THREE.Frustum();
     this.box = new THREE.Box3();
     this.mat = new THREE.Matrix4();
+  }
+
+  // tâm, hướng ô phố và bán kính tường thành của từng thành phố cho nền đất/lát đá
+  setCities(sites) {
+    const arr = this.material.uniforms.uCities.value;
+    const list = sites.slice(0, arr.length);
+    list.forEach((s, i) => arr[i].set(s.wx, s.wz, s.base || 0, s.wallR || 0));
+    // ghi thành gần nhất vào kênh G của bản đồ vùng cho những ô có nền thành phố
+    const { W, H, mask0, regionIds, sizeX, sizeZ } = world;
+    for (let y = 0; y < H; y++) {
+      for (let x = 0; x < W; x++) {
+        const k = (y * W + x) * 4;
+        if (mask0[k + 3] < 40) continue;
+        const wx = ((x + 0.5) / W - 0.5) * sizeX, wz = ((y + 0.5) / H - 0.5) * sizeZ;
+        let best = 1e9, bi = -1;
+        list.forEach((s, i) => {
+          const d = (s.wx - wx) ** 2 + (s.wz - wz) ** 2;
+          if (d < best) { best = d; bi = i; }
+        });
+        regionIds[k + 1] = bi + 1;
+      }
+    }
+    world.tex.region.needsUpdate = true;
   }
 
   update(camera) {

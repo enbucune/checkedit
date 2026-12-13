@@ -217,6 +217,28 @@ function vnoise(x, y, ch) {
   return ((a + (b - a) * fx) * (1 - fy) + (c + (d - c) * fx) * fy) / 255;
 }
 
+// nhiễu đọc đúng như texture(uNoise, p / 256.0) trong shader (lọc tuyến tính, lặp)
+function texNoise(x, y, ch) {
+  const N = NOISE_SIZE, n = world.noise;
+  const tx = x - 0.5, ty = y - 0.5;
+  const xi = Math.floor(tx), yi = Math.floor(ty), fx = tx - xi, fy = ty - yi;
+  const x0 = xi & (N - 1), x1 = (xi + 1) & (N - 1), y0 = yi & (N - 1), y1 = (yi + 1) & (N - 1);
+  const a = n[(y0 * N + x0) * 4 + ch], b = n[(y0 * N + x1) * 4 + ch];
+  const c = n[(y1 * N + x0) * 4 + ch], d = n[(y1 * N + x1) * 4 + ch];
+  return ((a + (b - a) * fx) * (1 - fy) + (c + (d - c) * fx) * fy) / 255;
+}
+
+// mức "ruộng" giống farmZone của shader địa hình (bỏ phần độ dốc, nơi gọi tự xét)
+export function farmAt(x, z, m) {
+  const [u, v] = uvAt(x, z);
+  if (u < 0 || u > 1 || v < 0 || v > 1) return 0;
+  const wild = bilinear(world.mask1, 4, 3, u, v) / 255;
+  const meters = heightAt(x, z) / 0.017;
+  const sm = (a, b, t) => { const k = Math.min(Math.max((t - a) / (b - a), 0), 1); return k * k * (3 - 2 * k); };
+  return sm(0.52, 0.62, texNoise(x * 0.013 + 31, z * 0.013 + 31, 2) + m.flat * 0.45)
+    * (1 - sm(500, 900, meters)) * sm(8, 30, meters) * (1 - m.desert) * (1 - m.forest) * wild;
+}
+
 export function masksAt(x, z) {
   const [u, v] = uvAt(x, z);
   if (u < 0 || u > 1 || v < 0 || v > 1) return { forest: 0, desert: 0, red: 0, flat: 0, cold: 0, road: 0, river: 0 };

@@ -360,13 +360,15 @@ export function buildingModels() {
   return { redlamp, crop, shop, longhouse, well, lamp, garden, house, hall, adobe, pagoda: merge(pagodaParts), wall, tower, boat, tent, hay, fence, windmill, blades, bridge, dock, lighthouse, flag, stall };
 }
 
-export function instancedMaterial({ fadeStart = 1e6, fadeEnd = 2e6, sway = 0, build = false } = {}) {
+export function instancedMaterial({ fadeStart = 1e6, fadeEnd = 2e6, sway = 0, build = false, swap = null } = {}) {
   return new THREE.ShaderMaterial({
-    uniforms: { ...shared, uFade: { value: new THREE.Vector2(fadeStart, fadeEnd) }, uSway: { value: sway }, uFoliage: { value: sway > 2 ? 1 : 0 }, uTree: { value: sway === 1 ? 1 : 0 }, uBuild: { value: build ? 1 : 0 } },
+    // uSwap: chỉ vẽ instance có gốc cách camera trong [x, y) — đổi qua lại giữa mẫu đơn giản và mẫu chi tiết
+    uniforms: { ...shared, uSwap: swap || { value: new THREE.Vector2(0, 1e9) }, uFade: { value: new THREE.Vector2(fadeStart, fadeEnd) }, uSway: { value: sway }, uFoliage: { value: sway > 2 ? 1 : 0 }, uTree: { value: sway === 1 ? 1 : 0 }, uBuild: { value: build ? 1 : 0 } },
     vertexShader: /* glsl */ `
       attribute vec3 color;
       attribute vec2 fx;
       uniform vec2 uFade;
+      uniform vec2 uSwap;
       uniform float uSway;
       uniform float uTime;
       varying vec3 vColor;
@@ -382,6 +384,7 @@ export function instancedMaterial({ fadeStart = 1e6, fadeEnd = 2e6, sway = 0, bu
         vec3 origin = im[3].xyz;
         float d = distance(cameraPosition, origin);
         float k = 1.0 - smoothstep(uFade.x, uFade.y, d);
+        if (d < uSwap.x || d >= uSwap.y) k = 0.0;
         vec3 p = position * k;
         float gust = 0.6 + 0.8 * smoothstep(0.2, 1.0, sin(uTime * 0.55 - (origin.x + origin.z * 0.4) * 0.045));
         p.x += sin(uTime * 1.7 + origin.x * 0.7 + origin.z * 0.9) * 0.035 * uSway * position.y * gust * k;

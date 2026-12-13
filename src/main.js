@@ -44,6 +44,7 @@ async function main() {
   const clouds = new Clouds();
   const vegetation = new Vegetation();
   const settlements = createSettlements();
+  terrain.setCities(settlements.sites);
   reserveWonders(settlements.clearings); // đền chùa, làng chủng tộc, sinh cảnh tránh vùng kỳ cảnh
   const birds = new Birds();
   const cover = new GroundCover();
@@ -56,6 +57,7 @@ async function main() {
   // bỏ vùng giữ chỗ tạm: rừng và cỏ vẫn mọc quanh kỳ cảnh, chỉ lõi công trình là trống
   for (let i = settlements.clearings.length - 1; i >= 0; i--) if (settlements.clearings[i].reserve) settlements.clearings.splice(i, 1);
   const blend = await loadBlendModels(new URL('models/wonders.glb', document.baseURI).href);
+  settlements.addDetail(blend);
   const wonders = createWonders(settlements, blend);
   scene.add(wonders.group);
   const wildlife = new Wildlife(settlements);
