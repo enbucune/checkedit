@@ -7,7 +7,9 @@ import { clearings, inField } from './settlements.js';
 const CELL = 24;
 const SPACING = 0.68;
 const RADIUS = 90;
-const CAP = { grain: 70000, veg: 12000, grass: 80000, flower: 9000, bush: 9000, reed: 7000, pebble: 5000 };
+const DETAIL_RADIUS = 28;
+const ACCENTS = { shelfStump: 96, nurseLog: 80, wildIris: 180, fern: 900, toadstools: 320, agave: 480, snowRock: 520, bulrush: 600 };
+const CAP = { ...ACCENTS, grain: 70000, veg: 12000, grass: 80000, flower: 9000, bush: 9000, reed: 7000, pebble: 5000 };
 
 function models() {
   // một lá = một tam giác mảnh
@@ -55,7 +57,8 @@ function models() {
 const FLOWERS = [[1.0, 0.85, 0.12], [0.95, 0.2, 0.25], [0.85, 0.85, 0.9], [0.55, 0.25, 0.85], [1.0, 0.4, 0.62]];
 
 export class GroundCover {
-  constructor() {
+  constructor(accents = {}, inStream = null) {
+    this.inStream = inStream;
     const mat = instancedMaterial({ fadeStart: RADIUS * 0.6, fadeEnd: RADIUS * 0.95, sway: 3.5 });
     const rockMat = instancedMaterial({ fadeStart: RADIUS * 0.6, fadeEnd: RADIUS * 0.95 });
     // hoa: chỉ phần cánh nhận màu riêng
@@ -70,6 +73,16 @@ export class GroundCover {
       this.meshes[name] = m;
       this.group.add(m);
     }
+    for (const name of Object.keys(ACCENTS)) {
+      if (!accents[name]) continue;
+      const sway = name === 'fern' || name === 'bulrush' || name === 'wildIris' ? 2.5 : 0;
+      const detail = new THREE.InstancedMesh(accents[name], instancedMaterial({ fadeStart: 17, fadeEnd: DETAIL_RADIUS, sway }), CAP[name]);
+      detail.setColorAt(0, new THREE.Color());
+      detail.count = 0;
+      detail.frustumCulled = false;
+      this.meshes[name] = detail;
+      this.group.add(detail);
+    }
     this.cache = new Map();
     this.queue = [];
     this.wanted = [];
@@ -78,11 +91,14 @@ export class GroundCover {
 
   buildCell(cx, cz) {
     const rnd = mulberry(((cx * 92837111) ^ (cz * 689287499)) >>> 0);
+    const wood = mulberry((cx * 7393 ^ cz * 56479 ^ 0x7719) >>> 0);
+    const extra = mulberry((cx * 17389 ^ cz * 99371 ^ 0x4312) >>> 0);
     const by = {};
     const dummy = new THREE.Object3D();
-    const push = (type, x, y, z, s, color) => {
+    const push = (type, x, y, z, s, color, random = rnd) => {
       dummy.position.set(x, y, z);
-      dummy.rotation.set(0, rnd() * Math.PI * 2, 0);
+      dummy.rotation.set(0, random() * Math.PI * 2, 0);
+      if (this.inStream?.(x, z)) return;
       dummy.scale.setScalar(s);
       dummy.updateMatrix();
       const list = (by[type] ||= { m: [], c: [] });
@@ -103,6 +119,23 @@ export class GroundCover {
         if (h < 0.22 || h > 52) continue;
         // không mọc trên vách dốc
         if (h > 6 && Math.hypot(heightAt(x + 0.8, z) - h, heightAt(x, z + 0.8) - h) > 0.9) continue;
+        if (m.forest > .56 && m.cold < .45 && m.desert < .2 && m.flat < .16 && wood() < .009 &&
+            farmAt(x, z, m) <= .3 && Math.hypot(heightAt(x + .65, z) - h, heightAt(x, z + .65) - h) < .14) {
+          const kind = m.river > .055 ? 'wildIris' : wood() < .54 ? 'shelfStump' : 'nurseLog';
+          if (this.meshes[kind]) push(kind, x, h - .046, z, .77 + size * .24, [tint, tint, tint], wood);
+        }
+        // Dùng chuỗi ngẫu nhiên riêng để giữ nguyên cây cỏ cũ khi thiếu GLB.
+        if (m.flat < 0.25 && centre.flat < 0.8 && extra() < 0.065 &&
+            Math.hypot(heightAt(x + 0.4, z) - h, heightAt(x, z + 0.4) - h) < 0.17) {
+          let kind;
+          if (m.cold > 0.55) kind = 'snowRock';
+          else if (m.desert > 0.5 && h > 0.5) kind = 'agave';
+          else if (m.river > 0.12 || h < 0.42) kind = 'bulrush';
+          else if (m.forest > 0.48 && farmAt(x, z, m) <= 0.5) {
+            kind = Math.sin(x * 0.73) * Math.cos(z * 0.49) > 0.36 ? 'toadstools' : 'fern';
+          }
+          if (kind && this.meshes[kind]) push(kind, x, h - 0.022, z, size, [tint, tint, tint], extra);
+        }
         const flower = Math.sin(x * 0.19 + Math.sin(z * 0.11) * 2) * Math.sin(z * 0.17 + Math.sin(x * 0.07) * 2);
         if (m.river > 0.12 || h < 0.42) {
           if (roll < 0.55 && m.desert < 0.5) push('reed', x, h - 0.05, z, size * 0.75, [tint, tint, tint]);
@@ -165,7 +198,8 @@ export class GroundCover {
     const dir = camera.getWorldDirection(this.dir || (this.dir = new THREE.Vector3()));
     const fx = cam.x + dir.x * RADIUS * 0.45, fz = cam.z + dir.z * RADIUS * 0.45;
     const ccx = Math.floor(fx / CELL), ccz = Math.floor(fz / CELL);
-    const key = `${ccx},${ccz}`;
+    const ax = Math.floor(cam.x / CELL), az = Math.floor(cam.z / CELL);
+    const key = `${ccx},${ccz},${ax},${az}`;
     if (key !== this.key) {
       this.key = key;
       const r = Math.ceil((RADIUS * 0.65) / CELL);
@@ -176,7 +210,9 @@ export class GroundCover {
           this.wanted.push({ cx: ccx + dx, cz: ccz + dz, d: Math.hypot(dx, dz), k: `${ccx + dx},${ccz + dz}` });
         }
       }
-      this.wanted.sort((a, b) => a.d - b.d);
+      // Ưu tiên ô ngay dưới chân, kể cả khi camera nhìn ngang.
+      for (const c of this.wanted) c.near = Math.hypot(c.cx - ax, c.cz - az) <= 2.24;
+      this.wanted.sort((a, b) => Number(b.near) - Number(a.near) || a.d - b.d);
       this.queue = this.wanted.filter((c) => !this.cache.has(c.k));
       this.dirty = true;
       if (this.cache.size > 200) {
@@ -184,6 +220,8 @@ export class GroundCover {
         for (const k of this.cache.keys()) if (!keep.has(k)) this.cache.delete(k);
       }
     }
+    // Chỉ cập nhật nhóm chi tiết khi đi thêm 6 đơn vị hoặc ô mới tải xong.
+    const moved = !this.detailOrigin || this.detailOrigin.distanceTo(cam) >= 6;
     const start = performance.now();
     while (this.queue.length && performance.now() - start < 4) {
       const c = this.queue.shift();
@@ -191,19 +229,38 @@ export class GroundCover {
       this.dirty = true;
     }
     this.since = (this.since || 0) + 1;
-    if (this.dirty && (!this.queue.length || this.since > 6)) this.fill();
+    if (this.dirty && (!this.queue.length || this.since > 6)) this.fill(cam);
+    else if (moved) this.fill(cam, true);
   }
 
-  fill() {
-    this.dirty = false;
-    this.since = 0;
+  fill(cam, onlyDetails = false) {
+    if (!onlyDetails) {
+      this.dirty = false;
+      this.since = 0;
+    }
+    this.detailOrigin ??= new THREE.Vector3();
+    this.detailOrigin.copy(cam);
     const counts = {};
     for (const c of this.wanted) {
       const items = this.cache.get(c.k);
       if (!items) continue;
       for (const type in items) {
+        const detail = type in ACCENTS;
+        if (detail ? !c.near : onlyDetails) continue;
         const src = items[type], mesh = this.meshes[type];
         const at = counts[type] || 0;
+        if (detail) {
+          let next = at;
+          for (let i = 0; i < src.m.length && next < CAP[type]; i += 16) {
+            const dx = src.m[i + 12] - cam.x, dy = src.m[i + 13] - cam.y, dz = src.m[i + 14] - cam.z;
+            if (dx * dx + dy * dy + dz * dz > (DETAIL_RADIUS + 6) ** 2) continue;
+            mesh.instanceMatrix.array.set(src.m.subarray(i, i + 16), next * 16);
+            const j = (i / 16) * 3;
+            mesh.instanceColor.array.set(src.c.subarray(j, j + 3), next++ * 3);
+          }
+          counts[type] = next;
+          continue;
+        }
         const n = Math.min(src.c.length / 3, CAP[type] - at);
         if (n <= 0) continue;
         mesh.instanceMatrix.array.set(src.m.subarray(0, n * 16), at * 16);
@@ -212,6 +269,7 @@ export class GroundCover {
       }
     }
     for (const type in this.meshes) {
+      if (onlyDetails && !(type in ACCENTS)) continue;
       const m = this.meshes[type];
       m.count = counts[type] || 0;
       for (const attr of [m.instanceMatrix, m.instanceColor]) {

@@ -81,3 +81,7 @@ body.incave #info, body.incave #help, body.incave #minimap, body.incave #nations
 #settings .note { font-size: 11px; opacity: 0.7; margin: 2px 0 6px; }
 #settings button { background: rgba(255, 255, 255, 0.1); color: inherit; border: 1px solid rgba(232, 206, 146, 0.35); border-radius: 6px; padding: 3px 9px; font: inherit; cursor: pointer; }
 #settings .reset { margin-top: 4px; }
+@media (max-width: 880px) {
+  #cavebar { flex-wrap: wrap; justify-content: center; width: max-content; }
+  #cavebar span { display: none; }
+}

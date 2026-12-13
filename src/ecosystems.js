@@ -1,5 +1,6 @@
 // Sinh cảnh đặc biệt: rừng nấm khổng lồ, đầm lầy, đầm sen, đồng pha lê, rạn san hô,
 // thung lũng hoa đào, suối khoáng nóng và nghĩa địa rồng.
+import { StagHerd } from './stag.js';
 import * as THREE from 'three';
 import { heightAt, srcToWorld, mulberry } from './world.js';
 import { part, merge, instancedMaterial } from './models.js';
@@ -141,17 +142,19 @@ const SITES = [
 
 // mặt nước phủ theo địa hình, mép lượn sóng
 function pool(x, z, radius, color, rim, seed) {
-  const seg = 24, rings = 6;
+  const seg = 64, rings = 16;
   const wob = (a) => 1 + Math.sin(a * 3 + seed) * 0.14 + Math.sin(a * 5 + seed * 2) * 0.08;
   const vert = (i, k) => {
-    const a = (i / seg) * 6.2832, d = (k / rings) * radius * wob(a);
+    const a = (i / seg) * Math.PI * 2, d = (k / rings) * radius * wob(a);
     const px = x + Math.cos(a) * d, pz = z + Math.sin(a) * d;
     return [px - x, heightAt(px, pz) + 0.07, pz - z];
   };
+  const grid = Array.from({ length: seg }, (_, i) => Array.from({ length: rings + 1 }, (_, k) => vert(i, k)));
   const inner = [], outer = [];
   for (let i = 0; i < seg; i++) {
     for (let k = 0; k < rings; k++) {
-      const a = vert(i, k), b = vert(i + 1, k), c = vert(i + 1, k + 1), d = vert(i, k + 1);
+      const next = (i + 1) % seg;
+      const a = grid[i][k], b = grid[next][k], c = grid[next][k + 1], d = grid[i][k + 1];
       (k === rings - 1 ? outer : inner).push(...a, ...b, ...c, ...a, ...c, ...d);
     }
   }
@@ -160,13 +163,49 @@ function pool(x, z, radius, color, rim, seed) {
     g.setAttribute('position', new THREE.Float32BufferAttribute(arr, 3));
     return part(g, col);
   };
-  return merge([geo(inner, color), geo(outer, rim)]);
+  // Mép nước là đa giác bên trong bờ. Chừa cả bán kính quỹ đạo và thân con vật.
+  const edge = grid.map(row => row[rings - 1]);
+  function contains(px, pz, margin = 0) {
+    const u = px - x, v = pz - z;
+    let inside = false;
+    for (let i = 0; i < seg; i++) {
+      const a = edge[i], b = edge[(i + 1) % seg];
+      const dx = b[0] - a[0], dz = b[2] - a[2];
+      if ((a[2] > v) !== (b[2] > v) && u < a[0] + dx * (v - a[2]) / dz) inside = !inside;
+      const t = THREE.MathUtils.clamp(((u - a[0]) * dx + (v - a[2]) * dz) / (dx * dx + dz * dz), 0, 1);
+      if ((u - a[0] - t * dx) ** 2 + (v - a[2] - t * dz) ** 2 < margin * margin) return false;
+    }
+    return inside;
+  }
+  function surface(px, pz) {
+    // Nội suy độ cao ngay trên tam giác mặt hồ, kể cả khi nền dốc.
+    const u = px - x, v = pz - z;
+    const i = Math.floor((Math.atan2(v, u) / (Math.PI * 2) + 1) * seg) % seg;
+    const a = grid[i], b = grid[(i + 1) % seg];
+    const A = a[rings], B = b[rings], det = A[0] * B[2] - A[2] * B[0];
+    const l = rings * (u * B[2] - v * B[0]) / det;
+    const r = rings * (v * A[0] - u * A[2]) / det;
+    const j = THREE.MathUtils.clamp(Math.floor(l + r), 0, rings - 1);
+    const f = l + r - j;
+    if (r >= (j + 1) * f && j > 0) return a[j][1] * (l / j) + b[j][1] * (1 - f - l / j) + b[j + 1][1] * f;
+    return a[j][1] * (1 - f) + b[j + 1][1] * (r / (j + 1)) + a[j + 1][1] * (f - r / (j + 1));
+  }
+  return { geometry: merge([geo(inner, color), geo(outer, rim)]), contains, surface, x, z, radius };
 }
 
-export function createEcosystems(settlements, taken) {
+export function createEcosystems(settlements, taken, details = {}) {
   const geos = models();
   const group = new THREE.Group();
-  const mat = instancedMaterial();
+  const mat = instancedMaterial({ roofLines: false });
+  // Giữ sắc riêng của từng cụm pha lê khi phát sáng.
+  if (details.crystal) {
+    const fx = details.crystal.attributes.fx;
+    for (let i = 0; i < fx.count; i++) if (fx.getY(i) > 0) fx.setX(i, .22);
+    fx.needsUpdate = true;
+  }
+  const lod = [];
+  const waterRnd = mulberry(60194);
+  const ponds = [];
   const kit = createSiteKit(settlements, geos, group, () => mat);
   const rnd = mulberry(8086);
   const { clearings, chimneys } = settlements;
@@ -201,23 +240,47 @@ export function createEcosystems(settlements, taken) {
       const a = rnd() * 6.2832, d = Math.sqrt(rMin * rMin + rnd() * (rMax * rMax - rMin * rMin));
       return [x + Math.cos(a) * d, z + Math.sin(a) * d];
     };
+    let pond;
+    const fitWater = (px, pz, margin) => {
+      for (let attempt = 0; attempt < 80; attempt++) {
+        if (pond.contains(px, pz, margin)) return [px, pz];
+        const angle = waterRnd() * Math.PI * 2;
+        const d = Math.sqrt(waterRnd()) * pond.radius;
+        px = pond.x + Math.cos(angle) * d;
+        pz = pond.z + Math.sin(angle) * d;
+      }
+      return [pond.x, pond.z];
+    };
     const scatter = (type, n, { rMin = 0, rMax = def.r, s = [0.8, 1.2], colors = [0xffffff], lift = 0 } = {}) => {
       for (let i = 0; i < n; i++) {
-        const [px, pz] = spot(rMin, rMax);
+        let [px, pz] = spot(rMin, rMax);
         if (!def.sea && !dry(px, pz)) continue;
-        const y = def.sea ? lift : heightAt(px, pz) - 0.06 + lift;
-        h.add(type, px, y, pz, rnd() * 6.3, s[0] + rnd() * (s[1] - s[0]), pick(colors));
+        const rot = rnd() * 6.3, scale = s[0] + rnd() * (s[1] - s[0]);
+        const aquatic = type === 'lotus' || type === 'lilypad';
+        if (aquatic) [px, pz] = fitWater(px, pz, scale * (type === 'lotus' ? .62 : .37));
+        const y = aquatic ? pond.surface(px, pz) + .012 : def.sea ? lift : heightAt(px, pz) - .06 + lift;
+        h.add(type, px, y, pz, rot, scale, pick(colors));
       }
     };
     const water = (dx, dz, radius, color, rim) => {
       const key = `pool_${Object.keys(geos).length}`;
-      geos[key] = pool(x + dx, z + dz, radius, color, rim, rnd() * 9);
+      const body = pool(x + dx, z + dz, radius, color, rim, rnd() * 9);
+      ponds.push(body);
+      if (!dx && !dz) pond = body;
+      geos[key] = body.geometry;
       h.add(key, x + dx, 0, z + dz);
+      return body;
     };
     const roam = (type, n, { rMax = def.r - 2, rMin = 0, colors = [0xffffff], scale = 1, speed = 0.4, mode = 'walk', lift = 0, circle = [0.5, 2] } = {}) => {
       for (let i = 0; i < n; i++) {
         const [px, pz] = spot(rMin, rMax);
         actors.push({ type, v, mode, x: px, z: pz, lift, r: circle[0] + rnd() * (circle[1] - circle[0]), w: (rnd() < 0.5 ? -1 : 1) * speed * (0.6 + rnd() * 0.8), p: rnd() * 50, s: scale * (0.85 + rnd() * 0.3), c: pick(colors) });
+        if (pond && (type === 'fish' || type === 'turtle')) {
+          const animal = actors[actors.length - 1];
+          animal.pond = pond;
+          [animal.x, animal.z] = fitWater(px, pz, animal.r + .47 * animal.s);
+          if (type === 'turtle') animal.mode = 'swim';
+        }
       }
     };
 
@@ -261,50 +324,98 @@ export function createEcosystems(settlements, taken) {
       roam('deer', 12, { colors: [0xc89060, 0xb87848, 0xe8d8c0], scale: 1.35, speed: 0.22 });
     } else if (def.kind === 'spring') {
       for (const [dx, dz] of [[0, 0], [5.5, 2], [-5, 3.5], [1.5, -6]]) {
-        water(dx, dz, 1.75, 0x60c8c8, 0xd8e0c8);
+        const bath = water(dx, dz, 1.75, 0x60c8c8, 0xd8e0c8);
         const px = x + dx, pz = z + dz;
         h.add('hotrock', px, heightAt(px, pz) - 0.05, pz, rnd() * 6.3, 1);
         chimneys.push({ x: px, y: heightAt(px, pz) + 0.2, z: pz, p: rnd() * 9 });
         for (let i = 0; i < 4; i++) {
           const a = rnd() * 6.3, d = rnd() * 1.1;
-          actors.push({ type: 'bather', v, mode: 'bathe', x: px + Math.cos(a) * d, z: pz + Math.sin(a) * d, lift: 0.08, p: rnd() * 50, s: 1.5, c: 0xffffff });
+          actors.push({ type: 'bather', v, bath, mode: 'bathe', x: px + Math.cos(a) * d, z: pz + Math.sin(a) * d, lift: 0.08, p: rnd() * 50, s: 1.5, c: 0xffffff });
         }
       }
       scatter('sakura', 12, { rMin: 8, s: [0.7, 1.1] });
       scatter('reed', 40, { rMin: 7 });
     } else if (def.kind === 'bones') {
       for (const [dx, dz, rot, s] of [[0, 0, 0.4, 1.9], [9, 7, 2.4, 1.1], [-10, 5, -1.1, 1.25], [-4, -11, 4, 0.9]]) {
-        h.add('skeleton', x + dx, heightAt(x + dx, z + dz) - 0.1, z + dz, rot, s);
+        const ground = u => heightAt(x + dx + Math.cos(rot)*u*s, z + dz - Math.sin(rot)*u*s);
+        const slope = (ground(4) - ground(-2.6)) / (6.6*s);
+        const y = Math.min(ground(0), ground(4) - 4*s*slope) - .055*s;
+        h.add('skeleton', x + dx, y, z + dz, rot, s, 0xffffff, s, s, Math.atan(slope));
       }
       scatter('deadtree', 18, { rMin: 7, s: [0.6, 1.2] });
       scatter('crystal', 10, { rMin: 3, s: [0.3, 0.6], colors: [0xff7040, 0xffb040] });
       roam('wisp', 30, { mode: 'float', colors: [0xff9050, 0xffd070], lift: 2.5, speed: 0.15 });
     }
-    h.build();
+    for (const mesh of h.build().children) {
+      const near = details[mesh.name];
+      if (near) lod.push({ mesh, near, far: mesh.geometry });
+    }
     places.push({ name: v.name, wx: x, wz: z, wy: def.sea ? 0 : heightAt(x, z), view: [10, 24, 0] });
   }
 
+  const stags = new StagHerd(group, details, actors.filter(a => a.type === 'deer').length);
   const meshes = {};
-  for (const type of ['wisp', 'fish', 'turtle', 'deer', 'bather']) meshes[type] = kit.mover(geos[type], mat, actors.filter((a) => a.type === type).length);
+  for (const type of ['wisp', 'fish', 'turtle', 'deer', 'bather']) {
+    const swimming = type === 'fish' || type === 'turtle';
+    const material = swimming ? instancedMaterial({ roofLines: false, swim: type }) : mat;
+    meshes[type] = kit.mover(swimming && details[type] || geos[type], material, actors.filter(a => a.type === type).length);
+    meshes[type].name = type;
+  }
+
+  // Vòng sóng dùng tọa độ lúc cá tiếp nước, không chạy theo cá sau khi lặn.
+  const rippleMat = new THREE.MeshBasicMaterial({
+    transparent: true, opacity: .62, side: THREE.DoubleSide,
+    depthWrite: false, blending: THREE.AdditiveBlending,
+  });
+  const rings = new THREE.InstancedMesh(new THREE.RingGeometry(.92, 1, 32).rotateX(-Math.PI / 2),
+    rippleMat, Math.max(1, actors.filter(a => a.mode === 'leap').length));
+  rings.frustumCulled = false;
+  rings.name = 'landingRipples';
+  rings.count = 0;
+  group.add(rings);
+  const rippleMatrix = new THREE.Matrix4(), rippleColor = new THREE.Color();
+  function splash(a, t) {
+    const elapsed = ((t * 1.4 + Math.PI) % (Math.PI * 2)) / 1.4;
+    if (elapsed > .96) return;
+    const u = (t - elapsed) * a.w / a.r;
+    const x = a.x + a.r * Math.cos(u), z = a.z + a.r * Math.sin(u);
+    const y = a.pond ? a.pond.surface(x, z) : 0;
+    const size = a.s * (.07 + .36 * elapsed);
+    rippleMatrix.makeScale(size, 1, size).setPosition(x, y + .026, z);
+    const intensity = (1 - elapsed / .96) ** 2;
+    rings.setMatrixAt(rings.count, rippleMatrix);
+    rings.setColorAt(rings.count++, rippleColor.setRGB(.59 * intensity, .92 * intensity, intensity));
+  }
 
   function update(time, camera) {
     const cam = camera.position;
     kit.cull(cam);
+    for (const { mesh, near, far } of lod) {
+      const active = mesh.geometry === near;
+      const sphere = mesh.boundingSphere;
+      const close = mesh.parent.visible && sphere.center.distanceTo(cam) - sphere.radius < (active ? 68 : 55);
+      if (close === active) continue;
+      mesh.geometry = close ? near : far;
+      mesh.computeBoundingSphere();
+    }
     kit.begin();
+    stags.begin();
+    rings.count = 0;
     for (const a of actors) {
       if (Math.abs(a.v.x - cam.x) > 170 || Math.abs(a.v.z - cam.z) > 170) continue;
       const mesh = meshes[a.type];
       const t = time + a.p;
       if (a.mode === 'bathe') {
-        kit.put(mesh, a.x, heightAt(a.x, a.z) + a.lift + Math.sin(t * 1.3) * 0.025, a.z, a.p + Math.sin(t * 0.35) * 0.8, a.s, a.c);
+        kit.put(mesh, a.x, a.bath.surface(a.x, a.z) + .01 + Math.sin(t * 1.3) * 0.025, a.z, a.p + Math.sin(t * 0.35) * 0.8, a.s, a.c);
         continue;
       }
       const moved = a.mode === 'walk' ? t + Math.sin(t * 0.45) * 1.9 : t;
       const ang = (moved * a.w) / a.r;
+      if (a.type === 'deer' && stags.put(cam, a, ang, 1 + Math.cos(t * .45) * .855, a.c)) continue;
       const px = a.x + Math.cos(ang) * a.r, pz = a.z + Math.sin(ang) * a.r;
       const dir = Math.sign(a.w);
       const yaw = Math.atan2(-Math.cos(ang) * dir, -Math.sin(ang) * dir);
-      const ground = a.v.sea ? 0 : heightAt(px, pz);
+      const ground = a.pond ? a.pond.surface(px, pz) : a.v.sea ? 0 : heightAt(px, pz);
       if (a.mode === 'float') {
         kit.put(mesh, px, ground + 0.4 + (a.p % a.lift) + Math.sin(t * 1.1) * 0.3, pz, yaw, a.s, a.c);
       } else if (a.mode === 'petal') {
@@ -312,15 +423,22 @@ export function createEcosystems(settlements, taken) {
         kit.put(mesh, px, ground + a.lift - fall, pz, yaw, a.s * 0.55, a.c, Math.sin(t * 3), Math.cos(t * 2.3));
       } else if (a.mode === 'leap') {
         const leap = Math.sin(t * 1.4);
-        if (leap > 0) kit.put(mesh, px, ground + a.lift - 0.05 + leap * 0.6, pz, yaw, a.s, a.c, Math.cos(t * 1.4) * 1.1);
+        if ((cam.x - px) ** 2 + (cam.y - ground) ** 2 + (cam.z - pz) ** 2 < 55 ** 2) splash(a, t);
+        if (leap > 0) kit.put(mesh, px, ground - 0.05 + leap * 0.6, pz, yaw, a.s, a.c, Math.cos(t * 1.4) * 1.1);
       } else if (a.mode === 'swim') {
-        kit.put(mesh, px, a.lift + Math.sin(t * 0.9) * 0.05, pz, yaw, a.s, a.c, Math.sin(t * 1.8) * 0.08);
+        kit.put(mesh, px, ground + .018 + Math.sin(t * .9) * .026, pz, yaw, a.s, a.c, Math.sin(t * 1.8) * 0.08);
       } else {
         kit.put(mesh, px, ground + a.lift + Math.abs(Math.sin(moved * 5)) * 0.03, pz, yaw, a.s, a.c);
       }
     }
+    stags.end();
     kit.end();
+    rings.visible = rings.count > 0;
+    if (rings.visible) {
+      rings.instanceMatrix.needsUpdate = true;
+      rings.instanceColor.needsUpdate = true;
+    }
   }
 
-  return { group, places, update, actors };
+  return { group, places, update, actors, ponds };
 }

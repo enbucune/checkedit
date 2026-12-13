@@ -32,11 +32,14 @@ function pack(items) {
 }
 
 export class Vegetation {
-  constructor() {
+  constructor(assets = {}, inStream = null) {
+    this.inStream = inStream;
     const mat = instancedMaterial({ fadeStart: RADIUS * 0.68, fadeEnd: RADIUS * 0.95, sway: 1 });
     const rockMat = instancedMaterial({ fadeStart: RADIUS * 0.45, fadeEnd: RADIUS * 0.7 });
     this.group = new THREE.Group();
-    this.lods = [treeModels(), treeModelsFar()].map((models) => {
+    const near = treeModels();
+    if (assets.elderOak) near.giant = assets.elderOak;
+    this.lods = [near, treeModelsFar()].map((models) => {
       const meshes = {};
       for (const [name, geo] of Object.entries(models)) {
         const m = new THREE.InstancedMesh(geo, name === 'rock' ? rockMat : mat, CAP[name]);
@@ -127,6 +130,7 @@ export class Vegetation {
         }
         if (type === 'broad' && m.red > 0.5) color = [tint * 1.25, tint * 0.95, tint * 0.7];
         if (type === 'rock') color = m.desert > 0.5 || m.red > 0.5 ? [1.25 * tint, 0.9 * tint, 0.68 * tint] : [tint, tint, tint];
+        if (this.inStream?.(x, z)) continue;
         items.push({ type, x, y: h - 0.08, z, s: scale, rot, color });
       }
     }

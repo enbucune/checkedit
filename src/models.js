@@ -388,10 +388,11 @@ export function buildingModels() {
   return { cart, crates, redlamp, crop, shop, longhouse, well, lamp, garden, house, hall, adobe, pagoda: merge(pagodaParts), wall, tower, boat, tent, hay, fence, windmill, blades, bridge, dock, lighthouse, flag, stall };
 }
 
-export function instancedMaterial({ fadeStart = 1e6, fadeEnd = 2e6, sway = 0, build = false, swap = null } = {}) {
+export function instancedMaterial({ fadeStart = 1e6, fadeEnd = 2e6, sway = 0, build = false, swap = null, roofLines = true, swim = null } = {}) {
   return new THREE.ShaderMaterial({
+    defines: swim === 'fish' ? { FISH_TAIL: 1 } : swim === 'turtle' ? { TURTLE_FINS: 1 } : {},
     // uSwap: chỉ vẽ instance có gốc cách camera trong [x, y) — đổi qua lại giữa mẫu đơn giản và mẫu chi tiết
-    uniforms: { ...shared, uSwap: swap || { value: new THREE.Vector2(0, 1e9) }, uFade: { value: new THREE.Vector2(fadeStart, fadeEnd) }, uSway: { value: sway }, uFoliage: { value: sway > 2 ? 1 : 0 }, uTree: { value: sway === 1 ? 1 : 0 }, uBuild: { value: build ? 1 : 0 } },
+    uniforms: { ...shared, uSwap: swap || { value: new THREE.Vector2(0, 1e9) }, uFade: { value: new THREE.Vector2(fadeStart, fadeEnd) }, uSway: { value: sway }, uFoliage: { value: sway > 2 ? 1 : 0 }, uTree: { value: sway === 1 ? 1 : 0 }, uBuild: { value: build ? 1 : 0 }, uRoofLines: { value: roofLines ? 1 : 0 } },
     vertexShader: /* glsl */ `
       attribute vec3 color;
       attribute vec2 fx;
@@ -415,6 +416,16 @@ export function instancedMaterial({ fadeStart = 1e6, fadeEnd = 2e6, sway = 0, bu
         float k = 1.0 - smoothstep(uFade.x, uFade.y, d);
         if (d < uSwap.x || d >= uSwap.y) k = 0.0;
         vec3 p = position * k;
+        #ifdef FISH_TAIL
+          float bend = smoothstep(.035, .30, -position.x);
+          p.z += .088 * bend * sin(uTime * 13.0 + length(instanceMatrix[0].xyz) * 29.0 + position.x * 7.) * k;
+        #endif
+        #ifdef TURTLE_FINS
+          float reach = smoothstep(.19,.39,abs(position.z)) * smoothstep(-.07,.04,position.x);
+          float phase = uTime * 3.1 + length(instanceMatrix[0].xyz) * 29.0;
+          p.y += reach * .091 * sin(phase) * k;
+          p.x += reach * .065 * cos(phase) * k;
+        #endif
         float gust = 0.6 + 0.8 * smoothstep(0.2, 1.0, sin(uTime * 0.55 - (origin.x + origin.z * 0.4) * 0.045));
         p.x += sin(uTime * 1.7 + origin.x * 0.7 + origin.z * 0.9) * 0.035 * uSway * position.y * gust * k;
         p.z += cos(uTime * 1.3 + origin.x * 0.5) * 0.018 * uSway * position.y * gust * k;
@@ -441,6 +452,7 @@ export function instancedMaterial({ fadeStart = 1e6, fadeEnd = 2e6, sway = 0, bu
       uniform float uSway;
       uniform float uTree;
       uniform float uBuild;
+      uniform float uRoofLines;
       varying vec3 vLocal;
       varying vec3 vLocalN;
       ${atmosphereGLSL}
@@ -470,7 +482,7 @@ export function instancedMaterial({ fadeStart = 1e6, fadeEnd = 2e6, sway = 0, bu
           albedo *= 0.86;
         }
         // anime: kẻ nét hàng ngói và đường ống ngói trên mái nhuộm màu (mẫu Blender)
-        if (uAnime > 0.5 && uBuild < 0.5 && uSway == 0.0 && vTint > 0.5) {
+        if (uAnime > 0.5 && uRoofLines > 0.5 && uBuild < 0.5 && uSway == 0.0 && vTint > 0.5) {
           vec3 an = abs(normalize(vLocalN));
           if (an.y > 0.3 && an.y < 0.97) {
             float along = an.x > an.z ? vLocal.z : vLocal.x;

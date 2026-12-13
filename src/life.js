@@ -1,4 +1,5 @@
 // Sinh vật & con người chuyển động: khách bộ hành, xe ngựa, đàn thú, cá heo, cá voi, bướm.
+import { StagHerd } from './stag.js';
 import * as THREE from 'three';
 import { world, heightAt, masksAt, regionAt, srcToWorld, mulberry } from './world.js';
 import { part, merge, instancedMaterial } from './models.js';
@@ -104,9 +105,10 @@ const CLOTHES = [0xc0392b, 0x2e6da4, 0x3f8f5a, 0xd9a030, 0x7a4a9a, 0xe8e0cc];
 const HERD_CELL = 52;
 
 export class Life {
-  constructor(settlements) {
+  constructor(settlements, details = {}) {
     const mat = instancedMaterial();
     this.group = new THREE.Group();
+    this.stags = new StagHerd(this.group, details, 64);
     this.meshes = {};
     for (const [name, geo] of Object.entries(models())) {
       const m = new THREE.InstancedMesh(geo, mat, CAPS[name]);
@@ -251,6 +253,7 @@ export class Life {
     this.group.visible = alt < 420;
     if (!this.group.visible) return;
 
+    this.stags.begin();
     // khách bộ hành và xe
     for (const t of this.travelers) {
       const { road } = t;
@@ -339,11 +342,14 @@ export class Life {
           const y = heightAt(x, z);
           if (y < 0.25 || masksAt(x, z).river > 0.25) continue;
           const walking = eat ? Math.max(0, 1 + Math.cos(t * 0.5) * 0.95) : 1;
+          if (an.type === 'deer' && this.stags.put(cam, an, ang, walking, 0xb97a48)) continue;
           const head = eat && walking < 0.4 ? -0.16 : 0;
           this.add(an.type, x, y - 0.02 + Math.abs(Math.sin(moved * 5)) * 0.025 * walking, z, Math.atan2(-Math.cos(ang), -Math.sin(ang)), an.s, 0xffffff, head);
         }
       }
     }
+
+    this.stags.end();
 
     // vịt bơi và thuyền nan trên sông hồ
     for (let j = -R; j <= R; j++) {

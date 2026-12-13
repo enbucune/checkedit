@@ -9,7 +9,7 @@ import { GroundCover } from './groundcover.js';
 import { Life } from './life.js';
 import { Effects } from './effects.js';
 import { Weather } from './weather.js';
-import { createWaterfalls } from './waterfalls.js';
+import { createWaterfalls, waterfallView } from './waterfalls.js';
 import { Soundscape } from './audio.js';
 import { createSettlements, Birds } from './settlements.js';
 import { FlyControls } from './controls.js';
@@ -43,22 +43,32 @@ async function main() {
   const terrain = new Terrain();
   const ocean = createOcean();
   const clouds = new Clouds();
-  const vegetation = new Vegetation();
+  const faunaModels = loadBlendModels(new URL('models/fauna.glb', document.baseURI).href);
+  const biomeModels = loadBlendModels(new URL('models/biomes.glb', document.baseURI).href);
+  const villageModels = loadBlendModels(new URL('models/hamlets.glb', document.baseURI).href);
+  const ravineModels = loadBlendModels(new URL('models/ravine.glb', document.baseURI).href);
   const settlements = createSettlements();
   terrain.setCities(settlements.sites);
   reserveWonders(settlements.clearings); // đền chùa, làng chủng tộc, sinh cảnh tránh vùng kỳ cảnh
   const birds = new Birds();
-  const cover = new GroundCover();
-  const life = new Life(settlements);
-  const landmarks = createLandmarks(settlements); // trước Effects: góp khói hương, khói lửa
-  const races = createRaces(settlements);
+  const extras = loadBlendModels(new URL('models/accents.glb', document.baseURI).href);
+  const grotto = await loadBlendModels(new URL('models/grotto.glb', document.baseURI).href);
+  const fauna = await faunaModels;
+  const life = new Life(settlements, fauna);
+  const landmarks = createLandmarks(settlements, grotto); // trước Effects: góp khói hương, khói lửa
+  const races = createRaces(settlements, await villageModels);
   const taken = [...races.places, ...landmarks.places.temple, ...landmarks.places.fort, ...landmarks.places.cave];
-  const ecosystems = createEcosystems(settlements, taken); // trước Effects để có hơi nước suối nóng
+  const ecosystems = createEcosystems(settlements, taken, { ...(await biomeModels), ...fauna }); // trước Effects để có hơi nước suối nóng
   scene.add(ecosystems.group);
   // bỏ vùng giữ chỗ tạm: rừng và cỏ vẫn mọc quanh kỳ cảnh, chỉ lõi công trình là trống
   for (let i = settlements.clearings.length - 1; i >= 0; i--) if (settlements.clearings[i].reserve) settlements.clearings.splice(i, 1);
   const blend = await loadBlendModels(new URL('models/wonders.glb', document.baseURI).href);
-  settlements.addDetail(blend);
+  const accents = await extras;
+  const ravine = await ravineModels;
+  const waterfalls = createWaterfalls(ravine);
+  const vegetation = new Vegetation(ravine, waterfalls.inStream);
+  const cover = new GroundCover({ ...accents, ...ravine }, waterfalls.inStream);
+  settlements.addDetail({ ...blend, ...accents });
   const wonders = createWonders(settlements, blend);
   scene.add(wonders.group);
   const wildlife = new Wildlife(settlements);
@@ -79,7 +89,7 @@ async function main() {
     controls.flyTo(x, z, 70, 100);
   });
 
-  const caves = new CaveSystem();
+  const caves = new CaveSystem(grotto);
   const hall = new HallSystem();
   // cảnh trong nhà đang mở (hang động hoặc chính điện)
   const inside = () => (caves.active ? caves : hall.active ? hall : null);
@@ -103,7 +113,10 @@ async function main() {
   const enterCave = (s) => {
     caves.enter(s, camera, controls, landmarks.places.cave.indexOf(s));
     $('caveName').textContent = s.name;
+    $('sanctuary').hidden = false;
+    $('sanctuary').textContent = grotto.lotusSanctum && grotto.votive ? 'Đài sen (I)' : 'Bàn thờ (I)';
   };
+  $('sanctuary').addEventListener('click', () => caves.viewSanctuary(controls));
   $('leaveCave').addEventListener('click', leaveCave);
 
   const overview = () => {
@@ -136,7 +149,16 @@ async function main() {
     weatherButton.blur();
   };
   weatherButton.addEventListener('click', nextWeather);
-  const waterfalls = createWaterfalls();
+  let fallIndex = -1;
+  function nextWaterfall() {
+    if (!waterfalls.falls.length) return;
+    leaveCave();
+    controls.stopAuto();
+    fallIndex = (fallIndex + 1) % waterfalls.falls.length;
+    const { eye, at } = waterfallView(waterfalls.falls[fallIndex]);
+    const d = at.sub(eye);
+    controls.place(eye.x, eye.y, eye.z, Math.atan2(-d.x, -d.z), Math.atan2(d.y, Math.hypot(d.x, d.z)));
+  }
   scene.add(waterfalls.group);
   const sound = new Soundscape();
   weather.onThunder = (d) => sound.thunder(d);
@@ -171,6 +193,7 @@ async function main() {
   });
   button('J Đền chùa', '#e8862a', () => nextPlace('temple'));
   button('N Quân sự', '#c0392b', () => nextPlace('fort'));
+  button('F Thác nước', '#83dce5', nextWaterfall);
   button('G Hang động', '#7fd8ff', () => nextPlace('cave'));
   button('R Chủng tộc', '#b080ff', () => nextPlace('race'));
   button('Y Sinh cảnh', '#60d890', () => nextPlace('eco'));
@@ -251,10 +274,12 @@ async function main() {
     }
     if (e.code === 'KeyJ') nextPlace('temple');
     if (e.code === 'KeyN') nextPlace('fort');
+    if (e.code === 'KeyF' && !e.repeat) nextWaterfall();
     if (e.code === 'KeyG') nextPlace('cave');
     if (e.code === 'KeyR') nextPlace('race');
     if (e.code === 'KeyY') nextPlace('eco');
     if (e.code === 'KeyZ') nextPlace('wonder');
+    if (e.code === 'KeyI' && caves.active) caves.viewSanctuary(controls);
     if (e.code === 'KeyX') leaveCave();
     if (e.code === 'KeyV') toggleSound();
     if (e.code === 'KeyK') nextWeather();
@@ -341,6 +366,7 @@ async function main() {
       if (mouth) enterCave(mouth);
       const d = wonders.door;
       if (d && Math.hypot(d.x - camera.position.x, d.y - camera.position.y, d.z - camera.position.z) < 2.6) {
+        $('sanctuary').hidden = true;
         hall.enter(d, camera, controls);
         $('caveName').textContent = `${d.name} · Chính điện`;
       }

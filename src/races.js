@@ -1,4 +1,5 @@
 // Các chủng tộc huyền ảo: Tiên tộc, Orc, Người Lùn, Người Cá, Tiên Nấm, Khổng Lồ, Xà Nhân.
+import { fitVillagePaths } from './villagePaths.js';
 import * as THREE from 'three';
 import { heightAt, srcToWorld, mulberry } from './world.js';
 import { part, merge, instancedMaterial } from './models.js';
@@ -321,7 +322,7 @@ function buildingSet() {
 
   // ---- Khổng Lồ: vòng đá cổ
   const menhir = [part(cyl(0.34, 0.55, 2.6, 5), 0x85827c, { y: 1.3 }), part(box(0.3, 0.5, 0.06), 0x80e0ff, { y: 1.6, z: 0.42, glow: 0.35 })];
-  const lintel = [part(box(2.4, 0.45, 0.65), 0x77746e, { y: 2.75 })];
+  const lintel = [part(box(1, 0.434, 0.778), 0x77746e, { y: 0.217 })];
   const giant_fire = bonfire;
 
   // ---- Xà Nhân
@@ -367,7 +368,9 @@ const VILLAGES = [
   { race: 'dwarf', name: 'Lò Rèn Tuyết', at: [430, 275], r: 10 },
 ];
 
-export function createRaces(settlements) {
+export function createRaces(settlements, details = {}) {
+  const swaps = [];
+  const detailMat = instancedMaterial({ roofLines: false });
   const people = peopleModels();
   const buildings = buildingSet();
   const group = new THREE.Group();
@@ -413,6 +416,7 @@ export function createRaces(settlements) {
     const { x, z } = site;
     const v = { ...def, x, z };
     const h = kit.holder(x, z);
+    const firstResident = actors.length;
     if (!def.sea) clearings.push({ x, z, r: def.r, noFarm: true });
     // đặt vật lên đúng mặt đất tại chỗ
     const on = (type, dx, dz, rot = 0, s = 1, color = 0xffffff, lift = 0) => h.add(type, x + dx, heightAt(x + dx, z + dz) - 0.08 + lift, z + dz, rot, s, color);
@@ -480,10 +484,21 @@ export function createRaces(settlements) {
       }
       inhabit(v, 70, { colors: [0xff90c0, 0x90d0ff, 0xc0ff90, 0xffe080], fly: 2.4, scale: 1.1, speed: 0.7 });
     } else if (def.race === 'giant') {
-      around('menhir', 10, 7.2, { s: 1.15 });
-      for (let i = 0; i < 5; i++) {
-        const a = (i / 5) * 6.2832 + 0.314;
-        on('lintel', Math.cos(a) * 7.2, Math.sin(a) * 7.2, -a + Math.PI / 2, 1.2);
+      // Mỗi cặp trụ có thể khác độ cao, gác thanh ngang theo hai đỉnh thực tế.
+      const tops = [];
+      for (let i = 0; i < 10; i++) {
+        const a = i / 10 * 6.2832, dx = 7.2 * Math.cos(a), dz = 7.2 * Math.sin(a);
+        if (!dry(x + dx, z + dz)) continue;
+        const scale = 1.15 * (.9 + rnd() * .2);
+        on('menhir', dx, dz, Math.atan2(-dx, -dz), scale);
+        tops[i] = new THREE.Vector3(x + dx, heightAt(x + dx, z + dz) - .08 + scale * 2.6, z + dz);
+      }
+      for (let i = 0; i < 10; i += 2) {
+        const a = tops[i], b = tops[i + 1];
+        if (!a || !b) continue;
+        const mid = a.clone().lerp(b, .5), d = b.clone().sub(a);
+        h.add('lintel', mid.x, mid.y - .06, mid.z, Math.atan2(-d.z, d.x), d.length() + .86,
+          0xffffff, 1.2, 1.2, Math.atan2(d.y, Math.hypot(d.x, d.z)));
       }
       on('giant_fire', 0, 0, 0, 2.6);
       chimneys.push({ x, y: heightAt(x, z) + 2.2, z, p: rnd() * 9 });
@@ -495,7 +510,13 @@ export function createRaces(settlements) {
       around('crystal_lamp', 6, 9.2);
       inhabit(v, 22, { colors: [0xc89040, 0x8a3a30, 0x2a6a70, 0xe0c080], rMin: 3.2 });
     }
-    h.build();
+    const village = h.build();
+    fitVillagePaths(village, actors.slice(firstResident), 2731 + places.length);
+    for (const mesh of village.children) {
+      const near = details[mesh.name];
+      if (!near) continue;
+      swaps.push({ mesh, near, far: mesh.geometry, farMat: mesh.material });
+    }
     places.push({ name: v.name, race: RACES[v.race], wx: x, wz: z, wy: Math.max(labelY, 0), view: [v.race === 'elf' ? 11 : 8, v.race === 'elf' ? 26 : 19, 0] });
   }
 
@@ -504,6 +525,16 @@ export function createRaces(settlements) {
   function update(time, camera) {
     const cam = camera.position;
     kit.cull(cam);
+    // Dùng chung ma trận, màu và vị trí. Hai ngưỡng tránh đổi mẫu liên tục ở ranh giới.
+    for (const { mesh, near, far, farMat } of swaps) {
+      const active = mesh.geometry === near;
+      const dist = mesh.boundingSphere.center.distanceTo(cam) - mesh.boundingSphere.radius;
+      const close = mesh.parent.visible && dist < (active ? 82 : 68);
+      if (close === active) continue;
+      mesh.geometry = close ? near : far;
+      mesh.material = close ? detailMat : farMat;
+      mesh.computeBoundingSphere();
+    }
     kit.begin();
     for (const a of actors) {
       if (Math.abs(a.v.x - cam.x) > 170 || Math.abs(a.v.z - cam.z) > 170) continue;

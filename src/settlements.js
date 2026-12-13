@@ -35,8 +35,57 @@ function createLampGlow(lamps) {
   return mesh;
 }
 
-// kiểu nhà -> mẫu Blender trong models/wonders.glb
-const DETAIL = { adobe: 'c_adobe', garden: 'c_garden', lamp: 'c_lamp', cart: 'c_cart', crates: 'c_crates', house: 'c_house', shop: 'c_shop', longhouse: 'c_longhouse', well: 'c_well', hall: 'bm_hall', pagoda: 'bm_pagoda', wall: 'bm_wall', tower: 'bm_tower', stall: 'bm_stall' };
+// Chùm sáng mờ dần theo chiều dài, một lượt vẽ chung cho các hải đăng.
+function createBeaconSweep(towers) {
+  const geometry = new THREE.CylinderGeometry(1.7, 0.105, 20, 24, 12, true);
+  const position = geometry.attributes.position;
+  const colors = [];
+  for (let i = 0; i < position.count; i++) {
+    const f = (position.getY(i) + 10) / 20;
+    const glow = (1 - f) ** 2 * (0.65 + 0.35 * Math.cos(f * Math.PI));
+    colors.push(glow, glow * 0.81, glow * 0.46);
+  }
+  geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  geometry.translate(0, 10, 0).rotateZ(-Math.PI / 2 - 0.09).translate(0, 3.42, 0);
+  const material = new THREE.MeshBasicMaterial({
+    vertexColors: true, transparent: true, blending: THREE.AdditiveBlending,
+    depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, toneMapped: false,
+  });
+  const mesh = new THREE.InstancedMesh(geometry, material, towers.length);
+  mesh.name = 'BeaconSweep';
+  mesh.frustumCulled = false;
+  mesh.visible = false;
+  const transform = new THREE.Matrix4();
+  const origin = new THREE.Vector3();
+  const tint = new THREE.Color();
+  function update(time, camera) {
+    material.opacity = shared.uNight.value * 0.18;
+    mesh.count = 0;
+    if (material.opacity > 0.002) {
+      for (const { m } of towers) {
+        origin.setFromMatrixPosition(m);
+        const d = camera ? origin.distanceTo(camera.position) : 0;
+        if (d >= 245) continue;
+        const gain = 1 - THREE.MathUtils.smoothstep(d, 135, 245);
+        transform.makeRotationY(time * 0.54 + origin.x * 0.27).premultiply(m);
+        mesh.setMatrixAt(mesh.count, transform);
+        mesh.setColorAt(mesh.count++, tint.setRGB(gain, gain, gain));
+      }
+    }
+    mesh.visible = mesh.count > 0;
+    if (mesh.visible) {
+      mesh.instanceMatrix.needsUpdate = true;
+      mesh.instanceColor.needsUpdate = true;
+    }
+  }
+  return { mesh, update };
+}
+
+// Mẫu Blender trong wonders.glb và accents.glb.
+const MOVING_DETAIL = { boat: 'coaster', blades: 'rotor' };
+const DETAIL = {
+  bridge: 'stoneSpan', dock: 'pier', lighthouse: 'beacon', windmill: 'mill', tent: 'nomad', crop: 'greens',
+  redlamp: 'silkLamp', fence: 'ropeFence', hay: 'sheaves', adobe: 'c_adobe', garden: 'c_garden', lamp: 'c_lamp', cart: 'c_cart', crates: 'c_crates', house: 'c_house', shop: 'c_shop', longhouse: 'c_longhouse', well: 'c_well', hall: 'bm_hall', pagoda: 'bm_pagoda', wall: 'bm_wall', tower: 'bm_tower', stall: 'bm_stall' };
 const DETAIL_NEAR = 42;
 const CHUNK = 48;
 
@@ -275,9 +324,7 @@ export function createSettlements() {
   // vật nhỏ chỉ hiện khi ở gần
   const smallMat = instancedMaterial({ fadeStart: 260, fadeEnd: 340, build: true });
   // các kiểu có mẫu Blender: mẫu đơn giản nhường chỗ trong bán kính DETAIL_NEAR khi mẫu chi tiết đã tải
-  const farSwap = { value: new THREE.Vector2(0, 1e9) };
-  const matSwap = instancedMaterial({ build: true, swap: farSwap });
-  const smallMatSwap = instancedMaterial({ fadeStart: 260, fadeEnd: 340, build: true, swap: farSwap });
+  const farMaterials = new Map();
   const SMALL = new Set(['cart', 'crates', 'redlamp', 'crop', 'lamp', 'well', 'stall', 'fence', 'hay', 'garden']);
   const TILE = 420;
   const smallMeshes = [];
@@ -303,14 +350,19 @@ export function createSettlements() {
         if (!tiles.has(k)) tiles.set(k, []);
         tiles.get(k).push(it);
       }
+      let material = SMALL.has(type) ? smallMat : mat;
+      if (type in DETAIL) {
+        material = instancedMaterial({ build: true, ...(SMALL.has(type) ? { fadeStart: 260, fadeEnd: 340 } : {}) });
+        farMaterials.set(type, material);
+      }
       for (const list of tiles.values()) {
-        const swap = type in DETAIL;
-        const mesh = build(list, SMALL.has(type) ? (swap ? smallMatSwap : smallMat) : swap ? matSwap : mat);
+        const mesh = build(list, material);
         if (SMALL.has(type)) smallMeshes.push(mesh);
       }
       continue;
     }
-    const mesh = build(items, mat);
+    // Mẫu động có khoảng chuyển riêng để cờ và các mẫu chưa tải vẫn hiển thị.
+    const mesh = build(items, type in MOVING_DETAIL ? instancedMaterial({ build: true }) : mat);
     if (type === 'blades') {
       blades = mesh;
       mesh.frustumCulled = false;
@@ -326,18 +378,58 @@ export function createSettlements() {
   }
 
   const glow = createLampGlow(lists.lamp);
-  group.add(glow);
+  const sweep = createBeaconSweep(lists.lighthouse);
+  group.add(glow, sweep.mesh);
 
   // mẫu Blender chi tiết, chia ô nhỏ, chỉ bật các ô quanh camera
   const detailChunks = [];
+  const moving = [];
+  function syncMoving(camera) {
+    for (const { far, near } of moving) {
+      const matrices = far.instanceMatrix.array;
+      let n = 0;
+      for (let i = 0; i < far.count; i++) {
+        const start = i * 16;
+        if (camera) {
+          const dx = matrices[start + 12] - camera.position.x;
+          const dy = matrices[start + 13] - camera.position.y;
+          const dz = matrices[start + 14] - camera.position.z;
+          if (dx * dx + dy * dy + dz * dz > (DETAIL_NEAR + 0.1) ** 2) continue;
+        }
+        near.instanceMatrix.array.set(matrices.subarray(start, start + 16), n * 16);
+        near.instanceColor.array.set(far.instanceColor.array.subarray(i * 3, i * 3 + 3), n * 3);
+        n++;
+      }
+      near.count = n;
+      near.visible = n > 0;
+      if (!n) continue;
+      for (const attr of [near.instanceMatrix, near.instanceColor]) {
+        attr.clearUpdateRanges();
+        attr.addUpdateRange(0, n * attr.itemSize);
+        attr.needsUpdate = true;
+      }
+    }
+  }
+
   function addDetail(blend) {
     const nearSwap = { value: new THREE.Vector2(0, DETAIL_NEAR) };
     const dmat = instancedMaterial({ swap: nearSwap });
-    let any = false;
+    const plain = instancedMaterial({ swap: nearSwap, roofLines: false });
+    for (const [type, far] of Object.entries({ boat: boats, blades })) {
+      const geo = blend[MOVING_DETAIL[type]];
+      if (!far || !geo) continue;
+      const near = new THREE.InstancedMesh(geo, plain, far.count);
+      near.setColorAt(0, new THREE.Color());
+      near.frustumCulled = false;
+      near.count = 0;
+      far.material.uniforms.uSwap.value.x = DETAIL_NEAR;
+      moving.push({ far, near });
+      group.add(near);
+    }
     for (const [type, key] of Object.entries(DETAIL)) {
       const geo = blend[key];
       if (!geo || !lists[type]?.length) continue;
-      any = true;
+      farMaterials.get(type).uniforms.uSwap.value.x = DETAIL_NEAR;
       const chunks = new Map();
       for (const it of lists[type]) {
         const k = `${Math.floor(it.m.elements[12] / CHUNK)},${Math.floor(it.m.elements[14] / CHUNK)}`;
@@ -345,7 +437,7 @@ export function createSettlements() {
         chunks.get(k).push(it);
       }
       for (const list of chunks.values()) {
-        const mesh = new THREE.InstancedMesh(geo, dmat, list.length);
+        const mesh = new THREE.InstancedMesh(geo, type === 'crop' || type === 'tent' ? plain : dmat, list.length);
         list.forEach((it, i) => {
           mesh.setMatrixAt(i, it.m);
           mesh.setColorAt(i, it.c);
@@ -356,11 +448,11 @@ export function createSettlements() {
         detailChunks.push(mesh);
       }
     }
-    if (any) farSwap.value.x = DETAIL_NEAR;
   }
 
   function update(time, camera) {
     glow.visible = shared.uNight.value > 0.02;
+    sweep.update(time, camera);
     if (camera) {
       for (const m of smallMeshes) m.visible = m.boundingSphere.center.distanceTo(camera.position) < m.boundingSphere.radius + 340;
       for (const m of detailChunks) m.visible = m.boundingSphere.center.distanceTo(camera.position) < m.boundingSphere.radius + DETAIL_NEAR;
@@ -381,7 +473,7 @@ export function createSettlements() {
       flagMesh.setMatrixAt(i, dummy.matrix);
     });
     if (flagMesh) flagMesh.instanceMatrix.needsUpdate = true;
-    if (!boats) return;
+    if (!boats) return syncMoving(camera);
     boatSpots.forEach((b, i) => {
       // chạy vòng quanh điểm neo, mũi hướng theo chiều đi
       const t = (time * (b.dir || 1) * 1.1) / b.r + b.phase;
@@ -392,6 +484,7 @@ export function createSettlements() {
       boats.setMatrixAt(i, dummy.matrix);
     });
     boats.instanceMatrix.needsUpdate = true;
+    syncMoving(camera);
   }
 
   return { group, sites, chimneys, boatSpots, bridges, streets, clearings, update, addDetail };

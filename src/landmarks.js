@@ -212,8 +212,9 @@ const CAVES = [
   { name: 'Hang Mộc Linh', at: [590, 170], theme: 'jade' },
 ];
 
-export function createLandmarks(settlements) {
+export function createLandmarks(settlements, grotto = {}) {
   const geos = models();
+  if (grotto.karstGate) geos.cavemouth = grotto.karstGate;
   const rnd = mulberry(8888);
   const { clearings, chimneys } = settlements;
   const mat = instancedMaterial({ build: true });

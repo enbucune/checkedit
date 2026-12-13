@@ -144,3 +144,97 @@ Sửa `tools/mapdata.py` (thành phố, dãy núi, sông, hồ, đường, biên
 
 Ý tưởng chia mức chi tiết địa hình (CDLOD, morph đỉnh) theo hướng của
 [felixpalmer/lod-terrain](https://github.com/felixpalmer/lod-terrain). Mã trong dự án được viết mới.
+
+### Chi tiết cận cảnh từ Blender
+
+![Tám mẫu cận cảnh](tools/blender/accents.png)
+
+Xuất riêng bộ mẫu từ thư mục gốc dự án trên macOS bằng lệnh sau.
+
+```sh
+/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python-exit-code 1 --python tools/blender/build.py -- accents --export public/models/accents.glb
+```
+
+Đèn lồng, hàng rào và đụn rơm chuyển sang mẫu gần trong phạm vi 42 đơn vị.
+Dương xỉ, nấm, thùa, cỏ nến và đá phủ tuyết thu nhỏ dần từ 17 tới 28 đơn vị.
+
+![Hải đăng, cầu, thuyền và nông trại](tools/blender/coast.png)
+
+Cùng lệnh trên cũng xuất tám mẫu trong `tools/blender/coast.py`. Các mẫu này thay
+thế hải đăng, bến gỗ, cầu đá, thuyền, thân và cánh cối xay, lều, luống rau khi
+đến gần. Thuyền và cánh quay dùng chung chuyển động với bản xa. Ban đêm,
+hải đăng quét một chùm sáng mô phỏng, mờ dần theo khoảng cách tới camera.
+
+### Hang động và đài sen
+
+Nhấn G để tới cửa hang, bay vào bằng W, nhấn I để đến góc nhìn đài sen hoặc X để ra ngoài.
+Sáu hang dùng chung năm mẫu. Màu tinh thể tùy từng hang. Hang Hỏa Diệm có dung nham
+thay cho nước. Khi thiếu tệp GLB, cảnh dùng lại mẫu hình học đơn giản.
+
+![Ảnh minh họa đài sen dựng bằng Blender Cycles](tools/blender/grotto.png)
+
+Dựng lại bộ mẫu hang bằng lệnh sau.
+
+```sh
+/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python-exit-code 1 --python tools/blender/build.py -- grotto --export public/models/grotto.glb
+```
+
+### Rừng và thác nước
+
+Dùng phím F hoặc nút Thác nước để chuyển giữa các điểm nhìn. Góc nhìn được tính
+từ địa hình thực tế, hướng về phía thượng nguồn. Cây và lớp phủ sát đất dùng
+chung vùng loại trừ theo bề rộng của dòng chảy. Các cụm đá rêu, đá phủ tuyết và
+hoa diên vĩ ven thác chỉ hiển thị khi ở gần.
+
+![Minh họa các mẫu rừng ven suối trong Blender](tools/blender/ravine.png)
+
+Dựng lại sáu mẫu bằng lệnh sau.
+
+```sh
+/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python-exit-code 1 --python tools/blender/build.py -- ravine --export public/models/ravine.glb
+```
+
+### Kiến trúc làng chủng tộc
+
+Nhấn R để xem lần lượt các làng. Khi đến gần, cảnh chuyển sang mẫu Blender
+ở khoảng cách 68 đơn vị tính từ mặt cầu bao nhóm công trình. Khi bay ra ngoài
+82 đơn vị, cảnh trở lại mẫu đơn giản. Từng mẫu có thể hoạt động độc lập nếu
+tệp GLB thiếu một phần. Đường đi vòng của cư dân được chọn lúc dựng làng dựa
+trên diện tích chiếm chỗ ước tính của các công trình chính.
+
+![Kiến trúc bảy chủng tộc dựng trong Blender](tools/blender/hamlets.png)
+
+Dựng lại bộ mẫu làng bằng lệnh sau.
+
+```sh
+/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python-exit-code 1 --python tools/blender/build.py -- hamlets --export public/models/hamlets.glb
+```
+
+### Sinh cảnh và sinh vật dưới nước
+
+Nhấn Y để xem tám sinh cảnh. Mặt hồ được chia thành 64 hướng và 16 vòng.
+Lá sen, hoa sen và quỹ đạo bơi dùng mép trong của bờ để kiểm tra khoảng trống.
+Cá tạo vòng sóng ở điểm tiếp nước. Mẫu gần có thêm phiến nấm, gân lá,
+nhánh san hô, vảy mai rùa và các cụm hoa. Khi thiếu GLB, cảnh vẫn dùng mẫu cũ.
+
+![Bộ mẫu sinh cảnh render trong Blender](tools/blender/biomes.png)
+
+```sh
+/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python-exit-code 1 --python tools/blender/build.py -- biomes --export public/models/biomes.glb
+```
+
+### Hươu và Nghĩa Địa Rồng
+
+Nhấn Y để chuyển sinh cảnh. Ở Nghĩa Địa Rồng, bốn bộ xương nghiêng theo
+địa hình dọc trục sống lưng. Khi đến gần hươu, thân, đầu, chân và móng
+được ghép từ năm mẫu dùng chung. Mỗi móng trụ tại một điểm trong 60%
+chu kỳ bước. Hươu cúi đầu khi đi chậm. Khi ở xa hoặc thiếu gói fauna,
+đàn hươu tiếp tục dùng mẫu đơn giản.
+
+![Xương rồng trong Blender](tools/blender/fossil.png)
+![Hươu theo tư thế bước từ Three.js, render trong Blender](tools/blender/stag.png)
+
+```sh
+/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python-exit-code 1 --python tools/blender/build.py -- fauna --export public/models/fauna.glb
+node --test tools/stag.test.js
+```

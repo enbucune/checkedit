@@ -39,9 +39,9 @@ export function createSiteKit(settlements, geos, group, materialFor) {
     group.add(g);
     holders.push({ g, x, z, always, range });
     return {
-      add(type, px, py, pz, rot = 0, s = 1, color = 0xffffff, sy = s, sz = s) {
+      add(type, px, py, pz, rot = 0, s = 1, color = 0xffffff, sy = s, sz = s, tilt = 0) {
         dummy.position.set(px, py, pz);
-        dummy.rotation.set(0, rot, 0);
+        dummy.rotation.set(0, rot, tilt, 'YXZ');
         dummy.scale.set(s, sy, sz);
         dummy.updateMatrix();
         (list[type] ||= []).push({ m: dummy.matrix.clone(), c: new THREE.Color(color) });
@@ -53,9 +53,11 @@ export function createSiteKit(settlements, geos, group, materialFor) {
             mesh.setMatrixAt(i, it.m);
             mesh.setColorAt(i, it.c);
           });
+          mesh.name = type;
           mesh.computeBoundingSphere();
           g.add(mesh);
         }
+        return g;
       },
     };
   }
