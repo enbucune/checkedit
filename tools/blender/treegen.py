@@ -348,6 +348,54 @@ def reeds():
     return a
 
 
+def fern():
+    """Khóm dương xỉ anime: lá kép cong vòm, lá chét thon nhỏ dần về ngọn, hai đọt non cuộn tròn ở giữa."""
+    a = Asset('cGenFern')
+    rng = Random(83)
+    for i in range(9):
+        ang = TAU * i / 9 + rng.uniform(-.15, .15)
+        d = Vector((cos(ang), 0, sin(ang)))
+        side = Vector((-d.z, 0, d.x))
+        L = rng.uniform(.6, .8)
+        lift = rng.uniform(.75, .95)
+        def spine(t, d=d, L=L, lift=lift):
+            return d * (L * t) + Vector((0, lift * (1.6 * t - 1.25 * t * t) + .02, 0))
+        pts = [spine(k / 6) for k in range(7)]
+        a.tube([tuple(p) for p in pts], [.012, .011, .01, .008, .006, .004, .002], 0x4a7a2c, rseg=3, smooth=False)
+        dark, light = rng.choice([(0x3f7a2e, 0x7cb848), (0x4a8634, 0x8cc454), (0x36702a, 0x6aa83e)])
+        n = 17
+        for k in range(1, n + 1):
+            t = k / (n + 1)
+            p = spine(t)
+            tan = (spine(min(1, t + .02)) - spine(max(0, t - .02))).normalized()
+            w = .17 * (1 - t) ** .7 + .03
+            col = mix(dark, light, t)
+            for sgn in (-1, 1):
+                tip = p + side * sgn * w + tan * w * .35 + Vector((0, -.04 * (1 - t), 0))
+                b1 = p - tan * .02
+                b2 = p + tan * .03
+                def leaf(u, v, p=p, tip=tip, b1=b1, b2=b2):
+                    base = b1.lerp(b2, v)
+                    q = base.lerp(tip, u)
+                    q = q + Vector((0, .02 * sin(pi * u), 0))
+                    # thon về chóp lá chét
+                    mid = p.lerp(tip, u)
+                    return tuple(q.lerp(mid, u * u))
+                a.surface(leaf, 3, 1, col, smooth=False)
+    # đọt non cuộn
+    for i in range(2):
+        ang = TAU * i / 2 + .7
+        d = Vector((cos(ang), 0, sin(ang)))
+        pts = [d * .02, d * .05 + Vector((0, .22, 0)), d * .08 + Vector((0, .38, 0))]
+        c = d * .08 + Vector((0, .45, 0))
+        for k in range(12):
+            th = k / 11 * 2.2 * pi
+            rr = .07 * (1 - k / 13)
+            pts.append(c + d * (rr * sin(th)) + Vector((0, -rr * cos(th), 0)))
+        a.tube([tuple(p) for p in pts], [.016 - .0014 * k for k in range(len(pts))], 0x8cc454, rseg=5)
+    return a
+
+
 def cabbage():
     """Bắp cải anime: lõi tròn chặt, lá ngoài xoè cong mép, gân sáng."""
     a = Asset('cGenVeg')
@@ -541,6 +589,7 @@ BUILDERS = {'cGenBroad': broad, 'cGenMaple': maple, 'cGenBlossom': blossom, 'cGe
             'cGenGrain': grain, 'cGenVeg': cabbage,
             'cGenBamboo': bamboo, 'cGenCypress': cypress,
             'cGenRock': mossy_rock, 'cGenRockBare': lambda: mossy_rock('cGenRockBare', False), 'cGenCactus': saguaro, 'cGenReed': reeds,
+            'cGenFern': fern,
             'cGenApple': lambda: fruit_tree('cGenApple', (0x3f7a30, 0x5f9c3c, 0x8cc450), 0xe8382e, 71),
             'cGenOrange': lambda: fruit_tree('cGenOrange', (0x24603a, 0x357a44, 0x5a9e50), 0xff9426, 73),
             'cGenPeach': lambda: fruit_tree('cGenPeach', (0x4f8a3a, 0x72a848, 0x9cc860), 0xffa0a8, 79)}

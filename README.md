@@ -107,6 +107,11 @@ Khi bay sát đất (dưới khoảng 80 đơn vị), bốn lớp đồ vật đ
   bậc thang, đá khối xếp chồng, cần trục gỗ treo khối đá lắc nhẹ, xe chở đá, đục búa; trại gỗ ở bìa rừng có đống gỗ,
   gốc cây có vòng năm, ngựa cưa, rìu cắm gốc, xe trâu, lán tre, đống lửa bốc khói.
 
+- **Dương xỉ anime**: gần camera dưới tán rừng, khóm lá kép cong vòm, lá chét thon dần về ngọn, đọt non cuộn xoắn
+  (`cGenFern`).
+- **Suối nước nóng** (`src/hotsprings.js`, do Codex viết): trên núi lạnh, 2-4 hồ xanh ngọc nối bậc có viền đá phủ
+  tuyết, hơi nước bốc lên, ống tre dẫn nước, mái nghỉ, hàng rào, khỉ tuyết ngâm mình và ngồi trên đá.
+
 Bờ nước, núi cao, ven sông, đầm lầy dùng chung khung `src/scatter.js` (rải theo ô quanh camera, dựng dần trong 2,5 ms mỗi khung hình) và
 mẫu Blender `public/models/shore.glb` (`tools/blender/shore.py`).
 
