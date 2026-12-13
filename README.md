@@ -28,6 +28,28 @@ Mở http://localhost:5173 . Bản tĩnh để đưa lên máy chủ: `npm run b
 - **Thời tiết & nước:** mưa, giông có sấm chớp, cầu vồng sau mưa, thác nước trên núi.
 - **Âm thanh:** gió, sóng, mưa, thác, chim, dế, sấm, tổng hợp trong trình duyệt (mặc định tắt).
 
+## Chi tiết cận cảnh khi bay thấp
+
+Khi bay sát đất (dưới khoảng 80 đơn vị), bốn lớp đồ vật được dựng quanh camera theo từng ô:
+
+- **Phố làng** (`src/townClutter.js`): sân lát đá, hàng rào, giếng, chum vại, xe cút kít, luống rau, khóm hoa,
+  dây phơi, ghế, sạp chợ ở trung tâm, đèn, thùng hàng.
+- **Sa mạc** (`src/desertDetail.js`): gợn và cồn cát, cỏ khô, cụm xương rồng, cây chết, đá phong hóa, xương và sọ thú,
+  phế tích, lều du mục có lạc đà, vết đoàn buôn, ốc đảo có cọ.
+- **Tầng rừng** (`src/forestFloor.js`): gỗ đổ phủ rêu, gốc rỗng, cây con, bụi phỉ, dương xỉ tổ chim, nấm phễu, bụi gai,
+  đá rêu, thảm lá rụng, cây có tổ ong, cây bị sét đánh.
+- **Đồng quê** (`src/countryside.js`): cột mốc, miếu, quán nước, tường đá, đèn đá, xe bò dọc đường;
+  cây đơn, tảng đá, đống rơm, cổng, chuồng, bù nhìn, giếng, cầu ván, vệt hoa dại trên đồng.
+
+Giếng, sạp chợ, xe cút kít, chum, cây khô, sọ bò, gỗ đổ, miếu và bù nhìn dùng mẫu Blender trong
+`public/models/props.glb` (thiếu tệp thì dùng hình dựng bằng mã).
+
+![Mẫu đồ vật cận cảnh](tools/blender/props.png)
+
+```sh
+/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python-exit-code 1 --python tools/blender/build.py -- props --export public/models/props.glb
+```
+
 ## Đền chùa, quân sự, hang động
 
 - **Đền chùa (J):** 7 quần thể có tam quan, chính điện, tháp, lầu chuông, lư hương, sư tăng; Đại Phật Tự và

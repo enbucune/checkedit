@@ -22,6 +22,10 @@ import { createWonders, reserveWonders } from './wonders.js';
 import { loadBlendModels } from './blendModels.js';
 import { Outline } from './outline.js';
 import { HallSystem } from './hall.js';
+import { TownClutter } from './townClutter.js';
+import { DesertDetail } from './desertDetail.js';
+import { ForestFloor } from './forestFloor.js';
+import { Countryside } from './countryside.js';
 import { Labels, Hud, Minimap } from './ui.js';
 import { captureFrame, downloadCanvas } from './capture.js';
 import { settings, captureSize, captureLabel, createSettingsPanel } from './settings.js';
@@ -46,6 +50,7 @@ async function main() {
   const faunaModels = loadBlendModels(new URL('models/fauna.glb', document.baseURI).href);
   const biomeModels = loadBlendModels(new URL('models/biomes.glb', document.baseURI).href);
   const villageModels = loadBlendModels(new URL('models/hamlets.glb', document.baseURI).href);
+  const propModels = loadBlendModels(new URL('models/props.glb', document.baseURI).href);
   const ravineModels = loadBlendModels(new URL('models/ravine.glb', document.baseURI).href);
   const settlements = createSettlements();
   terrain.setCities(settlements.sites);
@@ -71,6 +76,14 @@ async function main() {
   settlements.addDetail({ ...blend, ...accents });
   const wonders = createWonders(settlements, blend);
   scene.add(wonders.group);
+  // chi tiết cận cảnh: sân nhà phố làng, sa mạc, tầng rừng, đồng quê (mẫu Blender props.glb)
+  const props = await propModels;
+  const yards = new TownClutter(settlements, props);
+  const desert = new DesertDetail(settlements, props);
+  const forestFloor = new ForestFloor(settlements, props);
+  forestFloor.inStream = waterfalls.inStream;
+  const countryside = new Countryside(settlements, props);
+  scene.add(yards.group, desert.group, forestFloor.group, countryside.group);
   const wildlife = new Wildlife(settlements);
   scene.add(wildlife.group);
   const effects = new Effects(settlements);
@@ -338,6 +351,10 @@ async function main() {
     terrain.update(camera);
     vegetation.update(camera);
     cover.update(camera);
+    yards.update(camera, time);
+    desert.update(camera, time);
+    forestFloor.update(camera, time);
+    countryside.update(camera, time);
     settlements.update(time, camera);
     landmarks.update(time, camera);
     races.update(time, camera);
@@ -392,7 +409,7 @@ async function main() {
   $('loading').remove();
 
   // tiện cho việc kiểm tra từ console
-  window.__world = { wonders, hall, inside, shoot, captureFrame, updateScene, ecosystems, wildlife, races, landmarks, caves, enterCave, waterfalls, sound, weather, effects, life, cover, renderer, camera, controls, terrain, vegetation, settlements, frame, srcToWorld, heightAt, scene };
+  window.__world = { yards, desert, forestFloor, countryside, wonders, hall, inside, shoot, captureFrame, updateScene, ecosystems, wildlife, races, landmarks, caves, enterCave, waterfalls, sound, weather, effects, life, cover, renderer, camera, controls, terrain, vegetation, settlements, frame, srcToWorld, heightAt, scene };
 }
 
 main().catch((err) => {
