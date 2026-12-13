@@ -255,11 +255,11 @@ function steamMaterial(uniforms) {
       varying float vOpacity;
       ${atmosphereGLSL}
       void main() {
-        float core = 1.0 - smoothstep(0.01, 0.88, dot(vDisc, vDisc));
+        float core = 1.0 - smoothstep(0.15, 1.0, dot(vDisc, vDisc));
         vec2 lobe = vDisc - vec2(0.35, 0.23);
         float curl = 1.0 - smoothstep(0.02, 0.33, dot(lobe, lobe));
-        vec3 mist = vec3(0.94, 0.98, 1.0) * (uAmbient + 0.56 * uSunColor);
-        gl_FragColor = vec4(finalColor(applyFog(mist, vWorld)), vOpacity * (0.38 * core + 0.16 * curl));
+        vec3 mist = vec3(0.9, 0.95, 0.98) * (uAmbient + 0.5 * uSunColor);
+        gl_FragColor = vec4(finalColor(applyFog(mist, vWorld)), min(1.0, vOpacity * 1.3) * min(0.92, 0.95 * core + 0.35 * curl));
       }`,
   });
 }
@@ -289,8 +289,8 @@ export class Hotsprings extends CellScatter {
     for (const batch of this.live.steam) {
       for (let k = 0; k < batch.length; k += 5, i++) {
         const phase = batch[k + 3], t = time * 0.33 + phase / TAU, age = t - Math.floor(t);
-        const size = batch[k + 4] * (0.38 + 1.16 * age);
-        this._v.set(batch[k] + age * (0.31 + 0.12 * Math.sin(phase + age * TAU)), batch[k + 1] + 1.53 * age, batch[k + 2]);
+        const size = batch[k + 4] * (0.5 + 1.7 * age);
+        this._v.set(batch[k] + age * (0.31 + 0.12 * Math.sin(phase + age * TAU)), batch[k + 1] + 2.6 * age, batch[k + 2]);
         const height = size * (0.81 + 0.07 * Math.sin(phase + time * 2.2));
         steam.setMatrixAt(i, this._m.makeScale(size, height, size).setPosition(this._v));
         // Shader đọc kênh đỏ làm độ đục: cụm hơi tan hẳn trước khi quay về mặt hồ.

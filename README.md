@@ -112,6 +112,12 @@ Khi bay sát đất (dưới khoảng 80 đơn vị), bốn lớp đồ vật đ
 - **Suối nước nóng** (`src/hotsprings.js`, do Codex viết): trên núi lạnh, 2-4 hồ xanh ngọc nối bậc có viền đá phủ
   tuyết, hơi nước bốc lên, ống tre dẫn nước, mái nghỉ, hàng rào, khỉ tuyết ngâm mình và ngồi trên đá.
 
+- **Nấm anime**: gần camera, cụm nấm đỏ chấm trắng có vòng váy dưới mũ, xen nấm nâu nhỏ và lá cỏ (`cGenShroom`).
+  Hơi nước suối nóng đặc và bốc cao hơn để nhìn rõ trên nền tuyết.
+- **Tàn tích cổ trong rừng** (`src/ruins.js`, do Codex viết): xa làng, nền đá lát vỡ phủ rêu, hàng cột đá gãy đổ,
+  cổng vòm có dây leo nở hoa, đầu tượng khổng lồ mắt nhắm nửa chìm trong đất, bậc đá lên bệ có viên pha lê xanh
+  xoay chậm và đốm sáng lơ lửng.
+
 Bờ nước, núi cao, ven sông, đầm lầy dùng chung khung `src/scatter.js` (rải theo ô quanh camera, dựng dần trong 2,5 ms mỗi khung hình) và
 mẫu Blender `public/models/shore.glb` (`tools/blender/shore.py`).
 

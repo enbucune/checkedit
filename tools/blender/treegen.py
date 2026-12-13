@@ -396,6 +396,40 @@ def fern():
     return a
 
 
+def toadstools():
+    """Cụm nấm anime: một nấm đỏ chấm trắng lớn, hai nấm con, ba nấm nâu nhỏ, chân có vòng váy và vài lá cỏ."""
+    a = Asset('cGenShroom')
+    rng = Random(89)
+    def shroom(x, z, h, r, cap, dots, lean=0.0, ang=0.0):
+        top = Vector((x + cos(ang) * lean, h, z + sin(ang) * lean))
+        a.tube([(x, 0, z), (x + cos(ang) * lean * .4, h * .55, z + sin(ang) * lean * .4), tuple(top)],
+               [r * .28, r * .24, r * .2], 0xfff4e0, rseg=8)
+        a.lathe([(r * .22, -.004), (r * .38, .01), (r * .3, .03), (r * .2, .02)], 0xfff8ea, M=T(top.x, h * .78, top.z), seg=10)
+        a.lathe([(r * .2, -.02), (r * 1.0, 0), (r * .98, r * .22), (r * .75, r * .52), (r * .4, r * .68), (.001, r * .72)], cap,
+                M=T(top.x, top.y - r * .05, top.z), seg=14)
+        a.lathe([(.001, -.02), (r * .95, -.005), (r * .2, -.018)], 0xf0d8c0, M=T(top.x, top.y - r * .05, top.z), seg=14)
+        for i in range(dots):
+            u = rng.uniform(0, TAU); hy = rng.uniform(.25, .66)
+            prof = [(.22, .98), (.52, .75), (.68, .4), (.72, 0)]
+            for (y0, r0), (y1, r1) in zip(prof, prof[1:]):
+                if y0 <= hy <= y1:
+                    rr = r * (r0 + (r1 - r0) * (hy - y0) / (y1 - y0)) * 1.01
+                    break
+            p = Vector((top.x + cos(u) * rr, top.y - r * .05 + r * hy, top.z + sin(u) * rr))
+            a.sphere(r * rng.uniform(.1, .15), 0xfffaf0, T(*p) @ S(1, .5, 1), seg=6, rings=3)
+    shroom(0, 0, .3, .15, 0xe8323a, 12, .02, .3)
+    shroom(.17, .08, .16, .08, 0xf04a42, 6, .02, 1.0)
+    shroom(-.12, .14, .12, .065, 0xe8323a, 5, .03, 2.2)
+    for i, (x, z) in enumerate([(-.16, -.1), (-.22, -.02), (.08, -.17)]):
+        shroom(x, z, .07 + .02 * i, .04, 0xb07a48, 0, .01, i)
+    for i in range(9):
+        ang = rng.uniform(0, TAU); d = rng.uniform(.18, .3)
+        x, z = cos(ang) * d, sin(ang) * d
+        b = ang + rng.uniform(-.6, .6); h = rng.uniform(.1, .2)
+        a.surface(lambda u, v, x=x, z=z, b=b, h=h: (x + cos(b) * .05 * u * u + (v - .5) * .022 * (1 - u) * -sin(b), h * u, z + sin(b) * .05 * u * u + (v - .5) * .022 * (1 - u) * cos(b)), 3, 1, rng.choice([0x6a9a3c, 0x82b048]), smooth=False)
+    return a
+
+
 def cabbage():
     """Bắp cải anime: lõi tròn chặt, lá ngoài xoè cong mép, gân sáng."""
     a = Asset('cGenVeg')
@@ -589,7 +623,7 @@ BUILDERS = {'cGenBroad': broad, 'cGenMaple': maple, 'cGenBlossom': blossom, 'cGe
             'cGenGrain': grain, 'cGenVeg': cabbage,
             'cGenBamboo': bamboo, 'cGenCypress': cypress,
             'cGenRock': mossy_rock, 'cGenRockBare': lambda: mossy_rock('cGenRockBare', False), 'cGenCactus': saguaro, 'cGenReed': reeds,
-            'cGenFern': fern,
+            'cGenFern': fern, 'cGenShroom': toadstools,
             'cGenApple': lambda: fruit_tree('cGenApple', (0x3f7a30, 0x5f9c3c, 0x8cc450), 0xe8382e, 71),
             'cGenOrange': lambda: fruit_tree('cGenOrange', (0x24603a, 0x357a44, 0x5a9e50), 0xff9426, 73),
             'cGenPeach': lambda: fruit_tree('cGenPeach', (0x4f8a3a, 0x72a848, 0x9cc860), 0xffa0a8, 79)}
