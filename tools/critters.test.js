@@ -323,3 +323,78 @@ test('Critters: InstancedMesh trong 60 đơn vị quanh camera, cập nhật ma 
     assert.equal(mesh.visible, false);
   }
 });
+
+test('chuyển động chi tiết: cánh bướm xoay quanh thân, chuồn chuồn bay vút-lơ lửng, cá nhảy vòng cung, vịt con nối đuôi mẹ', () => {
+  const critters = new Critters(mosaicLand);
+  const cam = { position: new THREE.Vector3(0, 6, 0) };
+  const m = critters.meshes;
+  const matBody = new THREE.Matrix4();
+  const matWingL = new THREE.Matrix4();
+  const matWingR = new THREE.Matrix4();
+  const pBody = new THREE.Vector3();
+  const pWingL = new THREE.Vector3();
+  const pWingR = new THREE.Vector3();
+  const qBody = new THREE.Quaternion();
+  const qWingL = new THREE.Quaternion();
+  const sTmp = new THREE.Vector3();
+
+  // (1) Bản lề hai cánh bướm gắn sát lưng thân bướm và góc xoay quanh thân đổi liên tục
+  const relAngles = [];
+  for (const t of [1.0, 1.04, 1.08, 1.12]) {
+    critters.update(cam, t, 12);
+    m.butterflyBody.getMatrixAt(0, matBody);
+    m.butterflyWingL.getMatrixAt(0, matWingL);
+    m.butterflyWingR.getMatrixAt(0, matWingR);
+    matBody.decompose(pBody, qBody, sTmp);
+    matWingL.decompose(pWingL, qWingL, sTmp);
+    pWingR.setFromMatrixPosition(matWingR);
+
+    assert.ok(pWingL.distanceTo(pWingR) < 1e-6, 'Hai cánh bướm phải chung trục bản lề trên lưng');
+    assert.ok(pWingL.distanceTo(pBody) < 0.06, 'Bản lề cánh phải gắn sát thân bướm');
+
+    const qRel = qBody.clone().invert().multiply(qWingL);
+    relAngles.push(2 * Math.acos(Math.min(1, Math.abs(qRel.w))));
+  }
+  assert.ok(Math.max(...relAngles) - Math.min(...relAngles) > 0.35, 'Cánh bướm phải vỗ đập biên độ lớn quanh thân');
+
+  // (2) Chuồn chuồn có pha lao vút nhanh và pha đứng lơ lửng tốc độ rất thấp
+  const dfSpeeds = [];
+  let prevDf = null;
+  const dt = 0.05;
+  for (let i = 0; i <= 45; i++) {
+    critters.update(cam, i * dt, 12);
+    m.dragonflyBody.getMatrixAt(0, matBody);
+    const cur = new THREE.Vector3().setFromMatrixPosition(matBody);
+    if (prevDf) dfSpeeds.push(cur.distanceTo(prevDf) / dt);
+    prevDf = cur;
+  }
+  assert.ok(Math.max(...dfSpeeds) > 1.2, 'Chuồn chuồn phải có lúc bay vút nhanh');
+  assert.ok(Math.min(...dfSpeeds) < 0.25, 'Chuồn chuồn phải có lúc đứng lơ lửng trên mặt nước/bờ hồ');
+
+  // (3) Cá nhảy cao hơn mặt nước theo vòng cung
+  let maxFishClearance = 0;
+  for (let t = 0; t < 4; t += 0.1) {
+    critters.update(cam, t, 22);
+    for (let i = 0; i < m.fish.count; i++) {
+      m.fish.getMatrixAt(i, matBody);
+      pBody.setFromMatrixPosition(matBody);
+      const surface = mosaicLand.heightAt(pBody.x, pBody.z) < WATER_LEVEL
+        ? WATER_LEVEL
+        : mosaicLand.heightAt(pBody.x, pBody.z);
+      maxFishClearance = Math.max(maxFishClearance, pBody.y - surface);
+    }
+  }
+  assert.ok(maxFishClearance > 0.35, `Cá phải nhảy vọt lên khỏi mặt nước (max=${maxFishClearance.toFixed(2)})`);
+
+  // (4) Vịt con thứ nhất bơi ngay phía sau hướng bơi của vịt mẹ
+  critters.update(cam, 2.5, 12);
+  m.duck.getMatrixAt(0, matBody);
+  matBody.decompose(pBody, qBody, sTmp);
+  const momForward = new THREE.Vector3(0, 0, 1).applyQuaternion(qBody);
+  m.duckling.getMatrixAt(0, matWingL);
+  const pChick = new THREE.Vector3().setFromMatrixPosition(matWingL);
+  const toChick = pChick.clone().sub(pBody);
+  assert.ok(toChick.length() > 0.2 && toChick.length() < 1.2, 'Vịt con phải bơi gần sau mẹ');
+  assert.ok(toChick.dot(momForward) < 0, 'Vịt con phải nối đuôi ở phía sau lưng vịt mẹ');
+});
+
