@@ -527,12 +527,18 @@ export function instancedMaterial({ fadeStart = 1e6, fadeEnd = 2e6, sway = 0, bu
 }
 
 // Thay hình dựng bằng mã bằng mẫu Blender (props.glb) cùng loại: co giãn đều cho cao bằng bản cũ, đáy chạm đất.
-export function swapBlend(geos, blend, map) {
+// native: giữ nguyên kích thước Blender (mẫu dựng sẵn theo đơn vị thế giới, gốc ở mặt đất).
+export function swapBlend(geos, blend, map, native = false) {
   const out = { ...geos };
   for (const [key, name] of Object.entries(map)) {
     const src = blend?.[name], ref = geos[key];
     if (!src || !ref) continue;
     const g = src.index ? src.toNonIndexed() : src.clone();
+    if (native) {
+      g.computeBoundingSphere();
+      out[key] = g;
+      continue;
+    }
     g.computeBoundingBox();
     ref.computeBoundingBox();
     const h = g.boundingBox.max.y - g.boundingBox.min.y, rh = ref.boundingBox.max.y - ref.boundingBox.min.y;

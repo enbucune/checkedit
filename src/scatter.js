@@ -36,9 +36,9 @@ export class CellScatter {
         if (cell * Math.hypot(Math.max(0, Math.abs(dx) - 1), Math.max(0, Math.abs(dz) - 1)) < range) this.offsets.push([dx, dz]);
     const solid = instancedMaterial({ fadeStart: fade, fadeEnd: range, roofLines: false });
     const soft = sway ? instancedMaterial({ fadeStart: fade, fadeEnd: range, sway, roofLines: false }) : solid;
-    const all = swapBlend(geos, blend, swap);
+    const all = swapBlend(geos, blend, swap, true);
     for (const [type, geo] of Object.entries(all)) {
-      const mesh = new THREE.InstancedMesh(geo, geo.userData.sway ? soft : solid, caps[type]);
+      const mesh = new THREE.InstancedMesh(geo, geos[type]?.userData.sway ? soft : solid, caps[type]);
       mesh.name = type;
       mesh.setColorAt(0, new THREE.Color());
       mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);

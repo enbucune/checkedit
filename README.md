@@ -46,7 +46,13 @@ Khi bay sát đất (dưới khoảng 80 đơn vị), bốn lớp đồ vật đ
 - **Núi cao** (`src/highlands.js`, từ khoảng 1.200 m): đá vụn, mỏm đá, hoa núi, cỏ khô, đụn tuyết trên cao,
   thông chết, mô đá, dây cờ phướn, am ẩn sĩ.
 
-Hai lớp sau dùng chung khung `src/scatter.js` (rải theo ô quanh camera, dựng dần trong 2,5 ms mỗi khung hình) và
+- **Ven sông** (`src/riverside.js`): đá cuội bờ sông, lá súng có hoa, lờ tre ở chỗ nông; bến giặt có bậc đá, guồng nước
+  ở mép nước, thuyền nan có mui buộc bờ, lửa trại có nồi treo (sáng về đêm), hàng đá kê lối qua đoạn sông hẹp,
+  đèn hoa đăng hình sen thả trôi gần thành phố (sáng về đêm). Mẫu Blender `public/models/river.glb` (`tools/blender/river.py`).
+
+![Mẫu ven sông](tools/blender/river.png)
+
+Bờ nước, núi cao và ven sông dùng chung khung `src/scatter.js` (rải theo ô quanh camera, dựng dần trong 2,5 ms mỗi khung hình) và
 mẫu Blender `public/models/shore.glb` (`tools/blender/shore.py`).
 
 ![Mẫu bờ biển và núi cao](tools/blender/shore.png)

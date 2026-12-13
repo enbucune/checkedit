@@ -28,6 +28,7 @@ import { ForestFloor } from './forestFloor.js';
 import { Countryside } from './countryside.js';
 import { Shoreline } from './shoreline.js';
 import { Highlands } from './highlands.js';
+import { Riverside } from './riverside.js';
 import { Labels, Hud, Minimap } from './ui.js';
 import { captureFrame, downloadCanvas } from './capture.js';
 import { settings, captureSize, captureLabel, createSettingsPanel } from './settings.js';
@@ -52,6 +53,7 @@ async function main() {
   const faunaModels = loadBlendModels(new URL('models/fauna.glb', document.baseURI).href);
   const biomeModels = loadBlendModels(new URL('models/biomes.glb', document.baseURI).href);
   const villageModels = loadBlendModels(new URL('models/hamlets.glb', document.baseURI).href);
+  const riverModels = loadBlendModels(new URL('models/river.glb', document.baseURI).href);
   const shoreModels = loadBlendModels(new URL('models/shore.glb', document.baseURI).href);
   const propModels = loadBlendModels(new URL('models/props.glb', document.baseURI).href);
   const ravineModels = loadBlendModels(new URL('models/ravine.glb', document.baseURI).href);
@@ -89,7 +91,8 @@ async function main() {
   const shoreKit = await shoreModels;
   const shore = new Shoreline(settlements, shoreKit);
   const highlands = new Highlands(settlements, shoreKit);
-  scene.add(yards.group, desert.group, forestFloor.group, countryside.group, shore.group, highlands.group);
+  const riverside = new Riverside(settlements, await riverModels);
+  scene.add(yards.group, desert.group, forestFloor.group, countryside.group, shore.group, highlands.group, riverside.group);
   const wildlife = new Wildlife(settlements);
   scene.add(wildlife.group);
   const effects = new Effects(settlements);
@@ -363,6 +366,7 @@ async function main() {
     countryside.update(camera, time);
     shore.update(camera);
     highlands.update(camera);
+    riverside.update(camera);
     settlements.update(time, camera);
     landmarks.update(time, camera);
     races.update(time, camera);
@@ -417,7 +421,7 @@ async function main() {
   $('loading').remove();
 
   // tiện cho việc kiểm tra từ console
-  window.__world = { shore, highlands, yards, desert, forestFloor, countryside, wonders, hall, inside, shoot, captureFrame, updateScene, ecosystems, wildlife, races, landmarks, caves, enterCave, waterfalls, sound, weather, effects, life, cover, renderer, camera, controls, terrain, vegetation, settlements, frame, srcToWorld, heightAt, scene };
+  window.__world = { riverside, shore, highlands, yards, desert, forestFloor, countryside, wonders, hall, inside, shoot, captureFrame, updateScene, ecosystems, wildlife, races, landmarks, caves, enterCave, waterfalls, sound, weather, effects, life, cover, renderer, camera, controls, terrain, vegetation, settlements, frame, srcToWorld, heightAt, scene };
 }
 
 main().catch((err) => {
