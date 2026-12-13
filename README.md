@@ -41,6 +41,16 @@ Khi bay sát đất (dưới khoảng 80 đơn vị), bốn lớp đồ vật đ
 - **Đồng quê** (`src/countryside.js`): cột mốc, miếu, quán nước, tường đá, đèn đá, xe bò dọc đường;
   cây đơn, tảng đá, đống rơm, cổng, chuồng, bù nhìn, giếng, cầu ván, vệt hoa dại trên đồng.
 
+- **Bờ biển, bờ hồ** (`src/shoreline.js`): đá bãi, vỏ ốc, sao biển, vũng triều ở mép nước; gỗ trôi, cỏ cát trên bãi;
+  thuyền úp quay ra biển, giàn phơi lưới, chòi chài trên cọc.
+- **Núi cao** (`src/highlands.js`, từ khoảng 1.200 m): đá vụn, mỏm đá, hoa núi, cỏ khô, đụn tuyết trên cao,
+  thông chết, mô đá, dây cờ phướn, am ẩn sĩ.
+
+Hai lớp sau dùng chung khung `src/scatter.js` (rải theo ô quanh camera, dựng dần trong 2,5 ms mỗi khung hình) và
+mẫu Blender `public/models/shore.glb` (`tools/blender/shore.py`).
+
+![Mẫu bờ biển và núi cao](tools/blender/shore.png)
+
 Giếng, sạp chợ, xe cút kít, chum, cây khô, sọ bò, gỗ đổ, miếu và bù nhìn dùng mẫu Blender trong
 `public/models/props.glb` (thiếu tệp thì dùng hình dựng bằng mã).
 
