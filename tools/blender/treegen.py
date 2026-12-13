@@ -1,0 +1,232 @@
+"""Cây anime chi tiết dựng trên khung cành của TreeGen (github.com/SamG-Coder/ProcThreeTree, MIT).
+
+tools/blender/treegen/*.json do TreeGen sinh: limbs = đường cành (x, y, z, bán kính) cao 10 m,
+clusters = tâm và độ toả các chùm lá. Ở đây vẽ lại theo kiểu anime: thân cành ống ít cạnh,
+tán là các chùm lá phồng tô màu sáng dần lên ngọn, cây kim thành các tầng váy.
+Tên mẫu cGen<Loại>, ví dụ cGenBroad; thế giới dùng cho cây sát camera.
+"""
+import json, os
+from math import sin, cos, pi, atan2, hypot
+from random import Random
+from lib import Asset, T, R, S, TAU
+from mathutils import Vector, noise
+
+HERE = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'treegen')
+K = 0.2  # 10 m của TreeGen → 2 đơn vị, gần cỡ cây trong thế giới
+
+
+def load(key):
+    return json.load(open(os.path.join(HERE, key + '.json')))
+
+
+def mix(a, b, t):
+    ca = [(a >> s) & 255 for s in (16, 8, 0)]
+    cb = [(b >> s) & 255 for s in (16, 8, 0)]
+    c = [round(x + (y - x) * t) for x, y in zip(ca, cb)]
+    return (c[0] << 16) | (c[1] << 8) | c[2]
+
+
+def wood(a, data, bark, fat=1.0, max_level=2, marks=None):
+    rng = Random(3)
+    for limb in data['limbs']:
+        lv = limb['level']
+        if lv > max_level:
+            continue
+        pts = [(p[0] * K, p[1] * K, p[2] * K) for p in limb['pts']]
+        rad = [max(.006, p[3] * K * fat * (1.25 if lv == 0 else 1.0)) for p in limb['pts']]
+        rad[-1] *= .5
+        col = bark[min(lv, len(bark) - 1)]
+        a.tube(pts, rad, col, rseg=(8, 5, 3)[lv], smooth=lv == 0)
+        if marks and lv == 0:
+            for i in range(14):
+                t = rng.uniform(.05, .8)
+                j = t * (len(pts) - 1)
+                k0 = int(j)
+                p = Vector(pts[k0]).lerp(Vector(pts[min(k0 + 1, len(pts) - 1)]), j - k0)
+                r = rad[k0] * 1.03
+                ang = rng.uniform(0, TAU)
+                a.box(r * .9, .012, .01, marks, T(p.x + cos(ang) * r, p.y, p.z + sin(ang) * r) @ R(ry=-ang + pi / 2))
+    # rễ bạnh ở gốc
+    base = data['limbs'][0]['pts'][0]
+    r0 = base[3] * K * fat * 1.25
+    for i in range(5):
+        ang = TAU * i / 5 + .3
+        a.tube([(base[0] * K + cos(ang) * r0 * .6, .12, base[2] * K + sin(ang) * r0 * .6),
+                (base[0] * K + cos(ang) * r0 * 1.9, -.02, base[2] * K + sin(ang) * r0 * 1.9)], [r0 * .45, r0 * .12], bark[0], rseg=4)
+
+
+def puff(a, rng, c, r, col, sub=1, squash=.9, lumps=.2):
+    """Chùm lá phồng: khối cầu méo theo nhiễu, đáy phẳng hơn."""
+    import bmesh
+    bm = bmesh.new()
+    bmesh.ops.create_icosphere(bm, subdivisions=sub, radius=1)
+    seed = Vector((rng.uniform(0, 50), rng.uniform(0, 50), rng.uniform(0, 50)))
+    for v in bm.verts:
+        n = noise.noise(v.co * 1.6 + seed)
+        k = 1 + lumps * n
+        y = v.co.y
+        v.co = Vector((v.co.x * r[0] * k, (y * squash if y > 0 else y * squash * .6) * r[1] * k, v.co.z * r[2] * k)) + Vector(c)
+    a.put(bm, col, smooth=True)
+
+
+def canopy(a, data, top, mid, low, scale=2.3, sats=3, sub=2, rng_seed=7, hang=None):
+    rng = Random(rng_seed)
+    cl = data['clusters']
+    ys = [c['c'][1] for c in cl]
+    y0, y1 = min(ys), max(ys)
+    for c in sorted(cl, key=lambda c: c['c'][1]):
+        t = (c['c'][1] - y0) / max(1e-3, y1 - y0)
+        col = mix(low, mid, min(1, t * 2)) if t < .5 else mix(mid, top, (t - .5) * 2)
+        cx, cy, cz = (v * K for v in c['c'])
+        sd = [max(.07, v * K * scale) for v in c['sd']]
+        rh = (sd[0] + sd[2]) / 2
+        puff(a, rng, (cx, cy, cz), (rh, max(sd[1], rh * .7), rh), col, sub=sub)
+        for _ in range(sats):
+            ang = rng.uniform(0, TAU)
+            d = rh * rng.uniform(.6, .9)
+            rr = rh * rng.uniform(.42, .6)
+            puff(a, rng, (cx + cos(ang) * d, cy + rh * rng.uniform(.05, .45), cz + sin(ang) * d), (rr, rr * .85, rr),
+                 mix(col, top, .35), sub=2)
+        if hang:
+            for _ in range(12):
+                ang = rng.uniform(0, TAU)
+                d = rh * rng.uniform(.5, 1.0)
+                x, z = cx + cos(ang) * d, cz + sin(ang) * d
+                L = rng.uniform(.35, .8) * rh * 2.2
+                a.tube([(x, cy, z), (x + cos(ang) * .04, cy - L * .5, z + sin(ang) * .04), (x + cos(ang) * .06, cy - L, z + sin(ang) * .06)],
+                       [.022, .016, .006], mix(col, hang, .4), rseg=4, smooth=False)
+
+
+def flowers(a, data, cols, n=140, scale=2.3, seed=5):
+    """Đốm hoa nhỏ rắc trên mặt tán (hoa anh đào)."""
+    rng = Random(seed)
+    cl = data['clusters']
+    for i in range(n):
+        c = rng.choice(cl)
+        sd = [max(.07, v * K * scale) for v in c['sd']]
+        rh = (sd[0] + sd[2]) / 2
+        u, v = rng.uniform(0, TAU), rng.uniform(.15, 1)
+        p = Vector((cos(u) * (1 - v * v) ** .5, v, sin(u) * (1 - v * v) ** .5))
+        x, y, z = (c['c'][0] * K + p.x * rh * 1.05, c['c'][1] * K + p.y * rh * .8, c['c'][2] * K + p.z * rh * 1.05)
+        a.box(.03, .008, .03, rng.choice(cols), T(x, y, z) @ R(ry=rng.uniform(0, TAU), rx=rng.uniform(-.4, .4)))
+
+
+def spruce(a, data, dark, light, snow=None):
+    """Cây kim kiểu anime: thân thẳng, các tầng váy xoè có mép răng cưa theo chùm lá TreeGen."""
+    rng = Random(11)
+    trunk = data['limbs'][0]['pts']
+    top = trunk[-1][1] * K
+    a.tube([(p[0] * K, p[1] * K, p[2] * K) for p in trunk], [max(.01, p[3] * K * 1.3) for p in trunk], 0x5a4030, rseg=7)
+    cl = sorted(data['clusters'], key=lambda c: c['c'][1])
+    # bán kính tầng nội suy theo độ toả chùm lá ở cùng độ cao
+    R0 = min(.85, max(.5, max((c['sd'][0] + c['sd'][2]) * K for c in cl) * 1.6))
+    tiers = 8
+    base = .35
+    for i in range(tiers):
+        t = i / (tiers - 1)
+        y = base + (top - base - .45) * t ** .9
+        r = R0 * (1 - t) ** .85 + .12
+        h = .34 + .12 * (1 - t)
+        col = mix(dark, light, t * .8)
+        teeth = 11
+        def fn(u, v, y=y, r=r, h=h, ph=rng.uniform(0, 1)):
+            ang = u * TAU
+            jag = 1 + .3 * abs(sin(ang * teeth / 2 + ph * 6)) ** 2
+            rr = r * (1 - v) * jag + .002
+            droop = -.28 * r * (1 - v) ** 2
+            return (cos(ang) * rr, y + v * h + droop, sin(ang) * rr)
+        a.surface(fn, teeth * 4, 4, col, wrap_u=True, smooth=False)
+        if snow:
+            def sn(u, v, y=y, r=r, h=h):
+                ang = u * TAU
+                rr = r * .78 * (1 - v) * (1 + .1 * sin(ang * 5)) + .002
+                return (cos(ang) * rr, y + .06 + v * h * .9 - .1 * r * (1 - v) ** 2, sin(ang) * rr)
+            a.surface(sn, 28, 3, snow, wrap_u=True, smooth=False)
+    a.cyl(0, .05, .28, light, T(0, top + .02), seg=6)
+
+
+def palm(a, data):
+    rng = Random(2)
+    trunk = data['limbs'][0]['pts']
+    pts = [(p[0] * K, p[1] * K, p[2] * K) for p in trunk]
+    a.tube(pts, [max(.02, p[3] * K * 1.2) for p in trunk], 0x8a6a48, rseg=7)
+    for i in range(1, len(pts) - 1):
+        a.torus(trunk[i][3] * K * 1.3, .012, 0x6a5038, T(*pts[i]) @ R(rx=pi / 2), seg=10, rseg=3, smooth=False)
+    for limb in data['limbs'][1:]:
+        P = [Vector((p[0] * K, p[1] * K, p[2] * K)) for p in limb['pts']]
+        d = (P[-1] - P[0]).normalized()
+        side = d.cross(Vector((0, 1, 0))).normalized()
+        col = rng.choice([0x4f8a34, 0x5a9a3a, 0x468030])
+        def fn(u, v, P=P, side=side):
+            j = u * (len(P) - 1)
+            k = min(int(j), len(P) - 2)
+            p = P[k].lerp(P[k + 1], j - k)
+            w = .16 * sin(pi * min(1, u * 1.2)) * (1 - u * .4)
+            s = (v - .5) * 2
+            return tuple(p + side * s * w + Vector((0, -abs(s) * w * .45, 0)))
+        a.surface(fn, 8, 4, col, smooth=False)
+    for i in range(4):
+        ang = TAU * i / 4
+        a.sphere(.07, 0x6a4a28, T(pts[-1][0] + cos(ang) * .08, pts[-1][1] - .08, pts[-1][2] + sin(ang) * .08), seg=8, rings=5)
+
+
+def broad():
+    a = Asset('cGenBroad'); d = load('broad')
+    wood(a, d, [0x5a4030, 0x634834, 0x6e5038])
+    canopy(a, d, 0x8cc04a, 0x5f9438, 0x3d6a28, sats=3)
+    return a
+
+
+def maple():
+    a = Asset('cGenMaple'); d = load('maple')
+    wood(a, d, [0x4a3428, 0x553c2c, 0x5e4432])
+    canopy(a, d, 0xf2a83a, 0xe0682c, 0xa83a26, scale=2.0)
+    return a
+
+
+def blossom():
+    a = Asset('cGenBlossom'); d = load('blossom')
+    wood(a, d, [0x4a3a3a, 0x55443e, 0x5e4c44])
+    canopy(a, d, 0xffe0ea, 0xf5b0c8, 0xdc88a8, scale=2.0)
+    flowers(a, d, [0xfff0f4, 0xffc8d8, 0xff9ab8])
+    return a
+
+
+def pine():
+    a = Asset('cGenPine'); d = load('pine')
+    spruce(a, d, 0x24492e, 0x4a7a46)
+    return a
+
+
+def snow_pine():
+    a = Asset('cGenSnowPine'); d = load('snowPine')
+    spruce(a, d, 0x2c4a3e, 0x5c7a6a, snow=0xeef4f8)
+    return a
+
+
+def coconut():
+    a = Asset('cGenPalm'); d = load('palm')
+    palm(a, d)
+    return a
+
+
+def birch():
+    a = Asset('cGenBirch'); d = load('birch')
+    wood(a, d, [0xe8e4dc, 0xd8d2c8, 0x8a7a68], marks=0x2a2a2a)
+    canopy(a, d, 0xd8e870, 0x9cc44a, 0x6a9a38, scale=1.7)
+    return a
+
+
+def willow():
+    a = Asset('cGenWillow'); d = load('willow')
+    wood(a, d, [0x4e4232, 0x5a4c3a, 0x645440])
+    canopy(a, d, 0xb8d870, 0x84b24a, 0x5a8a38, scale=1.6, sats=1, hang=0x9ac458)
+    return a
+
+
+BUILDERS = {'cGenBroad': broad, 'cGenMaple': maple, 'cGenBlossom': blossom, 'cGenPine': pine, 'cGenSnowPine': snow_pine,
+            'cGenPalm': coconut, 'cGenBirch': birch, 'cGenWillow': willow}
+
+
+# tán lá mềm (không cạnh sắc), thân cành giữ cạnh
+FINISH = {k: {'sharp_deg': 75} for k in BUILDERS}

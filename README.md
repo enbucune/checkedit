@@ -61,6 +61,14 @@ Khi bay sát đất (dưới khoảng 80 đơn vị), bốn lớp đồ vật đ
 
 ![Mẫu đầm lầy và đồng tuyết](tools/blender/wetland.png)
 
+- **Cây sát camera dựng trên khung cành TreeGen**: trong khoảng 62 đơn vị quanh camera, cây lá rộng, phong, anh đào,
+  thông, thông tuyết, dừa thay bằng mẫu chi tiết; thêm bạch dương và liễu rủ ven sông làm biến thể của cây lá rộng.
+  Khung cành và chùm lá lấy từ [TreeGen / ProcThreeTree](https://github.com/SamG-Coder/ProcThreeTree) (MIT),
+  lưu ở `tools/blender/treegen/*.json`; `tools/blender/treegen.py` vẽ lại theo kiểu anime (tán phồng mềm, sáng dần
+  lên ngọn, cây kim thành tầng váy răng cưa) và xuất `public/models/treegen.glb`.
+
+![Cây anime trên khung TreeGen](tools/blender/treegen.png)
+
 Bờ nước, núi cao, ven sông, đầm lầy dùng chung khung `src/scatter.js` (rải theo ô quanh camera, dựng dần trong 2,5 ms mỗi khung hình) và
 mẫu Blender `public/models/shore.glb` (`tools/blender/shore.py`).
 

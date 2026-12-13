@@ -2,12 +2,17 @@
 import * as THREE from 'three';
 import { world, heightAt, masksAt, regionAt, mulberry, farmAt } from './world.js';
 import { clearings, inField } from './settlements.js';
-import { treeModels, treeModelsFar, instancedMaterial } from './models.js';
+import { treeModels, treeModelsFar, instancedMaterial, swapBlend } from './models.js';
 
 const CELL = 64;
 const SPACING = 1.62;
 const RADIUS = 440;
 const NEAR = 100; // trong khoảng này dùng mô hình chi tiết
+const CLOSE = 62; // ô gần hơn nữa dùng cây anime dựng trên khung cành TreeGen (public/models/treegen.glb)
+// cây sát camera: loại → mẫu Blender; bạch dương và liễu là biến thể của cây lá rộng, ở xa vẽ như 'broad'
+const GEN = { broad: 'cGenBroad', maple: 'cGenMaple', blossom: 'cGenBlossom', pine: 'cGenPine', snowPine: 'cGenSnowPine', palm: 'cGenPalm', birch: 'cGenBirch', willow: 'cGenWillow' };
+const BASE = { birch: 'broad', willow: 'broad' };
+const CLOSE_CAP = 6000;
 const CAP = { pine: 56000, snowPine: 26000, broad: 68000, palm: 10000, cactus: 3000, rock: 10000, blossom: 7000, maple: 9000, bamboo: 7000, cypress: 14000, giant: 1500 };
 
 // đóng gói sẵn ma trận & màu theo loại để mỗi lần lấp chỉ cần sao chép
@@ -32,17 +37,19 @@ function pack(items) {
 }
 
 export class Vegetation {
-  constructor(assets = {}, inStream = null) {
+  constructor(assets = {}, inStream = null, gen = {}) {
     this.inStream = inStream;
     const mat = instancedMaterial({ fadeStart: RADIUS * 0.68, fadeEnd: RADIUS * 0.95, sway: 1 });
     const rockMat = instancedMaterial({ fadeStart: RADIUS * 0.45, fadeEnd: RADIUS * 0.7 });
     this.group = new THREE.Group();
     const near = treeModels();
     if (assets.elderOak) near.giant = assets.elderOak;
-    this.lods = [near, treeModelsFar()].map((models) => {
+    const ref = { ...near, birch: near.broad, willow: near.broad };
+    const close = Object.fromEntries(Object.entries(swapBlend(ref, gen, GEN)).filter(([k, g]) => GEN[k] && g !== ref[k]));
+    this.lods = [close, near, treeModelsFar()].map((models, lod) => {
       const meshes = {};
       for (const [name, geo] of Object.entries(models)) {
-        const m = new THREE.InstancedMesh(geo, name === 'rock' ? rockMat : mat, CAP[name]);
+        const m = new THREE.InstancedMesh(geo, name === 'rock' ? rockMat : mat, lod ? CAP[name] : CLOSE_CAP);
         m.setColorAt(0, new THREE.Color(1, 1, 1));
         m.count = 0;
         m.frustumCulled = false;
@@ -131,6 +138,11 @@ export class Vegetation {
         if (type === 'broad' && m.red > 0.5) color = [tint * 1.25, tint * 0.95, tint * 0.7];
         if (type === 'rock') color = m.desert > 0.5 || m.red > 0.5 ? [1.25 * tint, 0.9 * tint, 0.68 * tint] : [tint, tint, tint];
         if (this.inStream?.(x, z)) continue;
+        if (type === 'broad') {
+          const hash = Math.abs(Math.sin(x * 12.9898 + z * 78.233) * 43758.5453) % 1;
+          if (m.river > 0.12 && hash < 0.55) type = 'willow'; // liễu rủ ven sông
+          else if (hash > 0.8 && !(m.red > 0.5)) type = 'birch';
+        }
         items.push({ type, x, y: h - 0.08, z, s: scale, rot, color });
       }
     }
@@ -183,7 +195,7 @@ export class Vegetation {
     const cam = camera.position;
     const halfV = (camera.fov * Math.PI) / 360;
     const halfDiag = Math.atan(Math.tan(halfV) * Math.hypot(1, camera.aspect)) + 0.16;
-    const counts = [{}, {}];
+    const counts = [{}, {}, {}];
     for (const c of this.wanted) {
       const items = this.cache.get(c.k);
       if (!items) continue;
@@ -195,12 +207,14 @@ export class Vegetation {
         const cos = (vx * this.dir.x + vy * this.dir.y + vz * this.dir.z) / len;
         if (Math.acos(Math.min(1, Math.max(-1, cos))) > halfDiag + Math.asin(Math.min(1, (CELL * 0.8) / len))) continue;
       }
-      const lod = len < NEAR ? 0 : 1;
-      for (const type in items) {
-        const src = items[type];
+      const want = len < CLOSE ? 0 : len < NEAR ? 1 : 2;
+      for (const t in items) {
+        const src = items[t];
+        const lod = want === 0 && this.lods[0][t] && (counts[0][t] || 0) + src.n <= CLOSE_CAP ? 0 : Math.max(1, want);
+        const type = lod ? BASE[t] || t : t;
         const mesh = this.lods[lod][type];
         const at = counts[lod][type] || 0;
-        const n = Math.min(src.n, CAP[type] - at);
+        const n = Math.min(src.n, (lod ? CAP[type] : CLOSE_CAP) - at);
         if (n <= 0) continue;
         mesh.instanceMatrix.array.set(src.m.subarray(0, n * 16), at * 16);
         mesh.instanceColor.array.set(src.c.subarray(0, n * 3), at * 3);

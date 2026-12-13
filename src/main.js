@@ -54,6 +54,7 @@ async function main() {
   const faunaModels = loadBlendModels(new URL('models/fauna.glb', document.baseURI).href);
   const biomeModels = loadBlendModels(new URL('models/biomes.glb', document.baseURI).href);
   const villageModels = loadBlendModels(new URL('models/hamlets.glb', document.baseURI).href);
+  const genTrees = loadBlendModels(new URL('models/treegen.glb', document.baseURI).href);
   const wetModels = loadBlendModels(new URL('models/wetland.glb', document.baseURI).href);
   const riverModels = loadBlendModels(new URL('models/river.glb', document.baseURI).href);
   const shoreModels = loadBlendModels(new URL('models/shore.glb', document.baseURI).href);
@@ -78,7 +79,7 @@ async function main() {
   const accents = await extras;
   const ravine = await ravineModels;
   const waterfalls = createWaterfalls(ravine);
-  const vegetation = new Vegetation(ravine, waterfalls.inStream);
+  const vegetation = new Vegetation(ravine, waterfalls.inStream, await genTrees);
   const cover = new GroundCover({ ...accents, ...ravine }, waterfalls.inStream);
   settlements.addDetail({ ...blend, ...accents });
   const wonders = createWonders(settlements, blend);
