@@ -90,6 +90,12 @@ Khi bay sát đất (dưới khoảng 80 đơn vị), bốn lớp đồ vật đ
   bậc đá phủ rêu, hai hàng đèn đá sáng đêm, tượng jizo đội mũ yếm đỏ, cây thiêng quấn dây shimenawa, bảng ema,
   hồ rửa tay có gáo tre, hòn đá thiêng buộc thừng.
 
+- **Đá và xương rồng anime**: gần camera, đá thành tảng gãy góc mặt phẳng có mũ rêu và cỏ chân đá (`cGenRock`);
+  ở sa mạc và núi tuyết là đá trơn có sỏi vụn (`cGenRockBare`); xương rồng thân múi, tay cong, gai trắng, hoa đỏ
+  trên ngọn (`cGenCactus`).
+- **Trời đêm** (`src/nightsky.js`, do Antigravity viết): cực quang xanh ngọc - tím gợn sóng ở phía bắc, mạnh hơn khi
+  ở vùng lạnh hoặc trên cao; sao băng vụt qua; dải Ngân Hà lấp lánh khi trời thật tối.
+
 Bờ nước, núi cao, ven sông, đầm lầy dùng chung khung `src/scatter.js` (rải theo ô quanh camera, dựng dần trong 2,5 ms mỗi khung hình) và
 mẫu Blender `public/models/shore.glb` (`tools/blender/shore.py`).
 

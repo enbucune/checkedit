@@ -394,11 +394,71 @@ def cypress():
     return a
 
 
+def mossy_rock(name='cGenRock', moss=True):
+    """Tảng đá anime: khối gãy góc cạnh, mặt trên phẳng, mũ rêu xanh, vài khóm cỏ và đá con bên chân.
+    Thân đá màu sáng nhận màu instance (đá xám / đá đỏ sa mạc)."""
+    import bmesh
+    a = Asset(name)
+    rng = Random(47)
+    def chunk(c, r, col, seed):
+        bm = bmesh.new()
+        bmesh.ops.create_icosphere(bm, subdivisions=1, radius=1)
+        sd = Vector((seed, seed * 1.7, seed * 2.3))
+        for v in bm.verts:
+            k = 1 + .22 * noise.noise(v.co * 1.3 + sd)
+            y = v.co.y
+            yy = min(y, .55) if y > 0 else y * .7  # mặt trên phẳng
+            v.co = Vector((v.co.x * r[0] * k, yy * r[1] * k, v.co.z * r[2] * k)) + Vector(c)
+        a.put(bm, col)
+    chunk((0, .16, 0), (.46, .42, .4), 0xd8d4cc, 3)
+    chunk((.33, .09, .16), (.24, .22, .22), 0xc8c4bc, 7)
+    chunk((-.26, .06, -.2), (.2, .16, .2), 0xe0dcd4, 11)
+    if not moss:  # đá sa mạc: không rêu cỏ, thêm sỏi vụn quanh chân
+        for i in range(8):
+            ang = rng.uniform(0, TAU); d = rng.uniform(.45, .65)
+            a.ico(rng.uniform(.03, .06), 0xd0ccc4, T(cos(ang) * d, .02, sin(ang) * d), sub=0)
+        return a
+    puff(a, rng, (-.04, .4, 0), (.34, .06, .3), 0x5d8a34, sub=2, lumps=.25)  # rêu
+    puff(a, rng, (.33, .24, .16), (.15, .04, .14), 0x6a9a3c, sub=1, lumps=.25)
+    for i in range(10):  # khóm cỏ chân đá
+        ang = rng.uniform(0, TAU)
+        d = rng.uniform(.42, .6)
+        x, z = cos(ang) * d, sin(ang) * d
+        for j in range(3):
+            b = ang + rng.uniform(-.8, .8)
+            h = rng.uniform(.1, .2)
+            a.surface(lambda u, v, x=x, z=z, b=b, h=h: (x + cos(b) * .04 * u * u + (v - .5) * .02 * (1 - u) * -sin(b), h * u, z + sin(b) * .04 * u * u + (v - .5) * .02 * (1 - u) * cos(b)), 3, 1, rng.choice([0x7aa040, 0x8cb84a]), smooth=False)
+    return a
+
+
+def saguaro():
+    """Xương rồng anime: thân múi tròn, hai tay cong lên, gai trắng li ti, bông hoa đỏ trên ngọn."""
+    a = Asset('cGenCactus')
+    rng = Random(53)
+    G = 0x5d9a4a
+    def ribbed(pts, r):
+        a.tube(pts, r, G, rseg=10, profile=[(cos(t) * (1 + .1 * cos(t * 8)), sin(t) * (1 + .1 * cos(t * 8))) for t in [TAU * k / 16 for k in range(16)]])
+    ribbed([(0, 0, 0), (0, .5, 0), (0, .95, 0), (0, 1.15, 0)], [.13, .13, .12, .06])
+    for s, y0, h in [(1, .38, .38), (-1, .55, .3)]:
+        ribbed([(0, y0, 0), (s * .2, y0, 0), (s * .26, y0 + .08, 0), (s * .26, y0 + h, 0), (s * .26, y0 + h + .08, 0)], [.07, .075, .075, .07, .03])
+    for i in range(60):  # gai
+        t = rng.uniform(.05, 1.05)
+        ang = rng.uniform(0, TAU)
+        r = .13 if t < .95 else .08
+        a.box(.008, .008, .03, 0xf4f0e0, T(cos(ang) * r, t, sin(ang) * r) @ R(ry=-ang + pi / 2))
+    for i in range(5):  # hoa trên ngọn
+        ang = TAU * i / 5
+        a.sphere(1, 0xff5a6a, T(cos(ang) * .03, 1.17, sin(ang) * .03) @ S(.035, .015, .035), seg=6, rings=3)
+    a.sphere(.02, 0xffd040, T(0, 1.19, 0), seg=6, rings=3)
+    return a
+
+
 BUILDERS = {'cGenBroad': broad, 'cGenMaple': maple, 'cGenBlossom': blossom, 'cGenPine': pine, 'cGenSnowPine': snow_pine,
             'cGenPalm': coconut, 'cGenBirch': birch, 'cGenWillow': willow,
             'cGenBush': bush, 'cGenAzalea': azalea, 'cGenFlowers': flower_patch,
             'cGenGrain': grain, 'cGenVeg': cabbage,
-            'cGenBamboo': bamboo, 'cGenCypress': cypress}
+            'cGenBamboo': bamboo, 'cGenCypress': cypress,
+            'cGenRock': mossy_rock, 'cGenRockBare': lambda: mossy_rock('cGenRockBare', False), 'cGenCactus': saguaro}
 
 
 # tán lá mềm (không cạnh sắc), thân cành giữ cạnh

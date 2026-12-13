@@ -10,8 +10,8 @@ const RADIUS = 440;
 const NEAR = 100; // trong khoảng này dùng mô hình chi tiết
 const CLOSE = 62; // ô gần hơn nữa dùng cây anime dựng trên khung cành TreeGen (public/models/treegen.glb)
 // cây sát camera: loại → mẫu Blender; bạch dương và liễu là biến thể của cây lá rộng, ở xa vẽ như 'broad'
-const GEN = { broad: 'cGenBroad', maple: 'cGenMaple', blossom: 'cGenBlossom', pine: 'cGenPine', snowPine: 'cGenSnowPine', palm: 'cGenPalm', bamboo: 'cGenBamboo', cypress: 'cGenCypress', birch: 'cGenBirch', willow: 'cGenWillow' };
-const BASE = { birch: 'broad', willow: 'broad' };
+const GEN = { broad: 'cGenBroad', maple: 'cGenMaple', blossom: 'cGenBlossom', pine: 'cGenPine', snowPine: 'cGenSnowPine', palm: 'cGenPalm', bamboo: 'cGenBamboo', cypress: 'cGenCypress', rock: 'cGenRock', rockBare: 'cGenRockBare', cactus: 'cGenCactus', birch: 'cGenBirch', willow: 'cGenWillow' };
+const BASE = { birch: 'broad', willow: 'broad', rockBare: 'rock' };
 const CLOSE_CAP = 6000;
 const CAP = { pine: 56000, snowPine: 26000, broad: 68000, palm: 10000, cactus: 3000, rock: 10000, blossom: 7000, maple: 9000, bamboo: 7000, cypress: 14000, giant: 1500 };
 
@@ -44,12 +44,12 @@ export class Vegetation {
     this.group = new THREE.Group();
     const near = treeModels();
     if (assets.elderOak) near.giant = assets.elderOak;
-    const ref = { ...near, birch: near.broad, willow: near.broad };
+    const ref = { ...near, birch: near.broad, willow: near.broad, rockBare: near.rock };
     const close = Object.fromEntries(Object.entries(swapBlend(ref, gen, GEN)).filter(([k, g]) => GEN[k] && g !== ref[k]));
     this.lods = [close, near, treeModelsFar()].map((models, lod) => {
       const meshes = {};
       for (const [name, geo] of Object.entries(models)) {
-        const m = new THREE.InstancedMesh(geo, name === 'rock' ? rockMat : mat, lod ? CAP[name] : CLOSE_CAP);
+        const m = new THREE.InstancedMesh(geo, name === 'rock' || name === 'rockBare' ? rockMat : mat, lod ? CAP[name] : CLOSE_CAP);
         m.setColorAt(0, new THREE.Color(1, 1, 1));
         m.count = 0;
         m.frustumCulled = false;
@@ -138,6 +138,7 @@ export class Vegetation {
         if (type === 'broad' && m.red > 0.5) color = [tint * 1.25, tint * 0.95, tint * 0.7];
         if (type === 'rock') color = m.desert > 0.5 || m.red > 0.5 ? [1.25 * tint, 0.9 * tint, 0.68 * tint] : [tint, tint, tint];
         if (this.inStream?.(x, z)) continue;
+        if (type === 'rock' && (m.desert > 0.5 || m.red > 0.5 || m.cold > 0.45)) type = 'rockBare'; // sa mạc, núi tuyết: đá trơn không rêu
         if (type === 'broad') {
           const hash = Math.abs(Math.sin(x * 12.9898 + z * 78.233) * 43758.5453) % 1;
           if (m.river > 0.12 && hash < 0.55) type = 'willow'; // liễu rủ ven sông
