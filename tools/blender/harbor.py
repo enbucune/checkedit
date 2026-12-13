@@ -136,8 +136,8 @@ def tower():
                 x += w
                 if x1 - x0 < 0.06:
                     continue
-                A.box(x1 - x0 - 0.015, 0.235, 0.08, rng.choice(STONE), Mk @ T((x0 + x1) / 2, y + 0.125, 0.62))
-    A.box(1.2, 2.0, 1.2, 0x8a8478, T(0, 0.7, 0))
+                A.box(x1 - x0 - 0.015, 0.235, 0.08, rng.choice([0xffffff, 0xf0f0ec, 0xe4e2dc]), Mk @ T((x0 + x1) / 2, y + 0.125, 0.62), flag='t')
+    A.box(1.2, 2.0, 1.2, 0xc8c8c4, T(0, 0.7, 0), flag='t')
     A.box(1.45, 0.1, 1.45, 0x9a9286, T(0, 1.73, 0), bevel=0.02)
     A.box(1.0, 0.55, 1.0, RED, T(0, 1.97, 0))
     for k in range(4):

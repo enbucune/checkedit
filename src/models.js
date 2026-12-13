@@ -98,6 +98,37 @@ function needles(r, h, color, y, seg = 7) {
   return out;
 }
 
+// bụi tre: thân thon ngả nhẹ ra ngoài, lá mảnh mọc thành chùm rủ xuống ở nửa trên
+function bambooClump() {
+  let seed = 77;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const up = new THREE.Vector3(0, 1, 0);
+  const parts = [];
+  const culms = [[0, 0, 1.95, 0], [0.16, 0.08, 1.65, 0.6], [-0.14, 0.12, 1.8, 2.2], [0.05, -0.17, 1.5, 4.1], [-0.18, -0.1, 1.3, 5.3], [0.2, -0.12, 1.2, 3.3]];
+  for (const [x, z, h, a] of culms) {
+    const lean = 0.06 + rnd() * 0.1;
+    const dir = new THREE.Vector3(Math.cos(a) * lean, 1, Math.sin(a) * lean).normalize();
+    const g = cyl(0.02, 0.03, h, 5).translate(0, h / 2, 0);
+    g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(up, dir));
+    parts.push(part(g, 0x8aa646, { x, z }));
+    for (const t of [0.48, 0.62, 0.74, 0.85, 0.96]) {
+      const base = dir.clone().multiplyScalar(h * t).add(new THREE.Vector3(x, 0, z));
+      for (let k = 0; k < 7; k++) {
+        const b = rnd() * Math.PI * 2;
+        const L = 0.17 + rnd() * 0.11;
+        const d = new THREE.Vector3(Math.cos(b), -0.25 - rnd() * 0.3, Math.sin(b)).normalize();
+        const side = new THREE.Vector3(-Math.sin(b), 0, Math.cos(b)).multiplyScalar(0.028);
+        const tip = base.clone().addScaledVector(d, L);
+        const leaf = new THREE.BufferGeometry();
+        leaf.setAttribute('position', new THREE.Float32BufferAttribute([...base.clone().sub(side).toArray(), ...base.clone().add(side).toArray(), ...tip.toArray()], 3));
+        leaf.computeVertexNormals();
+        parts.push(part(leaf, [0x5c8a34, 0x6f9e3c, 0x4e7c2c][k % 3]));
+      }
+    }
+  }
+  return merge(parts);
+}
+
 export function treeModels() {
   const trunk = (h, r = 0.07) => part(cyl(r * 0.7, r, h, 5), 0x5a4030, { y: h / 2 });
   return {
@@ -140,13 +171,7 @@ export function treeModels() {
       leaves(0.35, 0xe2902e, { x: 0.3, y: 1.4, z: 0.1, detail: 0 }),
       leaves(0.33, 0xa83a26, { x: -0.32, y: 1.24, z: -0.14, detail: 0 }),
     ]),
-    bamboo: merge(
-      [[0, 0, 1.7], [0.22, 0.1, 1.35], [-0.18, 0.16, 1.5], [0.05, -0.22, 1.15], [-0.2, -0.12, 0.95]].flatMap(([x, z, h]) => [
-        part(cyl(0.025, 0.035, h, 4), 0x8aa646, { x, y: h / 2, z }),
-        part(new THREE.OctahedronGeometry(0.2, 0).scale(1.2, 0.6, 1), 0x5c8a34, { x, y: h, z }),
-        part(new THREE.OctahedronGeometry(0.14, 0).scale(1.3, 0.55, 1), 0x729c3e, { x: x + 0.1, y: h * 0.76, z, ry: h * 3 }),
-      ]),
-    ),
+    bamboo: bambooClump(),
     cypress: merge([trunk(0.35), part(new THREE.ConeGeometry(0.27, 1.9, 6), 0x2c5236, { y: 1.25 })]),
     giant: merge([
       part(cyl(0.16, 0.3, 1.2, 7), 0x5a4030, { y: 0.6 }),
@@ -223,7 +248,7 @@ export function buildingModels() {
     part(box(0.22, 0.22, 0.6), 0xffffff, { x: 0.25, y: 1.1, tint: 1 }),
   ]);
   const tower = merge([
-    part(box(1.3, 2.0, 1.3), 0xa39a8c, { y: 0.7 }),
+    part(box(1.3, 2.0, 1.3), 0xffffff, { y: 0.7, tint: 1 }), // đá thân tháp theo màu tường thành
     part(box(1.0, 0.55, 1.0), 0xa8402f, { y: 1.97 }),
     part(box(0.4, 0.28, 1.02), 0x4a3020, { y: 1.97, glow: 1 }),
     part(hipRoof(1.8, 0.55, 1.8), 0x3d5a66, { y: 2.5 }),

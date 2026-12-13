@@ -173,13 +173,13 @@ export function createSettlements() {
           if (dry(x, z)) add('wall', x, heightAt(x, z) - 0.1, z, rot, (len / segs) * 1.04, 1, 1, st.wall);
         }
         if (dry(ax, az)) {
-          add('tower', ax, heightAt(ax, az) - 0.1, az, rot, 1.15, 1.15, 1.15, 0xffffff);
+          add('tower', ax, heightAt(ax, az) - 0.1, az, rot, 1.15, 1.15, 1.15, st.wall);
           flags.push({ x: ax, y: heightAt(ax, az) + 3.0, z: az, s: 1.2, c: world.meta.regions[city.region - 1].color });
         }
         if (i % 2 === 1) {
           for (const t of [0.34, 0.66]) {
             const x = ax + (bx - ax) * t, z = az + (bz - az) * t;
-            if (dry(x, z)) add('tower', x, heightAt(x, z) - 0.1, z, rot, 0.85, 1.05, 0.85, 0xffffff);
+            if (dry(x, z)) add('tower', x, heightAt(x, z) - 0.1, z, rot, 0.85, 1.05, 0.85, st.wall);
           }
         }
       }

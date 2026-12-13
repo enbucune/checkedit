@@ -366,6 +366,21 @@ void main() {
     vec3 water = srgb(30.0, 92.0, 112.0) * (uAmbient + uSunColor * 0.3);
     water = mix(water, skyColor(R), fres);
     water += uSunColor * pow(max(dot(R, uSunDir), 0.0), 220.0) * 2.0 * sunVis;
+    if (uAnime > 0.5) {
+      // anime: lòng sông xanh ngọc, ven bờ nông sáng, vệt lấp lánh và viền bọt trắng
+      float deep = smoothstep(0.5, 0.85, river + (meso - 0.5) * 0.1);
+      vec3 shallow = srgb(96.0, 196.0, 186.0), body = srgb(40.0, 128.0, 168.0);
+      vec3 toon = mix(shallow, body, deep) * (uAmbient * 0.9 + uSunColor * 0.42);
+      toon = mix(toon, skyColor(R), fres * 0.55);
+      // dải sáng chạy dọc dòng, đứt quãng theo gợn sóng
+      float glint = smoothstep(0.72, 0.8, n1(p * vec2(0.9, 2.4) + flow * 1.6)) * smoothstep(0.65, 0.75, n2(p * 0.7 - flow));
+      toon += uSunColor * glint * 0.32 * sunVis * nearK;
+      toon += uSunColor * smoothstep(0.55, 0.62, pow(max(dot(R, uSunDir), 0.0), 40.0)) * 0.9 * sunVis;
+      // bọt ven bờ: dải trắng mảnh ở mép nước, lượn theo thời gian
+      float edge = 1.0 - smoothstep(0.0, 0.22, wk - 0.08 + (n1(p * 1.7 + vec2(uTime * 0.2, 0.0)) - 0.5) * 0.12);
+      toon = mix(toon, vec3(0.95, 0.98, 1.0) * (uAmbient + uSunColor * 0.55), edge * 0.75 * smoothstep(0.02, 0.1, wk));
+      water = toon;
+    }
     water = mix(water, srgb(214.0, 230.0, 240.0) * (uAmbient + uSunColor * 0.4), cold * smoothstep(1300.0, 2000.0, meters));
     col = mix(col, water, wk);
   }
