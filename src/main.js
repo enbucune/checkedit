@@ -30,6 +30,7 @@ import { Shoreline } from './shoreline.js';
 import { Highlands } from './highlands.js';
 import { Riverside } from './riverside.js';
 import { Wetlands } from './wetlands.js';
+import { Roadside } from './roadside.js';
 import { Labels, Hud, Minimap } from './ui.js';
 import { captureFrame, downloadCanvas } from './capture.js';
 import { settings, captureSize, captureLabel, createSettingsPanel } from './settings.js';
@@ -80,7 +81,7 @@ async function main() {
   const ravine = await ravineModels;
   const waterfalls = createWaterfalls(ravine);
   const vegetation = new Vegetation(ravine, waterfalls.inStream, await genTrees);
-  const cover = new GroundCover({ ...accents, ...ravine }, waterfalls.inStream);
+  const cover = new GroundCover({ ...accents, ...ravine }, waterfalls.inStream, await genTrees);
   settlements.addDetail({ ...blend, ...accents });
   const wonders = createWonders(settlements, blend);
   scene.add(wonders.group);
@@ -96,7 +97,8 @@ async function main() {
   const highlands = new Highlands(settlements, shoreKit);
   const riverside = new Riverside(settlements, await riverModels);
   const wetlands = new Wetlands(settlements, await wetModels);
-  scene.add(yards.group, desert.group, forestFloor.group, countryside.group, shore.group, highlands.group, riverside.group, wetlands.group);
+  const roadside = new Roadside(settlements);
+  scene.add(yards.group, desert.group, forestFloor.group, countryside.group, shore.group, highlands.group, riverside.group, wetlands.group, roadside.group);
   const wildlife = new Wildlife(settlements);
   scene.add(wildlife.group);
   const effects = new Effects(settlements);
@@ -372,6 +374,7 @@ async function main() {
     highlands.update(camera);
     riverside.update(camera);
     wetlands.update(camera);
+    roadside.update(camera);
     settlements.update(time, camera);
     landmarks.update(time, camera);
     races.update(time, camera);
@@ -426,7 +429,7 @@ async function main() {
   $('loading').remove();
 
   // tiện cho việc kiểm tra từ console
-  window.__world = { wetlands, riverside, shore, highlands, yards, desert, forestFloor, countryside, wonders, hall, inside, shoot, captureFrame, updateScene, ecosystems, wildlife, races, landmarks, caves, enterCave, waterfalls, sound, weather, effects, life, cover, renderer, camera, controls, terrain, vegetation, settlements, frame, srcToWorld, heightAt, scene };
+  window.__world = { roadside, wetlands, riverside, shore, highlands, yards, desert, forestFloor, countryside, wonders, hall, inside, shoot, captureFrame, updateScene, ecosystems, wildlife, races, landmarks, caves, enterCave, waterfalls, sound, weather, effects, life, cover, renderer, camera, controls, terrain, vegetation, settlements, frame, srcToWorld, heightAt, scene };
 }
 
 main().catch((err) => {

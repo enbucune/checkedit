@@ -97,7 +97,7 @@ def canopy(a, data, top, mid, low, scale=2.3, sats=3, sub=2, rng_seed=7, hang=No
                        [.022, .016, .006], mix(col, hang, .4), rseg=4, smooth=False)
 
 
-def flowers(a, data, cols, n=140, scale=2.3, seed=5):
+def flowers(a, data, cols, n=140, scale=2.3, seed=5, size=.03):
     """Đốm hoa nhỏ rắc trên mặt tán (hoa anh đào)."""
     rng = Random(seed)
     cl = data['clusters']
@@ -108,7 +108,7 @@ def flowers(a, data, cols, n=140, scale=2.3, seed=5):
         u, v = rng.uniform(0, TAU), rng.uniform(.15, 1)
         p = Vector((cos(u) * (1 - v * v) ** .5, v, sin(u) * (1 - v * v) ** .5))
         x, y, z = (c['c'][0] * K + p.x * rh * 1.05, c['c'][1] * K + p.y * rh * .8, c['c'][2] * K + p.z * rh * 1.05)
-        a.box(.03, .008, .03, rng.choice(cols), T(x, y, z) @ R(ry=rng.uniform(0, TAU), rx=rng.uniform(-.4, .4)))
+        a.box(size, size * .3, size, rng.choice(cols), T(x, y, z) @ R(ry=rng.uniform(0, TAU), rx=rng.uniform(-.4, .4)))
 
 
 def spruce(a, data, dark, light, snow=None):
@@ -224,8 +224,24 @@ def willow():
     return a
 
 
+def bush():
+    a = Asset('cGenBush'); d = load('bush')
+    wood(a, d, [0x5a4632, 0x5a4632, 0x66503a], fat=1.3, max_level=1)
+    canopy(a, d, 0x9ccc58, 0x6aa040, 0x3e6e2a, scale=2.1, sats=2)
+    return a
+
+
+def azalea():
+    a = Asset('cGenAzalea'); d = load('azalea')
+    wood(a, d, [0x5a4632, 0x5a4632, 0x66503a], fat=1.3, max_level=1)
+    canopy(a, d, 0x8cc050, 0x5e9a3c, 0x3a6a28, scale=2.2, sats=2)
+    flowers(a, d, [0xff7aa8, 0xff9ac0, 0xffffff, 0xe8508a], n=110, scale=2.2, size=.09)
+    return a
+
+
 BUILDERS = {'cGenBroad': broad, 'cGenMaple': maple, 'cGenBlossom': blossom, 'cGenPine': pine, 'cGenSnowPine': snow_pine,
-            'cGenPalm': coconut, 'cGenBirch': birch, 'cGenWillow': willow}
+            'cGenPalm': coconut, 'cGenBirch': birch, 'cGenWillow': willow,
+            'cGenBush': bush, 'cGenAzalea': azalea}
 
 
 # tán lá mềm (không cạnh sắc), thân cành giữ cạnh

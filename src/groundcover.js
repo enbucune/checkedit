@@ -1,15 +1,17 @@
 // Lớp phủ mặt đất gần camera: cỏ, hoa, bụi cây, lau sậy, đá cuội.
 import * as THREE from 'three';
 import { heightAt, masksAt, mulberry, farmAt, fieldAt } from './world.js';
-import { part, merge, instancedMaterial } from './models.js';
+import { part, merge, instancedMaterial, swapBlend } from './models.js';
 import { clearings, inField } from './settlements.js';
 
 const CELL = 24;
 const SPACING = 0.68;
 const RADIUS = 90;
 const DETAIL_RADIUS = 28;
+const BUSH_RADIUS = 42; // bụi trong khoảng này dùng mẫu anime dựng trên khung TreeGen
+const BUSH_GEN = { bushGen: 'cGenBush', azaleaGen: 'cGenAzalea' };
 const ACCENTS = { shelfStump: 96, nurseLog: 80, wildIris: 180, fern: 900, toadstools: 320, agave: 480, snowRock: 520, bulrush: 600 };
-const CAP = { ...ACCENTS, grain: 70000, veg: 12000, grass: 80000, flower: 9000, bush: 9000, reed: 7000, pebble: 5000 };
+const CAP = { ...ACCENTS, bushGen: 2500, azaleaGen: 1200, grain: 70000, veg: 12000, grass: 80000, flower: 9000, bush: 9000, reed: 7000, pebble: 5000 };
 
 function models() {
   // một lá = một tam giác mảnh
@@ -22,6 +24,35 @@ function models() {
     merge(Array.from({ length: n }, (_, i) => {
       const a = i * 2.4;
       return blade(Math.cos(a) * spread * (i / n), Math.sin(a) * spread * (i / n), h * (0.7 + ((i * 7) % 5) / 10), ((i % 3) - 1) * 0.09, a, i % 2 ? color1 : color2);
+    }));
+  // cỏ anime: lá cong ba khúc thon dần, gốc sẫm ngọn sáng
+  const curved = (x, z, h, bend, ry, color, w = 0.045) => {
+    const pts = [];
+    const segs = 3;
+    for (let k = 0; k <= segs; k++) {
+      const t = k / segs, half = w * (1 - t * 0.92) * 0.5, off = bend * t * t;
+      if (k < segs) pts.push([-half + off, h * t, 0], [half + off, h * t, 0]);
+      else pts.push([off, h, 0]);
+    }
+    const idx = [];
+    for (let k = 0; k < segs - 1; k++) idx.push(2 * k, 2 * k + 1, 2 * k + 2, 2 * k + 1, 2 * k + 3, 2 * k + 2);
+    idx.push(2 * (segs - 1), 2 * (segs - 1) + 1, 2 * segs);
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pts.flat(), 3));
+    g.setIndex(idx);
+    const out = part(g.toNonIndexed(), color, { x, z, ry });
+    const c = out.attributes.color, pos = out.attributes.position;
+    for (let i = 0; i < c.count; i++) {
+      const k = 0.5 + 0.75 * Math.min(1, pos.getY(i) / h); // gốc tối, ngọn sáng
+      c.setXYZ(i, Math.min(1, c.getX(i) * k + 0.04 * k), Math.min(1, c.getY(i) * k + 0.04 * k), c.getZ(i) * k);
+    }
+    return out;
+  };
+  const animeTuft = (n, h, spread, cols) =>
+    merge(Array.from({ length: n }, (_, i) => {
+      const a = i * 2.4, r = spread * Math.sqrt((i + 0.5) / n);
+      const hh = h * (0.6 + ((i * 7) % 6) / 10);
+      return curved(Math.cos(a) * r, Math.sin(a) * r, hh, (0.05 + ((i * 3) % 4) * 0.03) * (i % 2 ? 1 : -1), a + 1.2, cols[i % cols.length]);
     }));
   const bloom = (x, z, y) => [
     blade(x, z, y, 0, 0.4, 0x4d7a2c),
@@ -43,7 +74,7 @@ function models() {
   return {
     grain,
     veg,
-    grass: tuft(9, 0.26, 0.24, 0x9cb452, 0x82a042),
+    grass: animeTuft(13, 0.3, 0.22, [0x9cbc52, 0x82a842, 0xb0c860, 0x74983c]),
     flower: merge([...bloom(0, 0, 0.24), ...bloom(0.17, 0.09, 0.18), ...bloom(-0.12, 0.14, 0.2), ...bloom(0.04, -0.17, 0.16)]),
     // bụi: ba bốn chùm tròn lệch nhau, chùm dưới sẫm, chùm trên sáng
     bush: merge([
@@ -57,7 +88,7 @@ function models() {
 const FLOWERS = [[1.0, 0.85, 0.12], [0.95, 0.2, 0.25], [0.85, 0.85, 0.9], [0.55, 0.25, 0.85], [1.0, 0.4, 0.62]];
 
 export class GroundCover {
-  constructor(accents = {}, inStream = null) {
+  constructor(accents = {}, inStream = null, gen = {}) {
     this.inStream = inStream;
     const mat = instancedMaterial({ fadeStart: RADIUS * 0.6, fadeEnd: RADIUS * 0.95, sway: 3.5 });
     const rockMat = instancedMaterial({ fadeStart: RADIUS * 0.6, fadeEnd: RADIUS * 0.95 });
@@ -67,6 +98,18 @@ export class GroundCover {
     this.meshes = {};
     for (const [name, geo] of Object.entries(models())) {
       const m = new THREE.InstancedMesh(geo, name === 'pebble' ? rockMat : name === 'flower' ? flowerMat : mat, CAP[name]);
+      m.setColorAt(0, new THREE.Color(1, 1, 1));
+      m.count = 0;
+      m.frustumCulled = false;
+      this.meshes[name] = m;
+      this.group.add(m);
+    }
+    // bụi gần camera: mẫu Blender cGenBush / cGenAzalea, cao bằng bụi thường
+    const ref = models().bush;
+    for (const [name, blendName] of Object.entries(BUSH_GEN)) {
+      const geo = swapBlend({ [name]: ref }, gen, { [name]: blendName })[name];
+      if (geo === ref) continue;
+      const m = new THREE.InstancedMesh(geo, mat, CAP[name]);
       m.setColorAt(0, new THREE.Color(1, 1, 1));
       m.count = 0;
       m.frustumCulled = false;
@@ -246,9 +289,25 @@ export class GroundCover {
       if (!items) continue;
       for (const type in items) {
         const detail = type in ACCENTS;
-        if (detail ? !c.near : onlyDetails) continue;
+        const split = type === 'bush' && this.meshes.bushGen;
+        if (detail ? !c.near : onlyDetails && !split) continue;
         const src = items[type], mesh = this.meshes[type];
         const at = counts[type] || 0;
+        if (split) {
+          // bụi gần: mẫu chi tiết (1/4 là đỗ quyên nở hoa), xa: bụi thường
+          for (let i = 0; i < src.m.length; i += 16) {
+            const dx = src.m[i + 12] - cam.x, dy = src.m[i + 13] - cam.y, dz = src.m[i + 14] - cam.z;
+            let t = 'bush';
+            if (dx * dx + dy * dy + dz * dz < BUSH_RADIUS ** 2) t = this.meshes.azaleaGen && ((src.m[i + 12] * 7.3 + src.m[i + 14] * 3.1) & 3) === 0 ? 'azaleaGen' : 'bushGen';
+            const k = counts[t] || 0;
+            if (k >= CAP[t]) continue;
+            this.meshes[t].instanceMatrix.array.set(src.m.subarray(i, i + 16), k * 16);
+            const j = (i / 16) * 3;
+            this.meshes[t].instanceColor.array.set(src.c.subarray(j, j + 3), k * 3);
+            counts[t] = k + 1;
+          }
+          continue;
+        }
         if (detail) {
           let next = at;
           for (let i = 0; i < src.m.length && next < CAP[type]; i += 16) {
@@ -269,7 +328,7 @@ export class GroundCover {
       }
     }
     for (const type in this.meshes) {
-      if (onlyDetails && !(type in ACCENTS)) continue;
+      if (onlyDetails && !(type in ACCENTS) && !(this.meshes.bushGen && (type === 'bush' || type in BUSH_GEN))) continue;
       const m = this.meshes[type];
       m.count = counts[type] || 0;
       for (const attr of [m.instanceMatrix, m.instanceColor]) {

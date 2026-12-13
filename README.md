@@ -69,6 +69,11 @@ Khi bay sát đất (dưới khoảng 80 đơn vị), bốn lớp đồ vật đ
 
 ![Cây anime trên khung TreeGen](tools/blender/treegen.png)
 
+- **Cỏ và bụi kiểu anime**: lá cỏ cong ba khúc, gốc sẫm ngọn sáng; bụi trong 42 đơn vị quanh camera dùng mẫu
+  dựng trên khung TreeGen (phỉ và đỗ quyên nở hoa, `cGenBush`, `cGenAzalea`).
+- **Ven đường** (`src/roadside.js`, do Antigravity viết): vết bánh xe, vũng nước, sỏi giữa đường; cột chỉ đường,
+  ghế đá, đèn đá sáng về đêm gần thị trấn, miếu nhỏ có nến, hàng rào gỗ, cột mốc, hoa dại, lá rụng, xe rơm bỏ lại.
+
 Bờ nước, núi cao, ven sông, đầm lầy dùng chung khung `src/scatter.js` (rải theo ô quanh camera, dựng dần trong 2,5 ms mỗi khung hình) và
 mẫu Blender `public/models/shore.glb` (`tools/blender/shore.py`).
 
