@@ -285,7 +285,7 @@ export function createSettlements() {
 
   // thuyền buồm ở vùng nước nông ven bờ
   const rnd = mulberry(777);
-  const coastal = world.meta.cities.filter((c) => c.region === 6 || ['Minh Giang', 'Phú An', 'Vân Thạch', 'Bạch Lâm', 'Hoàng Hà'].includes(c.name));
+  const coastal = world.meta.cities.filter((c) => c.region === 6 || ['明江', '富安', '雲石', '白林', '黄河'].includes(c.name));
   const boatSpots = [];
   for (const city of coastal) {
     const [cx, cz] = srcToWorld(city.x, city.y);

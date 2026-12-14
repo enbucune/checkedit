@@ -31,12 +31,12 @@ export function mesaRadius(seed, r) {
 }
 
 export const WONDERS = [
-  { key: 'ruin', name: 'Phế tích Thánh Điện Lục Lâm', x: 1100.8, z: -109.5, yaw: 5.89, R: 78 },
-  { key: 'village', name: 'Làng biên ải Phong Tàn', x: -2030.9, z: -557.9, yaw: 2.356, R: 46 },
-  { key: 'harbor', name: 'Cảng Vân Nhai', x: -155, z: -1914.4, yaw: 4.451, R: 66 },
-  { key: 'temple', name: 'Kim Liên Tự', x: -529.9, z: -312, yaw: 5.89, R: 66 },
-  { key: 'plateau', name: 'Cao nguyên Thiên Bộc', x: -1384.2, z: 523, yaw: null, R: 72 },
-  { key: 'tree', name: 'Cổ Thụ Vân Đỉnh', x: -600, z: 1444, yaw: null, R: 80 },
+  { key: 'ruin', name: '緑林聖殿跡', x: 1100.8, z: -109.5, yaw: 5.89, R: 78 },
+  { key: 'village', name: '辺境の村・風残', x: -2030.9, z: -557.9, yaw: 2.356, R: 46 },
+  { key: 'harbor', name: '雲崖港', x: -155, z: -1914.4, yaw: 4.451, R: 66 },
+  { key: 'temple', name: '金蓮寺', x: -529.9, z: -312, yaw: 5.89, R: 66 },
+  { key: 'plateau', name: '天瀑高原', x: -1384.2, z: 523, yaw: null, R: 72 },
+  { key: 'tree', name: '雲頂の古木', x: -600, z: 1444, yaw: null, R: 80 },
 ];
 
 export function sculptWonders({ heights, mask0, mask1, W, H, sizeX, sizeZ }) {

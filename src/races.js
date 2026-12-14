@@ -346,26 +346,26 @@ function buildingSet() {
 }
 
 export const RACES = {
-  elf: 'Tiên tộc',
-  orc: 'Orc',
-  dwarf: 'Người Lùn',
-  mermaid: 'Người Cá',
-  fairy: 'Tiên Nấm',
-  giant: 'Khổng Lồ',
-  lizard: 'Xà Nhân',
+  elf: 'エルフ',
+  orc: 'オーク',
+  dwarf: 'ドワーフ',
+  mermaid: '人魚',
+  fairy: '茸の妖精',
+  giant: '巨人',
+  lizard: '蛇人',
 };
 
 const VILLAGES = [
-  { race: 'elf', name: 'Ngân Diệp Thành', at: [655, 205], r: 14 },
-  { race: 'orc', name: 'Trại Huyết Nha', at: [190, 520], r: 12 },
-  { race: 'dwarf', name: 'Thiết Sơn Sảnh', at: [610, 700], r: 10 },
-  { race: 'mermaid', name: 'Thủy Cung San Hô', at: [1230, 610], r: 11, sea: true },
-  { race: 'fairy', name: 'Làng Nấm Dạ Quang', at: [790, 345], r: 10 },
-  { race: 'giant', name: 'Vòng Đá Cự Nhân', at: [345, 330], r: 11 },
-  { race: 'lizard', name: 'Ốc đảo Xà Nhân', at: [1180, 300], r: 11 },
-  { race: 'elf', name: 'Rừng Nguyệt Ảnh', at: [1000, 640], r: 14 },
-  { race: 'orc', name: 'Trại Hắc Thạch', at: [160, 640], r: 12 },
-  { race: 'dwarf', name: 'Lò Rèn Tuyết', at: [430, 275], r: 10 },
+  { race: 'elf', name: '銀葉城', at: [655, 205], r: 14 },
+  { race: 'orc', name: '血牙砦', at: [190, 520], r: 12 },
+  { race: 'dwarf', name: '鉄山殿', at: [610, 700], r: 10 },
+  { race: 'mermaid', name: '珊瑚竜宮', at: [1230, 610], r: 11, sea: true },
+  { race: 'fairy', name: '夜光茸の里', at: [790, 345], r: 10 },
+  { race: 'giant', name: '巨人の環状列石', at: [345, 330], r: 11 },
+  { race: 'lizard', name: '蛇人のオアシス', at: [1180, 300], r: 11 },
+  { race: 'elf', name: '月影の森', at: [1000, 640], r: 14 },
+  { race: 'orc', name: '黒石砦', at: [160, 640], r: 12 },
+  { race: 'dwarf', name: '雪の鍛冶場', at: [430, 275], r: 10 },
 ];
 
 export function createRaces(settlements, details = {}) {

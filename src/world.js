@@ -1,6 +1,7 @@
 // Dữ liệu thế giới: nạp, lấy mẫu trên CPU, tạo texture cho GPU.
 // Quy ước: 1 đơn vị Three.js = 2 km theo phương ngang. Độ cao được phóng đại để nhìn rõ địa hình.
 import * as THREE from 'three';
+import { ja } from './ja.js';
 import { sculptWonders } from './sculpt.js';
 
 export const KM_PER_UNIT = 2;
@@ -43,6 +44,7 @@ function dataTex(data, w, h, { type = THREE.UnsignedByteType, format = THREE.RGB
 
 export async function loadWorld() {
   const meta = await (await fetch('data/world.json')).json();
+  for (const k of ['regions', 'cities', 'seas']) for (const it of meta[k]) it.name = ja(it.name);
   const [buf, biome, water, region] = await Promise.all([
     fetch('data/height.bin').then((r) => r.arrayBuffer()),
     loadPixels('data/biome.png'),

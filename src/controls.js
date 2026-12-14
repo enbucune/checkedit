@@ -113,7 +113,7 @@ export class FlyControls {
   }
 
   startTour() {
-    const names = ['Vân Thành', 'Thịnh Châu', 'Sa Châu', 'Lam Thành', 'Thạch Châu', 'Dương Châu', 'Trung Châu'];
+    const names = ['雲城', '盛州', '砂州', '藍城', '石州', '陽州', '中州'];
     const pts = [this.camera.position.clone()];
     for (const n of names) {
       const c = world.meta.cities.find((k) => k.name === n);

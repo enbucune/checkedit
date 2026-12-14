@@ -184,8 +184,8 @@ function models() {
 }
 
 export const SPECIES = {
-  tiger: 'Hổ', panda: 'Gấu trúc', bear: 'Gấu nâu', polarbear: 'Gấu trắng', wolf: 'Sói', fox: 'Cáo', boar: 'Lợn rừng', rabbit: 'Thỏ',
-  elephant: 'Voi', monkey: 'Khỉ', penguin: 'Chim cánh cụt', crane: 'Hạc', flamingo: 'Hồng hạc', croc: 'Cá sấu', scorpion: 'Bọ cạp', peacock: 'Công', frog: 'Ếch',
+  tiger: 'トラ', panda: 'パンダ', bear: 'ヒグマ', polarbear: 'シロクマ', wolf: 'オオカミ', fox: 'キツネ', boar: 'イノシシ', rabbit: 'ウサギ',
+  elephant: 'ゾウ', monkey: 'サル', penguin: 'ペンギン', crane: 'ツル', flamingo: 'フラミンゴ', croc: 'ワニ', scorpion: 'サソリ', peacock: 'クジャク', frog: 'カエル',
 };
 
 // đàn: số con, cỡ, bán kính tản ra, tốc độ

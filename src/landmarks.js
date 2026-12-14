@@ -186,30 +186,30 @@ function models() {
 }
 
 const TEMPLES = [
-  { name: 'Chùa Tuyết Sơn', at: [372, 300], roof: 0x44627a },
-  { name: 'Chùa Trúc Lâm', at: [672, 235], roof: 0x2f6b4a },
-  { name: 'Đền Mặt Trời', at: [1128, 272], roof: 0xd2a468, desert: true },
-  { name: 'Chùa Hồng Diệp', at: [215, 505], roof: 0xa8442c },
-  { name: 'Đại Phật Tự', at: [712, 462], roof: 0xc8862a, buddha: true },
-  { name: 'Đền Hải Thần', at: [1138, 548], roof: 0x2d7e94 },
-  { name: 'Thiền viện Thạch Nham', at: [660, 735], roof: 0x5d6368, buddha: true },
+  { name: '雪山寺', at: [372, 300], roof: 0x44627a },
+  { name: '竹林寺', at: [672, 235], roof: 0x2f6b4a },
+  { name: '太陽神社', at: [1128, 272], roof: 0xd2a468, desert: true },
+  { name: '紅葉寺', at: [215, 505], roof: 0xa8442c },
+  { name: '大仏寺', at: [712, 462], roof: 0xc8862a, buddha: true },
+  { name: '海神神社', at: [1138, 548], roof: 0x2d7e94 },
+  { name: '石巌禅院', at: [660, 735], roof: 0x5d6368, buddha: true },
 ];
 const FORTS = [
-  { name: 'Ải Bắc Môn', at: [405, 345], color: 0x2e6da4 },
-  { name: 'Đại doanh Lục Thịnh', at: [748, 305], color: 0x3f8f5a },
-  { name: 'Đồn Sa Mạc', at: [1055, 330], color: 0xd9a030 },
-  { name: 'Quan ải Hòa Dương', at: [290, 495], color: 0xc0392b },
-  { name: 'Đại doanh Trung Hòa', at: [640, 512], color: 0x7a4a9a },
-  { name: 'Thủy trại Hải Lam', at: [1090, 610], color: 0x2d9ab0, navy: true },
-  { name: 'Pháo đài Thạch Quan', at: [740, 725], color: 0x8a8f96 },
+  { name: '北門関', at: [405, 345], color: 0x2e6da4 },
+  { name: '緑盛大営', at: [748, 305], color: 0x3f8f5a },
+  { name: '砂漠砦', at: [1055, 330], color: 0xd9a030 },
+  { name: '和陽関', at: [290, 495], color: 0xc0392b },
+  { name: '中和大営', at: [640, 512], color: 0x7a4a9a },
+  { name: '海藍水寨', at: [1090, 610], color: 0x2d9ab0, navy: true },
+  { name: '石関要塞', at: [740, 725], color: 0x8a8f96 },
 ];
 const CAVES = [
-  { name: 'Động Băng Tinh', at: [300, 270], theme: 'ice' },
-  { name: 'Hang Hỏa Diệm', at: [235, 450], theme: 'fire' },
-  { name: 'Động Thạch Nhũ', at: [560, 725], theme: 'amber' },
-  { name: 'Hang Ngọc Bích', at: [840, 750], theme: 'jade' },
-  { name: 'Động Tử Tinh', at: [470, 620], theme: 'violet' },
-  { name: 'Hang Mộc Linh', at: [590, 170], theme: 'jade' },
+  { name: '氷晶洞', at: [300, 270], theme: 'ice' },
+  { name: '火焔洞', at: [235, 450], theme: 'fire' },
+  { name: '鍾乳洞', at: [560, 725], theme: 'amber' },
+  { name: '碧玉洞', at: [840, 750], theme: 'jade' },
+  { name: '紫晶洞', at: [470, 620], theme: 'violet' },
+  { name: '木霊洞', at: [590, 170], theme: 'jade' },
 ];
 
 export function createLandmarks(settlements, grotto = {}) {

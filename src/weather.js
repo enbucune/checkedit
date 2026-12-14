@@ -3,10 +3,10 @@ import * as THREE from 'three';
 import { shared } from './shaders.js';
 
 export const MODES = [
-  { key: 'auto', label: 'Tự động' },
-  { key: 'clear', label: 'Quang đãng' },
-  { key: 'rain', label: 'Mưa' },
-  { key: 'storm', label: 'Giông bão' },
+  { key: 'auto', label: '自動' },
+  { key: 'clear', label: '快晴' },
+  { key: 'rain', label: '雨' },
+  { key: 'storm', label: '嵐' },
 ];
 // chu kỳ tự động (giây, độ mưa, độ giông)
 const CYCLE = [[150, 0, 0], [45, 0.7, 0], [35, 1, 1], [30, 0.5, 0], [70, 0, 0]];

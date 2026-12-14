@@ -188,7 +188,7 @@ async function main() {
     caves.enter(s, camera, controls, landmarks.places.cave.indexOf(s));
     $('caveName').textContent = s.name;
     $('sanctuary').hidden = false;
-    $('sanctuary').textContent = grotto.lotusSanctum && grotto.votive ? 'Đài sen (I)' : 'Bàn thờ (I)';
+    $('sanctuary').textContent = grotto.lotusSanctum && grotto.votive ? '蓮台 (I)' : '祭壇 (I)';
   };
   $('sanctuary').addEventListener('click', () => caves.viewSanctuary(controls));
   $('leaveCave').addEventListener('click', leaveCave);
@@ -219,7 +219,7 @@ async function main() {
   scene.add(weather.group);
   const weatherButton = $('weather');
   const nextWeather = () => {
-    weatherButton.textContent = `Thời tiết: ${weather.cycleMode().label} (K)`;
+    weatherButton.textContent = `天気：${weather.cycleMode().label} (K)`;
     weatherButton.blur();
   };
   weatherButton.addEventListener('click', nextWeather);
@@ -239,7 +239,7 @@ async function main() {
   const soundButton = $('sound');
   const toggleSound = async () => {
     soundButton.blur();
-    soundButton.textContent = `Âm thanh: ${(await sound.toggle()) ? 'Bật' : 'Tắt'} (V)`;
+    soundButton.textContent = `サウンド：${(await sound.toggle()) ? 'オン' : 'オフ'} (V)`;
   };
   soundButton.addEventListener('click', toggleSound);
 
@@ -256,22 +256,22 @@ async function main() {
     });
     bar.appendChild(b);
   };
-  button('0 Toàn cảnh', null, () => {
+  button('0 全景', null, () => {
     controls.stopAuto();
     overview();
   });
   world.meta.regions.forEach((r, i) => button(`${i + 1} ${r.name}`, r.color, () => goCity(capitals[i])));
-  button('T Bay tự động', null, () => {
+  button('T 自動飛行', null, () => {
     leaveCave();
     controls.startTour();
   });
-  button('J Đền chùa', '#e8862a', () => nextPlace('temple'));
-  button('N Quân sự', '#c0392b', () => nextPlace('fort'));
-  button('F Thác nước', '#83dce5', nextWaterfall);
-  button('G Hang động', '#7fd8ff', () => nextPlace('cave'));
-  button('R Chủng tộc', '#b080ff', () => nextPlace('race'));
-  button('Y Sinh cảnh', '#60d890', () => nextPlace('eco'));
-  button('Z Kỳ cảnh', '#ffd27a', () => nextPlace('wonder'));
+  button('J 寺社', '#e8862a', () => nextPlace('temple'));
+  button('N 軍事', '#c0392b', () => nextPlace('fort'));
+  button('F 滝', '#83dce5', nextWaterfall);
+  button('G 洞窟', '#7fd8ff', () => nextPlace('cave'));
+  button('R 種族', '#b080ff', () => nextPlace('race'));
+  button('Y 生態系', '#60d890', () => nextPlace('eco'));
+  button('Z 絶景', '#ffd27a', () => nextPlace('wonder'));
 
 
   // ---- chụp ảnh 4K siêu nét (P)
@@ -295,14 +295,14 @@ async function main() {
           if (!inside()) updateScene(0, viewH);
         },
         draw: () => (inside() ? inside().render(renderer, camera, time) : drawWorld()),
-        onProgress: (k) => (shotButton.textContent = `Đang chụp ${Math.round(k * 100)}%`),
+        onProgress: (k) => (shotButton.textContent = `撮影中 ${Math.round(k * 100)}%`),
       });
       const h = $('timeLabel').textContent.replace(':', 'h');
       const ext = settings.format === 'jpeg' ? 'jpg' : 'png';
       await downloadCanvas(canvas, `the-gioi-${canvas.width}x${canvas.height}-${h}-${Date.now().toString(36)}.${ext}`, settings.format);
     } catch (err) {
       console.error(err);
-      alert(`Không chụp được: ${err.message}`);
+      alert(`撮影できませんでした：${err.message}`);
     } finally {
       shotButton.textContent = captureLabel();
       capturing = false;
@@ -328,9 +328,9 @@ async function main() {
   };
   const panel = createSettingsPanel({
     onChange: applySettings,
-    status: () => `Đang vẽ ${ratio.toFixed(2).replace(/\.?0+$/, '')} điểm ảnh/điểm màn hình (tối đa ${maxRatio}) · ${$('fps').textContent}`,
+    status: () => `描画 ${ratio.toFixed(2).replace(/\.?0+$/, '')} ピクセル/画面ピクセル（最大 ${maxRatio}） · ${$('fps').textContent}`,
   });
-  button('O Cài đặt', '#a0a8b8', () => panel.toggle());
+  button('O 設定', '#a0a8b8', () => panel.toggle());
   window.addEventListener('keydown', (e) => {
     if (e.metaKey || e.ctrlKey || e.target.tagName === 'INPUT') return;
     if (e.code === 'Digit0') {
@@ -472,7 +472,7 @@ async function main() {
       if (d && Math.hypot(d.x - camera.position.x, d.y - camera.position.y, d.z - camera.position.z) < 2.6) {
         $('sanctuary').hidden = true;
         hall.enter(d, camera, controls);
-        $('caveName').textContent = `${d.name} · Chính điện`;
+        $('caveName').textContent = `${d.name} · 本殿`;
       }
     }
     const room = inside();
@@ -501,5 +501,5 @@ async function main() {
 
 main().catch((err) => {
   console.error(err);
-  $('loading').textContent = `Lỗi khi dựng thế giới: ${err.message}`;
+  $('loading').textContent = `世界の生成に失敗しました：${err.message}`;
 });

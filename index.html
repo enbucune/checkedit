@@ -1,54 +1,54 @@
 <!doctype html>
-<html lang="vi">
+<html lang="ja">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
-    <title>Bản Đồ Thế Giới 3D</title>
+    <title>3D世界地図</title>
   </head>
   <body>
     <div id="app"></div>
     <div id="labels"></div>
-    <div id="loading">Đang dựng thế giới…</div>
+    <div id="loading">世界を生成中…</div>
 
     <section id="info" class="panel">
       <div id="place">—</div>
       <div id="near">—</div>
       <dl>
-        <dt>Độ cao bay</dt><dd id="alt">—</dd>
-        <dt>Địa hình dưới</dt><dd id="ground">—</dd>
-        <dt>Tốc độ</dt><dd id="speed">—</dd>
+        <dt>飛行高度</dt><dd id="alt">—</dd>
+        <dt>真下の地形</dt><dd id="ground">—</dd>
+        <dt>速度</dt><dd id="speed">—</dd>
       </dl>
-      <label class="time">Giờ <b id="timeLabel">09:00</b>
+      <label class="time">時刻 <b id="timeLabel">09:00</b>
         <input id="time" type="range" min="0" max="24" step="0.1" value="9.2" />
       </label>
-      <div class="toggles"><button id="weather">Thời tiết: Tự động (K)</button><button id="sound">Âm thanh: Tắt (V)</button></div>
-      <div class="scale">Tỷ lệ mô hình 1:100.000.000 · 1 cm = 1.000 km<br />Độ cao phóng đại để thấy rõ địa hình · <span id="fps"></span></div>
+      <div class="toggles"><button id="weather">天気：自動 (K)</button><button id="sound">サウンド：オフ (V)</button></div>
+      <div class="scale">縮尺 1:100,000,000 · 1 cm = 1,000 km<br />地形が見やすいよう高さを誇張 · <span id="fps"></span></div>
     </section>
 
     <section id="help" class="panel">
-      <b>Điều khiển</b> <span>(H để ẩn)</span><br />
-      Kéo chuột: nhìn quanh · Nhấp đúp: khóa chuột<br />
-      <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> bay · <kbd>Space</kbd>/<kbd>E</kbd> lên · <kbd>Q</kbd>/<kbd>C</kbd> xuống<br />
-      <kbd>Shift</kbd> tăng tốc · Con lăn: chỉnh tốc độ<br />
-      <kbd>K</kbd> thời tiết · <kbd>V</kbd> âm thanh · <kbd>P</kbd> chụp ảnh · <kbd>O</kbd> cài đặt<br />
-      <kbd>J</kbd> đền chùa · <kbd>N</kbd> quân sự · <kbd>F</kbd> thác nước · <kbd>G</kbd> hang động · <kbd>R</kbd> chủng tộc · <kbd>Y</kbd> sinh cảnh · <kbd>Z</kbd> kỳ cảnh<br />
-      <kbd>B</kbd> biên giới · <kbd>L</kbd> nhãn · <kbd>M</kbd> bản đồ lớn · <kbd>U</kbd> ẩn giao diện<br />
-      Nhấp tên thành phố hoặc điểm trên bản đồ để bay tới
+      <b>操作</b> <span>（H で隠す）</span><br />
+      ドラッグ：見回す · ダブルクリック：マウス固定<br />
+      <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 飛行 · <kbd>Space</kbd>/<kbd>E</kbd> 上昇 · <kbd>Q</kbd>/<kbd>C</kbd> 下降<br />
+      <kbd>Shift</kbd> 加速 · ホイール：速度調整<br />
+      <kbd>K</kbd> 天気 · <kbd>V</kbd> サウンド · <kbd>P</kbd> 撮影 · <kbd>O</kbd> 設定<br />
+      <kbd>J</kbd> 寺社 · <kbd>N</kbd> 軍事 · <kbd>F</kbd> 滝 · <kbd>G</kbd> 洞窟 · <kbd>R</kbd> 種族 · <kbd>Y</kbd> 生態系 · <kbd>Z</kbd> 絶景<br />
+      <kbd>B</kbd> 国境 · <kbd>L</kbd> ラベル · <kbd>M</kbd> 大地図 · <kbd>U</kbd> UI非表示<br />
+      都市名や地図上の地点をクリックで移動
     </section>
 
     <section id="minimap" class="panel">
       <div class="frame">
-        <img src="map.webp" alt="Bản đồ thế giới" draggable="false" />
+        <img src="map-ja.webp" alt="世界地図" draggable="false" />
         <div id="marker"></div>
       </div>
-      <button id="expand" title="Phóng to bản đồ (M)">⤢</button>
+      <button id="expand" title="地図を拡大 (M)">⤢</button>
     </section>
 
     <nav id="nations"></nav>
     <section id="cavebar" class="panel">
       <b id="caveName"></b>
-      <span>Bay bằng W A S D · lùi ra cửa hoặc bấm X để ra ngoài</span>
-      <button id="sanctuary" hidden>Đài sen (I)</button>
+      <span>W A S D で移動 · 入口から出るか X で外へ</span>
+      <button id="sanctuary" hidden>蓮台 (I)</button>
       <button id="leaveCave">Ra ngoài (X)</button>
     </section>
     <script type="module" src="/src/main.js"></script>

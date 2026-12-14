@@ -130,14 +130,14 @@ function models() {
 }
 
 const SITES = [
-  { name: 'Rừng Nấm Khổng Lồ', kind: 'shroom', at: [560, 330], r: 17 },
-  { name: 'Đầm Lầy U Minh', kind: 'swamp', at: [545, 655], r: 17 },
-  { name: 'Đầm Sen Bách Hoa', kind: 'lotus', at: [800, 520], r: 14 },
-  { name: 'Đồng Pha Lê', kind: 'crystal', at: [330, 240], r: 15 },
-  { name: 'Rạn San Hô Ngũ Sắc', kind: 'reef', at: [1010, 800], r: 15, sea: true },
-  { name: 'Thung Lũng Hoa Đào', kind: 'sakura', at: [700, 400], r: 17 },
-  { name: 'Suối Khoáng Nóng', kind: 'spring', at: [470, 230], r: 12 },
-  { name: 'Nghĩa Địa Rồng', kind: 'bones', at: [1190, 270], r: 18 },
+  { name: '巨大茸の森', kind: 'shroom', at: [560, 330], r: 17 },
+  { name: '幽冥の沼', kind: 'swamp', at: [545, 655], r: 17 },
+  { name: '百花蓮池', kind: 'lotus', at: [800, 520], r: 14 },
+  { name: '水晶の原', kind: 'crystal', at: [330, 240], r: 15 },
+  { name: '五色珊瑚礁', kind: 'reef', at: [1010, 800], r: 15, sea: true },
+  { name: '桜の谷', kind: 'sakura', at: [700, 400], r: 17 },
+  { name: '温泉郷', kind: 'spring', at: [470, 230], r: 12 },
+  { name: '竜の墓場', kind: 'bones', at: [1190, 270], r: 18 },
 ];
 
 // mặt nước phủ theo địa hình, mép lượn sóng

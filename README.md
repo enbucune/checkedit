@@ -175,6 +175,10 @@ Khi bay sát đất (dưới khoảng 80 đơn vị), bốn lớp đồ vật đ
 - **Chợ quê ven đường** (`src/market.js`, do GPT viết): bãi đất phẳng cạnh đường ra làng, cổng tre biển "Chợ", hai dãy sạp
   mái vải sọc nhiều màu bán trái cây, rau, cá, gạo, gốm, hoa và quán phở bốc khói; người bán ngồi sạp, khách gánh hàng,
   xách giỏ, dắt xe đạp đi qua lại lối giữa; lồng gà, xe ba gác, giỏ, thùng.
+- **Thế giới bằng tiếng Nhật**: toàn bộ giao diện, cài đặt, tên vùng, thành phố, biển, chùa, đồn, hang, tộc, thú
+  hiển thị bằng tiếng Nhật (bảng tên ở `src/ja.js`, tên trong `data/world.json` được dịch lúc nạp); biển hiệu 3D
+  「市場」「渡し場」 dựng bằng điểm ảnh từ phông Hiragino; bản đồ nhỏ dùng `public/map-ja.webp` do `tools/mapja.py`
+  xóa chữ Việt trên `map.webp` gốc rồi in lại tên Nhật.
 
 Bờ nước, núi cao, ven sông, đầm lầy dùng chung khung `src/scatter.js` (rải theo ô quanh camera, dựng dần trong 2,5 ms mỗi khung hình) và
 mẫu Blender `public/models/shore.glb` (`tools/blender/shore.py`).
