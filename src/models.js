@@ -1,5 +1,6 @@
 // Hình học thủ công (low-poly, màu theo đỉnh) và vật liệu instanced dùng chung.
 import * as THREE from 'three';
+import { mapLevels } from './lodSimplify.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { shared, atmosphereGLSL } from './shaders.js';
 
@@ -533,20 +534,26 @@ export function swapBlend(geos, blend, map, native = false) {
   for (const [key, name] of Object.entries(map)) {
     const src = blend?.[name], ref = geos[key];
     if (!src || !ref) continue;
-    const g = src.index ? src.toNonIndexed() : src.clone();
     if (native) {
-      g.computeBoundingSphere();
-      out[key] = g;
+      out[key] = mapLevels(src, (x) => {
+        const g = x.index ? x.toNonIndexed() : x.clone();
+        g.computeBoundingSphere();
+        return g;
+      });
       continue;
     }
-    g.computeBoundingBox();
+    // co dãn theo bản gốc (mốc Sát) rồi áp đúng phép ấy cho các bản xa hơn
+    src.computeBoundingBox();
     ref.computeBoundingBox();
-    const h = g.boundingBox.max.y - g.boundingBox.min.y, rh = ref.boundingBox.max.y - ref.boundingBox.min.y;
-    const s = h > 0 && rh > 0 ? rh / h : 1;
-    g.translate(0, -g.boundingBox.min.y, 0).scale(s, s, s).translate(0, ref.boundingBox.min.y, 0);
-    g.computeBoundingBox();
-    g.computeBoundingSphere();
-    out[key] = g;
+    const h = src.boundingBox.max.y - src.boundingBox.min.y, rh = ref.boundingBox.max.y - ref.boundingBox.min.y;
+    const s = h > 0 && rh > 0 ? rh / h : 1, y0 = src.boundingBox.min.y;
+    out[key] = mapLevels(src, (x) => {
+      const g = x.index ? x.toNonIndexed() : x.clone();
+      g.translate(0, -y0, 0).scale(s, s, s).translate(0, ref.boundingBox.min.y, 0);
+      g.computeBoundingBox();
+      g.computeBoundingSphere();
+      return g;
+    });
   }
   return out;
 }

@@ -1,0 +1,1655 @@
+{
+ "note": "Mức giữ lại (%) đã duyệt cho từng mẫu Blender theo 4 mốc khoảng cách (sat, gan, vua, xa), khoá <tệp>:<tên mẫu>. fp: vân tay hình gốc lúc duyệt, mẫu sửa trong Blender sẽ lệch vân tay và giữ hình gốc cho tới khi duyệt lại. at: ngày duyệt. Duyệt bằng tools/lod-review.html.",
+ "models": {
+  "accents:agave": {
+   "lv": {
+    "sat": 100,
+    "gan": 100,
+    "vua": 75,
+    "xa": 43
+   },
+   "fp": "332t399v77db7b2c",
+   "at": "2026-12-14"
+  },
+  "accents:beacon": {
+   "lv": {
+    "sat": 100,
+    "gan": 76,
+    "vua": 63,
+    "xa": 59
+   },
+   "fp": "6336t8048v23962083",
+   "at": "2026-12-14"
+  },
+  "accents:bulrush": {
+   "lv": {
+    "sat": 100,
+    "gan": 100,
+    "vua": 66,
+    "xa": 63
+   },
+   "fp": "382t530v92fbf8fc",
+   "at": "2026-12-14"
+  },
+  "accents:coaster": {
+   "lv": {
+    "sat": 100,
+    "gan": 47,
+    "vua": 37,
+    "xa": 39
+   },
+   "fp": "2776t3173v76292447",
+   "at": "2026-12-14"
+  },
+  "accents:fern": {
+   "lv": {
+    "sat": 80,
+    "gan": 85,
+    "vua": 73,
+    "xa": 61
+   },
+   "fp": "784t1120v39454893",
+   "at": "2026-12-14"
+  },
+  "accents:greens": {
+   "lv": {
+    "sat": 92,
+    "gan": 61,
+    "vua": 45,
+    "xa": 41
+   },
+   "fp": "1032t1560v88192497",
+   "at": "2026-12-14"
+  },
+  "accents:mill": {
+   "lv": {
+    "sat": 100,
+    "gan": 99,
+    "vua": 63,
+    "xa": 43
+   },
+   "fp": "4128t5294vdd4684c",
+   "at": "2026-12-14"
+  },
+  "accents:nomad": {
+   "lv": {
+    "sat": 100,
+    "gan": 70,
+    "vua": 66,
+    "xa": 57
+   },
+   "fp": "1714t2152va4098d04",
+   "at": "2026-12-14"
+  },
+  "accents:pier": {
+   "lv": {
+    "sat": 100,
+    "gan": 65,
+    "vua": 62,
+    "xa": 23
+   },
+   "fp": "5468t7266vd4358a8d",
+   "at": "2026-12-14"
+  },
+  "accents:ropeFence": {
+   "lv": {
+    "sat": 100,
+    "gan": 100,
+    "vua": 80,
+    "xa": 38
+   },
+   "fp": "640t1090v844f46e9",
+   "at": "2026-12-14"
+  },
+  "accents:rotor": {
+   "lv": {
+    "sat": 83,
+    "gan": 84,
+    "vua": 46,
+    "xa": 57
+   },
+   "fp": "1696t1959ve6509db0",
+   "at": "2026-12-14"
+  },
+  "accents:sheaves": {
+   "lv": {
+    "sat": 100,
+    "gan": 98,
+    "vua": 92,
+    "xa": 83
+   },
+   "fp": "2080t3530v69e69b5c",
+   "at": "2026-12-14"
+  },
+  "accents:silkLamp": {
+   "lv": {
+    "sat": 100,
+    "gan": 100,
+    "vua": 57,
+    "xa": 30
+   },
+   "fp": "1644t1805v61271dfb",
+   "at": "2026-12-14"
+  },
+  "accents:snowRock": {
+   "lv": {
+    "sat": 100,
+    "gan": 100,
+    "vua": 72,
+    "xa": 71
+   },
+   "fp": "300t279v8b3853ea",
+   "at": "2026-12-14"
+  },
+  "accents:stoneSpan": {
+   "lv": {
+    "sat": 100,
+    "gan": 78,
+    "vua": 75,
+    "xa": 24
+   },
+   "fp": "5660t8582v79227745",
+   "at": "2026-12-14"
+  },
+  "accents:toadstools": {
+   "lv": {
+    "sat": 100,
+    "gan": 100,
+    "vua": 81,
+    "xa": 58
+   },
+   "fp": "798t1363v640abbec",
+   "at": "2026-12-14"
+  },
+  "biomes:bigshroom": {
+   "lv": {
+    "sat": 100,
+    "gan": 100,
+    "vua": 90,
+    "xa": 26
+   },
+   "fp": "1428t1985vc7e11df3",
+   "at": "2026-12-14"
+  },
+  "biomes:crystal": {
+   "lv": {
+    "sat": 100,
+    "gan": 100,
+    "vua": 81,
+    "xa": 59
+   },
+   "fp": "720t1129v111967bf",
+   "at": "2026-12-14"
+  },
+  "biomes:deadtree": {
+   "lv": {
+    "sat": 100,
+    "gan": 92,
+    "vua": 89,
+    "xa": 83
+   },
+   "fp": "976t1670va19f4ada",
+   "at": "2026-12-14"
+  },
+  "biomes:fish": {
+   "lv": {
+    "sat": 70,
+    "gan": 60,
+    "vua": 23,
+    "xa": 25
+   },
+   "fp": "716t638vd43a62f3",
+   "at": "2026-12-14"
+  },
+  "biomes:hotrock": {
+   "lv": {
+    "sat": 100,
+    "gan": 100,
+    "vua": 72,
+    "xa": 72
+   },
+   "fp": "2160t1788v5a1a23e3",
+   "at": "2026-12-14"
+  },
+  "biomes:lilypad": {
+   "lv": {
+    "sat": 90,
+    "gan": 38,
+    "vua": 26,
+    "xa": 23
+   },
+   "fp": "324t343v8ce2fa02",
+   "at": "2026-12-14"
+  },
+  "biomes:lotus": {
+   "lv": {
+    "sat": 100,
+    "gan": 78,
+    "vua": 30,
+    "xa": 31
+   },
+   "fp": "1012t1477vb6f1dbc7",
+   "at": "2026-12-14"
+  },
+  "biomes:reefcoral": {
+   "lv": {
+    "sat": 97,
+    "gan": 98,
+    "vua": 94,
+    "xa": 94
+   },
+   "fp": "700t1512v89b49735",
+   "at": "2026-12-14"
+  },
+  "biomes:sakura": {
+   "lv": {
+    "sat": 100,
+    "gan": 100,
+    "vua": 78,
+    "xa": 41
+   },
+   "fp": "2176t4495v81135b59",
+   "at": "2026-12-14"
+  },
+  "biomes:turtle": {
+   "lv": {
+    "sat": 100,
+    "gan": 100,
+    "vua": 80,
+    "xa": 28
+   },
+   "fp": "1292t1129v45deb502",
+   "at": "2026-12-14"
+  },
+  "fauna:skeleton": {
+   "lv": {
+    "sat": 100,
+    "gan": 60,
+    "vua": 54,
+    "xa": 33
+   },
+   "fp": "23556t24670v91809689",
+   "at": "2026-12-14"
+  },
+  "fauna:stagBody": {
+   "lv": {
+    "sat": 100,
+    "gan": 100,
+    "vua": 77,
+    "xa": 26
+   },
+   "fp": "1652t2001v5f356d12",
+   "at": "2026-12-14"
+  },
+  "fauna:stagHead": {
+   "lv": {
+    "sat": 100,
+    "gan": 74,
+    "vua": 53,
+    "xa": 25
+   },
+   "fp": "2200t1814vf80b5d06",
+   "at": "2026-12-14"
+  },
+  "fauna:stagHoof": {
+   "lv": {
+    "sat": 100,
+    "gan": 82,
+    "vua": 61,
+    "xa": 49
+   },
+   "fp": "252t181v2d188418",
+   "at": "2026-12-14"
+  },
+  "fauna:stagShin": {
+   "lv": {
+    "sat": 76,
+    "gan": 67,
+    "vua": 31,
+    "xa": 11
+   },
+   "fp": "236t140v4da94a2a",
+   "at": "2026-12-14"
+  },
+  "fauna:stagUpper": {
+   "lv": {
+    "sat": 100,
+    "gan": 83,
+    "vua": 64,
+    "xa": 30
+   },
+   "fp": "236t151vbf6420bf",
+   "at": "2026-12-14"
+  },
+  "grotto:flowstone": {
+   "lv": {
+    "sat": 100,
+    "gan": 72,
+    "vua": 53,
+    "xa": 43
+   },
+   "fp": "420t454v72e70c0c",
+   "at": "2026-12-14"
+  },
+  "grotto:karstGate": {
+   "lv": {
+    "sat": 100,
+    "gan": 95,
+    "vua": 84,
+    "xa": 50
+   },
+   "fp": "5900t5499v6293a4e6",
+   "at": "2026-12-14"
+  },
+  "grotto:lotusSanctum": {
+   "lv": {
+    "sat": 100,
+    "gan": 86,
+    "vua": 57,
+    "xa": 26
+   },
+   "fp": "16556t19809v25366849",
+   "at": "2026-12-14"
+  },
+  "grotto:prismBed": {
+   "lv": {
+    "sat": 100,
+    "gan": 100,
+    "vua": 76,
+    "xa": 76
+   },
+   "fp": "612t872ve9030bcc",
+   "at": "2026-12-14"
+  },
+  "grotto:votive": {
+   "lv": {
+    "sat": 100,
+    "gan": 85,
+    "vua": 84,
+    "xa": 83
+   },
+   "fp": "872t1379vd520b432",
+   "at": "2026-12-14"
+  },
+  "hamlets:elf_arch": {
+   "lv": {
+    "sat": 100,
+    "gan": 69,
+    "vua": 65,
+    "xa": 48
+   },
+   "fp": "2304t2758veed0e8f0",
+   "at": "2026-12-14"
+  },
+  "hamlets:hide_hut": {
+   "lv": {
+    "sat": 96,
+    "gan": 92,
+    "vua": 58,
+    "xa": 44
+   },
+   "fp": "1822t2066vcc2d144e",
+   "at": "2026-12-14"
+  },
+  "hamlets:lintel": {
+   "lv": {
+    "sat": 100,
+    "gan": 100,
+    "vua": 73,
+    "xa": 53
+   },
+   "fp": "248t396vbdba3dad",
+   "at": "2026-12-14"
+  },
+  "hamlets:menhir": {
+   "lv": {
+    "sat": 100,
+    "gan": 100,
+    "vua": 92,
+    "xa": 92
+   },
+   "fp": "708t1164v83b8a841",
+   "at": "2026-12-14"
+  },
+  "hamlets:minecart": {
+   "lv": {
+    "sat": 100,
+    "gan": 87,
+    "vua": 43,
+    "xa": 58
+   },
+   "fp": "1756t2644v336bdb9e",
+   "at": "2026-12-14"
+  },
+  "hamlets:mushroom_house": {
+   "lv": {
+    "sat": 100,
+    "gan": 68,
+    "vua": 51,
+    "xa": 41
+   },
+   "fp": "5690t6098va67537d6",
+   "at": "2026-12-14"
+  },
+  "hamlets:sand_dome": {
+   "lv": {
+    "sat": 100,
+    "gan": 71,
+    "vua": 57,
+    "xa": 45
+   },
+   "fp": "6018t6511v9005c6a0",
+   "at": "2026-12-14"
+  },
+  "hamlets:shell_dome": {
+   "lv": {
+    "sat": 100,
+    "gan": 75,
+    "vua": 46,
+    "xa": 32
+   },
+   "fp": "6644t7251v89819c2b",
+   "at": "2026-12-14"
+  },
+  "hamlets:stone_house": {
+   "lv": {
+    "sat": 100,
+    "gan": 100,
+    "vua": 66,
+    "xa": 50
+   },
+   "fp": "2520t2937v3e26c082",
+   "at": "2026-12-14"
+  },
+  "hamlets:treehouse": {
+   "lv": {
+    "sat": 100,
+    "gan": 76,
+    "vua": 63,
+    "xa": 49
+   },
+   "fp": "5888t8045v196613f",
+   "at": "2026-12-14"
+  },
+  "props:pBarrow": {
+   "lv": {
+    "sat": 100,
+    "gan": 100,
+    "vua": 89,
+    "xa": 80
+   },
+   "fp": "348t538vb5d0368c",
+   "at": "2026-12-14"
+  },
+  "props:pDeadTree": {
+   "lv": {
+    "sat": 100,
+    "gan": 100,
+    "vua": 93,
+    "xa": 79
+   },
+   "fp": "282t452v9aa029a",
+   "at": "2026-12-14"
+  },
+  "props:pJars": {
+   "lv": {
+    "sat": 100,
+    "gan": 85,
+    "vua": 67,
+    "xa": 39
+   },
+   "fp": "716t638v24e27880",
+   "at": "2026-12-14"
+  },
+  "props:pLog": {
+   "lv": {
+    "sat": 100,
+    "gan": 100,
+    "vua": 80,
+    "xa": 26
+   },
+   "fp": "598t497v3372c6c6",
+   "at": "2026-12-14"
+  },
+  "props:pMilestone": {
+   "lv": {
+    "sat": 100,
+    "gan": 100,
+    "vua": 68,
+    "xa": 47
+   },
+   "fp": "232t258vff8f0438",
+   "at": "2026-12-14"
+  },
+  "props:pSaguaro": {
+   "lv": {
+    "sat": 100,
+    "gan": 100,
+    "vua": 77,
+    "xa": 67
+   },
+   "fp": "368t557v594bd5e9",
+   "at": "2026-12-14"
+  },
+  "props:pScarecrow": {
+   "lv": {
+    "sat": 94,
+    "gan": 98,
+    "vua": 57,
+    "xa": 38
+   },
+   "fp": "436t507v84d9997e",
+   "at": "2026-12-14"
+  },
+  "props:pShrine": {
+   "lv": {
+    "sat": 100,
+    "gan": 100,
+    "vua": 74,
+    "xa": 73
+   },
+   "fp": "420t640v8b05cbb7",
+   "at": "2026-12-14"
+  },
+  "props:pSkull": {
+   "lv": {
+    "sat": 100,
+    "gan": 100,
+    "vua": 77,
+    "xa": 69
+   },
+   "fp": "592t544vcd92f0b5",
+   "at": "2026-12-14"
+  },
+  "props:pStall": {
+   "lv": {
+    "sat": 100,
+    "gan": 100,
+    "vua": 100,
+    "xa": 89
+   },
+   "fp": "392t914va7290db3",
+   "at": "2026-12-14"
+  },
+  "props:pTeahouse": {
+   "lv": {
+    "sat": 100,
+    "gan": 100,
+    "vua": 77,
+    "xa": 65
+   },
+   "fp": "448t659vf4def2f",
+   "at": "2026-12-14"
+  },
+  "props:pWell": {
+   "lv": {
+    "sat": 100,
+    "gan": 100,
+    "vua": 83,
+    "xa": 49
+   },
+   "fp": "2160t2736v2b328c5a",
+   "at": "2026-12-14"
+  },
+  "props:pWoodpile": {
+   "lv": {
+    "sat": 100,
+    "gan": 100,
+    "vua": 100,
+    "xa": 100
+   },
+   "fp": "456t804vb0f5d009",
+   "at": "2026-12-14"
+  },
+  "ravine:elderOak": {
+   "lv": {
+    "sat": 100,
+    "gan": 68,
+    "vua": 61,
+    "xa": 56
+   },
+   "fp": "2524t2635vadb06084",
+   "at": "2026-12-14"
+  },
+  "ravine:frostBank": {
+   "lv": {
+    "sat": 53,
+    "gan": 43,
+    "vua": 44,
+    "xa": 35
+   },
+   "fp": "896t1353v9ce36fe2",
+   "at": "2026-12-14"
+  },
+  "ravine:mossBank": {
+   "lv": {
+    "sat": 100,
+    "gan": 100,
+    "vua": 91,
+    "xa": 75
+   },
+   "fp": "960t782va42a0c98",
+   "at": "2026-12-14"
+  },
+  "ravine:nurseLog": {
+   "lv": {
+    "sat": 81,
+    "gan": 76,
+    "vua": 76,
+    "xa": 64
+   },
+   "fp": "792t1062vd3fe5765",
+   "at": "2026-12-14"
+  },
+  "ravine:shelfStump": {
+   "lv": {
+    "sat": 100,
+    "gan": 100,
+    "vua": 74,
+    "xa": 62
+   },
+   "fp": "1264t1528v1f86bbbe",
+   "at": "2026-12-14"
+  },
+  "ravine:wildIris": {
+   "lv": {
+    "sat": 100,
+    "gan": 100,
+    "vua": 66,
+    "xa": 57
+   },
+   "fp": "398t672v61a98fc8",
+   "at": "2026-12-14"
+  },
+  "river:rCamp": {
+   "lv": {
+    "sat": 100,
+    "gan": 100,
+    "vua": 87,
+    "xa": 80
+   },
+   "fp": "432t718v5f1e7c38",
+   "at": "2026-12-14"
+  },
+  "river:rDock": {
+   "lv": {
+    "sat": 100,
+    "gan": 93,
+    "vua": 80,
+    "xa": 69
+   },
+   "fp": "464t718v75356223",
+   "at": "2026-12-14"
+  },
+  "river:rFlame": {
+   "lv": {
+    "sat": 100,
+    "gan": 97,
+    "vua": 91,
+    "xa": 77
+   },
+   "fp": "100t204v5a3742ae",
+   "at": "2026-12-14"
+  },
+  "river:rFlow": {
+   "lv": {
+    "sat": 100,
+    "gan": 100,
+    "vua": 100,
+    "xa": 100
+   },
+   "fp": "48t96va0956b71",
+   "at": "2026-12-14"
+  },
+  "river:rFoam": {
+   "lv": {
+    "sat": 100,
+    "gan": 61,
+    "vua": 51,
+    "xa": 37
+   },
+   "fp": "672t585ve7caffc2",
+   "at": "2026-12-14"
+  },
+  "river:rLamp": {
+   "lv": {
+    "sat": 100,
+    "gan": 100,
+    "vua": 64,
+    "xa": 54
+   },
+   "fp": "800t786v7af9fd6e",
+   "at": "2026-12-14"
+  },
+  "river:rPaddy": {
+   "lv": {
+    "sat": 100,
+    "gan": 100,
+    "vua": 99,
+    "xa": 46
+   },
+   "fp": "1496t2942vbf84713",
+   "at": "2026-12-14"
+  },
+  "river:rSampan": {
+   "lv": {
+    "sat": 100,
+    "gan": 57,
+    "vua": 27,
+    "xa": 34
+   },
+   "fp": "984t816v12db2a17",
+   "at": "2026-12-14"
+  },
+  "river:rSpill": {
+   "lv": {
+    "sat": 100,
+    "gan": 100,
+    "vua": 100,
+    "xa": 100
+   },
+   "fp": "180t321vf1f2ee08",
+   "at": "2026-12-14"
+  },
+  "river:rTrap": {
+   "lv": {
+    "sat": 100,
+    "gan": 92,
+    "vua": 92,
+    "xa": 81
+   },
+   "fp": "252t385v4a7a8852",
+   "at": "2026-12-14"
+  },
+  "river:rWheel": {
+   "lv": {
+    "sat": 100,
+    "gan": 100,
+    "vua": 84,
+    "xa": 78
+   },
+   "fp": "156t312vb370d6b1",
+   "at": "2026-12-14"
+  },
+  "river:rWheelRim": {
+   "lv": {
+    "sat": 100,
+    "gan": 100,
+    "vua": 85,
+    "xa": 90
+   },
+   "fp": "1136t1692v72a34a91",
+   "at": "2026-12-14"
+  },
+  "shore:sBoat": {
+   "lv": {
+    "sat": 42,
+    "gan": 54,
+    "vua": 43,
+    "xa": 38
+   },
+   "fp": "692t601ve5a3eea8",
+   "at": "2026-12-14"
+  },
+  "shore:sCairn": {
+   "lv": {
+    "sat": 100,
+    "gan": 97,
+    "vua": 88,
+    "xa": 79
+   },
+   "fp": "240t389v67653515",
+   "at": "2026-12-14"
+  },
+  "shore:sDeadPine": {
+   "lv": {
+    "sat": 100,
+    "gan": 100,
+    "vua": 82,
+    "xa": 44
+   },
+   "fp": "160t288v7c3ef951",
+   "at": "2026-12-14"
+  },
+  "shore:sDrift": {
+   "lv": {
+    "sat": 100,
+    "gan": 93,
+    "vua": 94,
+    "xa": 76
+   },
+   "fp": "226t350v4f658708",
+   "at": "2026-12-14"
+  },
+  "shore:sFlags": {
+   "lv": {
+    "sat": 100,
+    "gan": 95,
+    "vua": 85,
+    "xa": 74
+   },
+   "fp": "360t664vddb9b6a3",
+   "at": "2026-12-14"
+  },
+  "shore:sHermit": {
+   "lv": {
+    "sat": 100,
+    "gan": 86,
+    "vua": 77,
+    "xa": 68
+   },
+   "fp": "2476t3260v493307be",
+   "at": "2026-12-14"
+  },
+  "shore:sHut": {
+   "lv": {
+    "sat": 100,
+    "gan": 100,
+    "vua": 83,
+    "xa": 78
+   },
+   "fp": "364t564vebb1c44b",
+   "at": "2026-12-14"
+  },
+  "shore:sNetRack": {
+   "lv": {
+    "sat": 78,
+    "gan": 65,
+    "vua": 31,
+    "xa": 22
+   },
+   "fp": "932t762v87aa54cf",
+   "at": "2026-12-14"
+  },
+  "treegen:cGenAgave": {
+   "lv": {
+    "sat": 100,
+    "gan": 100,
+    "vua": 51,
+    "xa": 38
+   },
+   "fp": "1344t1813v983d105",
+   "at": "2026-12-14"
+  },
+  "treegen:cGenApple": {
+   "lv": {
+    "sat": 74,
+    "gan": 49,
+    "vua": 32,
+    "xa": 20
+   },
+   "fp": "6056t4997veea1691b",
+   "at": "2026-12-14"
+  },
+  "treegen:cGenAzalea": {
+   "lv": {
+    "sat": 77,
+    "gan": 68,
+    "vua": 55,
+    "xa": 55
+   },
+   "fp": "3990t4933vfcc928fa",
+   "at": "2026-12-14"
+  },
+  "treegen:cGenBamboo": {
+   "lv": {
+    "sat": 100,
+    "gan": 69,
+    "vua": 65,
+    "xa": 52
+   },
+   "fp": "7254t11480v6190d418",
+   "at": "2026-12-14"
+  },
+  "treegen:cGenBirch": {
+   "lv": {
+    "sat": 51,
+    "gan": 38,
+    "vua": 25,
+    "xa": 13
+   },
+   "fp": "6046t6704v957b643f",
+   "at": "2026-12-14"
+  },
+  "treegen:cGenBlossom": {
+   "lv": {
+    "sat": 100,
+    "gan": 88,
+    "vua": 83,
+    "xa": 27
+   },
+   "fp": "7958t9654v6ca67244",
+   "at": "2026-12-14"
+  },
+  "treegen:cGenBroad": {
+   "lv": {
+    "sat": 88,
+    "gan": 39,
+    "vua": 33,
+    "xa": 20
+   },
+   "fp": "8340t9000v3044b57c",
+   "at": "2026-12-14"
+  },
+  "treegen:cGenBush": {
+   "lv": {
+    "sat": 64,
+    "gan": 56,
+    "vua": 42,
+    "xa": 31
+   },
+   "fp": "3278t2968v2b2ed304",
+   "at": "2026-12-14"
+  },
+  "treegen:cGenCactus": {
+   "lv": {
+    "sat": 100,
+    "gan": 100,
+    "vua": 89,
+    "xa": 65
+   },
+   "fp": "1300t2224v8d5c3c7",
+   "at": "2026-12-14"
+  },
+  "treegen:cGenCypress": {
+   "lv": {
+    "sat": 100,
+    "gan": 72,
+    "vua": 49,
+    "xa": 29
+   },
+   "fp": "2204t1854vaf16066f",
+   "at": "2026-12-14"
+  },
+  "treegen:cGenFern": {
+   "lv": {
+    "sat": 100,
+    "gan": 63,
+    "vua": 55,
+    "xa": 55
+   },
+   "fp": "2470t3960va65feb0b",
+   "at": "2026-12-14"
+  },
+  "treegen:cGenFlowers": {
+   "lv": {
+    "sat": 100,
+    "gan": 100,
+    "vua": 96,
+    "xa": 62
+   },
+   "fp": "1492t2480vb2422b77",
+   "at": "2026-12-14"
+  },
+  "treegen:cGenGrain": {
+   "lv": {
+    "sat": 97,
+    "gan": 89,
+    "vua": 88,
+    "xa": 88
+   },
+   "fp": "356t660vb164dab2",
+   "at": "2026-12-14"
+  },
+  "treegen:cGenGrass": {
+   "lv": {
+    "sat": 75,
+    "gan": 75,
+    "vua": 73,
+    "xa": 17
+   },
+   "fp": "332t614vc3f8435e",
+   "at": "2026-12-14"
+  },
+  "treegen:cGenIris": {
+   "lv": {
+    "sat": 100,
+    "gan": 97,
+    "vua": 57,
+    "xa": 47
+   },
+   "fp": "708t984vff113ee6",
+   "at": "2026-12-14"
+  },
+  "treegen:cGenLog": {
+   "lv": {
+    "sat": 100,
+    "gan": 91,
+    "vua": 53,
+    "xa": 47
+   },
+   "fp": "2294t2519v2cd10987",
+   "at": "2026-12-14"
+  },
+  "treegen:cGenMaple": {
+   "lv": {
+    "sat": 100,
+    "gan": 88,
+    "vua": 42,
+    "xa": 42
+   },
+   "fp": "6342t6320v16fb25a3",
+   "at": "2026-12-14"
+  },
+  "treegen:cGenOrange": {
+   "lv": {
+    "sat": 88,
+    "gan": 63,
+    "vua": 42,
+    "xa": 21
+   },
+   "fp": "6056t4981vbe10704c",
+   "at": "2026-12-14"
+  },
+  "treegen:cGenPalm": {
+   "lv": {
+    "sat": 74,
+    "gan": 62,
+    "vua": 22,
+    "xa": 15
+   },
+   "fp": "2744t3031veffb23c3",
+   "at": "2026-12-14"
+  },
+  "treegen:cGenPeach": {
+   "lv": {
+    "sat": 77,
+    "gan": 52,
+    "vua": 33,
+    "xa": 27
+   },
+   "fp": "6056t5096ve483edfc",
+   "at": "2026-12-14"
+  },
+  "treegen:cGenPebbles": {
+   "lv": {
+    "sat": 100,
+    "gan": 100,
+    "vua": 79,
+    "xa": 62
+   },
+   "fp": "492t338v76bfd1a0",
+   "at": "2026-12-14"
+  },
+  "treegen:cGenPine": {
+   "lv": {
+    "sat": 31,
+    "gan": 20,
+    "vua": 28,
+    "xa": 16
+   },
+   "fp": "2934t2949v16d3ef3c",
+   "at": "2026-12-14"
+  },
+  "treegen:cGenReed": {
+   "lv": {
+    "sat": 100,
+    "gan": 76,
+    "vua": 51,
+    "xa": 55
+   },
+   "fp": "528t720vf005d01c",
+   "at": "2026-12-14"
+  },
+  "treegen:cGenRock": {
+   "lv": {
+    "sat": 66,
+    "gan": 62,
+    "vua": 41,
+    "xa": 34
+   },
+   "fp": "340t512v24a26183",
+   "at": "2026-12-14"
+  },
+  "treegen:cGenRockBare": {
+   "lv": {
+    "sat": 100,
+    "gan": 100,
+    "vua": 100,
+    "xa": 30
+   },
+   "fp": "220t638vda10cae3",
+   "at": "2026-12-14"
+  },
+  "treegen:cGenRockSnow": {
+   "lv": {
+    "sat": 100,
+    "gan": 69,
+    "vua": 53,
+    "xa": 41
+   },
+   "fp": "1048t1001v4ca7cf90",
+   "at": "2026-12-14"
+  },
+  "treegen:cGenShroom": {
+   "lv": {
+    "sat": 100,
+    "gan": 100,
+    "vua": 75,
+    "xa": 54
+   },
+   "fp": "2406t3325vefb649b0",
+   "at": "2026-12-14"
+  },
+  "treegen:cGenSnowPine": {
+   "lv": {
+    "sat": 100,
+    "gan": 57,
+    "vua": 21,
+    "xa": 14
+   },
+   "fp": "4278t3806v1ac6c223",
+   "at": "2026-12-14"
+  },
+  "treegen:cGenStump": {
+   "lv": {
+    "sat": 100,
+    "gan": 82,
+    "vua": 81,
+    "xa": 69
+   },
+   "fp": "1554t1917va70cc296",
+   "at": "2026-12-14"
+  },
+  "treegen:cGenVeg": {
+   "lv": {
+    "sat": 100,
+    "gan": 45,
+    "vua": 35,
+    "xa": 31
+   },
+   "fp": "464t481vb908c94d",
+   "at": "2026-12-14"
+  },
+  "treegen:cGenWillow": {
+   "lv": {
+    "sat": 100,
+    "gan": 85,
+    "vua": 72,
+    "xa": 70
+   },
+   "fp": "9144t13188vfa63d033",
+   "at": "2026-12-14"
+  },
+  "wetland:wBridge": {
+   "lv": {
+    "sat": 79,
+    "gan": 72,
+    "vua": 71,
+    "xa": 69
+   },
+   "fp": "740t1108vb6067fb8",
+   "at": "2026-12-14"
+  },
+  "wetland:wDeadCamp": {
+   "lv": {
+    "sat": 94,
+    "gan": 90,
+    "vua": 79,
+    "xa": 71
+   },
+   "fp": "744t1170v1cae94c7",
+   "at": "2026-12-14"
+  },
+  "wetland:wFrogPad": {
+   "lv": {
+    "sat": 100,
+    "gan": 94,
+    "vua": 63,
+    "xa": 33
+   },
+   "fp": "448t404v69355eb7",
+   "at": "2026-12-14"
+  },
+  "wetland:wGlowShroom": {
+   "lv": {
+    "sat": 100,
+    "gan": 100,
+    "vua": 83,
+    "xa": 58
+   },
+   "fp": "480t439v5fd5338b",
+   "at": "2026-12-14"
+  },
+  "wetland:wSled": {
+   "lv": {
+    "sat": 100,
+    "gan": 100,
+    "vua": 75,
+    "xa": 64
+   },
+   "fp": "576t752v8ea5fc35",
+   "at": "2026-12-14"
+  },
+  "wetland:wSnag": {
+   "lv": {
+    "sat": 100,
+    "gan": 100,
+    "vua": 92,
+    "xa": 93
+   },
+   "fp": "328t562va0d4c30c",
+   "at": "2026-12-14"
+  },
+  "wetland:wSnowman": {
+   "lv": {
+    "sat": 100,
+    "gan": 75,
+    "vua": 65,
+    "xa": 28
+   },
+   "fp": "1104t899ve926d57e",
+   "at": "2026-12-14"
+  },
+  "wetland:wStiltHut": {
+   "lv": {
+    "sat": 100,
+    "gan": 100,
+    "vua": 89,
+    "xa": 83
+   },
+   "fp": "404t646ve0d236c5",
+   "at": "2026-12-14"
+  },
+  "wetland:wStump": {
+   "lv": {
+    "sat": 100,
+    "gan": 96,
+    "vua": 80,
+    "xa": 57
+   },
+   "fp": "304t372v943987f2",
+   "at": "2026-12-14"
+  },
+  "wonders:arcadeFace": {
+   "lv": {
+    "sat": 100,
+    "gan": 75,
+    "vua": 67,
+    "xa": 34
+   },
+   "fp": "5708t8241v2861a6ba",
+   "at": "2026-12-14"
+  },
+  "wonders:banyanLeaf0": {
+   "lv": {
+    "sat": 89,
+    "gan": 66,
+    "vua": 42,
+    "xa": 23
+   },
+   "fp": "27120t15414vfeb192c9",
+   "at": "2026-12-14"
+  },
+  "wonders:banyanLeaf1": {
+   "lv": {
+    "sat": 90,
+    "gan": 62,
+    "vua": 34,
+    "xa": 37
+   },
+   "fp": "27840t15889v5c08d036",
+   "at": "2026-12-14"
+  },
+  "wonders:banyanLeaf2": {
+   "lv": {
+    "sat": 100,
+    "gan": 47,
+    "vua": 49,
+    "xa": 37
+   },
+   "fp": "30000t16624vf7140c68",
+   "at": "2026-12-14"
+  },
+  "wonders:banyanWood0": {
+   "lv": {
+    "sat": 100,
+    "gan": 71,
+    "vua": 58,
+    "xa": 33
+   },
+   "fp": "9428t12057vd6b5ac90",
+   "at": "2026-12-14"
+  },
+  "wonders:banyanWood1": {
+   "lv": {
+    "sat": 100,
+    "gan": 71,
+    "vua": 54,
+    "xa": 42
+   },
+   "fp": "9400t11637vc841ed00",
+   "at": "2026-12-14"
+  },
+  "wonders:banyanWood2": {
+   "lv": {
+    "sat": 100,
+    "gan": 66,
+    "vua": 53,
+    "xa": 46
+   },
+   "fp": "9752t12216vd91cca98",
+   "at": "2026-12-14"
+  },
+  "wonders:bm_boat": {
+   "lv": {
+    "sat": 100,
+    "gan": 64,
+    "vua": 37,
+    "xa": 33
+   },
+   "fp": "1770t1739veb412080",
+   "at": "2026-12-14"
+  },
+  "wonders:bm_dock": {
+   "lv": {
+    "sat": 100,
+    "gan": 87,
+    "vua": 73,
+    "xa": 43
+   },
+   "fp": "1840t2374ve790d741",
+   "at": "2026-12-14"
+  },
+  "wonders:bm_hall": {
+   "lv": {
+    "sat": 100,
+    "gan": 82,
+    "vua": 52,
+    "xa": 33
+   },
+   "fp": "8032t9510vf6188160",
+   "at": "2026-12-14"
+  },
+  "wonders:bm_house": {
+   "lv": {
+    "sat": 100,
+    "gan": 61,
+    "vua": 42,
+    "xa": 25
+   },
+   "fp": "4196t4614vd74ad928",
+   "at": "2026-12-14"
+  },
+  "wonders:bm_pagoda": {
+   "lv": {
+    "sat": 100,
+    "gan": 78,
+    "vua": 58,
+    "xa": 70
+   },
+   "fp": "21348t27833vfc40e6db",
+   "at": "2026-12-14"
+  },
+  "wonders:bm_stall": {
+   "lv": {
+    "sat": 93,
+    "gan": 90,
+    "vua": 79,
+    "xa": 81
+   },
+   "fp": "744t1131v3d90122",
+   "at": "2026-12-14"
+  },
+  "wonders:bm_tower": {
+   "lv": {
+    "sat": 100,
+    "gan": 81,
+    "vua": 75,
+    "xa": 81
+   },
+   "fp": "6468t9857v19419b2a",
+   "at": "2026-12-14"
+  },
+  "wonders:bm_wall": {
+   "lv": {
+    "sat": 100,
+    "gan": 100,
+    "vua": 92,
+    "xa": 94
+   },
+   "fp": "648t1214v9526c35f",
+   "at": "2026-12-14"
+  },
+  "wonders:c_adobe": {
+   "lv": {
+    "sat": 100,
+    "gan": 100,
+    "vua": 85,
+    "xa": 85
+   },
+   "fp": "580t953va84df60a",
+   "at": "2026-12-14"
+  },
+  "wonders:c_cart": {
+   "lv": {
+    "sat": 100,
+    "gan": 100,
+    "vua": 83,
+    "xa": 67
+   },
+   "fp": "724t1059vdd5ff4d5",
+   "at": "2026-12-14"
+  },
+  "wonders:c_crates": {
+   "lv": {
+    "sat": 100,
+    "gan": 93,
+    "vua": 67,
+    "xa": 56
+   },
+   "fp": "704t862vcc569620",
+   "at": "2026-12-14"
+  },
+  "wonders:c_garden": {
+   "lv": {
+    "sat": 100,
+    "gan": 82,
+    "vua": 72,
+    "xa": 56
+   },
+   "fp": "192t118v37ed165e",
+   "at": "2026-12-14"
+  },
+  "wonders:c_house": {
+   "lv": {
+    "sat": 100,
+    "gan": 71,
+    "vua": 66,
+    "xa": 64
+   },
+   "fp": "2960t4222ve54d5e4a",
+   "at": "2026-12-14"
+  },
+  "wonders:c_lamp": {
+   "lv": {
+    "sat": 100,
+    "gan": 87,
+    "vua": 84,
+    "xa": 66
+   },
+   "fp": "178t296vc8a3885d",
+   "at": "2026-12-14"
+  },
+  "wonders:c_longhouse": {
+   "lv": {
+    "sat": 100,
+    "gan": 72,
+    "vua": 57,
+    "xa": 50
+   },
+   "fp": "3404t4969vd38c3dad",
+   "at": "2026-12-14"
+  },
+  "wonders:c_shop": {
+   "lv": {
+    "sat": 100,
+    "gan": 85,
+    "vua": 67,
+    "xa": 69
+   },
+   "fp": "3260t4847vabf240ff",
+   "at": "2026-12-14"
+  },
+  "wonders:c_well": {
+   "lv": {
+    "sat": 100,
+    "gan": 100,
+    "vua": 70,
+    "xa": 59
+   },
+   "fp": "640t792v31e0b8f3",
+   "at": "2026-12-14"
+  },
+  "wonders:gateHall": {
+   "lv": {
+    "sat": 100,
+    "gan": 84,
+    "vua": 44,
+    "xa": 34
+   },
+   "fp": "27208t31027vd3f3ec2a",
+   "at": "2026-12-14"
+  },
+  "wonders:goldHall": {
+   "lv": {
+    "sat": 100,
+    "gan": 50,
+    "vua": 48,
+    "xa": 33
+   },
+   "fp": "74842t95968v10b941b7",
+   "at": "2026-12-14"
+  },
+  "wonders:hut": {
+   "lv": {
+    "sat": 92,
+    "gan": 69,
+    "vua": 44,
+    "xa": 36
+   },
+   "fp": "10104t10968v136a811b",
+   "at": "2026-12-14"
+  },
+  "wonders:hutRuin": {
+   "lv": {
+    "sat": 100,
+    "gan": 70,
+    "vua": 47,
+    "xa": 42
+   },
+   "fp": "5768t6806vedd6f59",
+   "at": "2026-12-14"
+  },
+  "wonders:lightTop": {
+   "lv": {
+    "sat": 95,
+    "gan": 88,
+    "vua": 65,
+    "xa": 63
+   },
+   "fp": "10976t13933v5b1c18cf",
+   "at": "2026-12-14"
+  },
+  "wonders:lion": {
+   "lv": {
+    "sat": 92,
+    "gan": 69,
+    "vua": 16,
+    "xa": 16
+   },
+   "fp": "32844t22673vaab66f03",
+   "at": "2026-12-14"
+  },
+  "wonders:pavilion": {
+   "lv": {
+    "sat": 100,
+    "gan": 63,
+    "vua": 51,
+    "xa": 47
+   },
+   "fp": "17728t21996v13428398",
+   "at": "2026-12-14"
+  },
+  "wonders:ruinArch": {
+   "lv": {
+    "sat": 100,
+    "gan": 94,
+    "vua": 84,
+    "xa": 83
+   },
+   "fp": "1980t3400v2f1e6674",
+   "at": "2026-12-14"
+  },
+  "wonders:ruinArchBroken": {
+   "lv": {
+    "sat": 100,
+    "gan": 93,
+    "vua": 80,
+    "xa": 71
+   },
+   "fp": "1628t2856v570dea79",
+   "at": "2026-12-14"
+  },
+  "wonders:ruinColumn": {
+   "lv": {
+    "sat": 100,
+    "gan": 91,
+    "vua": 76,
+    "xa": 79
+   },
+   "fp": "1372t2327v75ec8a73",
+   "at": "2026-12-14"
+  },
+  "wonders:ruinColumnBroken": {
+   "lv": {
+    "sat": 100,
+    "gan": 92,
+    "vua": 84,
+    "xa": 81
+   },
+   "fp": "872t1518v9be763ab",
+   "at": "2026-12-14"
+  },
+  "wonders:ruinFallen": {
+   "lv": {
+    "sat": 100,
+    "gan": 69,
+    "vua": 59,
+    "xa": 51
+   },
+   "fp": "304t412v534de138",
+   "at": "2026-12-14"
+  },
+  "wonders:ruinTemple": {
+   "lv": {
+    "sat": 100,
+    "gan": 94,
+    "vua": 65,
+    "xa": 68
+   },
+   "fp": "78056t144251v65d010c",
+   "at": "2026-12-14"
+  },
+  "wonders:tree_giantLeaf": {
+   "lv": {
+    "sat": 80,
+    "gan": 47,
+    "vua": 36,
+    "xa": 23
+   },
+   "fp": "52080t28672v4bc8bb0b",
+   "at": "2026-12-14"
+  },
+  "wonders:tree_giantWood": {
+   "lv": {
+    "sat": 100,
+    "gan": 77,
+    "vua": 57,
+    "xa": 55
+   },
+   "fp": "14208t18621v957b7670",
+   "at": "2026-12-14"
+  }
+ }
+}

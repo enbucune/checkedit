@@ -20,6 +20,7 @@ import { Wildlife } from './wildlife.js';
 import { createEcosystems } from './ecosystems.js';
 import { createWonders, reserveWonders } from './wonders.js';
 import { loadBlendModels } from './blendModels.js';
+import { LodSwitch } from './lodSwitch.js';
 import { Outline } from './outline.js';
 import { HallSystem } from './hall.js';
 import { TownClutter } from './townClutter.js';
@@ -162,6 +163,7 @@ async function main() {
   scene.add(createSky(), terrain.mesh, ocean, vegetation.group, settlements.group, birds.mesh, clouds.mesh);
   const outline = new Outline();
   // vẽ cảnh ngoài trời: phong cách anime đi qua lớp viền nét
+  const lodSwitch = new LodSwitch(scene); // đổi bản giảm đa giác đã duyệt theo khoảng cách
   const drawWorld = () => (settings.style === 'anime' ? outline.render(renderer, scene, camera) : renderer.render(scene, camera));
 
   const controls = new FlyControls(camera, renderer.domElement);
@@ -501,6 +503,7 @@ async function main() {
     }
 
     updateScene(dt, renderer.domElement.height);
+    lodSwitch.update(camera);
     drawWorld();
 
     labels.update(camera);

@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<base href="/">
+<title>Duyệt giảm đa giác</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 13px/1.4 system-ui, sans-serif; background: #15181d; color: #e6e8eb; display: grid; grid-template-columns: 300px 1fr; height: 100vh; overflow: hidden; }
+  aside { border-right: 1px solid #2a2f37; display: flex; flex-direction: column; min-height: 0; }
+  aside header { padding: 12px; border-bottom: 1px solid #2a2f37; }
+  aside h1 { font-size: 15px; margin: 0 0 6px; }
+  #progress { color: #9aa3ad; }
+  #filter { width: 100%; margin-top: 8px; padding: 6px 8px; background: #1e232a; color: inherit; border: 1px solid #2f353e; border-radius: 6px; }
+  #list { overflow-y: auto; flex: 1; }
+  .row { display: grid; grid-template-columns: 18px 1fr auto; gap: 6px; align-items: center; padding: 7px 12px; cursor: pointer; border-bottom: 1px solid #1e232a; }
+  .row:hover { background: #1c2128; }
+  .row.sel { background: #243042; }
+  .row .nm { font-weight: 600; }
+  .row .sub { color: #8a939d; font-size: 11px; }
+  .row .tri { text-align: right; font-variant-numeric: tabular-nums; font-size: 12px; color: #b8c0c8; }
+  .ok { color: #4cc36b; } .pend { color: #555d66; }
+  .hot { color: #ff9a4a; font-size: 11px; }
+  .wait { color: #8fd0ff; } .chg { color: #ffb02e; } .new { color: #d88cff; }
+  .tag { font-size: 10px; font-weight: 600; padding: 1px 6px; border-radius: 4px; background: #ffffff14; margin-left: 4px; }
+  #show { width: 100%; margin-top: 6px; padding: 5px 6px; background: #1e232a; color: inherit; border: 1px solid #2f353e; border-radius: 6px; }
+  main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+  #bar { padding: 10px 14px; border-bottom: 1px solid #2a2f37; display: grid; gap: 8px; }
+  #title { font-size: 16px; font-weight: 700; }
+  .line { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  #keep { flex: 1; min-width: 240px; accent-color: #4c8dff; }
+  #nums { font-variant-numeric: tabular-nums; min-width: 330px; }
+  #nums b { color: #fff; }
+  button { background: #262c35; color: inherit; border: 1px solid #343b46; border-radius: 6px; padding: 5px 10px; cursor: pointer; font: inherit; }
+  button:hover { background: #2f3742; }
+  button.on { background: #2d4a7a; border-color: #4c8dff; }
+  #tiers button { margin-right: 4px; } #tiers b { color: #8fd0ff; } #tiers i { font-style: normal; color: #8a939d; font-size: 11px; }
+  #approve { background: #1f5d33; border-color: #2f8a4c; font-weight: 700; padding: 6px 16px; }
+  #approve.done { background: #3a2a2a; border-color: #7a4040; }
+  #view { position: relative; flex: 1; min-height: 0; }
+  #view canvas { display: block; width: 100%; height: 100%; }
+  .lbl { position: absolute; top: 10px; padding: 3px 10px; border-radius: 5px; background: #000a; font-weight: 700; pointer-events: none; }
+  #lblA { left: 10px; } #lblB { left: calc(50% + 10px); }
+  #split { position: absolute; top: 0; bottom: 0; left: 50%; width: 2px; background: #000; pointer-events: none; }
+  #hint { position: absolute; bottom: 8px; left: 0; right: 0; text-align: center; color: #9aa3ad; pointer-events: none; }
+  #loading { position: absolute; inset: 0; display: grid; place-items: center; background: #15181d; font-size: 15px; }
+</style>
+</head>
+<body>
+<aside>
+  <header>
+    <h1>Duyệt giảm đa giác</h1>
+    <div id="progress"></div>
+    <input id="filter" placeholder="Lọc theo tên / tệp…">
+    <select id="show">
+      <option value="all">Tất cả mẫu</option>
+      <option value="need">Cần duyệt (mới, đã sửa, đang chỉnh)</option>
+      <option value="moi">★ Mẫu mới</option>
+      <option value="doi">⚠ Mẫu đã sửa</option>
+      <option value="cho">Đã duyệt, chờ đẩy</option>
+      <option value="xong">✓ Đã vào thế giới</option>
+    </select>
+  </header>
+  <div id="list"></div>
+</aside>
+<main>
+  <div id="bar">
+    <div class="line"><span id="title">…</span><span id="stat" class="tag"></span><span id="hotinfo" class="hot"></span></div>
+    <div class="line">
+      <span>Giữ lại</span>
+      <input id="keep" type="range" min="1" max="100" step="1" value="100">
+      <span id="nums"></span>
+    </div>
+    <div class="line">
+      <span>Mức nhanh:</span>
+      <button data-k="100">Gốc</button><button data-k="50">Giảm 50%</button><button data-k="23">Giảm 77%</button><button data-k="10">Giảm 90%</button><button data-k="5">Giảm 95%</button>
+      <span style="margin-left:14px">Mốc khoảng cách (mỗi mốc lưu mức riêng):</span>
+      <span id="tiers"></span>
+      <button id="wire">Lưới đa giác</button>
+      <span style="flex:1"></span>
+      <button id="approve">✓ Duyệt mẫu này</button>
+    </div>
+  </div>
+  <div id="view">
+    <canvas id="c"></canvas>
+    <div id="split"></div>
+    <div class="lbl" id="lblA">Bản gốc</div>
+    <div class="lbl" id="lblB">Bản mới</div>
+    <div id="hint">Kéo chuột để xoay (hai bên xoay cùng nhau) · cuộn để phóng · phím ↑↓ đổi mẫu · ←→ đổi mốc · Enter duyệt</div>
+    <div id="loading">Đang tải mẫu…</div>
+  </div>
+</main>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { loadBlendModels } from '/src/blendModels.js';
+import { simplifyGeo, simplifierReady, triCount, fingerprint } from '/src/lodSimplify.js';
+import approvedFile from '/src/lodApproved.json';
+
+const FILES = ['treegen', 'wonders', 'accents', 'biomes', 'fauna', 'grotto', 'hamlets', 'props', 'ravine', 'river', 'shore', 'wetland'];
+// tam giác/khung hình đo ở đền làng (phím J, bay thấp 1,1 km)
+const HOT = { 'treegen:cGenBroad': 3.98, 'treegen:cGenBush': 0.59, 'treegen:cGenPine': 0.58, 'treegen:cGenBirch': 0.58, 'treegen:cGenGrain': 0.5, 'treegen:cGenAzalea': 0.19, 'treegen:cGenVeg': 0.16, 'treegen:cGenGrass': 0.13, 'treegen:cGenApple': 0.11, 'treegen:cGenOrange': 0.11, 'treegen:cGenPeach': 0.11, 'treegen:cGenRock': 0.02 };
+const STORE = 'lodReview.v1';
+// pushed: mức đã đẩy vào thế giới (src/lodApproved.json, kèm vân tay hình gốc lúc duyệt)
+// drafts: mức đang chỉnh / đã duyệt trên trang này nhưng chưa đẩy (localStorage)
+const pushed = approvedFile.models || {};
+const drafts = JSON.parse(localStorage.getItem(STORE) || '{}');
+const state = {};
+const save = () => { localStorage.setItem(STORE, JSON.stringify(state)); };
+
+const canvas = document.getElementById('c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(devicePixelRatio);
+renderer.setScissorTest(true);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x9cc4e4);
+scene.add(new THREE.HemisphereLight(0xdfefff, 0x5a6a40, 1.6));
+const sun = new THREE.DirectionalLight(0xfff4e0, 2.2);
+sun.position.set(3, 5, 2);
+scene.add(sun);
+const ground = new THREE.Mesh(new THREE.CircleGeometry(200, 48).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: 0x7a9a50 }));
+ground.position.y = -0.002;
+scene.add(ground);
+const camera = new THREE.PerspectiveCamera(40, 1, 0.01, 2000);
+const controls = new OrbitControls(camera, canvas);
+controls.enableDamping = true;
+controls.maxPolarAngle = Math.PI / 2 - 0.04; // không cho camera chui xuống dưới đất
+const mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+const wireMat = new THREE.MeshBasicMaterial({ color: 0x101010, wireframe: true, transparent: true, opacity: 0.35 });
+const left = new THREE.Group(), right = new THREE.Group();
+scene.add(left, right);
+
+const items = [];
+await simplifierReady;
+await Promise.all(FILES.map(async (f) => {
+  const geos = await loadBlendModels(`/models/${f}.glb`, { raw: true });
+  for (const [name, geo] of Object.entries(geos)) {
+    const tris = triCount(geo);
+    items.push({ key: `${f}:${name}`, file: f, name, geo, tris, fp: fingerprint(geo), hot: HOT[`${f}:${name}`] || 0 });
+  }
+}));
+for (const it of items) {
+  const d = drafts[it.key], p = pushed[it.key];
+  if (d) state[it.key] = { ...d, fp: d.fp ?? it.fp };
+  else if (p) state[it.key] = { lv: { ...p.lv }, ok: p.fp === it.fp, fp: p.fp };
+}
+const sameLv = (a = {}, b = {}) => ['sat', 'gan', 'vua', 'xa'].every((k) => (a[k] ?? 100) === (b[k] ?? 100));
+// trạng thái để phân biệt mẫu nào đã duyệt, mẫu nào mới thêm / vừa sửa trong Blender
+const STATUS = {
+  xong: ['✓', 'ok', 'Đã vào thế giới'],
+  cho: ['✓', 'wait', 'Đã duyệt, chờ đẩy'],
+  doi: ['⚠', 'chg', 'Mẫu đã sửa, cần duyệt lại'],
+  moi: ['★', 'new', 'Mẫu mới, chưa duyệt'],
+  chua: ['○', 'pend', 'Đang chỉnh, chưa duyệt'],
+};
+function statusOf(it) {
+  const s = state[it.key], p = pushed[it.key];
+  if (s?.ok && s.fp === it.fp) return p && p.fp === it.fp && sameLv(s.lv, p.lv) ? 'xong' : 'cho';
+  if (p && p.fp !== it.fp) return 'doi';
+  if (!p && !s) return 'moi';
+  return 'chua';
+}
+window.lodStatus = () => Object.fromEntries(items.map((it) => [it.key, statusOf(it)]));
+// bé đọc hàm này khi đẩy: chỉ mẫu đã duyệt và hình chưa đổi từ lúc duyệt
+window.exportApproved = (today) => Object.fromEntries(items.filter((it) => state[it.key]?.ok && state[it.key].fp === it.fp).sort((a, b) => a.key < b.key ? -1 : 1).map((it) => {
+  const s = state[it.key], p = pushed[it.key];
+  const same = p && p.fp === it.fp && sameLv(s.lv, p.lv);
+  return [it.key, { lv: allLevels(it), fp: it.fp, at: same ? p.at : today }];
+}));
+// cần duyệt lên đầu, rồi nặng nhất (đo được trong khung hình), sau đó theo số tam giác
+const RANK = { doi: 0, moi: 1, chua: 2, cho: 3, xong: 4 };
+items.sort((a, b) => RANK[statusOf(a)] - RANK[statusOf(b)] || b.hot - a.hot || b.tris - a.tris);
+document.getElementById('loading').remove();
+
+const list = document.getElementById('list');
+// mốc khoảng cách: camera cách mẫu (lần bán kính mẫu); mốc chưa chỉnh thì theo mốc gần hơn nó
+const TIERS = [['sat', 'Sát', 1.6], ['gan', 'Gần', 4], ['vua', 'Vừa', 12], ['xa', 'Xa', 30]];
+// bản cũ chỉ có một mức: coi là mức Sát
+for (const v of Object.values(state)) if (v.keep != null && !v.lv) { v.lv = { sat: v.keep }; delete v.keep; }
+let cur = null, simplified = null, wire = false, tier = 'sat', pending = 0;
+const fmt = (n) => Math.round(n).toLocaleString('vi-VN');
+function keepOf(it, t = tier) {
+  const lv = state[it.key]?.lv || {};
+  let k = 100;
+  for (const [id] of TIERS) { if (lv[id] != null) k = lv[id]; if (id === t) break; }
+  return k;
+}
+const allLevels = (it) => Object.fromEntries(TIERS.map(([id]) => [id, keepOf(it, id)]));
+
+function renderTiers() {
+  document.getElementById('tiers').innerHTML = TIERS.map(([id, name]) => {
+    const k = keepOf(cur, id), set = state[cur.key]?.lv?.[id] != null;
+    return `<button data-t="${id}" class="${id === tier ? 'on' : ''}">${name} <b>${k === 100 ? 'gốc' : '−' + (100 - k) + '%'}</b>${set || id === 'sat' ? '' : ' <i>(theo mốc trước)</i>'}</button>`;
+  }).join('');
+  document.querySelectorAll('[data-t]').forEach((b) => b.onclick = () => setTier(b.dataset.t));
+}
+
+function renderList() {
+  const q = document.getElementById('filter').value.toLowerCase();
+  list.innerHTML = '';
+  for (const it of items) {
+    if (q && !it.key.toLowerCase().includes(q)) continue;
+    const st = statusOf(it), view = document.getElementById('show').value;
+    if (view === 'need' ? !['doi', 'moi', 'chua'].includes(st) : view !== 'all' && view !== st) continue;
+    const lv = allLevels(it), changed = Object.values(lv).some((k) => k < 100);
+    const row = document.createElement('div');
+    row.className = 'row' + (it === cur ? ' sel' : '');
+    const [icon, cls, label] = STATUS[st];
+    row.innerHTML = `<span class="${cls}" title="${label}">${icon}</span>
+      <div><div class="nm">${it.name} ${st === 'xong' ? '' : `<span class="tag ${cls}">${label}</span>`}</div><div class="sub">${it.file}${it.hot ? ` · <span class="hot">${it.hot}M tam giác/khung ở đền</span>` : ''}</div>
+      ${changed ? `<div class="sub" style="color:#4c8dff">${TIERS.map(([id, n]) => `${n} ${fmt(it.tris * lv[id] / 100)}`).join(' · ')}</div>` : ''}</div>
+      <div class="tri">${fmt(it.tris)}</div>`;
+    row.onclick = () => select(it);
+    list.appendChild(row);
+  }
+  const n = { xong: 0, cho: 0, doi: 0, moi: 0, chua: 0 };
+  for (const it of items) n[statusOf(it)]++;
+  document.getElementById('progress').innerHTML = `<span class="ok">✓ Đã vào thế giới ${n.xong}</span> · <span class="wait">chờ đẩy ${n.cho}</span><br><span class="chg">⚠ đã sửa ${n.doi}</span> · <span class="new">★ mới ${n.moi}</span> · <span class="pend">○ đang chỉnh ${n.chua}</span> · tổng ${items.length}`;
+}
+
+function build(group, geo) {
+  group.clear();
+  group.add(new THREE.Mesh(geo, mat));
+  if (wire) group.add(new THREE.Mesh(geo, wireMat));
+}
+
+function select(it) {
+  cur = it;
+  const g = it.geo;
+  if (!g.boundingBox) g.computeBoundingBox();
+  const size = g.boundingBox.getSize(new THREE.Vector3());
+  it.radius = Math.max(size.x, size.y, size.z) * 0.6 || 1;
+  ground.scale.setScalar(it.radius * 2); // đất phủ tới tận mốc Xa
+  const cy = (g.boundingBox.min.y + g.boundingBox.max.y) / 2;
+  for (const grp of [left, right]) grp.position.y = -g.boundingBox.min.y;
+  controls.target.set(0, cy - g.boundingBox.min.y, 0);
+  document.getElementById('title').textContent = `${it.name}  ·  ${it.file}.glb`;
+  document.getElementById('hotinfo').textContent = it.hot ? `nặng: ${it.hot}M tam giác mỗi khung ở đền` : '';
+  build(left, g);
+  setTier(tier);
+  renderList();
+  list.querySelector('.sel')?.scrollIntoView({ block: 'nearest' });
+}
+
+function setTier(t) {
+  tier = t;
+  const d = TIERS.find(([id]) => id === t)[2];
+  const dir = camera.position.clone().sub(controls.target);
+  if (dir.lengthSq() < 1e-6 || dir.y < 0.05 * dir.length()) dir.set(1, 0.6, 1.4);
+  camera.position.copy(controls.target).add(dir.normalize().multiplyScalar(cur.radius * 2.4 * d));
+  camera.near = cur.radius * 0.02; camera.far = cur.radius * 400; camera.updateProjectionMatrix();
+  document.getElementById('keep').value = keepOf(cur);
+  update(false);
+}
+
+function update(edited = true) {
+  const k = +document.getElementById('keep').value;
+  if (edited && k !== keepOf(cur)) {
+    const s = (state[cur.key] ||= { lv: {}, ok: false, fp: cur.fp });
+    s.fp = cur.fp;
+    s.lv[tier] = k;
+    s.ok = false; // chỉnh lại thì phải duyệt lại
+    save(); renderList();
+  }
+  if (simplified && simplified !== cur.geo) simplified.dispose();
+  simplified = simplifyGeo(cur.geo, k / 100);
+  build(right, simplified);
+  const now = triCount(simplified);
+  const name = TIERS.find(([id]) => id === tier)[1];
+  document.getElementById('lblB').textContent = `Bản mới · mốc ${name}`;
+  document.getElementById('nums').innerHTML = `mốc <b>${name}</b>: gốc <b>${fmt(cur.tris)}</b> ▸ mới <b>${fmt(now)}</b> tam giác · giảm <b>${Math.round((1 - now / cur.tris) * 100)}%</b>`;
+  renderTiers();
+  const btn = document.getElementById('approve');
+  const approved = state[cur.key]?.ok && state[cur.key].fp === cur.fp;
+  btn.textContent = approved ? '✕ Bỏ duyệt' : '✓ Duyệt mẫu này (cả 4 mốc)';
+  btn.classList.toggle('done', !!approved);
+  const [, cls, label] = STATUS[statusOf(cur)];
+  document.getElementById('stat').className = 'tag ' + cls;
+  document.getElementById('stat').textContent = label;
+}
+
+document.getElementById('keep').addEventListener('input', () => {
+  cancelAnimationFrame(pending);
+  pending = requestAnimationFrame(() => update());
+});
+document.querySelectorAll('[data-k]').forEach((b) => b.onclick = () => { document.getElementById('keep').value = b.dataset.k; update(); });
+document.getElementById('wire').onclick = (e) => { wire = !wire; e.target.classList.toggle('on', wire); build(left, cur.geo); build(right, simplified); };
+function approve() {
+  const s = state[cur.key];
+  // duyệt thì chốt mức của cả 4 mốc (mốc chưa chỉnh lấy theo mốc trước)
+  state[cur.key] = { lv: allLevels(cur), ok: !(s?.ok && s.fp === cur.fp), fp: cur.fp };
+  save(); update(false); renderList();
+}
+document.getElementById('approve').onclick = approve;
+document.getElementById('filter').oninput = renderList;
+document.getElementById('show').onchange = renderList;
+addEventListener('keydown', (e) => {
+  if (e.target.tagName === 'INPUT' && e.target.type !== 'range') return;
+  const i = items.indexOf(cur);
+  if (e.key === 'ArrowDown') { e.preventDefault(); select(items[Math.min(items.length - 1, i + 1)]); }
+  if (e.key === 'ArrowUp') { e.preventDefault(); select(items[Math.max(0, i - 1)]); }
+  if (e.key === 'Enter') approve();
+  const ti = TIERS.findIndex(([id]) => id === tier);
+  if (e.key === 'ArrowRight') { e.preventDefault(); setTier(TIERS[Math.min(3, ti + 1)][0]); }
+  if (e.key === 'ArrowLeft') { e.preventDefault(); setTier(TIERS[Math.max(0, ti - 1)][0]); }
+});
+
+function frame() {
+  requestAnimationFrame(frame);
+  controls.update();
+  const w = canvas.clientWidth, h = canvas.clientHeight;
+  if (canvas.width !== Math.floor(w * devicePixelRatio) || canvas.height !== Math.floor(h * devicePixelRatio)) renderer.setSize(w, h, false);
+  camera.aspect = (w / 2) / h; camera.updateProjectionMatrix();
+  for (const [grp, x] of [[left, 0], [right, w / 2]]) {
+    left.visible = grp === left; right.visible = grp === right;
+    renderer.setViewport(x, 0, w / 2, h); renderer.setScissor(x, 0, w / 2, h);
+    renderer.render(scene, camera);
+  }
+}
+select(items[0]);
+frame();
+</script>
+</body>
+</html>

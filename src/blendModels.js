@@ -5,6 +5,8 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { buildLevels, attachLevels, fingerprint, simplifierReady } from './lodSimplify.js';
+import approved from './lodApproved.json';
 
 function flagOf(name) {
   const f = (name || '').split('__')[1] || 'base';
@@ -32,8 +34,9 @@ function convert(mesh, inv) {
   return g;
 }
 
-/** Trả về { tênKiểu: BufferGeometry }; lỗi tải thì trả {} để thế giới vẫn dùng mô hình dựng bằng mã. */
-export async function loadBlendModels(url) {
+/** Trả về { tênKiểu: BufferGeometry }; lỗi tải thì trả {} để thế giới vẫn dùng mô hình dựng bằng mã.
+ *  raw: bỏ qua mức giảm đa giác đã duyệt (trang duyệt cần hình gốc). */
+export async function loadBlendModels(url, { raw = false } = {}) {
   let gltf;
   try {
     const draco = new DRACOLoader().setDecoderPath(new URL('draco/', document.baseURI).href);
@@ -44,6 +47,9 @@ export async function loadBlendModels(url) {
     return {};
   }
   gltf.scene.updateMatrixWorld(true);
+  const file = url.split('/').pop().replace(/\.glb.*$/, '');
+  const lod = !raw && Object.keys(approved.models).some((k) => k.startsWith(file + ':'));
+  if (lod) await simplifierReady;
   const out = {};
   for (const root of gltf.scene.children) {
     const inv = new THREE.Matrix4().makeTranslation(-root.position.x, -root.position.y, -root.position.z);
@@ -52,7 +58,14 @@ export async function loadBlendModels(url) {
       if (o.isMesh) parts.push(convert(o, inv));
     });
     if (!parts.length) continue;
-    const geo = parts.length === 1 ? parts[0] : mergeGeometries(parts);
+    let geo = parts.length === 1 ? parts[0] : mergeGeometries(parts);
+    // giảm đa giác theo 4 mốc đã duyệt (tools/lod-review.html); mẫu đã sửa trong Blender
+    // (vân tay khác lúc duyệt) giữ nguyên hình gốc cho tới khi duyệt lại
+    const ok = lod && approved.models[`${file}:${root.name}`];
+    if (ok && ok.fp === fingerprint(geo)) {
+      const levels = buildLevels(geo, ok.lv);
+      geo = attachLevels(levels[0], levels);
+    }
     geo.computeBoundingSphere();
     out[root.name] = geo;
   }

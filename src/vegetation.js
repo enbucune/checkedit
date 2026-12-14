@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { world, heightAt, masksAt, regionAt, mulberry, farmAt } from './world.js';
 import { clearings, inField } from './settlements.js';
 import { treeModels, treeModelsFar, instancedMaterial, swapBlend } from './models.js';
+import { TieredInstances } from './lodSwitch.js';
 
 const CELL = 64;
 const SPACING = 1.62;
@@ -46,9 +47,17 @@ export class Vegetation {
     if (assets.elderOak) near.giant = assets.elderOak;
     const ref = { ...near, birch: near.broad, willow: near.broad, rockBare: near.rock };
     const close = Object.fromEntries(Object.entries(swapBlend(ref, gen, GEN)).filter(([k, g]) => GEN[k] && g !== ref[k]));
+    // cây sát camera đã duyệt giảm đa giác: mỗi cây vào đúng mốc khoảng cách của nó
+    this.tiered = {};
     this.lods = [close, near, treeModelsFar()].map((models, lod) => {
       const meshes = {};
       for (const [name, geo] of Object.entries(models)) {
+        if (lod === 0 && geo.userData.lod) {
+          const t = (this.tiered[name] = new TieredInstances(geo, name === 'rock' || name === 'rockBare' ? rockMat : mat, CLOSE_CAP));
+          t.meshes.forEach((m) => this.group.add(m));
+          meshes[name] = t.meshes[0];
+          continue;
+        }
         const m = new THREE.InstancedMesh(geo, name === 'rock' || name === 'rockBare' ? rockMat : mat, lod ? CAP[name] : CLOSE_CAP);
         m.setColorAt(0, new THREE.Color(1, 1, 1));
         m.count = 0;
@@ -187,6 +196,18 @@ export class Vegetation {
     if (this.dir.dot(this.filledDir) < 0.99) this.dirty = true;
     this.since = (this.since || 0) + 1;
     if (this.dirty && (!this.queue.length || this.since > 8)) this.fill(camera);
+    else if (this.closeOrigin && this.closeOrigin.distanceTo(cam) > 3) this.fillClose(cam);
+  }
+
+  // chỉ chia lại cây sát camera vào các mốc (không đụng tới hàng vạn cây xa)
+  fillClose(cam) {
+    this.closeOrigin.copy(cam);
+    for (const t of Object.values(this.tiered)) t.begin();
+    for (const [type, src, n] of this.closeItems) {
+      const t = this.tiered[type];
+      for (let i = 0; i < n; i++) t.push(src.m, i * 16, src.c, i * 3, cam);
+    }
+    for (const t of Object.values(this.tiered)) t.end();
   }
 
   // chỉ đưa vào GPU những ô nằm trong tầm nhìn (có nới biên khi xoay)
@@ -198,6 +219,9 @@ export class Vegetation {
     const halfV = (camera.fov * Math.PI) / 360;
     const halfDiag = Math.atan(Math.tan(halfV) * Math.hypot(1, camera.aspect)) + 0.16;
     const counts = [{}, {}, {}];
+    this.closeItems = [];
+    this.closeOrigin = (this.closeOrigin || new THREE.Vector3()).copy(cam);
+    for (const t of Object.values(this.tiered)) t.begin();
     for (const c of this.wanted) {
       const items = this.cache.get(c.k);
       if (!items) continue;
@@ -218,13 +242,21 @@ export class Vegetation {
         const at = counts[lod][type] || 0;
         const n = Math.min(src.n, (lod ? CAP[type] : CLOSE_CAP) - at);
         if (n <= 0) continue;
+        counts[lod][type] = at + n;
+        if (lod === 0 && this.tiered[type]) {
+          this.closeItems.push([type, src, n]);
+          for (let i = 0; i < n; i++) this.tiered[type].push(src.m, i * 16, src.c, i * 3, cam);
+          continue;
+        }
         mesh.instanceMatrix.array.set(src.m.subarray(0, n * 16), at * 16);
         mesh.instanceColor.array.set(src.c.subarray(0, n * 3), at * 3);
         counts[lod][type] = at + n;
       }
     }
+    for (const t of Object.values(this.tiered)) t.end();
     this.lods.forEach((meshes, lod) => {
       for (const type in meshes) {
+        if (lod === 0 && this.tiered[type]) continue;
         const m = meshes[type];
         m.count = counts[lod][type] || 0;
         for (const attr of [m.instanceMatrix, m.instanceColor]) {

@@ -277,6 +277,17 @@ Tên chủng tộc, làng và sinh cảnh là hư cấu thêm vào, không có t
 - **Cài đặt (O):** chọn độ nét khi xem (tự động / luôn nét nhất / tiết kiệm pin) và thông số chụp: khung hình
   16:9, 2.39:1, 4:3, 1:1, 9:16; cạnh dài 1920/2560/3840; khử răng cưa 1×/2×/3×; PNG hoặc JPEG. Cài đặt được lưu lại.
 
+### Duyệt giảm đa giác mẫu Blender
+
+Mở `http://localhost:5173/tools/lod-review.html` khi chạy `npm run dev`. Mỗi mẫu trong `public/models/*.glb`
+có thanh kéo số đa giác cho 4 mốc khoảng cách (Sát, Gần, Vừa, Xa), bên trái là bản gốc, bên phải là bản mới.
+Mức đã duyệt nằm trong `src/lodApproved.json`, kèm vân tay hình gốc lúc duyệt (`fp`) và ngày duyệt (`at`).
+Thế giới dựng sẵn 4 bản (meshoptimizer, `src/lodSimplify.js`) và đổi bản theo khoảng cách (`src/lodSwitch.js`):
+cây, bụi, cỏ gần camera đổi từng cây; vật đặt lẻ đổi theo khoảng cách của nó.
+
+Thêm mẫu mới hoặc sửa mẫu trong Blender: trang duyệt gắn nhãn **★ Mẫu mới** hoặc **⚠ Mẫu đã sửa** (vân tay lệch),
+lọc "Cần duyệt" để xem riêng. Mẫu đã sửa giữ hình gốc trong thế giới cho tới khi duyệt lại.
+
 ## Điều khiển
 
 | Phím / thao tác | Tác dụng |

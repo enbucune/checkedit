@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { heightAt, masksAt, mulberry, farmAt, fieldAt } from './world.js';
 import { part, merge, instancedMaterial, swapBlend } from './models.js';
 import { clearings, inField } from './settlements.js';
+import { TieredInstances } from './lodSwitch.js';
 
 const CELL = 24;
 const SPACING = 0.68;
@@ -24,12 +25,14 @@ const NEAR_SWAP = {
   shelfStump: { radius: 30, pick: () => 'stumpGen' },
   bulrush: { radius: 30, pick: () => 'bulrushGen' },
   pebble: { radius: 26, pick: () => 'pebbleGen' },
-  grass: { radius: 16, pick: () => 'grassGen' },
+  // cỏ ba tầng: gần mẫu Blender, giữa lá 3 khúc, xa lá 1 tam giác
+  grass: { radius: 16, pick: () => 'grassGen', far: { radius: 34, type: 'grassFar' } },
 };
+const FAR_TYPES = new Set(Object.values(NEAR_SWAP).filter((s) => s.far).map((s) => s.far.type));
 const BUSH_GEN = { bushGen: 'cGenBush', azaleaGen: 'cGenAzalea', flowerGen: 'cGenFlowers', grainGen: 'cGenGrain', vegGen: 'cGenVeg', reedGen: 'cGenReed', fernGen: 'cGenFern', shroomGen: 'cGenShroom', irisGen: 'cGenIris', agaveGen: 'cGenAgave', snowRockGen: 'cGenRockSnow', logGen: 'cGenLog', stumpGen: 'cGenStump', bulrushGen: 'cGenReed', pebbleGen: 'cGenPebbles', grassGen: 'cGenGrass' };
 const GEN_BASE = { bushGen: 'bush', azaleaGen: 'bush', flowerGen: 'flower', grainGen: 'grain', vegGen: 'veg', reedGen: 'reed', fernGen: 'fern', shroomGen: 'toadstools', irisGen: 'wildIris', agaveGen: 'agave', snowRockGen: 'snowRock', logGen: 'nurseLog', stumpGen: 'shelfStump', bulrushGen: 'bulrush', pebbleGen: 'pebble', grassGen: 'grass' };
 const ACCENTS = { shelfStump: 96, nurseLog: 80, wildIris: 180, fern: 900, toadstools: 320, agave: 480, snowRock: 520, bulrush: 600 };
-const CAP = { ...ACCENTS, bushGen: 2500, azaleaGen: 1200, flowerGen: 4000, grainGen: 14000, vegGen: 3000, reedGen: 3000, fernGen: 900, shroomGen: 320, irisGen: 180, agaveGen: 480, snowRockGen: 520, logGen: 80, stumpGen: 96, bulrushGen: 600, pebbleGen: 1500, grassGen: 9000, grain: 70000, veg: 12000, grass: 80000, flower: 9000, bush: 9000, reed: 7000, pebble: 5000 };
+const CAP = { ...ACCENTS, bushGen: 2500, azaleaGen: 1200, flowerGen: 4000, grainGen: 14000, vegGen: 3000, reedGen: 3000, fernGen: 900, shroomGen: 320, irisGen: 180, agaveGen: 480, snowRockGen: 520, logGen: 80, stumpGen: 96, bulrushGen: 600, pebbleGen: 1500, grassGen: 9000, grain: 70000, veg: 12000, grass: 80000, grassFar: 80000, flower: 9000, bush: 9000, reed: 7000, pebble: 5000 };
 
 function models() {
   // một lá = một tam giác mảnh
@@ -44,9 +47,8 @@ function models() {
       return blade(Math.cos(a) * spread * (i / n), Math.sin(a) * spread * (i / n), h * (0.7 + ((i * 7) % 5) / 10), ((i % 3) - 1) * 0.09, a, i % 2 ? color1 : color2);
     }));
   // cỏ anime: lá cong ba khúc thon dần, gốc sẫm ngọn sáng
-  const curved = (x, z, h, bend, ry, color, w = 0.045) => {
+  const curved = (x, z, h, bend, ry, color, w = 0.045, segs = 3) => {
     const pts = [];
-    const segs = 3;
     for (let k = 0; k <= segs; k++) {
       const t = k / segs, half = w * (1 - t * 0.92) * 0.5, off = bend * t * t;
       if (k < segs) pts.push([-half + off, h * t, 0], [half + off, h * t, 0]);
@@ -66,11 +68,11 @@ function models() {
     }
     return out;
   };
-  const animeTuft = (n, h, spread, cols) =>
+  const animeTuft = (n, h, spread, cols, segs = 3) =>
     merge(Array.from({ length: n }, (_, i) => {
       const a = i * 2.4, r = spread * Math.sqrt((i + 0.5) / n);
       const hh = h * (0.6 + ((i * 7) % 6) / 10);
-      return curved(Math.cos(a) * r, Math.sin(a) * r, hh, (0.05 + ((i * 3) % 4) * 0.03) * (i % 2 ? 1 : -1), a + 1.2, cols[i % cols.length]);
+      return curved(Math.cos(a) * r, Math.sin(a) * r, hh, (0.05 + ((i * 3) % 4) * 0.03) * (i % 2 ? 1 : -1), a + 1.2, cols[i % cols.length], 0.045, segs);
     }));
   const bloom = (x, z, y) => [
     blade(x, z, y, 0, 0.4, 0x4d7a2c),
@@ -93,6 +95,8 @@ function models() {
     grain,
     veg,
     grass: animeTuft(13, 0.3, 0.22, [0x9cbc52, 0x82a842, 0xb0c860, 0x74983c]),
+    // cùng khóm ấy nhưng mỗi lá một tam giác, cho cỏ ở xa (13 thay vì 65 tam giác)
+    grassFar: animeTuft(13, 0.3, 0.22, [0x9cbc52, 0x82a842, 0xb0c860, 0x74983c], 1),
     flower: merge([...bloom(0, 0, 0.24), ...bloom(0.17, 0.09, 0.18), ...bloom(-0.12, 0.14, 0.2), ...bloom(0.04, -0.17, 0.16)]),
     // bụi: ba bốn chùm tròn lệch nhau, chùm dưới sẫm, chùm trên sáng
     bush: merge([
@@ -124,13 +128,22 @@ export class GroundCover {
     }
     // bụi gần camera: mẫu Blender cGenBush / cGenAzalea, cao bằng bụi thường
     const base = models();
+    this.tiered = {};
     for (const [name, blendName] of Object.entries(BUSH_GEN)) {
       const ref = base[GEN_BASE[name]] ?? accents[GEN_BASE[name]];
       if (!ref) continue;
       const geo = swapBlend({ [name]: ref }, gen, { [name]: blendName })[name];
       if (geo === ref) continue;
-      const m = new THREE.InstancedMesh(geo, name === 'flowerGen' ? flowerMat
-        : name === 'fernGen' || name === 'shroomGen' || name === 'irisGen' || name === 'agaveGen' || name === 'snowRockGen' || name === 'logGen' || name === 'stumpGen' || name === 'bulrushGen' || name === 'pebbleGen' ? instancedMaterial({ fadeStart: 17, fadeEnd: DETAIL_RADIUS, sway: name === 'shroomGen' || name === 'agaveGen' || name === 'snowRockGen' || name === 'logGen' || name === 'stumpGen' || name === 'pebbleGen' ? 0 : 2.5 }) : mat, CAP[name]);
+      const genMat = name === 'flowerGen' ? flowerMat
+        : name === 'fernGen' || name === 'shroomGen' || name === 'irisGen' || name === 'agaveGen' || name === 'snowRockGen' || name === 'logGen' || name === 'stumpGen' || name === 'bulrushGen' || name === 'pebbleGen' ? instancedMaterial({ fadeStart: 17, fadeEnd: DETAIL_RADIUS, sway: name === 'shroomGen' || name === 'agaveGen' || name === 'snowRockGen' || name === 'logGen' || name === 'stumpGen' || name === 'pebbleGen' ? 0 : 2.5 }) : mat;
+      // mẫu đã duyệt giảm đa giác: mỗi khóm vào đúng mốc khoảng cách của nó
+      if (geo.userData.lod) {
+        const t = (this.tiered[name] = new TieredInstances(geo, genMat, CAP[name]));
+        t.meshes.forEach((m) => this.group.add(m));
+        this.meshes[name] = t.meshes[0];
+        continue;
+      }
+      const m = new THREE.InstancedMesh(geo, genMat, CAP[name]);
       m.setColorAt(0, new THREE.Color(1, 1, 1));
       m.count = 0;
       m.frustumCulled = false;
@@ -284,8 +297,8 @@ export class GroundCover {
         for (const k of this.cache.keys()) if (!keep.has(k)) this.cache.delete(k);
       }
     }
-    // Chỉ cập nhật nhóm chi tiết khi đi thêm 6 đơn vị hoặc ô mới tải xong.
-    const moved = !this.detailOrigin || this.detailOrigin.distanceTo(cam) >= 6;
+    // Chỉ cập nhật nhóm chi tiết khi đi thêm 4 đơn vị (để khóm gần đổi mốc kịp) hoặc ô mới tải xong.
+    const moved = !this.detailOrigin || this.detailOrigin.distanceTo(cam) >= 4;
     const start = performance.now();
     while (this.queue.length && performance.now() - start < 4) {
       const c = this.queue.shift();
@@ -305,6 +318,7 @@ export class GroundCover {
     this.detailOrigin ??= new THREE.Vector3();
     this.detailOrigin.copy(cam);
     const counts = {};
+    for (const t of Object.values(this.tiered)) t.begin();
     for (const c of this.wanted) {
       const items = this.cache.get(c.k);
       if (!items) continue;
@@ -320,10 +334,17 @@ export class GroundCover {
           for (let i = 0; i < src.m.length; i += 16) {
             const dx = src.m[i + 12] - cam.x, dy = src.m[i + 13] - cam.y, dz = src.m[i + 14] - cam.z;
             let t = type;
-            if (dx * dx + dy * dy + dz * dz < split.radius ** 2) t = split.pick(src.m[i + 12], src.m[i + 14]);
+            const d2 = dx * dx + dy * dy + dz * dz;
+            if (d2 < split.radius ** 2) t = split.pick(src.m[i + 12], src.m[i + 14]);
+            else if (split.far && d2 > split.far.radius ** 2) t = split.far.type;
             if (!this.meshes[t]) t = type;
             const k = counts[t] || 0;
             if (k >= CAP[t]) continue;
+            const j0 = (i / 16) * 3;
+            if (this.tiered[t]) {
+              if (this.tiered[t].push(src.m, i, src.c, j0, cam)) counts[t] = k + 1;
+              continue;
+            }
             this.meshes[t].instanceMatrix.array.set(src.m.subarray(i, i + 16), k * 16);
             const j = (i / 16) * 3;
             this.meshes[t].instanceColor.array.set(src.c.subarray(j, j + 3), k * 3);
@@ -350,8 +371,10 @@ export class GroundCover {
         counts[type] = at + n;
       }
     }
+    for (const t of Object.values(this.tiered)) t.end();
     for (const type in this.meshes) {
-      if (onlyDetails && !(type in ACCENTS) && !(type in NEAR_SWAP) && !(type in BUSH_GEN)) continue;
+      if (this.tiered[type]) continue;
+      if (onlyDetails && !(type in ACCENTS) && !(type in NEAR_SWAP) && !(type in BUSH_GEN) && !FAR_TYPES.has(type)) continue;
       const m = this.meshes[type];
       m.count = counts[type] || 0;
       for (const attr of [m.instanceMatrix, m.instanceColor]) {
