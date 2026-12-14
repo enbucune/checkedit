@@ -80,6 +80,7 @@ export class Vegetation {
         const m = masksAt(x, z);
         if (m.river > 0.2 || m.road > 0.2 || m.flat > 0.45) continue;
         if (clearings.some((c) => (Math.abs(c.x - x) < c.r && Math.abs(c.z - z) < c.r && Math.hypot(c.x - x, c.z - z) < c.r) || inField(c, x, z, 1.5))) continue;
+        if (this.avoid?.(x, z)) continue;
         const h = heightAt(x, z);
         if (h < 0.5) continue;
         const meters = h / 0.017;

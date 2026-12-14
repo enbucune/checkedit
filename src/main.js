@@ -40,6 +40,7 @@ import { Workcamps } from './workcamps.js';
 import { Hotsprings } from './hotsprings.js';
 import { Ruins } from './ruins.js';
 import { Fishing } from './fishing.js';
+import { Steppe } from './steppe.js';
 import { swapBlend } from './models.js';
 import { Labels, Hud, Minimap } from './ui.js';
 import { captureFrame, downloadCanvas } from './capture.js';
@@ -116,9 +117,11 @@ async function main() {
   const onsen = new Hotsprings(settlements);
   const ruins = new Ruins(settlements);
   const fishing = new Fishing(settlements);
+  const steppe = new Steppe(settlements);
+  vegetation.avoid = (x, z) => steppe.campAt(x, z);
   // cây vườn gần: mẫu Blender cGenApple / cGenOrange / cGenPeach, cao bằng mẫu thô
   const orchard = new Orchard(settlements, swapBlend(orchardModels(), await genTrees, { appleTree: 'cGenApple', orangeTree: 'cGenOrange', peachTree: 'cGenPeach' }));
-  scene.add(yards.group, desert.group, forestFloor.group, countryside.group, shore.group, highlands.group, riverside.group, wetlands.group, roadside.group, festival.group, critters.group, sacred.group, nightSky.group, orchard.group, camps.group, onsen.group, ruins.group, fishing.group);
+  scene.add(yards.group, desert.group, forestFloor.group, countryside.group, shore.group, highlands.group, riverside.group, wetlands.group, roadside.group, festival.group, critters.group, sacred.group, nightSky.group, orchard.group, camps.group, onsen.group, ruins.group, fishing.group, steppe.group);
   const wildlife = new Wildlife(settlements);
   scene.add(wildlife.group);
   const effects = new Effects(settlements);
@@ -401,6 +404,7 @@ async function main() {
     onsen.update(camera, shared.uTime.value);
     ruins.update(camera, shared.uTime.value);
     fishing.update(camera, shared.uTime.value);
+    steppe.update(camera, shared.uTime.value);
     festival.update(camera, shared.uTime.value, +timeInput.value);
     critters.update(camera, shared.uTime.value, +timeInput.value);
     nightSky.update(camera, shared.uTime.value, +timeInput.value);
@@ -458,7 +462,7 @@ async function main() {
   $('loading').remove();
 
   // tiện cho việc kiểm tra từ console
-  window.__world = { fishing, ruins, onsen, camps, orchard, nightSky, sacred, critters, festival, roadside, wetlands, riverside, shore, highlands, yards, desert, forestFloor, countryside, wonders, hall, inside, shoot, captureFrame, updateScene, ecosystems, wildlife, races, landmarks, caves, enterCave, waterfalls, sound, weather, effects, life, cover, renderer, camera, controls, terrain, vegetation, settlements, frame, srcToWorld, heightAt, scene };
+  window.__world = { steppe, fishing, ruins, onsen, camps, orchard, nightSky, sacred, critters, festival, roadside, wetlands, riverside, shore, highlands, yards, desert, forestFloor, countryside, wonders, hall, inside, shoot, captureFrame, updateScene, ecosystems, wildlife, races, landmarks, caves, enterCave, waterfalls, sound, weather, effects, life, cover, renderer, camera, controls, terrain, vegetation, settlements, frame, srcToWorld, heightAt, scene };
 }
 
 main().catch((err) => {

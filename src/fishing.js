@@ -169,10 +169,10 @@ function bankModels(fish) {
   for (const x of [-0.8, 0.8]) {
     for (const z of [-0.31, 0.31]) rack.push(limb([x, -0.18, z], [x, 1.19, 0], 0.049, 0.039, WOOD));
   }
-  for (let i = -2; i <= 2; i++) {
-    const x = i * 0.275, y = 0.94 - (i % 2) ** 2 * 0.065;
-    rack.push(limb([x, 1.09, 0], [x, y, 0], 0.01, 0.01, TWINE),
-      fish.clone().rotateX(-Math.PI / 2).rotateY(i * 0.65).translate(x, y - 0.22, 0));
+  for (let i = -3; i <= 3; i++) {
+    const x = i * 0.22, y = 0.99 - (i % 2) ** 2 * 0.05;
+    rack.push(limb([x, 1.09, 0], [x, y, 0], 0.008, 0.008, TWINE),
+      fish.clone().scale(0.5, 0.5, 0.5).rotateX(-Math.PI / 2).rotateY(i * 0.65).translate(x, y - 0.11, 0));
   }
   const reeds = merge(around(7, (a, i) => {
     const x = Math.sin(a) * 0.14, z = Math.cos(a) * 0.14, h = 0.59 + (i % 3) * 0.14;

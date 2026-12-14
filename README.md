@@ -122,6 +122,9 @@ Khi bay sát đất (dưới khoảng 80 đơn vị), bốn lớp đồ vật đ
   và nụ thon (`cGenIris`).
 - **Bến câu cá**: gần làng ven hồ và sông, cầu gỗ có người ngồi câu với phao nhấp nhô, xuồng có người chèo và đèn lồng,
   cá bạc nhảy vòng cung kèm vòng sóng loang, chòi vó tre, giàn phơi cá, lau sậy và lá sen (`src/fishing.js`).
+- **Trại du mục trên đồng cỏ** (`src/steppe.js`, do Codex viết): xa làng, trên đồng cỏ bằng không ruộng, 2-4 lều tròn
+  sọc đỏ - xanh có khói bếp, đàn cừu cúi gặm cỏ, dê, ngựa buộc cọc phe phẩy đuôi, chó chăn cừu, người chăn cầm gậy,
+  đống đá thiêng cắm cờ phướn năm màu bay, dây phơi thảm, xe gỗ, thùng sữa, đống cỏ khô. Cây rừng chừa trống quanh trại.
 
 Bờ nước, núi cao, ven sông, đầm lầy dùng chung khung `src/scatter.js` (rải theo ô quanh camera, dựng dần trong 2,5 ms mỗi khung hình) và
 mẫu Blender `public/models/shore.glb` (`tools/blender/shore.py`).
