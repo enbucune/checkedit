@@ -189,6 +189,9 @@ Khi bay sát đất (dưới khoảng 80 đơn vị), bốn lớp đồ vật đ
 - **Thành Nhật bên làng** (`src/castle.js`): một số làng có thành cách ~92 m: hào nước vuông có lá sen, nền đá ishigaki
   loe chân, tường trắng mái ngói, hai lầu góc, cổng lầu với bậc đá và cầu gỗ qua hào, thiên thủ các bốn tầng có đầu hồi
   chidori, mái cong kara, cá vàng shachihoko trên nóc; võ sĩ giáp đỏ gác cổng, cờ nobori, anh đào bốn góc, ninja trên mái.
+- **Hội Bon Odori bên làng** (`src/bonodori.js`): ~1/4 làng có bãi hội cách ~72 m: lầu yagura quấn vải sọc đỏ trắng có
+  trống taiko và người đánh trống, tám dây đèn lồng đỏ chăng ra cột quanh bãi (sáng về đêm), hai vòng người mặc yukata
+  múa quay ngược chiều nhau, sạp hàng hội vớt cá vàng, takoyaki, mặt nạ, kẹo táo, trẻ con xách túi cá vàng.
 - **Thế giới bằng tiếng Nhật**: toàn bộ giao diện, cài đặt, tên vùng, thành phố, biển, chùa, đồn, hang, tộc, thú
   hiển thị bằng tiếng Nhật (bảng tên ở `src/ja.js`, tên trong `data/world.json` được dịch lúc nạp); biển hiệu 3D
   「市場」「渡し場」 dựng bằng điểm ảnh từ phông Hiragino; bản đồ nhỏ dùng `public/map-ja.webp` do `tools/mapja.py`
