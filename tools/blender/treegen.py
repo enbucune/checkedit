@@ -751,13 +751,58 @@ def nurse_log():
     return a
 
 
+def shelf_stump():
+    """Gốc cây anime có nấm kệ: rễ bạnh xòe, vỏ rãnh dọc, mặt cắt vòng năm hơi lõm, nấm kệ tầng tầng
+    kem - cam vòng quanh sườn, rêu một bên, chồi non và nấm nhỏ dưới chân."""
+    a = Asset('cGenStump')
+    rng = Random(151)
+    H, RB, RT = .46, .22, .18
+    a.lathe([(.001, 0), (RB * 1.12, 0), (RB, .08), (RT * 1.04, H * .6), (RT, H), (.001, H)], 0x7a5236, seg=12)
+    for i in range(7):  # rễ bạnh
+        ang = TAU * i / 7 + rng.uniform(-.15, .15)
+        d = Vector((cos(ang), 0, sin(ang)))
+        a.tube([tuple(d * RB * .7 + Vector((0, .16, 0))), tuple(d * (RB + .12) + Vector((0, .05, 0))), tuple(d * (RB + .26) + Vector((0, -.01, 0)))],
+               [.085, .065, .03], 0x6a4630, rseg=7, smooth=True)
+    for i in range(12):  # rãnh vỏ
+        ang = TAU * i / 12
+        d = Vector((cos(ang), 0, sin(ang)))
+        a.tube([tuple(d * RB * 1.02 + Vector((0, .07, 0))), tuple(d * RT * 1.03 + Vector((0, H - .07, 0)))], [.012, .01], 0x553622, rseg=4, smooth=False)
+    for k, (r, col) in enumerate([(RT * .97, 0x553622), (RT * .85, 0xe6c088), (RT * .62, 0xcfa068), (RT * .4, 0xe6c088), (RT * .16, 0xb08050)]):
+        a.cyl(r, r, .01, col, T(0, H + .004 + k * .003, 0), seg=14, smooth=True)
+    for i in range(7):  # nấm kệ tầng
+        ang = 1.2 + i * .55
+        y = .1 + i * .05
+        r_at = RB + (RT - RB) * (y / H)
+        d = Vector((cos(ang), 0, sin(ang)))
+        size = .11 - i * .008
+        a.lathe([(.001, 0), (size, .005), (size * .92, .028), (.001, .034)], 0xf2d6a0 if i % 2 else 0xf09a3a,
+                M=T(*(d * (r_at + size * .35) + Vector((0, y, 0)))), seg=10)
+    puff(a, rng, (-.15, .28, -.13), (.1, .13, .1), 0x6aa03a, sub=2, lumps=.3)
+    puff(a, rng, (-.19, .12, -.1), (.1, .08, .1), 0x7cb444, sub=2, lumps=.3)  # rêu một bên
+    puff(a, rng, (-.1, H + .02, -.06), (.07, .03, .06), 0x7cb444, sub=1, lumps=.3)
+    for x, z in [(.3, .12), (.34, .05)]:  # nấm nhỏ dưới chân
+        a.tube([(x, 0, z), (x, .06, z)], [.012, .01], 0xf4eee0, rseg=5, smooth=False)
+        a.lathe([(.001, 0), (.035, .005), (.028, .026), (.001, .034)], 0xc86a3a, M=T(x, .055, z), seg=8)
+    # chồi non
+    a.tube([(.05, H, .06), (.07, H + .18, .08)], [.01, .006], 0x6a8a3a, rseg=4, smooth=False)
+    for k in range(3):
+        ang = k * 2.1
+        def leaf(u, v, ang=ang):
+            d = Vector((cos(ang), 0, sin(ang)))
+            sv = Vector((-d.z, 0, d.x))
+            p = Vector((.07, H + .17, .08)) + d * (.09 * u) + Vector((0, .03 * u, 0))
+            return tuple(p + sv * (v - .5) * .06 * sin(pi * min(1, u * .9 + .1)))
+        a.surface(leaf, 4, 1, 0x8cd050, smooth=True)
+    return a
+
+
 BUILDERS = {'cGenBroad': broad, 'cGenMaple': maple, 'cGenBlossom': blossom, 'cGenPine': pine, 'cGenSnowPine': snow_pine,
             'cGenPalm': coconut, 'cGenBirch': birch, 'cGenWillow': willow,
             'cGenBush': bush, 'cGenAzalea': azalea, 'cGenFlowers': flower_patch,
             'cGenGrain': grain, 'cGenVeg': cabbage,
             'cGenBamboo': bamboo, 'cGenCypress': cypress,
             'cGenRock': mossy_rock, 'cGenRockBare': lambda: mossy_rock('cGenRockBare', False), 'cGenRockSnow': lambda: mossy_rock('cGenRockSnow', False, True), 'cGenCactus': saguaro, 'cGenReed': reeds,
-            'cGenFern': fern, 'cGenShroom': toadstools, 'cGenIris': iris, 'cGenAgave': agave, 'cGenLog': nurse_log,
+            'cGenFern': fern, 'cGenShroom': toadstools, 'cGenIris': iris, 'cGenAgave': agave, 'cGenLog': nurse_log, 'cGenStump': shelf_stump,
             'cGenApple': lambda: fruit_tree('cGenApple', (0x3f7a30, 0x5f9c3c, 0x8cc450), 0xe8382e, 71),
             'cGenOrange': lambda: fruit_tree('cGenOrange', (0x24603a, 0x357a44, 0x5a9e50), 0xff9426, 73),
             'cGenPeach': lambda: fruit_tree('cGenPeach', (0x4f8a3a, 0x72a848, 0x9cc860), 0xffa0a8, 79)}

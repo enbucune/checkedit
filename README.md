@@ -144,6 +144,8 @@ Khi bay sát đất (dưới khoảng 80 đơn vị), bốn lớp đồ vật đ
 
 - **Khúc gỗ mục anime**: gần camera dưới tán rừng, thân đổ vỏ nâu có rãnh, mặt cắt vòng năm, đệm rêu trên lưng,
   nấm kệ cam chìa ngang, nấm mũ đỏ, dương xỉ con và một cây non mọc lên từ gỗ (`cGenLog`).
+- **Gốc cây nấm kệ anime**: gần camera dưới tán rừng, rễ bạnh xòe, vỏ rãnh dọc, mặt cắt vòng năm, nấm kệ kem - cam
+  tầng tầng quanh sườn, rêu một bên, chồi non trên mặt cắt và nấm nhỏ dưới chân (`cGenStump`).
 
 Bờ nước, núi cao, ven sông, đầm lầy dùng chung khung `src/scatter.js` (rải theo ô quanh camera, dựng dần trong 2,5 ms mỗi khung hình) và
 mẫu Blender `public/models/shore.glb` (`tools/blender/shore.py`).
