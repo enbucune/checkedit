@@ -424,34 +424,7 @@ export class Steppe extends CellScatter {
     super({ name: 'Steppe', geos: steppeModels(), blend, swap: Object.fromEntries(Object.keys(CAPS).map(t => [t, t])),
       cell: CELL, caps: CAPS, range: 76, fade: 55 });
     this.ctx = settlements;
-    this.camps = new Map();
     this.motion = new THREE.Matrix4();
-  }
-
-  // Vòng tròn bao trại của ô (cx, cz), hoặc null. Lớp cây dùng để chừa trống quanh trại.
-  camp(cx, cz) {
-    const key = `${cx},${cz}`;
-    if (!this.camps.has(key)) {
-      const items = this.plan(cx, cz);
-      let ring = null;
-      if (items.length) {
-        const x = items.reduce((a, p) => a + p.x, 0) / items.length, z = items.reduce((a, p) => a + p.z, 0) / items.length;
-        ring = { x, z, r: Math.max(...items.map(p => Math.hypot(p.x - x, p.z - z))) + 3 };
-      }
-      this.camps.set(key, ring);
-    }
-    return this.camps.get(key);
-  }
-
-  campAt(x, z) {
-    const cx = Math.floor(x / CELL), cz = Math.floor(z / CELL);
-    for (let dx = -1; dx <= 1; dx++) {
-      for (let dz = -1; dz <= 1; dz++) {
-        const ring = this.camp(cx + dx, cz + dz);
-        if (ring && Math.hypot(ring.x - x, ring.z - z) < ring.r) return true;
-      }
-    }
-    return false;
   }
 
   plan(cx, cz) {

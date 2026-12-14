@@ -274,7 +274,10 @@ export class Life {
       x += (-dz / len) * 0.35; // đi bên phải đường
       z += (dx / len) * 0.35;
       const water = masksAt(x, z).river > 0.38;
-      const y = Math.max(heightAt(x, z), 0) + (water ? 0.62 : 0) + Math.abs(Math.sin(time * 6 + t.p)) * (t.cart ? 0.012 : 0.04);
+      const ground = heightAt(x, z);
+      // Đoạn đường chìm dưới hồ (không phải cầu qua sông): không vẽ người, xe lội trên mặt nước.
+      if (!water && ground < 0.08) continue;
+      const y = Math.max(ground, 0) + (water ? 0.62 : 0) + Math.abs(Math.sin(time * 6 + t.p)) * (t.cart ? 0.012 : 0.04);
       this.add(t.cart ? 'cart' : 'person', x, y, z, Math.atan2(-dz, dx), t.cart ? 1.25 : 1.2, t.c);
     }
 

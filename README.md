@@ -126,6 +126,13 @@ Khi bay sát đất (dưới khoảng 80 đơn vị), bốn lớp đồ vật đ
   sọc đỏ - xanh có khói bếp, đàn cừu cúi gặm cỏ, dê, ngựa buộc cọc phe phẩy đuôi, chó chăn cừu, người chăn cầm gậy,
   đống đá thiêng cắm cờ phướn năm màu bay, dây phơi thảm, xe gỗ, thùng sữa, đống cỏ khô. Cây rừng chừa trống quanh trại.
 
+- **Cây thùa anime**: gần camera trên sa mạc, hoa thị lá dày nhọn xanh lam có sọc mép vàng nhạt và gai nâu ở ngọn (`cGenAgave`).
+- **Ruộng bậc thang** (`src/terraces.js`, do Antigravity viết): trên sườn đồi thoải gần làng, 4-8 bậc ruộng cong theo
+  đường đồng mức, mỗi cụm một mùa (nước soi trời, lúa non, lúa chín), người cấy đội nón cúi lom khom, trâu kéo bừa,
+  ống tre dẫn nước có tia nước, chòi canh mái rạ, bù nhìn có dải vải bay, cò trắng đứng và lượn quanh ruộng.
+- Cây rừng chừa trống quanh trại du mục và ruộng bậc thang (`CellScatter.occupiedAt`); người và xe không còn lội trên
+  mặt hồ ở đoạn đường ngập.
+
 Bờ nước, núi cao, ven sông, đầm lầy dùng chung khung `src/scatter.js` (rải theo ô quanh camera, dựng dần trong 2,5 ms mỗi khung hình) và
 mẫu Blender `public/models/shore.glb` (`tools/blender/shore.py`).
 

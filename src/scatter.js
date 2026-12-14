@@ -61,6 +61,34 @@ export class CellScatter {
   }
 
   // lớp con ghi đè
+  // Vòng tròn bao các vật của ô (cx, cz), hoặc null; lưu tạm để lớp cây hỏi lại nhanh.
+  footprint(cx, cz) {
+    const key = `${cx},${cz}`;
+    this.rings ??= new Map();
+    if (!this.rings.has(key)) {
+      const items = this.plan(cx, cz);
+      let ring = null;
+      if (items.length) {
+        const x = items.reduce((a, p) => a + p.x, 0) / items.length, z = items.reduce((a, p) => a + p.z, 0) / items.length;
+        ring = { x, z, r: Math.max(...items.map(p => Math.hypot(p.x - x, p.z - z))) + 3 };
+      }
+      this.rings.set(key, ring);
+    }
+    return this.rings.get(key);
+  }
+
+  // Điểm (x, z) có nằm trong vòng bao của một cụm nào không (xét ô chứa nó và 8 ô quanh).
+  occupiedAt(x, z) {
+    const cx = Math.floor(x / this.cell), cz = Math.floor(z / this.cell);
+    for (let dx = -1; dx <= 1; dx++) {
+      for (let dz = -1; dz <= 1; dz++) {
+        const ring = this.footprint(cx + dx, cz + dz);
+        if (ring && Math.hypot(ring.x - x, ring.z - z) < ring.r) return true;
+      }
+    }
+    return false;
+  }
+
   plan() {
     return [];
   }

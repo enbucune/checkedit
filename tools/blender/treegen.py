@@ -664,13 +664,41 @@ def fruit_tree(name, leaves, fruit, seed, blossom=None):
     return a
 
 
+def agave():
+    """Cây thùa anime: hoa thị lá dày nhọn xanh lam có sọc mép vàng nhạt, gai nâu ở ngọn."""
+    a = Asset('cGenAgave')
+    rng = Random(113)
+    rings = [(5, .26, .45, 0x6cb8a4), (7, .36, .8, 0x7cc4ae), (9, .44, 1.1, 0x8acfb6)]
+    for layer, (n, length, tilt, col) in enumerate(rings):
+        for i in range(n):
+            ang = TAU * i / n + layer * .45 + rng.uniform(-.08, .08)
+            dv = Vector((cos(ang), 0, sin(ang)))
+            sv = Vector((-dv.z, 0, dv.x))
+            L = length * rng.uniform(.9, 1.1)
+            def axis(u, dv=dv, L=L, tilt=tilt):
+                rise = L * sin(pi / 2 * u) * (1 - tilt * .45) - .05 * tilt * u * u
+                return dv * (L * u * (.25 + tilt * .5)) + Vector((0, rise + .02, 0))
+            def width(u):
+                return .07 * (1 - u) ** .8 + .003
+            def leaf(u, v, sv=sv, axis=axis):
+                bulge = .016 * (1 - abs(v - .5) * 2) * (1 - u)
+                return tuple(axis(u) + sv * (v - .5) * width(u) * 1.7 + Vector((0, bulge, 0)))
+            a.surface(leaf, 6, 2, col, smooth=True)
+            for side in (-1, 1):  # sọc mép vàng nhạt
+                def rim(u, v, sv=sv, axis=axis, side=side):
+                    w = width(u)
+                    return tuple(axis(u) + sv * side * (w * .85 + v * w * .25) + Vector((0, .004, 0)))
+                a.surface(rim, 6, 1, 0xf0e2a0, smooth=True)
+            a.lathe([(.001, 0), (.005, .006), (.001, .028)], 0x8a5a34, M=T(*axis(1.0)), seg=4)
+    return a
+
 BUILDERS = {'cGenBroad': broad, 'cGenMaple': maple, 'cGenBlossom': blossom, 'cGenPine': pine, 'cGenSnowPine': snow_pine,
             'cGenPalm': coconut, 'cGenBirch': birch, 'cGenWillow': willow,
             'cGenBush': bush, 'cGenAzalea': azalea, 'cGenFlowers': flower_patch,
             'cGenGrain': grain, 'cGenVeg': cabbage,
             'cGenBamboo': bamboo, 'cGenCypress': cypress,
             'cGenRock': mossy_rock, 'cGenRockBare': lambda: mossy_rock('cGenRockBare', False), 'cGenCactus': saguaro, 'cGenReed': reeds,
-            'cGenFern': fern, 'cGenShroom': toadstools, 'cGenIris': iris,
+            'cGenFern': fern, 'cGenShroom': toadstools, 'cGenIris': iris, 'cGenAgave': agave,
             'cGenApple': lambda: fruit_tree('cGenApple', (0x3f7a30, 0x5f9c3c, 0x8cc450), 0xe8382e, 71),
             'cGenOrange': lambda: fruit_tree('cGenOrange', (0x24603a, 0x357a44, 0x5a9e50), 0xff9426, 73),
             'cGenPeach': lambda: fruit_tree('cGenPeach', (0x4f8a3a, 0x72a848, 0x9cc860), 0xffa0a8, 79)}
