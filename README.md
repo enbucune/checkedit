@@ -162,6 +162,9 @@ Khi bay sát đất (dưới khoảng 80 đơn vị), bốn lớp đồ vật đ
 - **Cây đa đầu làng** (`src/banyan.js`): ở chỗ đường đất đi vào xóm, cây đa cổ thụ thân nhiều gốc, rễ phụ buông thõng,
   tán rộng xanh thẫm; dưới gốc miếu nhỏ mái ngói đỏ có bát hương khói bay, ghế ngồi dưới tán; bên kia đường quán nước
   mái lá có chõng tre, ấm trà, chum nước, nải chuối, cụ già khăn xếp ngồi uống trà và người dắt xe đạp dừng chân.
+- **Cầu khỉ qua lạch** (`src/monkeybridge.js`): gần làng, ở đoạn lạch sông hẹp, cầu tre một thân bắc võng qua mặt nước
+  theo hướng ngắn nhất, chân tre chéo chữ X cắm xuống lòng sông, tay vịn tre; em bé đội nón đeo cặp dang tay đi qua
+  lại; bên bờ cầu ao ván gỗ có cô gái áo bà ba ngồi giặt đồ cạnh chậu quần áo.
 
 Bờ nước, núi cao, ven sông, đầm lầy dùng chung khung `src/scatter.js` (rải theo ô quanh camera, dựng dần trong 2,5 ms mỗi khung hình) và
 mẫu Blender `public/models/shore.glb` (`tools/blender/shore.py`).
