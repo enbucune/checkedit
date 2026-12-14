@@ -813,13 +813,40 @@ def pebbles():
     return a
 
 
+def grass_tuft():
+    """Bụi cỏ anime gần camera: lá cong mảnh hai tông xanh, gốc đậm ngọn sáng, vài cọng bông cỏ."""
+    a = Asset('cGenGrass')
+    rng = Random(173)
+    for i in range(18):
+        ang = i * 2.39996 + rng.uniform(-.2, .2)
+        r0 = rng.uniform(.01, .09)
+        h = rng.uniform(.2, .34)
+        lean = rng.uniform(.1, .26)
+        w = rng.uniform(.022, .032)
+        bx, bz = cos(ang) * r0, sin(ang) * r0
+        dx, dz = cos(ang), sin(ang)
+        col = rng.choice([0x6fa03a, 0x82b444, 0x96c452, 0x5e9234])
+        def blade(u, v, bx=bx, bz=bz, dx=dx, dz=dz, h=h, lean=lean, w=w):
+            off = lean * u * u
+            half = (v - .5) * w * (1 - u) ** .8
+            return (bx + dx * off - dz * half, h * u - .03 * u * u * u, bz + dz * off + dx * half)
+        a.surface(blade, 4, 1, col, smooth=True)
+    for i in range(2):  # cọng bông cỏ
+        ang = rng.uniform(0, TAU); d = Vector((cos(ang), 0, sin(ang)))
+        top = d * .06 + Vector((0, rng.uniform(.33, .4), 0))
+        a.tube([(0, 0, 0), tuple(d * .03 + Vector((0, top.y * .6, 0))), tuple(top)], [.005, .004, .003], 0x8aa84a, rseg=3, smooth=False)
+        for k in range(4):
+            a.ico(1, 0xe8dca8, T(*(top + Vector((0, -k * .018, 0)) + d * (k * .006))) @ S(.007, .012, .007), sub=1)
+    return a
+
+
 BUILDERS = {'cGenBroad': broad, 'cGenMaple': maple, 'cGenBlossom': blossom, 'cGenPine': pine, 'cGenSnowPine': snow_pine,
             'cGenPalm': coconut, 'cGenBirch': birch, 'cGenWillow': willow,
             'cGenBush': bush, 'cGenAzalea': azalea, 'cGenFlowers': flower_patch,
             'cGenGrain': grain, 'cGenVeg': cabbage,
             'cGenBamboo': bamboo, 'cGenCypress': cypress,
             'cGenRock': mossy_rock, 'cGenRockBare': lambda: mossy_rock('cGenRockBare', False), 'cGenRockSnow': lambda: mossy_rock('cGenRockSnow', False, True), 'cGenCactus': saguaro, 'cGenReed': reeds,
-            'cGenFern': fern, 'cGenShroom': toadstools, 'cGenIris': iris, 'cGenAgave': agave, 'cGenLog': nurse_log, 'cGenStump': shelf_stump, 'cGenPebbles': pebbles,
+            'cGenFern': fern, 'cGenShroom': toadstools, 'cGenIris': iris, 'cGenAgave': agave, 'cGenLog': nurse_log, 'cGenStump': shelf_stump, 'cGenPebbles': pebbles, 'cGenGrass': grass_tuft,
             'cGenApple': lambda: fruit_tree('cGenApple', (0x3f7a30, 0x5f9c3c, 0x8cc450), 0xe8382e, 71),
             'cGenOrange': lambda: fruit_tree('cGenOrange', (0x24603a, 0x357a44, 0x5a9e50), 0xff9426, 73),
             'cGenPeach': lambda: fruit_tree('cGenPeach', (0x4f8a3a, 0x72a848, 0x9cc860), 0xffa0a8, 79)}
