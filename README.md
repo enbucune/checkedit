@@ -153,6 +153,9 @@ Khi bay sát đất (dưới khoảng 80 đơn vị), bốn lớp đồ vật đ
 - **Ruộng muối ven biển** (`src/saltfields.js`): trên dải bờ phẳng sát biển, lưới ô ruộng có bờ đất, ô nước chạt xanh
   xen ô muối trắng có vệt cào; đống muối hình nón xếp hàng trên bờ, lán tranh chứa bao muối, thúng muối, cào gỗ;
   diêm dân đội nón lá cào muối qua lại và người gánh hai thúng muối đi dọc bờ ruộng. Cỏ không mọc trong ô ruộng.
+- **Lũy tre làng** (`src/bamboo.js`): vòng bụi tre cao vút bao quanh xóm, thân tre có đốt cong vươn ra ngoài, lá xoè
+  rủ như lông chim đung đưa trong gió, bụi tre non xen giữa, măng nhú dưới gốc, thảm lá tre khô; vòng tre chừa lối vào
+  đúng chỗ đường đất đi vào làng. Không có ở sa mạc, vùng lạnh, đất đỏ; cây rừng không mọc chen vào vòng tre.
 
 Bờ nước, núi cao, ven sông, đầm lầy dùng chung khung `src/scatter.js` (rải theo ô quanh camera, dựng dần trong 2,5 ms mỗi khung hình) và
 mẫu Blender `public/models/shore.glb` (`tools/blender/shore.py`).

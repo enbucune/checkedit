@@ -45,6 +45,7 @@ import { Terraces } from './terraces.js';
 import { Pottery } from './pottery.js';
 import { Sunflowers } from './sunflowers.js';
 import { SaltFields } from './saltfields.js';
+import { Bamboo } from './bamboo.js';
 import { swapBlend } from './models.js';
 import { Labels, Hud, Minimap } from './ui.js';
 import { captureFrame, downloadCanvas } from './capture.js';
@@ -126,11 +127,12 @@ async function main() {
   const pottery = new Pottery(settlements);
   const sunflowers = new Sunflowers(settlements);
   const saltFields = new SaltFields(settlements);
+  const bamboo = new Bamboo(settlements);
   cover.avoid = (x, z) => saltFields.panAt(x, z);
-  vegetation.avoid = (x, z) => steppe.occupiedAt(x, z) || terraces.occupiedAt(x, z) || pottery.occupiedAt(x, z) || sunflowers.occupiedAt(x, z) || saltFields.occupiedAt(x, z);
+  vegetation.avoid = (x, z) => steppe.occupiedAt(x, z) || terraces.occupiedAt(x, z) || pottery.occupiedAt(x, z) || sunflowers.occupiedAt(x, z) || saltFields.occupiedAt(x, z) || bamboo.occupiedAt(x, z);
   // cây vườn gần: mẫu Blender cGenApple / cGenOrange / cGenPeach, cao bằng mẫu thô
   const orchard = new Orchard(settlements, swapBlend(orchardModels(), await genTrees, { appleTree: 'cGenApple', orangeTree: 'cGenOrange', peachTree: 'cGenPeach' }));
-  scene.add(yards.group, desert.group, forestFloor.group, countryside.group, shore.group, highlands.group, riverside.group, wetlands.group, roadside.group, festival.group, critters.group, sacred.group, nightSky.group, orchard.group, camps.group, onsen.group, ruins.group, fishing.group, steppe.group, terraces.group, pottery.group, sunflowers.group, saltFields.group);
+  scene.add(yards.group, desert.group, forestFloor.group, countryside.group, shore.group, highlands.group, riverside.group, wetlands.group, roadside.group, festival.group, critters.group, sacred.group, nightSky.group, orchard.group, camps.group, onsen.group, ruins.group, fishing.group, steppe.group, terraces.group, pottery.group, sunflowers.group, saltFields.group, bamboo.group);
   const wildlife = new Wildlife(settlements);
   scene.add(wildlife.group);
   const effects = new Effects(settlements);
@@ -418,6 +420,7 @@ async function main() {
     pottery.update(camera, shared.uTime.value);
     sunflowers.update(camera, shared.uTime.value, +timeInput.value);
     saltFields.update(camera, shared.uTime.value);
+    bamboo.update(camera, shared.uTime.value);
     festival.update(camera, shared.uTime.value, +timeInput.value);
     critters.update(camera, shared.uTime.value, +timeInput.value);
     nightSky.update(camera, shared.uTime.value, +timeInput.value);
@@ -475,7 +478,7 @@ async function main() {
   $('loading').remove();
 
   // tiện cho việc kiểm tra từ console
-  window.__world = { saltFields, sunflowers, pottery, terraces, steppe, fishing, ruins, onsen, camps, orchard, nightSky, sacred, critters, festival, roadside, wetlands, riverside, shore, highlands, yards, desert, forestFloor, countryside, wonders, hall, inside, shoot, captureFrame, updateScene, ecosystems, wildlife, races, landmarks, caves, enterCave, waterfalls, sound, weather, effects, life, cover, renderer, camera, controls, terrain, vegetation, settlements, frame, srcToWorld, heightAt, scene };
+  window.__world = { bamboo, saltFields, sunflowers, pottery, terraces, steppe, fishing, ruins, onsen, camps, orchard, nightSky, sacred, critters, festival, roadside, wetlands, riverside, shore, highlands, yards, desert, forestFloor, countryside, wonders, hall, inside, shoot, captureFrame, updateScene, ecosystems, wildlife, races, landmarks, caves, enterCave, waterfalls, sound, weather, effects, life, cover, renderer, camera, controls, terrain, vegetation, settlements, frame, srcToWorld, heightAt, scene };
 }
 
 main().catch((err) => {
