@@ -172,6 +172,9 @@ Khi bay sát đất (dưới khoảng 80 đơn vị), bốn lớp đồ vật đ
   lán chờ mái lá, cột đèn lồng đỏ, cọc buộc thuyền, biển "Bến đò"; dây chão võng băng qua sông có phao cam; đò gỗ có
   lan can, người lái đội nón chống sào, khách gánh hàng và con dê, đi qua lại giữa hai bến, dừng đón khách rồi quay về,
   vệt sóng loang sau đò; trên bờ thùng hàng, giỏ và chó nằm ngủ.
+- **Chợ quê ven đường** (`src/market.js`, do GPT viết): bãi đất phẳng cạnh đường ra làng, cổng tre biển "Chợ", hai dãy sạp
+  mái vải sọc nhiều màu bán trái cây, rau, cá, gạo, gốm, hoa và quán phở bốc khói; người bán ngồi sạp, khách gánh hàng,
+  xách giỏ, dắt xe đạp đi qua lại lối giữa; lồng gà, xe ba gác, giỏ, thùng.
 
 Bờ nước, núi cao, ven sông, đầm lầy dùng chung khung `src/scatter.js` (rải theo ô quanh camera, dựng dần trong 2,5 ms mỗi khung hình) và
 mẫu Blender `public/models/shore.glb` (`tools/blender/shore.py`).
