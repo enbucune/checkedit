@@ -20,18 +20,32 @@ const HIDE = 0x3a3a42, HIDE_LIGHT = 0x5a5a64, HORN = 0xd8d0b8, SKIN = 0xf0c49c, 
 function buffaloParts(grazing) {
   const headY = grazing ? 0.35 : 0.95, headZ = grazing ? 1.35 : 1.25;
   return [
-    part(ball(0.6, 1, 0.75, 1.5, 1), HIDE, { y: 1.0 }),
-    part(ball(0.45, 1, 0.8, 0.9, 1), HIDE_LIGHT, { y: 1.12, z: 0.55 }),
-    ...[[-0.32, 0.6], [0.32, 0.6], [-0.32, -0.6], [0.32, -0.6]].map(([x, z]) => limb([x, 0.8, z], [x, 0, z], 0.13, 0.09, HIDE)),
+    part(ball(0.6, 1, 0.75, 1.5, 2), HIDE, { y: 1.0 }),
+    part(ball(0.45, 1, 0.8, 0.9, 2), HIDE_LIGHT, { y: 1.12, z: 0.55 }),
+    part(ball(0.5, 0.9, 0.45, 1.25, 2), 0x6a6a74, { y: 0.78 }), // bụng xám nhạt
+    part(ball(0.32, 1.2, 0.5, 1, 2), HIDE_LIGHT, { y: 1.38, z: 0.45 }), // u vai
+    ...[[-0.32, 0.6], [0.32, 0.6], [-0.32, -0.6], [0.32, -0.6]].flatMap(([x, z]) => [
+      limb([x, 0.85, z], [x, 0.42, z + 0.04], 0.15, 0.1, HIDE, {}, 8),
+      limb([x, 0.42, z + 0.04], [x, 0.06, z], 0.1, 0.08, HIDE, {}, 8),
+      part(cyl(0.085, 0.1, 0.08, 8), 0x2a2622, { x, y: 0.04, z }), // móng
+      part(ball(0.11, 1, 0.5, 1, 1), 0x8a7458, { x, y: 0.16, z }), // bùn bám chân
+    ]),
     limb([0, 1.1, 0.85], [0, headY + 0.1, headZ - 0.2], 0.24, 0.2, HIDE),
-    part(ball(0.26, 0.9, 0.85, 1.3, 1), HIDE_LIGHT, { y: headY, z: headZ }),
-    part(ball(0.15, 1.1, 0.8, 0.8, 1), 0x6a6a70, { y: headY - 0.08, z: headZ + 0.28 }),
+    part(ball(0.26, 0.9, 0.85, 1.3, 2), HIDE_LIGHT, { y: headY, z: headZ }),
+    part(ball(0.15, 1.1, 0.8, 0.8, 2), 0x6a6a70, { y: headY - 0.08, z: headZ + 0.28 }),
     // sừng cong lưỡi liềm
     ...[-1, 1].flatMap((s) => [
       limb([s * 0.18, headY + 0.15, headZ - 0.05], [s * 0.55, headY + 0.25, headZ - 0.2], 0.06, 0.045, HORN),
       limb([s * 0.55, headY + 0.25, headZ - 0.2], [s * 0.6, headY + 0.5, headZ - 0.45], 0.045, 0.015, HORN),
     ]),
-    ...[-1, 1].map((s) => part(ball(0.09, 1.6, 0.5, 1, 0), HIDE, { x: s * 0.3, y: headY + 0.05, z: headZ - 0.12 })),
+    ...[-1, 1].map((s) => part(ball(0.09, 1.6, 0.5, 1, 1), HIDE, { x: s * 0.3, y: headY + 0.05, z: headZ - 0.12 })),
+    // mắt to tròn kiểu anime: lòng trắng, con ngươi đen, chấm sáng
+    ...[-1, 1].flatMap((s) => [
+      part(ball(0.055, 1, 1, 0.6, 1), 0xf8f8f4, { x: s * 0.19, y: headY + 0.08, z: headZ + 0.12 }),
+      part(ball(0.035, 1, 1, 0.6, 1), 0x141418, { x: s * 0.2, y: headY + 0.08, z: headZ + 0.145 }),
+      part(ball(0.012, 1, 1, 1, 0), 0xffffff, { x: s * 0.19, y: headY + 0.1, z: headZ + 0.17 }),
+    ]),
+    ...[-1, 1].map((s) => part(ball(0.03, 1, 0.7, 0.6, 0), 0x1a1a1e, { x: s * 0.06, y: headY - 0.1, z: headZ + 0.4 })), // lỗ mũi
     limb([0, 1.05, -0.88], [0, 0.45, -1.0], 0.04, 0.03, HIDE),
     part(ball(0.06, 1, 1.6, 1, 0), 0x2a2a2a, { y: 0.4, z: -1.0 }),
   ];
