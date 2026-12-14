@@ -156,6 +156,9 @@ Khi bay sát đất (dưới khoảng 80 đơn vị), bốn lớp đồ vật đ
 - **Lũy tre làng** (`src/bamboo.js`): vòng bụi tre cao vút bao quanh xóm, thân tre có đốt cong vươn ra ngoài, lá xoè
   rủ như lông chim đung đưa trong gió, bụi tre non xen giữa, măng nhú dưới gốc, thảm lá tre khô; vòng tre chừa lối vào
   đúng chỗ đường đất đi vào làng. Không có ở sa mạc, vùng lạnh, đất đỏ; cây rừng không mọc chen vào vòng tre.
+- **Thuyền thúng làng chài** (`src/coracles.js`): trên bãi cát sát biển, thuyền thúng tròn đan tre trét hắc ín nằm
+  ngửa và úp phơi đáy, mái chèo, nong tre phơi cá trên giá; ngoài khơi gần bờ thuyền thúng bập bềnh xoay nhẹ theo
+  sóng, ngư dân đội nón ngồi chèo hoặc đứng quăng chài, hàng phao cam đánh dấu lưới. Cây cỏ không mọc đè lên thúng.
 
 Bờ nước, núi cao, ven sông, đầm lầy dùng chung khung `src/scatter.js` (rải theo ô quanh camera, dựng dần trong 2,5 ms mỗi khung hình) và
 mẫu Blender `public/models/shore.glb` (`tools/blender/shore.py`).
