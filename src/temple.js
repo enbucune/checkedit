@@ -220,7 +220,7 @@ function kasuga() {
   ]);
 }
 
-function sakura(rnd) {
+export function sakura(rnd) {
   const bark = 0x4a3430, p = [limb([0, 0, 0], [0.3, 2.0, 0.1], 0.26, 0.2, bark, {}, 7)];
   const tips = [];
   for (let i = 0; i < 5; i++) {
@@ -242,7 +242,7 @@ function sakura(rnd) {
   return merge(p);
 }
 
-function petals(rnd) {
+export function petals(rnd) {
   // cánh hoa lượn quanh tán, cả cụm xoay chậm quanh gốc cây
   const p = [];
   for (let i = 0; i < 60; i++) {

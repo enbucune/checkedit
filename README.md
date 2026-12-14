@@ -186,6 +186,9 @@ Khi bay sát đất (dưới khoảng 80 đơn vị), bốn lớp đồ vật đ
 - **Chùa làng có tháp năm tầng** (`src/temple.js`): ~1/5 làng có chùa trên sân sỏi trắng cách làng ~56 m: cổng tam môn đỏ
   treo đèn lồng giấy lớn, lối đá, chính điện mái ngói cong có chuông lắc và hòm công đức, tháp năm tầng chóp sorin chín vòng,
   gác chuông đồng, lư hương khói tỏa, đèn đá kasuga, anh đào có cánh hoa xoay bay, nhà sư và người khấn.
+- **Thành Nhật bên làng** (`src/castle.js`): một số làng có thành cách ~92 m: hào nước vuông có lá sen, nền đá ishigaki
+  loe chân, tường trắng mái ngói, hai lầu góc, cổng lầu với bậc đá và cầu gỗ qua hào, thiên thủ các bốn tầng có đầu hồi
+  chidori, mái cong kara, cá vàng shachihoko trên nóc; võ sĩ giáp đỏ gác cổng, cờ nobori, anh đào bốn góc, ninja trên mái.
 - **Thế giới bằng tiếng Nhật**: toàn bộ giao diện, cài đặt, tên vùng, thành phố, biển, chùa, đồn, hang, tộc, thú
   hiển thị bằng tiếng Nhật (bảng tên ở `src/ja.js`, tên trong `data/world.json` được dịch lúc nạp); biển hiệu 3D
   「市場」「渡し場」 dựng bằng điểm ảnh từ phông Hiragino; bản đồ nhỏ dùng `public/map-ja.webp` do `tools/mapja.py`
