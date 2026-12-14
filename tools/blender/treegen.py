@@ -553,7 +553,7 @@ def cypress():
     return a
 
 
-def mossy_rock(name='cGenRock', moss=True):
+def mossy_rock(name='cGenRock', moss=True, snow=False):
     """Tảng đá anime: khối gãy góc cạnh, mặt trên phẳng, mũ rêu xanh, vài khóm cỏ và đá con bên chân.
     Thân đá màu sáng nhận màu instance (đá xám / đá đỏ sa mạc)."""
     import bmesh
@@ -572,6 +572,20 @@ def mossy_rock(name='cGenRock', moss=True):
     chunk((0, .16, 0), (.46, .42, .4), 0xd8d4cc, 3)
     chunk((.33, .09, .16), (.24, .22, .22), 0xc8c4bc, 7)
     chunk((-.26, .06, -.2), (.2, .16, .2), 0xe0dcd4, 11)
+    if snow:  # đá núi tuyết: mũ tuyết dày tràn mép, gờ tuyết bám khe, tuyết đọng quanh chân, cỏ khô
+        puff(a, rng, (-.02, .47, 0), (.44, .16, .38), 0xf6faff, sub=3, lumps=.18)
+        puff(a, rng, (.33, .29, .16), (.21, .1, .19), 0xeef4fc, sub=2, lumps=.18)
+        puff(a, rng, (-.26, .19, -.2), (.17, .08, .17), 0xf2f7ff, sub=2, lumps=.18)
+        for i in range(5):
+            ang = rng.uniform(0, TAU); d = rng.uniform(.45, .62)
+            puff(a, rng, (cos(ang) * d, .0, sin(ang) * d), (.17, .07, .14), 0xe8f0fa, sub=2, lumps=.15)
+        for i in range(6):
+            ang = rng.uniform(0, TAU); d = rng.uniform(.5, .7)
+            x, z = cos(ang) * d, sin(ang) * d
+            for j in range(3):
+                b = ang + rng.uniform(-.8, .8); h = rng.uniform(.08, .15)
+                a.surface(lambda u, v, x=x, z=z, b=b, h=h: (x + cos(b) * .04 * u * u + (v - .5) * .02 * (1 - u) * -sin(b), h * u, z + sin(b) * .04 * u * u + (v - .5) * .02 * (1 - u) * cos(b)), 3, 1, rng.choice([0xc8b078, 0xb89c68]), smooth=False)
+        return a
     if not moss:  # đá sa mạc: không rêu cỏ, thêm sỏi vụn quanh chân
         for i in range(8):
             ang = rng.uniform(0, TAU); d = rng.uniform(.45, .65)
@@ -697,7 +711,7 @@ BUILDERS = {'cGenBroad': broad, 'cGenMaple': maple, 'cGenBlossom': blossom, 'cGe
             'cGenBush': bush, 'cGenAzalea': azalea, 'cGenFlowers': flower_patch,
             'cGenGrain': grain, 'cGenVeg': cabbage,
             'cGenBamboo': bamboo, 'cGenCypress': cypress,
-            'cGenRock': mossy_rock, 'cGenRockBare': lambda: mossy_rock('cGenRockBare', False), 'cGenCactus': saguaro, 'cGenReed': reeds,
+            'cGenRock': mossy_rock, 'cGenRockBare': lambda: mossy_rock('cGenRockBare', False), 'cGenRockSnow': lambda: mossy_rock('cGenRockSnow', False, True), 'cGenCactus': saguaro, 'cGenReed': reeds,
             'cGenFern': fern, 'cGenShroom': toadstools, 'cGenIris': iris, 'cGenAgave': agave,
             'cGenApple': lambda: fruit_tree('cGenApple', (0x3f7a30, 0x5f9c3c, 0x8cc450), 0xe8382e, 71),
             'cGenOrange': lambda: fruit_tree('cGenOrange', (0x24603a, 0x357a44, 0x5a9e50), 0xff9426, 73),
