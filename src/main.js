@@ -53,6 +53,7 @@ import { Pasture } from './pasture.js';
 import { Ferry } from './ferry.js';
 import { Market } from './market.js';
 import { Torii } from './torii.js';
+import { Garden } from './garden.js';
 import { swapBlend } from './models.js';
 import { Labels, Hud, Minimap } from './ui.js';
 import { captureFrame, downloadCanvas } from './capture.js';
@@ -140,13 +141,14 @@ async function main() {
   const ferry = new Ferry(settlements);
   const market = new Market(settlements, {}, (x, z) => banyan.occupiedAt(x, z) || pasture.occupiedAt(x, z) || pottery.occupiedAt(x, z) || sunflowers.occupiedAt(x, z));
   const torii = new Torii(settlements, (x, z) => banyan.occupiedAt(x, z) || pottery.occupiedAt(x, z) || sunflowers.occupiedAt(x, z) || terraces.occupiedAt(x, z));
-  const pasture = new Pasture(settlements, {}, (x, z) => torii.occupiedAt(x, z) || steppe.occupiedAt(x, z) || sunflowers.occupiedAt(x, z) || pottery.occupiedAt(x, z) || terraces.occupiedAt(x, z) || banyan.occupiedAt(x, z));
+  const garden = new Garden(settlements, (x, z) => torii.occupiedAt(x, z) || banyan.occupiedAt(x, z) || pottery.occupiedAt(x, z) || sunflowers.occupiedAt(x, z) || terraces.occupiedAt(x, z));
+  const pasture = new Pasture(settlements, {}, (x, z) => garden.occupiedAt(x, z) || torii.occupiedAt(x, z) || steppe.occupiedAt(x, z) || sunflowers.occupiedAt(x, z) || pottery.occupiedAt(x, z) || terraces.occupiedAt(x, z) || banyan.occupiedAt(x, z));
   const coracles = new Coracles(settlements, {}, (x, z) => saltFields.occupiedAt(x, z));
-  cover.avoid = (x, z) => saltFields.panAt(x, z) || coracles.clearAt(x, z) || torii.occupiedAt(x, z);
-  vegetation.avoid = (x, z) => steppe.occupiedAt(x, z) || terraces.occupiedAt(x, z) || pottery.occupiedAt(x, z) || sunflowers.occupiedAt(x, z) || saltFields.occupiedAt(x, z) || bamboo.occupiedAt(x, z) || coracles.occupiedAt(x, z) || banyan.occupiedAt(x, z) || pasture.occupiedAt(x, z) || ferry.occupiedAt(x, z) || market.occupiedAt(x, z) || torii.occupiedAt(x, z);
+  cover.avoid = (x, z) => saltFields.panAt(x, z) || coracles.clearAt(x, z) || torii.occupiedAt(x, z) || garden.occupiedAt(x, z);
+  vegetation.avoid = (x, z) => steppe.occupiedAt(x, z) || terraces.occupiedAt(x, z) || pottery.occupiedAt(x, z) || sunflowers.occupiedAt(x, z) || saltFields.occupiedAt(x, z) || bamboo.occupiedAt(x, z) || coracles.occupiedAt(x, z) || banyan.occupiedAt(x, z) || pasture.occupiedAt(x, z) || ferry.occupiedAt(x, z) || market.occupiedAt(x, z) || torii.occupiedAt(x, z) || garden.occupiedAt(x, z);
   // cây vườn gần: mẫu Blender cGenApple / cGenOrange / cGenPeach, cao bằng mẫu thô
   const orchard = new Orchard(settlements, swapBlend(orchardModels(), await genTrees, { appleTree: 'cGenApple', orangeTree: 'cGenOrange', peachTree: 'cGenPeach' }));
-  scene.add(yards.group, desert.group, forestFloor.group, countryside.group, shore.group, highlands.group, riverside.group, wetlands.group, roadside.group, festival.group, critters.group, sacred.group, nightSky.group, orchard.group, camps.group, onsen.group, ruins.group, fishing.group, steppe.group, terraces.group, pottery.group, sunflowers.group, saltFields.group, bamboo.group, coracles.group, banyan.group, monkeyBridge.group, pasture.group, ferry.group, market.group, torii.group);
+  scene.add(yards.group, desert.group, forestFloor.group, countryside.group, shore.group, highlands.group, riverside.group, wetlands.group, roadside.group, festival.group, critters.group, sacred.group, nightSky.group, orchard.group, camps.group, onsen.group, ruins.group, fishing.group, steppe.group, terraces.group, pottery.group, sunflowers.group, saltFields.group, bamboo.group, coracles.group, banyan.group, monkeyBridge.group, pasture.group, ferry.group, market.group, torii.group, garden.group);
   const wildlife = new Wildlife(settlements);
   scene.add(wildlife.group);
   const effects = new Effects(settlements);
@@ -442,6 +444,7 @@ async function main() {
     ferry.update(camera, shared.uTime.value);
     market.update(camera, shared.uTime.value);
     torii.update(camera, shared.uTime.value);
+    garden.update(camera, shared.uTime.value);
     festival.update(camera, shared.uTime.value, +timeInput.value);
     critters.update(camera, shared.uTime.value, +timeInput.value);
     nightSky.update(camera, shared.uTime.value, +timeInput.value);
@@ -499,7 +502,7 @@ async function main() {
   $('loading').remove();
 
   // tiện cho việc kiểm tra từ console
-  window.__world = { torii, market, ferry, pasture, monkeyBridge, banyan, coracles, bamboo, saltFields, sunflowers, pottery, terraces, steppe, fishing, ruins, onsen, camps, orchard, nightSky, sacred, critters, festival, roadside, wetlands, riverside, shore, highlands, yards, desert, forestFloor, countryside, wonders, hall, inside, shoot, captureFrame, updateScene, ecosystems, wildlife, races, landmarks, caves, enterCave, waterfalls, sound, weather, effects, life, cover, renderer, camera, controls, terrain, vegetation, settlements, frame, srcToWorld, heightAt, scene };
+  window.__world = { garden, torii, market, ferry, pasture, monkeyBridge, banyan, coracles, bamboo, saltFields, sunflowers, pottery, terraces, steppe, fishing, ruins, onsen, camps, orchard, nightSky, sacred, critters, festival, roadside, wetlands, riverside, shore, highlands, yards, desert, forestFloor, countryside, wonders, hall, inside, shoot, captureFrame, updateScene, ecosystems, wildlife, races, landmarks, caves, enterCave, waterfalls, sound, weather, effects, life, cover, renderer, camera, controls, terrain, vegetation, settlements, frame, srcToWorld, heightAt, scene };
 }
 
 main().catch((err) => {
