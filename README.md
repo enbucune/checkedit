@@ -138,6 +138,9 @@ Khi bay sát đất (dưới khoảng 80 đơn vị), bốn lớp đồ vật đ
 - **Làng gốm ven sông** (`src/pottery.js`, do Antigravity viết): gần bờ sông, cách làng một quãng, lò rồng gạch đỏ
   4-6 khoang vòm gạch thấp gối nhau bò lên dốc dưới dãy mái rạ bậc thang, cửa lò rực cam, ống khói bốc khói, sân phơi chum vại bình chậu men nâu, xanh ngọc, lam
   trắng, lán tre có thợ ngồi bàn xoay đang quay, kệ phơi bình, đống củi, đống đất sét, xe cút kít, người gánh gốm.
+- **Đồng hướng dương** (`src/sunflowers.js`, do Antigravity viết): gần làng trên đất thoải, thửa hướng dương xếp hàng
+  thẳng có lối đi giữa, xen bông nhỏ và nụ xanh; hoa quay mặt theo mặt trời theo giờ (sáng hướng đông, chiều hướng
+  tây, đêm cúi gục), ong và bướm bay quanh, cô gái đội mũ rơm xách giỏ đi dọc lối, hàng rào gỗ, ghế, bù nhìn, giỏ hạt.
 
 Bờ nước, núi cao, ven sông, đầm lầy dùng chung khung `src/scatter.js` (rải theo ô quanh camera, dựng dần trong 2,5 ms mỗi khung hình) và
 mẫu Blender `public/models/shore.glb` (`tools/blender/shore.py`).
