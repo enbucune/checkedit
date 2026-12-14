@@ -183,6 +183,9 @@ Khi bay sát đất (dưới khoảng 80 đơn vị), bốn lớp đồ vật đ
   đàn cá koi đỏ trắng bơi vòng quanh ao, cầu cong taikobashi đỏ son có người đứng cho cá ăn, bãi sỏi trắng cào vân sóng
   quanh ba tảng đá, đèn đá yukimi ba chân, tùng tỉa tán mây, phong đỏ momiji, chậu đá tsukubai có ống tre, trà thất mái lá
   cửa giấy shoji.
+- **Chùa làng có tháp năm tầng** (`src/temple.js`): ~1/5 làng có chùa trên sân sỏi trắng cách làng ~56 m: cổng tam môn đỏ
+  treo đèn lồng giấy lớn, lối đá, chính điện mái ngói cong có chuông lắc và hòm công đức, tháp năm tầng chóp sorin chín vòng,
+  gác chuông đồng, lư hương khói tỏa, đèn đá kasuga, anh đào có cánh hoa xoay bay, nhà sư và người khấn.
 - **Thế giới bằng tiếng Nhật**: toàn bộ giao diện, cài đặt, tên vùng, thành phố, biển, chùa, đồn, hang, tộc, thú
   hiển thị bằng tiếng Nhật (bảng tên ở `src/ja.js`, tên trong `data/world.json` được dịch lúc nạp); biển hiệu 3D
   「市場」「渡し場」 dựng bằng điểm ảnh từ phông Hiragino; bản đồ nhỏ dùng `public/map-ja.webp` do `tools/mapja.py`
