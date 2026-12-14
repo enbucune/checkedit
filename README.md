@@ -165,6 +165,9 @@ Khi bay sát đất (dưới khoảng 80 đơn vị), bốn lớp đồ vật đ
 - **Cầu khỉ qua lạch** (`src/monkeybridge.js`): gần làng, ở đoạn lạch sông hẹp, cầu tre một thân bắc võng qua mặt nước
   theo hướng ngắn nhất, chân tre chéo chữ X cắm xuống lòng sông, tay vịn tre; em bé đội nón đeo cặp dang tay đi qua
   lại; bên bờ cầu ao ván gỗ có cô gái áo bà ba ngồi giặt đồ cạnh chậu quần áo.
+- **Bãi chăn trâu thả diều** (`src/pasture.js`): trên bãi cỏ trống ngoài rìa làng, trâu đen sừng cong cúi gặm cỏ và
+  nhích bước chậm, em bé ngồi lưng trâu thổi sáo, cò trắng đứng cạnh chân trâu; em bé khác thả diều, dây diều vút lên
+  trời, cánh diều đỏ vàng đuôi dài đung đưa theo gió; đàn cò trắng vỗ cánh bay lượn vòng trên bãi.
 
 Bờ nước, núi cao, ven sông, đầm lầy dùng chung khung `src/scatter.js` (rải theo ô quanh camera, dựng dần trong 2,5 ms mỗi khung hình) và
 mẫu Blender `public/models/shore.glb` (`tools/blender/shore.py`).

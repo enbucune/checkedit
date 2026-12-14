@@ -49,6 +49,7 @@ import { Bamboo } from './bamboo.js';
 import { Coracles } from './coracles.js';
 import { Banyan } from './banyan.js';
 import { MonkeyBridge } from './monkeybridge.js';
+import { Pasture } from './pasture.js';
 import { swapBlend } from './models.js';
 import { Labels, Hud, Minimap } from './ui.js';
 import { captureFrame, downloadCanvas } from './capture.js';
@@ -133,12 +134,13 @@ async function main() {
   const bamboo = new Bamboo(settlements);
   const banyan = new Banyan(settlements);
   const monkeyBridge = new MonkeyBridge(settlements);
+  const pasture = new Pasture(settlements, {}, (x, z) => steppe.occupiedAt(x, z) || sunflowers.occupiedAt(x, z) || pottery.occupiedAt(x, z) || terraces.occupiedAt(x, z) || banyan.occupiedAt(x, z));
   const coracles = new Coracles(settlements, {}, (x, z) => saltFields.occupiedAt(x, z));
   cover.avoid = (x, z) => saltFields.panAt(x, z) || coracles.clearAt(x, z);
-  vegetation.avoid = (x, z) => steppe.occupiedAt(x, z) || terraces.occupiedAt(x, z) || pottery.occupiedAt(x, z) || sunflowers.occupiedAt(x, z) || saltFields.occupiedAt(x, z) || bamboo.occupiedAt(x, z) || coracles.occupiedAt(x, z) || banyan.occupiedAt(x, z);
+  vegetation.avoid = (x, z) => steppe.occupiedAt(x, z) || terraces.occupiedAt(x, z) || pottery.occupiedAt(x, z) || sunflowers.occupiedAt(x, z) || saltFields.occupiedAt(x, z) || bamboo.occupiedAt(x, z) || coracles.occupiedAt(x, z) || banyan.occupiedAt(x, z) || pasture.occupiedAt(x, z);
   // cây vườn gần: mẫu Blender cGenApple / cGenOrange / cGenPeach, cao bằng mẫu thô
   const orchard = new Orchard(settlements, swapBlend(orchardModels(), await genTrees, { appleTree: 'cGenApple', orangeTree: 'cGenOrange', peachTree: 'cGenPeach' }));
-  scene.add(yards.group, desert.group, forestFloor.group, countryside.group, shore.group, highlands.group, riverside.group, wetlands.group, roadside.group, festival.group, critters.group, sacred.group, nightSky.group, orchard.group, camps.group, onsen.group, ruins.group, fishing.group, steppe.group, terraces.group, pottery.group, sunflowers.group, saltFields.group, bamboo.group, coracles.group, banyan.group, monkeyBridge.group);
+  scene.add(yards.group, desert.group, forestFloor.group, countryside.group, shore.group, highlands.group, riverside.group, wetlands.group, roadside.group, festival.group, critters.group, sacred.group, nightSky.group, orchard.group, camps.group, onsen.group, ruins.group, fishing.group, steppe.group, terraces.group, pottery.group, sunflowers.group, saltFields.group, bamboo.group, coracles.group, banyan.group, monkeyBridge.group, pasture.group);
   const wildlife = new Wildlife(settlements);
   scene.add(wildlife.group);
   const effects = new Effects(settlements);
@@ -430,6 +432,7 @@ async function main() {
     coracles.update(camera, shared.uTime.value);
     banyan.update(camera, shared.uTime.value);
     monkeyBridge.update(camera, shared.uTime.value);
+    pasture.update(camera, shared.uTime.value);
     festival.update(camera, shared.uTime.value, +timeInput.value);
     critters.update(camera, shared.uTime.value, +timeInput.value);
     nightSky.update(camera, shared.uTime.value, +timeInput.value);
@@ -487,7 +490,7 @@ async function main() {
   $('loading').remove();
 
   // tiện cho việc kiểm tra từ console
-  window.__world = { monkeyBridge, banyan, coracles, bamboo, saltFields, sunflowers, pottery, terraces, steppe, fishing, ruins, onsen, camps, orchard, nightSky, sacred, critters, festival, roadside, wetlands, riverside, shore, highlands, yards, desert, forestFloor, countryside, wonders, hall, inside, shoot, captureFrame, updateScene, ecosystems, wildlife, races, landmarks, caves, enterCave, waterfalls, sound, weather, effects, life, cover, renderer, camera, controls, terrain, vegetation, settlements, frame, srcToWorld, heightAt, scene };
+  window.__world = { pasture, monkeyBridge, banyan, coracles, bamboo, saltFields, sunflowers, pottery, terraces, steppe, fishing, ruins, onsen, camps, orchard, nightSky, sacred, critters, festival, roadside, wetlands, riverside, shore, highlands, yards, desert, forestFloor, countryside, wonders, hall, inside, shoot, captureFrame, updateScene, ecosystems, wildlife, races, landmarks, caves, enterCave, waterfalls, sound, weather, effects, life, cover, renderer, camera, controls, terrain, vegetation, settlements, frame, srcToWorld, heightAt, scene };
 }
 
 main().catch((err) => {
