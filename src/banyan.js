@@ -27,7 +27,21 @@ export function banyanModels() {
     tree.push(limb([Math.cos(a) * 0.9, 0, Math.sin(a) * 0.9], [Math.cos(a + 0.6) * 0.45, 3.2, Math.sin(a + 0.6) * 0.45], 0.55, 0.42, i % 2 ? BARK : BARK_DARK, {}, 7));
     tree.push(limb([Math.cos(a) * 0.9, 0.1, Math.sin(a) * 0.9], [Math.cos(a) * 2.1, -0.05, Math.sin(a) * 2.1], 0.35, 0.12, BARK_DARK, {}, 6));
   }
-  tree.push(part(cyl(1.0, 1.3, 3.6, 10), BARK, { y: 1.8 }));
+  tree.push(part(cyl(0.95, 1.25, 3.6, 12), BARK, { y: 1.8 }));
+  // múi thân xoắn nổi gân, hốc cây tối, mảng rêu xanh và rễ bạnh trườn trên mặt đất
+  for (let i = 0; i < 9; i++) {
+    const a = (i / 9) * TAU, b = a + 0.5;
+    tree.push(limb([Math.cos(a) * 1.25, 0.05, Math.sin(a) * 1.25], [Math.cos(b) * 0.95, 3.5, Math.sin(b) * 0.95], 0.22, 0.14, i % 3 ? BARK_DARK : 0x8a7460, {}, 6));
+  }
+  tree.push(part(ball(0.35, 0.8, 1.3, 0.4, 1), 0x2a2018, { x: 0, y: 1.3, z: 1.2 }));
+  for (const [a, y] of [[0.8, 0.9], [2.6, 2.1], [4.4, 1.4], [5.5, 2.8]]) {
+    tree.push(part(ball(0.45, 1.1, 0.8, 0.45, 1), 0x6a9a3a, { x: Math.cos(a) * 1.18, y, z: Math.sin(a) * 1.18, ry: -a }));
+  }
+  for (let i = 0; i < 7; i++) {
+    const a = (i / 7) * TAU + 0.3, len = 3 + rnd() * 1.8;
+    tree.push(limb([Math.cos(a) * 1.1, 0.35, Math.sin(a) * 1.1], [Math.cos(a + 0.15) * len * 0.6, 0.12, Math.sin(a + 0.15) * len * 0.6], 0.3, 0.18, BARK_DARK, {}, 6));
+    tree.push(limb([Math.cos(a + 0.15) * len * 0.6, 0.12, Math.sin(a + 0.15) * len * 0.6], [Math.cos(a + 0.25) * len, 0.02, Math.sin(a + 0.25) * len], 0.18, 0.05, BARK_DARK, {}, 5));
+  }
   // cành lớn toả ngang, rễ phụ buông thõng từ cành
   for (let i = 0; i < 7; i++) {
     const a = (i / 7) * TAU + rnd() * 0.4, len = 4.5 + rnd() * 2;
