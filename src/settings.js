@@ -97,7 +97,7 @@ export function createSettingsPanel({ onChange, status }) {
     // đo trên M1: ~33 triệu mẫu/giây; RAM: bộ cộng 16 bit + ảnh ra + canvas
     const secs = Math.max(0.3, (px * settings.ss * settings.ss) / 30e6);
     const mb = Math.round((px * 14) / 1e6);
-    estimate.textContent = `出力 ${width}×${height}、描画 ${width * settings.ss}×${height * settings.ss}。約 ${secs.toLocaleString("ja", { maximumFractionDigits: 1 })} 秒、追加メモリ約 ${mb} MB。`;
+    estimate.textContent = `Ảnh ra ${width}×${height}, vẽ ở ${width * settings.ss}×${height * settings.ss}. Khoảng ${secs.toLocaleString("vi", { maximumFractionDigits: 1 })} giây, cần thêm khoảng ${mb} MB RAM.`;
   };
   for (const f of fields) {
     f.addEventListener('change', () => {

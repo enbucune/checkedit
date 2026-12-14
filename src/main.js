@@ -312,7 +312,7 @@ async function main() {
       await downloadCanvas(canvas, `the-gioi-${canvas.width}x${canvas.height}-${h}-${Date.now().toString(36)}.${ext}`, settings.format);
     } catch (err) {
       console.error(err);
-      alert(`撮影できませんでした：${err.message}`);
+      alert(`Không chụp được: ${err.message}`);
     } finally {
       shotButton.textContent = captureLabel();
       capturing = false;
@@ -338,7 +338,7 @@ async function main() {
   };
   const panel = createSettingsPanel({
     onChange: applySettings,
-    status: () => `描画 ${ratio.toFixed(2).replace(/\.?0+$/, '')} ピクセル/画面ピクセル（最大 ${maxRatio}） · ${$('fps').textContent}`,
+    status: () => `Đang vẽ ${ratio.toFixed(2).replace(/\.?0+$/, '')} điểm ảnh/điểm màn hình (tối đa ${maxRatio}) · ${$('fps').textContent}`,
   });
   button('O 設定', '#a0a8b8', () => panel.toggle());
   window.addEventListener('keydown', (e) => {
@@ -516,5 +516,5 @@ async function main() {
 
 main().catch((err) => {
   console.error(err);
-  $('loading').textContent = `世界の生成に失敗しました：${err.message}`;
+  $('loading').textContent = `Lỗi khi dựng thế giới: ${err.message}`;
 });
