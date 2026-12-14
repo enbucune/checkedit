@@ -120,6 +120,8 @@ Khi bay sát đất (dưới khoảng 80 đơn vị), bốn lớp đồ vật đ
 
 - **Diên vĩ anime**: gần camera ven nước, khóm lá kiếm xòe quạt với ba bông tím có cánh rủ chấm vàng, cánh đứng
   và nụ thon (`cGenIris`).
+- **Bến câu cá**: gần làng ven hồ và sông, cầu gỗ có người ngồi câu với phao nhấp nhô, xuồng có người chèo và đèn lồng,
+  cá bạc nhảy vòng cung kèm vòng sóng loang, chòi vó tre, giàn phơi cá, lau sậy và lá sen (`src/fishing.js`).
 
 Bờ nước, núi cao, ven sông, đầm lầy dùng chung khung `src/scatter.js` (rải theo ô quanh camera, dựng dần trong 2,5 ms mỗi khung hình) và
 mẫu Blender `public/models/shore.glb` (`tools/blender/shore.py`).
