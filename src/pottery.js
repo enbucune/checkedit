@@ -100,6 +100,9 @@ const PANTS = 0x363e4d;
 const APRON = 0xd97a4a;
 const SHIRTS = [0x3d7ab8, 0x43a193, 0xc85a48, 0xd49b38];
 
+// Bán cầu đáy phẳng nằm trên y = 0
+const dome = (r) => new THREE.SphereGeometry(r, 12, 5, 0, TAU, 0, Math.PI / 2);
+
 function kilnModels() {
   // Cửa lò ở chân dốc (-Z): vòm gạch đỏ và họng lửa rực cam phát sáng nhẹ
   const kilnMouth = merge([
@@ -116,20 +119,24 @@ function kilnModels() {
     part(cone(0.09, 0.20, 5), FIRE_CORE, { x: -0.08, y: 0.20, z: -0.285, glow: 0.48 }),
   ]);
 
-  // Một khoang vòm gạch đỏ của lò rồng (đáy tại y = 0)
+  // Một khoang lò rồng (đáy tại y = 0): vòm gạch thấp nửa chìm, gối lên khoang kế bên để cả lò
+  // thành một sống lưng liền leo dốc; phía trên có mái rạ trên cột tre, nối thành dãy mái bậc thang.
   const kilnChamber = merge([
-    part(box(1.14, 0.14, 0.92), BRICK_DARK, { y: 0.07 }),
-    ...[-0.56, 0.56].map((x) => part(box(0.12, 0.38, 0.34), BRICK_DARK, { x, y: 0.19 })),
-    part(cyl(0.52, 0.52, 0.88, 10).rotateX(Math.PI / 2).scale(1.02, 0.84, 1), BRICK, { y: 0.47 }),
-    ...[-0.36, 0.36].map((z) =>
-      part(cyl(0.545, 0.545, 0.10, 10).rotateX(Math.PI / 2).scale(1.02, 0.84, 1), BRICK_LIGHT, { y: 0.49, z }),
-    ),
-    part(box(0.32, 0.05, 0.84), MORTAR, { y: 0.91 }),
+    part(dome(0.5).scale(1.18, 0.95, 1.12), BRICK),
+    ...[-0.4, 0.4].map((z) => part(dome(0.5).scale(1.22, 0.98, 0.12), BRICK_LIGHT, { z })),
+    part(ball(0.2, 1.4, 0.35, 1.6, 1), SOOT, { y: 0.47 }),
     // Lỗ tiếp củi hai bên sườn lò ánh lửa cam ấm
     ...[-1, 1].flatMap((s) => [
-      part(box(0.08, 0.18, 0.18), BRICK_DARK, { x: s * 0.52, y: 0.35 }),
-      part(box(0.06, 0.11, 0.11), FIRE_ORANGE, { x: s * 0.54, y: 0.35, glow: 0.42 }),
+      part(box(0.1, 0.16, 0.18), BRICK_DARK, { x: s * 0.5, y: 0.22 }),
+      part(box(0.06, 0.1, 0.11), FIRE_ORANGE, { x: s * 0.53, y: 0.22, glow: 0.42 }),
     ]),
+    // cột tre và mái rạ hai mái
+    ...[-0.86, 0.86].map((x) => part(cyl(0.04, 0.05, 1.3, 6), BAMBOO, { x, y: 0.65 })),
+    limb([-0.88, 1.28, 0], [0.88, 1.28, 0], 0.035, 0.035, BAMBOO),
+    ...[-1, 1].map((side) =>
+      part(box(0.98, 0.07, 1.06), side > 0 ? THATCH_A : THATCH_B, { x: side * 0.44, y: 1.48, rz: -side * 0.5 }),
+    ),
+    part(box(0.12, 0.06, 1.08), THATCH_B, { y: 1.72 }),
   ]);
 
   // Ống khói gạch cuối lò (đỉnh tại y = CHIMNEY_TOP = 1.96)

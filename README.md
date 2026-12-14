@@ -136,7 +136,7 @@ Khi bay sát đất (dưới khoảng 80 đơn vị), bốn lớp đồ vật đ
 - **Đá phủ tuyết anime**: gần camera vùng lạnh, tảng đá có mũ tuyết dày mềm tràn mép, tuyết đọng quanh chân và vài
   cọng cỏ khô (`cGenRockSnow`).
 - **Làng gốm ven sông** (`src/pottery.js`, do Antigravity viết): gần bờ sông, cách làng một quãng, lò rồng gạch đỏ
-  4-6 khoang bò lên dốc với cửa lò rực cam và ống khói bốc khói, sân phơi chum vại bình chậu men nâu, xanh ngọc, lam
+  4-6 khoang vòm gạch thấp gối nhau bò lên dốc dưới dãy mái rạ bậc thang, cửa lò rực cam, ống khói bốc khói, sân phơi chum vại bình chậu men nâu, xanh ngọc, lam
   trắng, lán tre có thợ ngồi bàn xoay đang quay, kệ phơi bình, đống củi, đống đất sét, xe cút kít, người gánh gốm.
 
 Bờ nước, núi cao, ven sông, đầm lầy dùng chung khung `src/scatter.js` (rải theo ô quanh camera, dựng dần trong 2,5 ms mỗi khung hình) và
