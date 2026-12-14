@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { world, heightAt, regionAt, srcToWorld, H_SCALE, KM_PER_UNIT } from './world.js';
 
 const $ = (id) => document.getElementById(id);
-const vn = (n, d = 0) => n.toLocaleString('ja-JP', { maximumFractionDigits: d, minimumFractionDigits: d });
+const vn = (n, d = 0) => n.toLocaleString('vi-VN', { maximumFractionDigits: d, minimumFractionDigits: d });
 
 export class Labels {
   constructor(sites, onPick) {
@@ -103,10 +103,10 @@ export class Hud {
       const d = Math.hypot(s.wx - p.x, s.wz - p.z);
       if (d < bd) [best, bd] = [s, d];
     }
-    $('place').textContent = region ? region.name : '外洋';
-    $('near').textContent = bd * KM_PER_UNIT < 60 ? `${best.name}に滞在中` : `${best.name}付近 · ${vn(bd * KM_PER_UNIT)} km`;
+    $('place').textContent = region ? region.name : 'Biển khơi';
+    $('near').textContent = bd * KM_PER_UNIT < 60 ? `Đang ở ${best.name}` : `Gần ${best.name} · ${vn(bd * KM_PER_UNIT)} km`;
     $('alt').textContent = `${vn(p.y / H_SCALE / 1000, 1)} km`;
-    $('ground').textContent = ground > 0 ? `${vn(ground / H_SCALE)} m` : '海面';
+    $('ground').textContent = ground > 0 ? `${vn(ground / H_SCALE)} m` : 'mặt biển';
     $('speed').textContent = `${vn(controls.speed * KM_PER_UNIT)} km/s`;
     $('fps').textContent = `${vn(fps)} fps`;
   }

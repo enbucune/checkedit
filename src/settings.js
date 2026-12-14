@@ -2,34 +2,34 @@
 const KEY = 'the-gioi-settings-v1';
 
 export const PREVIEW_MODES = [
-  { key: 'auto', label: '自動：滑らかさを保って最高画質' },
-  { key: 'max', label: '常に最高画質（カクつく場合あり）' },
-  { key: 'saver', label: '省電力 (1×)' },
+  { key: 'auto', label: 'Tự động: nét nhất mà vẫn mượt' },
+  { key: 'max', label: 'Luôn nét nhất (có thể giật)' },
+  { key: 'saver', label: 'Tiết kiệm pin (1×)' },
 ];
 export const STYLES = [
-  { key: 'anime', label: 'アニメ：ベタ塗り・輪郭線' },
-  { key: 'real', label: '自然（なめらかな陰影）' },
+  { key: 'anime', label: 'Anime: tô mảng, viền nét' },
+  { key: 'real', label: 'Tự nhiên (đổ bóng mượt)' },
 ];
 export const ASPECTS = [
   { key: '16:9', label: '16:9 (phim, YouTube)', value: 16 / 9 },
-  { key: '2.39:1', label: '2.39:1（シネマスコープ）', value: 2.39 },
+  { key: '2.39:1', label: '2.39:1 (màn ảnh rộng điện ảnh)', value: 2.39 },
   { key: '4:3', label: '4:3', value: 4 / 3 },
-  { key: '1:1', label: '1:1（正方形）', value: 1 },
-  { key: '9:16', label: '9:16（縦・スマホ）', value: 9 / 16 },
+  { key: '1:1', label: '1:1 (vuông)', value: 1 },
+  { key: '9:16', label: '9:16 (dọc, điện thoại)', value: 9 / 16 },
 ];
 export const SIZES = [
-  { key: 1920, label: 'フルHD（長辺 1920）' },
-  { key: 2560, label: '2K（長辺 2560）' },
-  { key: 3840, label: '4K（長辺 3840）' },
+  { key: 1920, label: 'Full HD (cạnh dài 1920)' },
+  { key: 2560, label: '2K (cạnh dài 2560)' },
+  { key: 3840, label: '4K (cạnh dài 3840)' },
 ];
 export const SAMPLES = [
-  { key: 1, label: '1× — 高速・表示と同じ' },
-  { key: 2, label: '2× — とても滑らか（推奨）' },
-  { key: 3, label: '3× — 最も滑らか・低速' },
+  { key: 1, label: '1× — nhanh, như lúc xem' },
+  { key: 2, label: '2× — rất mịn (khuyên dùng)' },
+  { key: 3, label: '3× — mịn nhất, chậm hơn' },
 ];
 export const FORMATS = [
-  { key: 'png', label: 'PNG（劣化なし）' },
-  { key: 'jpeg', label: 'JPEG 95%（軽量）' },
+  { key: 'png', label: 'PNG (không mất chất lượng)' },
+  { key: 'jpeg', label: 'JPEG 95% (file nhẹ)' },
 ];
 
 const DEFAULTS = { style: 'anime', preview: 'auto', aspect: '16:9', size: 3840, ss: 2, format: 'png', borders: true };
@@ -53,7 +53,7 @@ export function captureSize() {
 
 export function captureLabel() {
   const { width, height } = captureSize();
-  return `P 撮影 ${width}×${height}`;
+  return `P Chụp ${width}×${height}`;
 }
 
 /**
@@ -68,19 +68,19 @@ export function createSettingsPanel({ onChange, status }) {
   const select = (name, label, list) =>
     `<label>${label}<select data-k="${name}">${list.map((x) => `<option value="${x.key}">${x.label}</option>`).join('')}</select></label>`;
   panel.innerHTML = `
-    <header><b>設定</b><button data-close title="閉じる (O)">✕</button></header>
+    <header><b>Cài đặt</b><button data-close title="Đóng (O)">✕</button></header>
     <h4>Khi xem</h4>
-    ${select('style', '画風', STYLES)}
-    ${select('preview', '画質', PREVIEW_MODES)}
-    <label class="check"><input type="checkbox" data-k="borders" /> 国境を表示 (B)</label>
+    ${select('style', 'Phong cách hình ảnh', STYLES)}
+    ${select('preview', 'Độ nét', PREVIEW_MODES)}
+    <label class="check"><input type="checkbox" data-k="borders" /> Hiện biên giới quốc gia (B)</label>
     <div class="note" data-status></div>
-    <h4>映画用撮影 (P)</h4>
+    <h4>Chụp ảnh làm phim (P)</h4>
     ${select('aspect', 'Khung hình', ASPECTS)}
-    ${select('size', '解像度', SIZES)}
-    ${select('ss', 'アンチエイリアス', SAMPLES)}
-    ${select('format', '形式', FORMATS)}
+    ${select('size', 'Độ phân giải', SIZES)}
+    ${select('ss', 'Khử răng cưa', SAMPLES)}
+    ${select('format', 'Định dạng', FORMATS)}
     <div class="note" data-estimate></div>
-    <button data-reset class="reset">初期設定に戻す</button>`;
+    <button data-reset class="reset">Về mặc định</button>`;
   document.body.appendChild(panel);
 
   const fields = [...panel.querySelectorAll('[data-k]')];

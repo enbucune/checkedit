@@ -8,21 +8,21 @@
   <body>
     <div id="app"></div>
     <div id="labels"></div>
-    <div id="loading">世界を生成中…</div>
+    <div id="loading">Đang dựng thế giới…</div>
 
     <section id="info" class="panel">
       <div id="place">—</div>
       <div id="near">—</div>
       <dl>
-        <dt>飛行高度</dt><dd id="alt">—</dd>
-        <dt>真下の地形</dt><dd id="ground">—</dd>
-        <dt>速度</dt><dd id="speed">—</dd>
+        <dt>Độ cao bay</dt><dd id="alt">—</dd>
+        <dt>Địa hình dưới</dt><dd id="ground">—</dd>
+        <dt>Tốc độ</dt><dd id="speed">—</dd>
       </dl>
-      <label class="time">時刻 <b id="timeLabel">09:00</b>
+      <label class="time">Giờ <b id="timeLabel">09:00</b>
         <input id="time" type="range" min="0" max="24" step="0.1" value="9.2" />
       </label>
-      <div class="toggles"><button id="weather">天気：自動 (K)</button><button id="sound">サウンド：オフ (V)</button></div>
-      <div class="scale">縮尺 1:100,000,000 · 1 cm = 1,000 km<br />地形が見やすいよう高さを誇張 · <span id="fps"></span></div>
+      <div class="toggles"><button id="weather">Thời tiết: Tự động (K)</button><button id="sound">Âm thanh: Tắt (V)</button></div>
+      <div class="scale">Tỷ lệ mô hình 1:100.000.000 · 1 cm = 1.000 km<br />Độ cao phóng đại để thấy rõ địa hình · <span id="fps"></span></div>
     </section>
 
     <section id="help" class="panel" lang="vi">
@@ -38,17 +38,17 @@
 
     <section id="minimap" class="panel">
       <div class="frame">
-        <img src="map-ja.webp" alt="世界地図" draggable="false" />
+        <img src="map-ja.webp" alt="Bản đồ thế giới" draggable="false" />
         <div id="marker"></div>
       </div>
-      <button id="expand" title="地図を拡大 (M)">⤢</button>
+      <button id="expand" title="Phóng to bản đồ (M)">⤢</button>
     </section>
 
     <nav id="nations"></nav>
     <section id="cavebar" class="panel">
       <b id="caveName"></b>
       <span>Bay bằng W A S D · lùi ra cửa hoặc bấm X để ra ngoài</span>
-      <button id="sanctuary" hidden>蓮台 (I)</button>
+      <button id="sanctuary" hidden>Đài sen (I)</button>
       <button id="leaveCave">Ra ngoài (X)</button>
     </section>
     <script type="module" src="/src/main.js"></script>
