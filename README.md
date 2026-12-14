@@ -150,6 +150,9 @@ Khi bay sát đất (dưới khoảng 80 đơn vị), bốn lớp đồ vật đ
   (`cGenPebbles`); khóm cỏ nến ven nước dùng mẫu cỏ nến anime (`cGenReed`).
 - **Bụi cỏ anime gần camera**: trong vòng 16 đơn vị quanh camera, bụi cỏ thường thay bằng 18 lá cong xòe hai tông
   xanh và hai cọng bông cỏ hạt kem (`cGenGrass`), vẫn nhận màu theo vùng.
+- **Ruộng muối ven biển** (`src/saltfields.js`): trên dải bờ phẳng sát biển, lưới ô ruộng có bờ đất, ô nước chạt xanh
+  xen ô muối trắng có vệt cào; đống muối hình nón xếp hàng trên bờ, lán tranh chứa bao muối, thúng muối, cào gỗ;
+  diêm dân đội nón lá cào muối qua lại và người gánh hai thúng muối đi dọc bờ ruộng. Cỏ không mọc trong ô ruộng.
 
 Bờ nước, núi cao, ven sông, đầm lầy dùng chung khung `src/scatter.js` (rải theo ô quanh camera, dựng dần trong 2,5 ms mỗi khung hình) và
 mẫu Blender `public/models/shore.glb` (`tools/blender/shore.py`).

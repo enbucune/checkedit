@@ -162,7 +162,7 @@ export class GroundCover {
     const push = (type, x, y, z, s, color, random = rnd) => {
       dummy.position.set(x, y, z);
       dummy.rotation.set(0, random() * Math.PI * 2, 0);
-      if (this.inStream?.(x, z)) return;
+      if (this.inStream?.(x, z) || this.avoid?.(x, z)) return;
       dummy.scale.setScalar(s);
       dummy.updateMatrix();
       const list = (by[type] ||= { m: [], c: [] });
