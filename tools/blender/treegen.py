@@ -796,13 +796,30 @@ def shelf_stump():
     return a
 
 
+def pebbles():
+    """Cụm sỏi cuội anime: 5 viên tròn nhẵn dẹt xếp chụm, màu xám kem chênh nhau, một vệt rêu, vài cọng cỏ."""
+    a = Asset('cGenPebbles')
+    rng = Random(163)
+    for i, (x, z, r, h) in enumerate([(0, 0, .13, .07), (.16, .05, .09, .05), (-.12, .09, .08, .045), (.05, -.14, .07, .04), (-.1, -.1, .055, .035)]):
+        col = [0xe2ddd2, 0xcfc8bc, 0xd8d2c8, 0xbfb8ac, 0xe8e4da][i]
+        a.ico(1, col, T(x, h * .55, z) @ R(ry=rng.uniform(0, TAU)) @ S(r, h, r * rng.uniform(.75, .95)), sub=2)
+    puff(a, rng, (-.02, .102, .01), (.07, .022, .05), 0x76b03e, sub=1, lumps=.3)
+    for i in range(4):
+        ang = rng.uniform(0, TAU); d = rng.uniform(.18, .24)
+        x, z = cos(ang) * d, sin(ang) * d
+        for j in range(3):
+            b = ang + rng.uniform(-.8, .8); h = rng.uniform(.06, .12)
+            a.surface(lambda u, v, x=x, z=z, b=b, h=h: (x + cos(b) * .03 * u * u + (v - .5) * .015 * (1 - u) * -sin(b), h * u, z + sin(b) * .03 * u * u + (v - .5) * .015 * (1 - u) * cos(b)), 3, 1, rng.choice([0x7aa040, 0x8cb84a]), smooth=False)
+    return a
+
+
 BUILDERS = {'cGenBroad': broad, 'cGenMaple': maple, 'cGenBlossom': blossom, 'cGenPine': pine, 'cGenSnowPine': snow_pine,
             'cGenPalm': coconut, 'cGenBirch': birch, 'cGenWillow': willow,
             'cGenBush': bush, 'cGenAzalea': azalea, 'cGenFlowers': flower_patch,
             'cGenGrain': grain, 'cGenVeg': cabbage,
             'cGenBamboo': bamboo, 'cGenCypress': cypress,
             'cGenRock': mossy_rock, 'cGenRockBare': lambda: mossy_rock('cGenRockBare', False), 'cGenRockSnow': lambda: mossy_rock('cGenRockSnow', False, True), 'cGenCactus': saguaro, 'cGenReed': reeds,
-            'cGenFern': fern, 'cGenShroom': toadstools, 'cGenIris': iris, 'cGenAgave': agave, 'cGenLog': nurse_log, 'cGenStump': shelf_stump,
+            'cGenFern': fern, 'cGenShroom': toadstools, 'cGenIris': iris, 'cGenAgave': agave, 'cGenLog': nurse_log, 'cGenStump': shelf_stump, 'cGenPebbles': pebbles,
             'cGenApple': lambda: fruit_tree('cGenApple', (0x3f7a30, 0x5f9c3c, 0x8cc450), 0xe8382e, 71),
             'cGenOrange': lambda: fruit_tree('cGenOrange', (0x24603a, 0x357a44, 0x5a9e50), 0xff9426, 73),
             'cGenPeach': lambda: fruit_tree('cGenPeach', (0x4f8a3a, 0x72a848, 0x9cc860), 0xffa0a8, 79)}

@@ -146,6 +146,8 @@ Khi bay sát đất (dưới khoảng 80 đơn vị), bốn lớp đồ vật đ
   nấm kệ cam chìa ngang, nấm mũ đỏ, dương xỉ con và một cây non mọc lên từ gỗ (`cGenLog`).
 - **Gốc cây nấm kệ anime**: gần camera dưới tán rừng, rễ bạnh xòe, vỏ rãnh dọc, mặt cắt vòng năm, nấm kệ kem - cam
   tầng tầng quanh sườn, rêu một bên, chồi non trên mặt cắt và nấm nhỏ dưới chân (`cGenStump`).
+- **Sỏi cuội và cỏ nến gần camera**: viên sỏi đơn thay bằng cụm 5 viên cuội tròn nhẵn có vệt rêu và cọng cỏ
+  (`cGenPebbles`); khóm cỏ nến ven nước dùng mẫu cỏ nến anime (`cGenReed`).
 
 Bờ nước, núi cao, ven sông, đầm lầy dùng chung khung `src/scatter.js` (rải theo ô quanh camera, dựng dần trong 2,5 ms mỗi khung hình) và
 mẫu Blender `public/models/shore.glb` (`tools/blender/shore.py`).
