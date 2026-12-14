@@ -142,6 +142,9 @@ Khi bay sát đất (dưới khoảng 80 đơn vị), bốn lớp đồ vật đ
   thẳng có lối đi giữa, xen bông nhỏ và nụ xanh; hoa quay mặt theo mặt trời theo giờ (sáng hướng đông, chiều hướng
   tây, đêm cúi gục), ong và bướm bay quanh, cô gái đội mũ rơm xách giỏ đi dọc lối, hàng rào gỗ, ghế, bù nhìn, giỏ hạt.
 
+- **Khúc gỗ mục anime**: gần camera dưới tán rừng, thân đổ vỏ nâu có rãnh, mặt cắt vòng năm, đệm rêu trên lưng,
+  nấm kệ cam chìa ngang, nấm mũ đỏ, dương xỉ con và một cây non mọc lên từ gỗ (`cGenLog`).
+
 Bờ nước, núi cao, ven sông, đầm lầy dùng chung khung `src/scatter.js` (rải theo ô quanh camera, dựng dần trong 2,5 ms mỗi khung hình) và
 mẫu Blender `public/models/shore.glb` (`tools/blender/shore.py`).
 

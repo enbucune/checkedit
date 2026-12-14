@@ -706,13 +706,58 @@ def agave():
             a.lathe([(.001, 0), (.005, .006), (.001, .028)], 0x8a5a34, M=T(*axis(1.0)), seg=4)
     return a
 
+def nurse_log():
+    """Khúc gỗ mục anime: thân đổ vỏ nâu có rãnh, mặt cắt vòng năm, đệm rêu phồng trên lưng,
+    nấm kệ cam bám sườn, nấm nhỏ, dương xỉ con và một cây non mọc lên từ gỗ."""
+    a = Asset('cGenLog')
+    rng = Random(131)
+    L, RAD = 1.5, .17
+    pts = [(-L / 2 + L * k / 6, RAD + .01 + .015 * sin(k * 1.3), .02 * sin(k * 2.1)) for k in range(7)]
+    a.tube(pts, [RAD, RAD * 1.02, RAD * .98, RAD * 1.0, RAD * .97, RAD * .99, RAD * .95], 0x7a5236, rseg=10, smooth=True)
+    for i in range(10):  # rãnh vỏ dọc thân
+        ang = TAU * i / 10 + rng.uniform(-.1, .1)
+        y, z = RAD + .01 + sin(ang) * RAD * 1.02, cos(ang) * RAD * 1.02
+        a.tube([(-L / 2 + .1, y, z), (L / 2 - .1, y + rng.uniform(-.02, .02), z)], [.012, .012], 0x5a3a26, rseg=4, smooth=False)
+    for sx in (-1, 1):  # mặt cắt vòng năm
+        x = sx * (L / 2 + .005)
+        for k, (r, col) in enumerate([(RAD * .98, 0x5a3a26), (RAD * .86, 0xe0b880), (RAD * .62, 0xc89a62), (RAD * .36, 0xe0b880), (RAD * .14, 0xb08050)]):
+            a.cyl(r, r, .012 + k * .002, col, T(x + sx * k * .002, RAD + .01, 0) @ R(rz=pi / 2), seg=12, smooth=True)
+    for i in range(6):  # đệm rêu trên lưng
+        x = -L / 2 + .18 + i * .22 + rng.uniform(-.04, .04)
+        puff(a, rng, (x, 2 * RAD + .02, rng.uniform(-.04, .04)), (.15, .06, .13), rng.choice([0x5f9a34, 0x76b03e, 0x8cc24a]), sub=2, lumps=.3)
+    for i in range(5):  # nấm kệ cam bám sườn
+        x = -L / 2 + .2 + i * .27
+        side = 1 if i % 2 else -1
+        for k in range(2):
+            a.lathe([(.001, 0), (.095 - k * .025, .005), (.085 - k * .025, .022), (.001, .028)], 0xf09a3a if k == 0 else 0xf8c060,
+                    M=T(x + k * .05, RAD * 1.1 - k * .08, side * (RAD * .92)), seg=8)
+    for x, z in [(.35, .12), (.42, .16), (-.3, -.14)]:  # nấm nhỏ mũ đỏ chân trắng
+        a.tube([(x, 2 * RAD, z), (x, 2 * RAD + .07, z)], [.012, .01], 0xf4eee0, rseg=5, smooth=False)
+        a.lathe([(.001, 0), (.04, .005), (.032, .03), (.001, .04)], 0xe84a3a, M=T(x, 2 * RAD + .065, z), seg=8)
+    for x in (-.5, .1):  # dương xỉ con
+        for j in range(5):
+            ang = TAU * j / 5 + rng.uniform(-.2, .2)
+            d = Vector((cos(ang), 0, sin(ang)))
+            sv = Vector((-d.z, 0, d.x))
+            base = Vector((x, 2 * RAD + .03, 0))
+            def frond(u, v, d=d, sv=sv, base=base):
+                p = base + d * (.2 * u) + Vector((0, .16 * u - .14 * u * u, 0))
+                return tuple(p + sv * (v - .5) * .07 * sin(pi * min(1, u * .9 + .1)))
+            a.surface(frond, 5, 1, 0x4f9a3c, smooth=True)
+    # cây non mọc từ gỗ
+    a.tube([(-.15, 2 * RAD, .02), (-.13, 2 * RAD + .25, .03), (-.12, 2 * RAD + .45, .02)], [.016, .012, .008], 0x7a5a38, rseg=5, smooth=False)
+    for dx, dy, dz in [(0, .48, 0), (.06, .42, .04), (-.06, .4, -.03), (.02, .36, -.06)]:
+        puff(a, rng, (-.12 + dx, 2 * RAD + dy, .02 + dz), (.07, .05, .07), rng.choice([0x8cd050, 0x76b840]), sub=2, lumps=.3)
+    return a
+
+
 BUILDERS = {'cGenBroad': broad, 'cGenMaple': maple, 'cGenBlossom': blossom, 'cGenPine': pine, 'cGenSnowPine': snow_pine,
             'cGenPalm': coconut, 'cGenBirch': birch, 'cGenWillow': willow,
             'cGenBush': bush, 'cGenAzalea': azalea, 'cGenFlowers': flower_patch,
             'cGenGrain': grain, 'cGenVeg': cabbage,
             'cGenBamboo': bamboo, 'cGenCypress': cypress,
             'cGenRock': mossy_rock, 'cGenRockBare': lambda: mossy_rock('cGenRockBare', False), 'cGenRockSnow': lambda: mossy_rock('cGenRockSnow', False, True), 'cGenCactus': saguaro, 'cGenReed': reeds,
-            'cGenFern': fern, 'cGenShroom': toadstools, 'cGenIris': iris, 'cGenAgave': agave,
+            'cGenFern': fern, 'cGenShroom': toadstools, 'cGenIris': iris, 'cGenAgave': agave, 'cGenLog': nurse_log,
             'cGenApple': lambda: fruit_tree('cGenApple', (0x3f7a30, 0x5f9c3c, 0x8cc450), 0xe8382e, 71),
             'cGenOrange': lambda: fruit_tree('cGenOrange', (0x24603a, 0x357a44, 0x5a9e50), 0xff9426, 73),
             'cGenPeach': lambda: fruit_tree('cGenPeach', (0x4f8a3a, 0x72a848, 0x9cc860), 0xffa0a8, 79)}
