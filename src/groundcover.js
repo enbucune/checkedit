@@ -11,7 +11,7 @@ const DETAIL_RADIUS = 28;
 // gần camera đổi sang mẫu Blender chi tiết: bụi dựng trên khung TreeGen, khóm hoa dại anime
 const NEAR_SWAP = {
   bush: { radius: 42, pick: (x, z) => (((x * 7.3 + z * 3.1) & 3) === 0 ? 'azaleaGen' : 'bushGen') },
-  flower: { radius: 34, pick: () => 'flowerGen' },
+  flower: { radius: 9, pick: () => 'flowerGen' }, // xa hơn thân hoa mảnh bị viền nét phủ đen
   grain: { radius: 26, pick: () => 'grainGen' },
   veg: { radius: 30, pick: () => 'vegGen' },
   reed: { radius: 34, pick: () => 'reedGen' },
