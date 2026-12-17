@@ -126,6 +126,22 @@ body[data-workspace=animation] .tab[data-tab="edit"]>details:is(:has(#handCard),
   // ---------- Thanh trên: tên rõ nghĩa (RC21.68: bỏ nút GPT dựng cảnh) ----------
   const up = document.querySelector('label[for="upload"]');
   if (up) { up.textContent = '📂 Mở project'; up.title = 'Mở file project .json đã tải về'; }
+  // RC21.77 · Tạo project mới: cảnh trống 10 giây có 1 nhân vật A đứng giữa sân. Giữ nguyên kho nhân vật / bối cảnh / thư viện đòn.
+  if (up && !$('newProject')) {
+    const nb = el('button', { type: 'button', id: 'newProject', className: $('download')?.className || '', textContent: '＋ Project mới', title: 'Tạo cảnh mới trống (Ctrl+Z để quay lại cảnh cũ)' });
+    nb.onclick = () => {
+      if (!window.ams?.run) return;
+      if (!confirm('Tạo project mới trống?\n\nCảnh đang làm sẽ được thay bằng cảnh mới. Muốn giữ cảnh cũ thì bấm Huỷ rồi "⬇ Tải project" trước.\n(Lỡ tay vẫn bấm Ctrl+Z để quay lại được.)')) return;
+      try {
+        const r = window.ams.run([{ op: 'reset', duration: 10 }, { op: 'character', id: 'A', name: 'A', position: [0, 0, 0], yaw: 0 }, { op: 'pose', actor: 'A', name: 'stand', at: 0 }]);
+        const bad = r.find(x => !x.ok);
+        if (bad) throw Error(bad.error || 'lệnh lỗi');
+        E.seek(0);
+        status('Đã tạo project mới · 10 giây, nhân vật A · Ctrl+Z để quay lại cảnh cũ');
+      } catch (e) { status('Không tạo được project mới: ' + e.message); }
+    };
+    up.before(nb);
+  }
   const dl = $('download');
   if (dl) { dl.textContent = '⬇ Tải project'; dl.title = 'Tải file project .json về máy (khác với ◆ Ghi key: ghi tư thế vào timeline)'; }
 

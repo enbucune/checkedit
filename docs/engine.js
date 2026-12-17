@@ -1798,4 +1798,8 @@ globalThis.__amsEdit=Object.defineProperties(globalThis.__amsEdit||{},Object.get
   keys=keys.filter(x=>frameOf(x[0])!==frameOf(t));keys.push(k);keys.sort((a,b)=>a[0]-b[0]);if(id===r.edit)project.cameraKeys=keys;else c.keys=keys;afterEdit('Đã ghi key '+c.name+' · '+t.toFixed(2)+' s');return true},camBoxInfo:()=>{camBoxesShow();let r=[...camBoxMap].map(([id,b])=>({id,visible:b.g.visible,pos:b.g.position.toArray().map(v=>+v.toFixed(2)),label:b.name}));let shown=camBoxes.visible;camBoxes.visible=false;return {shown,boxes:r}},rigSwap:id=>{if(camDraft){$('status').textContent='Ghi key K hoặc bỏ chỉnh sửa camera đang dở trước';return false}return rigSwap(id)},set rigProgram(v){rigProgram=!!v;invalidate()},liveCam:(t=time)=>project?liveCamAt(project,t):null,viewNow:()=>viewState().slice(),
  mutate(fn,msg){if(!project||recording)return false;if(camDraft){$('status').textContent='Ghi key K hoặc bỏ chỉnh sửa camera đang dở trước';return false}snapshot();fn(project);afterEdit(msg);return true},
  setLoop(w){loopWin=w&&project?[Math.max(0,w[0]),Math.min(project.duration,w[1])]:null;if(loopWin&&(time<loopWin[0]||time>loopWin[1]))time=loopWin[0];invalidate()},
+ // RC21.77 · Thanh trượt tư thế trung gian (tween-ui.js): 1 lần hoàn tác cho cả lần kéo, cập nhật hình ngay khi kéo.
+ tweenBegin(){if(!project||recording)return false;if(draft.size||camDraft){$('status').textContent='Ghi key K hoặc bỏ chỉnh sửa đang dở trước';return false}playing=false;snapshot();return true},
+ tweenLive(fn){if(!project)return;fn(project);revision++;invalidate()},
+ tweenEnd(msg){if(project)afterEdit(msg)},
 }));
