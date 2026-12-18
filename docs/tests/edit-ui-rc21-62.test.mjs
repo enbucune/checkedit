@@ -20,7 +20,7 @@ test('engine có cầu nối getter sống + vòng lặp nhịp trong vòng phá
 test('edit-ui: tự đổi chế độ, nút frame, lặp nhịp, ghi key, GPT', () => {
   let u=src('edit-ui.js');
   for(let id of ['editBar','framePrev','frameNext','beatLoop'])assert.ok(u.includes(`'${id}'`),id);assert.ok(!u.includes('gptBtn'),'RC21.68 bỏ nút GPT dựng cảnh');
-  assert.match(u,/\/\^\(wrist\|ankle\)\$\/\.test\(k\)\) return 'ik'/);
+  assert.match(src('edit-mode.js'),/\/\^\(wrist\|ankle\)\$\/\.test\(k\)\) return 'ik'/);assert.match(u,/import \{wantMode, kindOf\} from '\.\/edit-mode\.js'/);
   assert.doesNotMatch(u,/picker/,'đã bỏ bảng nút khớp: chọn khớp trực tiếp trên nhân vật');
   assert.match(src('engine.js'),/function zoomAtCursor\(state,e,dy\)/);
   assert.match(u,/📂 Mở project/);assert.match(u,/⬇ Tải project/);

@@ -3,6 +3,7 @@
 // 2. Hàng phát: lùi / tới 1 frame, nhãn Key trước / Key sau, "🔁 Lặp nhịp này" (lặp ±0,5 s quanh mốc, 0,5×).
 // 3. (RC21.68: đã bỏ nút "GPT dựng cảnh"; Bảng JSON vẫn mở bằng nút { } JSON.)
 const E = globalThis.__amsEdit;
+import {wantMode, kindOf} from './edit-mode.js';
 const $ = id => document.getElementById(id);
 const el = (tag, props = {}, kids = []) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
 const status = t => { const s = $('status'); if (s) s.textContent = t; };
@@ -48,15 +49,6 @@ body[data-workspace=animation] .tab[data-tab="edit"]>details:is(:has(#handCard),
 
   // Chế độ người dùng tự chọn cho từng loại khớp (vd muốn xoay cổ tay thay vì IK) → nhớ trong phiên.
   const override = new Map();
-  const kindOf = n => n.replace(/^[LR]_/, '');
-  function wantMode(s, cur) {
-    if (!s || s.kind !== 'joint' || /^acc:/.test(s.name)) return null;
-    const k = kindOf(s.name);
-    if (override.has(k)) return override.get(k);
-    if (/^(wrist|ankle)$/.test(k)) return 'ik';
-    if (cur === 'ik' && /^(hips|spine|chest|neck|head|elbow|knee)$/.test(k)) return null; // IK cũng kéo được các khớp này
-    return 'rotate';
-  }
   let pointerDown = false, pending = null;
   addEventListener('pointerdown', () => { pointerDown = true; }, true);
   addEventListener('pointerup', () => { pointerDown = false; if (pending) { const f = pending; pending = null; setTimeout(f, 0); } }, true);
@@ -64,7 +56,7 @@ body[data-workspace=animation] .tab[data-tab="edit"]>details:is(:has(#handCard),
   E.onSelect = s => {
     if (!autoBox.checked || E.workspace !== 'animation') return;
     const cur = $('tool').value; if (cur !== 'rotate' && cur !== 'ik') return; // Camera / Di chuyển / Co giãn: để người dùng tự quyết
-    const m = wantMode(s, cur); if (!m || m === cur) return;
+    const m = wantMode(s, cur, override); if (!m || m === cur) return;
     const run = () => { if (E.selected === s) applyMode(m); };
     if (pointerDown) pending = run; else setTimeout(run, 0);
   };
