@@ -28,7 +28,7 @@ import {scopeFrames,removeScopedFrame,writeChannel,snapTime} from './editing.js'
 import * as T from 'three';
 import {TransformControls} from 'three/addons/controls/TransformControls.js';
 import {bodyCollide,collideOpts,objectPush} from './collide.js';
-import {flatCameraKeys,liveCamAt,rigCams,hasTerrain,APP_VERSION,Q,HAND_PRESETS,IDLE_STAND,IDLE_HANDS,presetAngles,presetChannels,isPresetTrack,fingerJoints,sample,migrate,validate,optimize,stringifyProject,actorTracks,footLock,livePinLock,fullReport,RIG,objectName,easeValue,attachAt,fk,solveHinge,evalPose,evalLocal,V,propTransform,jointLimit,cameraLens,sampleCamera,lensToFov,DEFAULT_LENS,OFFSET,parseAccJoint,charHasAccJoint,objHasBone,evalAccessories,evalObjectBones,shoulderTwist as coreShoulderTwist,twistLimitOf} from './core.js';
+import {flatCameraKeys,liveCamAt,rigCams,hasTerrain,APP_VERSION,Q,HAND_PRESETS,IDLE_STAND,IDLE_HANDS,presetAngles,presetChannels,isPresetTrack,fingerJoints,sample,migrate,validate,optimize,stringifyProject,actorTracks,footLock,livePinLock,fullReport,RIG,objectName,easeValue,attachAt,fk,solveHinge,evalPose,evalLocal,V,propTransform,jointLimit,cameraLens,sampleCamera,lensToFov,DEFAULT_LENS,OFFSET,parseAccJoint,charHasAccJoint,objHasBone,evalAccessories,evalObjectBones,shoulderTwist as coreShoulderTwist,twistLimitOf,twistSpec,wrapDeg} from './core.js';
 import {framingReport} from './framing.js';
 import {makeBVH,makeGLB,makeFlowPack,zipStore,poseKeypoints,drawOpenPose,cameraAt,frameTimes,videoFrames} from './exporters.js';
 import {POSES,TOPVIEW_POSES,TOPVIEW_CATS,TOPVIEW_CREDIT,MOTIONS,listMotions,applyPose,mirrorPose,applyMotion,extractClip,moveKeys,captureKeys,pasteKeys,scaleRange,deleteFrames,addNote,makePrompt,runCommands,fixProjectLogic,catalog,inspect,bakeProject,addObject,removeCharacter,removeObject,duplicateObject,makeAiBrief,stringifyBrief,grabObject,equipObject,addEquippedProp,AUTO_GRIP_FRACTION,handOccupied,releaseObject,dropObject,snapToHand,propHolds,HOLD_JOINTS,newLibrary,normLibrary,libPut,mergeLibrary,capturePose,useLibMotion,PROP_SHAPES} from './library.js';
@@ -315,10 +315,10 @@ function jointNameOfGroup(g){if(jointNameCache.has(g))return jointNameCache.get(
 // đưa bắp tay tới cùng hướng (Euler Y = 0, như mọi dáng trong thư viện) và giới hạn (bắp tay ±95°, đùi ±60°, xem twistLimitOf trong core.js). Gần đường dang ngang (chữ T)
 // mốc này không xác định nên không kẹp ở đó.
 function shoulderTwist(q){return coreShoulderTwist(q.toArray())}
-function twistFixed(g,L){const tw=shoulderTwist(g.quaternion);if(tw===null||Math.abs(tw)<=L)return null;const over=tw-Math.sign(tw)*L,q=g.quaternion.clone().multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),-over*Math.PI/180)),e=new T.Euler().setFromQuaternion(q,g.rotation.order),r=g.rotation;
+function twistFixed(g,sp){const t0=shoulderTwist(g.quaternion);if(t0===null)return null;const tw=wrapDeg(t0-sp.c),L=sp.r;if(Math.abs(tw)<=L)return null;const over=tw-Math.sign(tw)*L,q=g.quaternion.clone().multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),-over*Math.PI/180)),e=new T.Euler().setFromQuaternion(q,g.rotation.order),r=g.rotation;
  for(const ax of ['x','y','z'])e[ax]+=Math.round((r[ax]-e[ax])/(2*Math.PI))*2*Math.PI;return {e,over:Math.abs(over)}}
 function jointFit(g){let n=jointNameOfGroup(g);if(!n)return null;let lim={};for(let ax of ['x','y','z'])lim[ax]=jointLimit(n,ax);if(!lim.x&&!lim.y&&!lim.z)return null;
- const tl=twistLimitOf(n),tf=tl!==null?twistFixed(g,tl):null,r=tf?tf.e:g.rotation,D=180/Math.PI,cands=[[r.x*D,r.y*D,r.z*D],[r.x*D+180,180-r.y*D,r.z*D+180]];
+ const sp=twistSpec(n),tf=sp?twistFixed(g,sp):null,r=tf?tf.e:g.rotation,D=180/Math.PI,cands=[[r.x*D,r.y*D,r.z*D],[r.x*D+180,180-r.y*D,r.z*D+180]];
  const fit=(v,l)=>{if(!l)return {v,bad:0};let w=((v+180)%360+360)%360-180,opts=[v,w,w-360,w+360].filter(c=>c>=l[0]-1e-6&&c<=l[1]+1e-6);if(opts.length)return {v:opts.reduce((a,b)=>Math.abs(b-v)<Math.abs(a-v)?b:a),bad:0};
   let dist=b=>Math.abs(((w-b+180)%360+360)%360-180),c=dist(l[0])<=dist(l[1])?l[0]:l[1];return {v:c,bad:dist(c)}};
  let best=null;for(let c of cands){let f=['x','y','z'].map((ax,k)=>fit(c[k],lim[ax])),bad=f.reduce((s,o)=>s+o.bad,0);if(!best||bad<best.bad-1e-9)best={f,bad}}
