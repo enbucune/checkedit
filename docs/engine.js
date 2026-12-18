@@ -1806,26 +1806,27 @@ for(let [id,dir] of [['prevKey',-1],['nextKey',1]]){let b=$(id),timer=null;if(!b
 // Bàn chân luôn giữ tại chỗ bằng IK chân. Kết quả là bản nháp như các thao tác IK khác: K để lưu.
 {
  const barScene=new T.Scene(),knobGeo=new T.SphereGeometry(.034,16,12),rodGeo=new T.CylinderGeometry(.011,.011,1,10),UP=new T.Vector3(0,1,0),bars={},
-  COLORS={shoulder:0x4fd1ff,hips:0xffa64d,back:0x7be07b},NAMES={shoulder:'Thanh vai',hips:'Thanh hông',back:'Thanh lưng'};
+  COLORS={shoulder:0x4fd1ff,hips:0xffa64d,back:0x7be07b,look:0xd98cff},NAMES={shoulder:'Thanh vai',hips:'Thanh hông',back:'Thanh lưng',look:'Hướng nhìn'};
  for(const [k,c] of Object.entries(COLORS)){const mat=new T.MeshBasicMaterial({color:c,depthTest:false,transparent:true,opacity:.92}),rod=new T.Mesh(rodGeo,new T.MeshBasicMaterial({color:c,depthTest:false,transparent:true,opacity:.55})),a=new T.Mesh(knobGeo,mat),b=new T.Mesh(knobGeo,mat);for(const o of [rod,a,b]){o.renderOrder=999;barScene.add(o)}bars[k]={rod,a,b,ends:null}}
  let barDrag=null,hoverKey='';
  const barActor=()=>{if(!project||recording||exporting||playing||$('tool').value!=='ik'||!$('ikBars')?.checked||!selected?.actor)return null;return actors.find(a=>a.spec.id===selected.actor)||null};
  function barEnds(a){scene.updateMatrixWorld(true);const j=a.joints,P=n=>worldPos(j[n]);if(['hips','spine','chest','neck','L_shoulder','R_shoulder','L_hip','R_hip'].some(n=>!j[n]))return null;
   const ls=P('L_shoulder'),rs=P('R_shoulder'),sc=ls.clone().add(rs).multiplyScalar(.5),sd=rs.clone().sub(ls).normalize(),
    hc=P('hips'),hd=P('R_hip').sub(P('L_hip')).normalize(),neck=P('neck'),fwd=new T.Vector3(0,0,1).applyQuaternion(j.hips.getWorldQuaternion(new T.Quaternion())),back=fwd.clone().multiplyScalar(-.16);
-  return {shoulder:[sc.clone().addScaledVector(sd,-.3),sc.clone().addScaledVector(sd,.3),sc],hips:[hc.clone().addScaledVector(hd,-.24),hc.clone().addScaledVector(hd,.24),hc],back:[hc.clone().add(back),neck.clone().add(back),hc]}}
+  let look=null;if(j.head){const hq=j.head.getWorldQuaternion(new T.Quaternion()),hcn=j.head.localToWorld(new T.Vector3(0,.07,0)),f=new T.Vector3(0,0,1).applyQuaternion(hq);look=[hcn,hcn.clone().addScaledVector(f,.45),hcn]}
+  return {look,shoulder:[sc.clone().addScaledVector(sd,-.3),sc.clone().addScaledVector(sd,.3),sc],hips:[hc.clone().addScaledVector(hd,-.24),hc.clone().addScaledVector(hd,.24),hc],back:[hc.clone().add(back),neck.clone().add(back),hc]}}
  function placeRod(rod,p,q){const d=q.clone().sub(p),len=d.length();rod.position.copy(p).addScaledVector(d,.5);rod.scale.set(1,Math.max(len,1e-4),1);if(len>1e-6)rod.quaternion.setFromUnitVectors(UP,d.divideScalar(len))}
- function renderBars(){const a=barActor();if(!a)return;const e=barEnds(a);if(!e)return;for(const [k,b] of Object.entries(bars)){b.ends=e[k];placeRod(b.rod,e[k][0],e[k][1]);b.a.position.copy(e[k][0]);b.b.position.copy(e[k][1]);for(const [m,end] of [[b.a,'a'],[b.b,'b']])m.scale.setScalar(hoverKey===k+end||barDrag?.key===k+end?1.45:1)}
+ function renderBars(){const a=barActor();if(!a)return;const e=barEnds(a);if(!e)return;for(const [k,b] of Object.entries(bars)){b.ends=e[k];for(const o of [b.rod,b.a,b.b])o.visible=!!e[k];if(!e[k])continue;placeRod(b.rod,e[k][0],e[k][1]);b.a.position.copy(e[k][0]);b.b.position.copy(e[k][1]);for(const [m,end] of [[b.a,'a'],[b.b,'b']])m.scale.setScalar(k==='look'&&end==='a'?.45:hoverKey===k+end||barDrag?.key===k+end?1.45:1)}
   const old=renderer.autoClear;renderer.autoClear=false;renderer.clearDepth();renderer.render(barScene,camera);renderer.autoClear=old}
  const _renderGizmo=renderGizmo;renderGizmo=function(){_renderGizmo();renderBars()};
  function pickBar(e){const a=barActor();if(!a)return null;const e3=barEnds(a);if(!e3)return null;const r=canvas.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top;let best=null,bd=16;
-  for(const [k,ends] of Object.entries(e3))for(const [i,end] of [[0,'a'],[1,'b']]){const v=ends[i].clone().project(camera);if(v.z>1||v.z<-1)continue;const d=Math.hypot((v.x+1)/2*r.width-mx,(1-v.y)/2*r.height-my);if(d<bd){bd=d;best={a,kind:k,end,key:k+end,knob:ends[i].clone(),center:ends[2].clone()}}}return best}
+  for(const [k,ends] of Object.entries(e3))if(ends)for(const [i,end] of [[0,'a'],[1,'b']]){if(k==='look'&&i===0)continue;const v=ends[i].clone().project(camera);if(v.z>1||v.z<-1)continue;const d=Math.hypot((v.x+1)/2*r.width-mx,(1-v.y)/2*r.height-my);if(d<bd){bd=d;best={a,kind:k,end,key:k+end,knob:ends[i].clone(),center:ends[2].clone()}}}return best}
  function keepFeet(a,feet){const j=a.joints;for(const f of feet){const s=f.side;if(['_ankle','_knee','_hip'].some(x=>pins.has(a.spec.id+'|'+s+x)))continue;const upper=j[s+'_hip'],mid=j[s+'_knee'],end=j[s+'_ankle'],dir=f.pos.clone().sub(worldPos(upper)).normalize(),bend=worldPos(mid).sub(worldPos(upper));bend.addScaledVector(dir,-bend.dot(dir));if(bend.length()<.02){bend.set(0,0,1).applyQuaternion(j.hips.getWorldQuaternion(new T.Quaternion()));bend.addScaledVector(dir,-bend.dot(dir))}
    solveIK({upper,mid,end,one:false,bend:bend.normalize(),initialDirection:dir},f.pos);end.quaternion.copy(end.parent.getWorldQuaternion(new T.Quaternion()).invert().multiply(f.q));clampJoint(end);end.updateWorldMatrix(false,true)}}
  function startBar(e){const h=pickBar(e);if(!h)return false;const a=h.a,j=a.joints,nodes=[a.root,...Object.values(j)],plane=new T.Plane().setFromNormalAndCoplanarPoint(camera.getWorldDirection(new T.Vector3()),h.knob),hit=cursorRay(e).intersectPlane(plane,new T.Vector3());if(!hit)return false;
   playing=false;const up=(h.kind==='shoulder'?worldPos(j.neck).sub(worldPos(j.spine)):worldPos(j.spine).sub(worldPos(j.hips))).normalize(),fw=new T.Vector3(0,0,1).applyQuaternion(j.hips.getWorldQuaternion(new T.Quaternion()));fw.addScaledVector(up,-fw.dot(up));if(fw.lengthSq()<1e-8)fw.set(0,0,1);fw.normalize();
   barDrag={...h,sx:e.clientX,sy:e.clientY,up,fw,plane,offset:h.knob.clone().sub(hit),base:new Map(nodes.map(g=>[g,{p:g.position.clone(),r:g.rotation.clone()}])),feet:['L','R'].map(side=>({side,pos:worldPos(j[side+'_ankle']),q:j[side+'_ankle'].getWorldQuaternion(new T.Quaternion())}))};
-  $('status').textContent=`${NAMES[h.kind]} · ${h.kind==='back'?(h.end==='b'?'kéo để cúi / ngửa / nghiêng người':'kéo để hạ / nâng hông, chân giữ tại chỗ'):'kéo ngang để vặn, kéo dọc để nghiêng'}`;invalidate();return true}
+  $('status').textContent=`${NAMES[h.kind]} · ${h.kind==='look'?'kéo chấm tím để đổi hướng nhìn của đầu (cổ + đầu xoay theo)':h.kind==='back'?(h.end==='b'?'kéo để cúi / ngửa / nghiêng người':'kéo để hạ / nâng hông, chân giữ tại chỗ'):'kéo ngang để vặn, kéo dọc để nghiêng'}`;invalidate();return true}
  function moveBar(e){const d=barDrag,a=d.a,j=a.joints,hit=cursorRay(e).intersectPlane(d.plane,new T.Vector3());if(!hit)return;const goal=hit.add(d.offset),locked=n=>pins.has(a.spec.id+'|'+n);
   for(const [g,v] of d.base){g.position.copy(v.p);g.rotation.copy(v.r)}scene.updateMatrixWorld(true);
   const turn=(pivot,parts)=>{const v0=d.knob.clone().sub(pivot),v1=goal.clone().sub(pivot);if(v0.lengthSq()<1e-8||v1.lengthSq()<1e-8)return;v0.normalize();v1.normalize();for(const [n,f] of parts){const g=j[n];if(g&&!locked(n))rotateToward(g,v0,v1,f)}};
@@ -1835,12 +1836,24 @@ for(let [id,dir] of [['prevKey',-1],['nextKey',1]]){let b=$(id),timer=null;if(!b
    const q=barTurn(d,e),parts=d.kind==='shoulder'?[['spine',.4],['chest',.6]]:[['hips',1],['spine',-.5]];
    for(const [n,f] of parts)if(j[n]&&!locked(n))applyTurn(j[n],f<0?q.clone().invert():q,Math.abs(f));
    const deg=v=>Math.round(v/rad);info=`${d.kind==='shoulder'?'vai':'hông'} · vặn ${deg(d.yaw)}° · nghiêng ${deg(d.tilt)}°`}
+  else if(d.kind==='look'){info=lookAtGoal(a,goal,locked)}
   else if(d.end==='b'){turn(d.center,[['hips',.45],['spine',.25],['chest',.3]]);info='cúi / ngửa người'}
   else if(!locked('hips')){const w=a.root.getWorldPosition(new T.Vector3()).add(goal.clone().sub(d.knob));a.root.position.copy(a.root.parent?a.root.parent.worldToLocal(w):w);a.root.updateWorldMatrix(false,true);info='hạ / nâng hông'}
-  scene.updateMatrixWorld(true);keepFeet(a,d.feet);scene.updateMatrixWorld(true);
+  scene.updateMatrixWorld(true);if(d.kind!=='look'){keepFeet(a,d.feet);scene.updateMatrixWorld(true)}
   for(const [g,v] of d.base)if(draft.has(g)||!g.position.equals(v.p)||!sameRot(g.rotation,v.r))rememberNode(g);
   const miss=Math.max(...d.feet.map(f=>worldPos(j[f.side+'_ankle']).distanceTo(f.pos)));
+  if(d.kind==='look'){$('status').textContent=`IK · ${a.spec.id} · ${info} · K để lưu`;invalidate();return}
   $('status').textContent=`IK · ${a.spec.id} · ${info}${miss>.01?` · chân không với tới (lệch ${(miss*100).toFixed(1)} cm)`:' · chân giữ tại chỗ'} · K để lưu`;invalidate()}
+ // Hướng nhìn: cổ 40% + đầu 60%. Vặn trái/phải quanh trục thân trước, rồi gật / ngửa quanh trục ngang của đầu, nên đầu không bị nghiêng lệch (roll).
+ function lookAtGoal(a,goal,locked){const j=a.joints,parts=[['neck',.4],['head',.6]].filter(([n])=>j[n]&&!locked(n)),fwd=()=>new T.Vector3(0,0,1).applyQuaternion(j.head.getWorldQuaternion(new T.Quaternion())),center=()=>j.head.localToWorld(new T.Vector3(0,.07,0));
+  if(!parts.length)return 'cổ và đầu đang bị khoá';const tot=parts.reduce((s,[,f])=>s+f,0);
+  for(let it=0;it<4;it++){scene.updateMatrixWorld(true);const up=worldPos(j.neck).sub(worldPos(j.chest)).normalize(),want=goal.clone().sub(center());if(want.lengthSq()<1e-6)break;want.normalize();
+   const f0=fwd(),pa=f0.clone().addScaledVector(up,-f0.dot(up)),pb=want.clone().addScaledVector(up,-want.dot(up));
+   if(pa.lengthSq()>1e-6&&pb.lengthSq()>1e-6){pa.normalize();pb.normalize();const yaw=Math.atan2(new T.Vector3().crossVectors(pa,pb).dot(up),pa.dot(pb));for(const [n,f] of parts)applyTurn(j[n],new T.Quaternion().setFromAxisAngle(up,yaw),f/tot)}
+   scene.updateMatrixWorld(true);const f1=fwd(),w2=goal.clone().sub(center()).normalize(),ax=new T.Vector3().crossVectors(f1,w2),sn=ax.length();
+   if(sn>1e-6){const pitch=Math.atan2(sn,f1.dot(w2));ax.divideScalar(sn);for(const [n,f] of parts)applyTurn(j[n],new T.Quaternion().setFromAxisAngle(ax,pitch),f/tot)}}
+  scene.updateMatrixWorld(true);const err=fwd().angleTo(goal.clone().sub(center()).normalize())/rad;
+  return 'hướng nhìn của đầu'+(err>3?` · chạm giới hạn cổ (lệch ${err.toFixed(0)}°)`:'')}
  // Xoay một khớp theo quaternion thế giới q (lấy phần f), giữ góc Euler liền mạch rồi kẹp giới hạn.
  function applyTurn(g,q,f){const dq=new T.Quaternion().slerp(q,f),before=g.rotation.clone(),w=g.getWorldQuaternion(new T.Quaternion()),pq=g.parent.getWorldQuaternion(new T.Quaternion());g.quaternion.copy(pq.invert().multiply(dq).multiply(w));const next=g.rotation.clone();for(const ax of ['x','y','z'])next[ax]+=Math.round((before[ax]-next[ax])/(2*Math.PI))*2*Math.PI;g.rotation.copy(next);g.updateWorldMatrix(false,true);clampJoint(g)}
  // Chuột → góc vặn (ngang) và nghiêng (dọc). Chiều được chọn để đầu thanh đang nắm đi theo chuột trên màn hình.
@@ -1855,7 +1868,7 @@ for(let [id,dir] of [['prevKey',-1],['nextKey',1]]){let b=$(id),timer=null;if(!b
  canvas.onpointermove=e=>{if(barDrag){moveBar(e);return}_move(e);if(!drag){const h=pickBar(e),k=h?.key||'';if(k!==hoverKey){hoverKey=k;canvas.style.cursor=k?'grab':'';invalidate()}}};
  canvas.onpointerup=canvas.onpointercancel=e=>{if(barDrag){barDrag=null;invalidate()}_up(e)};
  $('ikBars')?.addEventListener('change',()=>{invalidate();$('ikBars').blur()});
- Object.assign(window.ams||(window.ams={}),{bodyBars:{ends:()=>{const a=barActor();return a?barEnds(a):null},pick:pickBar}});
+ Object.assign(window.ams||(window.ams={}),{bodyBars:{ends:()=>{const a=barActor();return a?barEnds(a):null},pick:pickBar,lookAt:(id,p)=>{const a=actors.find(x=>x.spec.id===id);if(!a)return null;const r=lookAtGoal(a,new T.Vector3(...p),n=>pins.has(id+'|'+n));for(const n of ['neck','head'])rememberNode(a.joints[n]);invalidate();return r}}});
 }
 if(project)draw();
 /* RC21.62 · Cầu nối cho edit-ui.js (thanh "Đang chỉnh", bước frame, Lặp nhịp này). Chỉ đọc trạng thái + gọi lại hàm có sẵn. */

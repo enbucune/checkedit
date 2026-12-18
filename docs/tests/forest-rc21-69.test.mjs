@@ -1,7 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync, statSync } from 'node:fs';
-import { FOREST_SKIES, FOREST_GROUNDS, groundHeight, FLAT, isForest } from '../3d/forest.js';
+import { registerHooks } from 'node:module';
+// forest.js chỉ dùng three trong hàm dựng cảnh (trình duyệt nạp qua importmap); test chỉ cần hằng số + groundHeight.
+registerHooks({ resolve(specifier, context, nextResolve) { if (specifier === 'three') return { url: 'data:text/javascript,export {}', shortCircuit: true }; return nextResolve(specifier, context); } });
+const { FOREST_SKIES, FOREST_GROUNDS, groundHeight, FLAT, isForest } = await import('../3d/forest.js');
 import { LIGHTINGS, runCommands } from '../library.js';
 import { SCENE_PRESETS, newScene } from '../scene-presets.js';
 

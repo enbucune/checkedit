@@ -3,12 +3,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {execFileSync} from 'node:child_process';
+import {fileURLToPath} from 'node:url';
 import {validate,propTransform,fullReport} from '../core.js';
 import {runCommands,catalog,LIGHTINGS,WORLDS} from '../library.js';
 import {buildWorld} from '../studio-production.js';
 const dir=new URL('../',import.meta.url),src=f=>fs.readFileSync(new URL(f,dir),'utf8');
 const tmp=fs.mkdtempSync('/tmp/ams-scenery-');
-const cli=(...a)=>{try{return {code:0,out:execFileSync('node',[new URL('ams-cli.mjs',dir).pathname,...a],{encoding:'utf8'})}}catch(e){return {code:e.status,out:String(e.stdout)}}};
+const cli=(...a)=>{try{return {code:0,out:execFileSync('node',[fileURLToPath(new URL('ams-cli.mjs',dir)),...a],{encoding:'utf8'})}}catch(e){return {code:e.status,out:String(e.stdout)}}};
 const build=cmds=>{let f=tmp+'/c'+Math.random().toString(36).slice(2)+'.json',o=f.replace('.json','-out.json');fs.writeFileSync(f,JSON.stringify(cmds));cli('build',f,o);return o};
 
 test('lighting: ghi studio.lighting, từ chối giá trị lạ, giữ các trường studio khác',()=>{
