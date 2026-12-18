@@ -815,7 +815,9 @@
                   "hips",
                   "spine",
                   "L_shoulder",
-                  "R_shoulder"
+                  "R_shoulder",
+                  "L_toe",
+                  "R_toe"
                 ]
               },
               "t": {

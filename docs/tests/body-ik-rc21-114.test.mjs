@@ -9,5 +9,5 @@ const unchanged=(a,b,ts)=>{for(let t of ts){let x=fk(evalLocal(a,'A',t)),y=fk(ev
 {let g=readGoal(p,'A','spine',1),hips=fk(evalLocal(p,'A',1)).pos.hips;g.target=V.add(g.target,[0,-.01,.1]);let r=setPrecisionGoal(p,'A','spine',1,g);assert(r.error<.015,`spine error ${r.error}`);let a=fk(evalLocal(r.project,'A',1)),lr=evalLocal(r.project,'A',1).rot;assert(lr.spine[0]>3&&Math.abs(lr.spine[0]-lr.chest[0])<1,'even forward curl, no S-bend');assert(V.len(V.sub(a.pos.hips,hips))<1e-9,'hips must stay');unchanged(p,r.project,[0,4]);assert.deepEqual(validate(r.project).errors,[])}
 // Vai: nhún vai trái 3 cm, giữ cổ tay tại chỗ.
 {let g=readGoal(p,'A','L_shoulder',1),before=fk(evalLocal(p,'A',1));g.target=V.add(g.target,[0,.03,0]);let r=setPrecisionGoal(p,'A','L_shoulder',1,g,{keepHands:true});assert(r.error<.01,`shoulder error ${r.error}`);let a=fk(evalLocal(r.project,'A',1));assert(V.len(V.sub(a.pos.L_wrist,before.pos.L_wrist))<.01,'wrist held');assert(V.len(V.sub(a.pos.R_shoulder,before.pos.R_shoulder))<1e-9,'other shoulder untouched');unchanged(p,r.project,[0,4])}
-assert.equal(IK_GOAL_JOINTS.length,8);
+assert.equal(IK_GOAL_JOINTS.length,10);
 console.log('PASS body IK: hips (root+feet hold), spine (even curl, no S-bend), shoulder (clavicle + hand hold), key-local, roundtrip');
