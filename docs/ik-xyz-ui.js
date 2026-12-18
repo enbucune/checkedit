@@ -1,5 +1,5 @@
 // RC21.77 · Hộp "IK X Y Z" nổi trên khung 3D (Animation Studio).
-// - Khoá trục khi kéo chấm IK: Tự do / X / Y / Z (engine.js lockHit đọc globalThis.__amsIKAxis).
+// - Khoá trục khi kéo chấm IK: Tự do / X / Y / Z, chọn được 2 trục cùng lúc (mặt phẳng) (engine.js lockHit đọc globalThis.__amsIKAxis).
 // - Cổ tay / cổ chân: ô X Y Z (cm, toạ độ thế giới, sàn = Y 0). Đổi một ô thì chỉ trục đó đổi, hai trục kia giữ nguyên.
 // - Khớp khác (hông, vai, thân, cổ, đầu, khuỷu, gối): ô Xoay X Y Z (độ), nút − / +, kéo chuột trên chữ ⟲X ⟲Y ⟲Z.
 //   Ghi qua nút "Áp dụng IK tại key này" có sẵn (thẻ IK chính xác), nên giữ hướng bàn tay/chân, giới hạn khớp và Ctrl+Z.
@@ -21,7 +21,7 @@ function build() {
   if (!host || $('ikXyz')) return null;
   const box = document.createElement('div'); box.id = 'ikXyz'; box.hidden = true;
   box.innerHTML = `<div class="r"><span class="t" id="ikXyzTitle" style="flex:1">IK</span><button id="ikXyzFold" title="Thu gọn / mở hộp IK">▾</button></div><div id="ikXyzBody">
-  <div class="r" title="Khi kéo chấm IK, điểm kéo chỉ chạy dọc trục đã chọn (không trượt sang hướng khác)"><span class="t">Kéo theo</span>
+  <div class="r" title="Chọn 1 trục: chỉ chạy dọc trục đó · chọn 2 trục (ví dụ X + Y): chạy trong mặt phẳng 2 trục, trục còn lại đứng yên"><span class="t">Kéo theo</span>
    <button data-ax="">Tự do</button><button data-ax="x">X</button><button data-ax="y">Y</button><button data-ax="z">Z</button></div>
   <div id="ikXyzRows">${AX.map((a, i) => `<div class="r"><span class="ax ${a}">${a.toUpperCase()}</span><button data-step="${i},-1" title="Lùi 1 cm (Shift: 5 cm)">−</button><input id="ikXyz${i}" type="number" step="0.5" aria-label="${a.toUpperCase()} (cm)"><button data-step="${i},1" title="Tiến 1 cm (Shift: 5 cm)">+</button><span class="t">cm</span></div>`).join('')}</div>
   <div id="ikRotRows">${AX.map((a, i) => `<div class="r"><span class="ax ${a} scrub" data-scrub="${i}" title="Kéo chuột sang trái / phải trên chữ này để xoay (Shift: chậm)">⟲${a.toUpperCase()}</span><button data-rot="${i},-1" title="Xoay −2° (Shift: −10°)">−</button><input id="ikRot${i}" type="number" step="1" aria-label="Xoay ${a.toUpperCase()} (độ)"><button data-rot="${i},1" title="Xoay +2° (Shift: +10°)">+</button><span class="t">°</span></div>`).join('')}</div>
@@ -39,8 +39,11 @@ function worldCm(g) { g.updateWorldMatrix?.(true, false); const m = g.matrixWorl
 const info = t => { $('ikXyzInfo').textContent = t; };
 
 function setAxisLock(a) {
+  // RC21.111 · chọn được 1 hoặc 2 trục: 1 trục = chạy dọc trục, 2 trục = chạy trong mặt phẳng 2 trục đó (trục thứ ba đứng yên)
+  a = a ? [...new Set(a)].filter(c => 'xyz'.includes(c)).sort().join('') : '';
+  if (a.length === 3) a = '';
   globalThis.__amsIKAxis = a || null;
-  for (const b of document.querySelectorAll('#ikXyz [data-ax]')) b.classList.toggle('on', (b.dataset.ax || null) === (a || null));
+  for (const b of document.querySelectorAll('#ikXyz [data-ax]')) b.classList.toggle('on', b.dataset.ax ? a.includes(b.dataset.ax) : !a);
 }
 
 // Đặt toạ độ (cm) cho một trục rồi áp dụng IK tại key hiện tại.
@@ -86,7 +89,7 @@ function refresh(force = false) {
 }
 
 function wire() {
-  for (const b of document.querySelectorAll('#ikXyz [data-ax]')) b.onclick = () => setAxisLock(b.dataset.ax);
+  for (const b of document.querySelectorAll('#ikXyz [data-ax]')) b.onclick = () => { const cur = globalThis.__amsIKAxis || '', x = b.dataset.ax; setAxisLock(!x ? '' : cur.includes(x) ? cur.replace(x, '') : cur.length >= 2 ? cur.slice(1) + x : cur + x); b.blur(); }; /* bấm X rồi Y = khoá mặt phẳng XY; bấm lại để bỏ; chọn trục thứ 3 thì bỏ trục chọn trước */
   for (const b of document.querySelectorAll('#ikXyz [data-step]')) b.onclick = ev => {
     const [i, dir] = b.dataset.step.split(',').map(Number), s = cur(); if (!endJoint(s)) return;
     applyAxis(i, worldCm(s.g)[i] + dir * (ev.shiftKey ? 5 : 1));
