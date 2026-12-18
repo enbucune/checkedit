@@ -811,7 +811,11 @@
                   "L_wrist",
                   "R_wrist",
                   "L_ankle",
-                  "R_ankle"
+                  "R_ankle",
+                  "hips",
+                  "spine",
+                  "L_shoulder",
+                  "R_shoulder"
                 ]
               },
               "t": {

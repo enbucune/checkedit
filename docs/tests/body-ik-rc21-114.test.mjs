@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';import fs from 'node:fs';
+import {migrate,evalLocal,fk,validate,stringifyProject,V,Q} from '../core.js';
+import {readGoal,setPrecisionGoal,IK_GOAL_JOINTS} from '../precision.js';
+const p=migrate(JSON.parse(fs.readFileSync(new URL('../project.json',import.meta.url))));p.duration=4;p.fps=30;p.characters[0].position=[0,0,0];p.characters[0].yaw=0;p.characters[0].yaw=0;p.tracks=[{actor:'A',joint:'L_knee',axis:'x',keys:[[0,10],[1,20],[4,10]]},{actor:'A',joint:'L_elbow',axis:'x',keys:[[0,-30],[1,-70],[4,-30]]}];delete p.livePins;
+const unchanged=(a,b,ts)=>{for(let t of ts){let x=fk(evalLocal(a,'A',t)),y=fk(evalLocal(b,'A',t));for(let j in x.pos)assert(V.len(V.sub(x.pos[j],y.pos[j]))<1e-8,`${j} changed at ${t}`)}};
+// Hông: hạ 12 cm, nghiêng nhẹ, giữ chân trụ.
+{let g=readGoal(p,'A','hips',1),before=fk(evalLocal(p,'A',1));g.target=V.add(g.target,[0,-.12,.04]);g.rotation=Q.mul(Q.euler(.15,0,.05),g.rotation);let r=setPrecisionGoal(p,'A','hips',1,g);assert(r.error<1e-6,`hips error ${r.error}`);assert(r.orientationError<1,'hips orientation');let after=fk(evalLocal(r.project,'A',1));for(let s of ['L','R'])assert(V.len(V.sub(after.pos[s+'_ankle'],before.pos[s+'_ankle']))<.01,`${s} foot drift`);assert.equal(readGoal(r.project,'A','hips',1).saved,true);unchanged(p,r.project,[0,4]);assert.deepEqual(validate(r.project).errors,[]);assert.equal(readGoal(migrate(JSON.parse(stringifyProject(r.project))),'A','hips',1).saved,true)}
+// Lưng: cúi người về trước 8 cm.
+{let g=readGoal(p,'A','spine',1),hips=fk(evalLocal(p,'A',1)).pos.hips;g.target=V.add(g.target,[0,-.01,.1]);let r=setPrecisionGoal(p,'A','spine',1,g);assert(r.error<.015,`spine error ${r.error}`);let a=fk(evalLocal(r.project,'A',1)),lr=evalLocal(r.project,'A',1).rot;assert(lr.spine[0]>3&&Math.abs(lr.spine[0]-lr.chest[0])<1,'even forward curl, no S-bend');assert(V.len(V.sub(a.pos.hips,hips))<1e-9,'hips must stay');unchanged(p,r.project,[0,4]);assert.deepEqual(validate(r.project).errors,[])}
+// Vai: nhún vai trái 3 cm, giữ cổ tay tại chỗ.
+{let g=readGoal(p,'A','L_shoulder',1),before=fk(evalLocal(p,'A',1));g.target=V.add(g.target,[0,.03,0]);let r=setPrecisionGoal(p,'A','L_shoulder',1,g,{keepHands:true});assert(r.error<.01,`shoulder error ${r.error}`);let a=fk(evalLocal(r.project,'A',1));assert(V.len(V.sub(a.pos.L_wrist,before.pos.L_wrist))<.01,'wrist held');assert(V.len(V.sub(a.pos.R_shoulder,before.pos.R_shoulder))<1e-9,'other shoulder untouched');unchanged(p,r.project,[0,4])}
+assert.equal(IK_GOAL_JOINTS.length,8);
+console.log('PASS body IK: hips (root+feet hold), spine (even curl, no S-bend), shoulder (clavicle + hand hold), key-local, roundtrip');
