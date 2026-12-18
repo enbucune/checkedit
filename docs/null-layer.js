@@ -125,7 +125,7 @@ function build() {
   vp.append(box);
   const seg = document.createElement('div'); seg.className = 'seg'; seg.id = 'nullSeg';
   seg.innerHTML = '<button type="button" id="nullBtn" title="Null layer: điểm điều khiển vô hình, gắn nhân vật / vật thể / camera để dời, xoay cả nhóm">◎ Null</button>';
-  bar.append(seg);
+  bar.append(seg); const _tp=()=>{const pop=document.querySelector('.tidyPop');if(pop&&seg.parentElement!==pop){pop.append(seg);const mb=document.querySelector('.tidyMenuBtn');if(mb)mb.title='Công cụ khác: tham chiếu, khoá khớp, kích thước, bóng mờ, null, tên';}};_tp();setInterval(_tp,1000);/* gọn: nằm trong menu ⋯ */
   $('nullBtn').onclick = () => { box.hidden = !box.hidden; $('nullBtn').classList.toggle('on', !box.hidden); if (!box.hidden && !cur()) curId = P()?.nulls?.[0]?.id || null; paint(true); $('nullBtn').blur(); };
   $('nullNew').onclick = createNull; $('nullDel').onclick = deleteNull;
   $('nullSel').onchange = () => { curId = $('nullSel').value; paint(true); $('nullSel').blur(); };

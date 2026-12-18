@@ -361,7 +361,7 @@ export function livePinLock(p,id,t,local,stack=new Set([id])){
  }
  const changed={};for(let [j,v] of Object.entries(best.l.rot)){let b=local.rot[j]||[0,0,0];if(v.some((x,i)=>Math.abs(x-b[i])>1e-10)){local.rot[j]=v;changed[j]=v;}}local.pos=best.l.pos;return changed;
 }
-export function evalPose(p,id,t,stack=new Set()){let l=evalLocal(p,id,t);if(l){footLock(p,id,t,l);if(!stack.has(id)){let next=new Set(stack);next.add(id);livePinLock(p,id,t,l,next)}}return l}
+export function evalPose(p,id,t,stack=new Set()){let l=evalLocal(p,id,t);if(l){footLock(p,id,t,l);if(!stack.has(id)){let next=new Set(stack);next.add(id);livePinLock(p,id,t,l,next)}_poseFilter?.(p,id,t,l)}return l}
 // Lowest point of the body (sole/head/hands) for auto-grounding. Returns y of the lowest surface.
 // RC20 Xbot: heel sole is XBOT_ANKLE below the ankle; toe bones sit on the sole itself.
 const TOE_SOLE=Math.max(0,XBOT_ANKLE+XBOT_RIG.find(r=>r[0]==='L_toe2_0')[2][1]);
@@ -441,3 +441,5 @@ export function propTransform(p,i,t,stack=new Set()){let o=p.objects[i],tr=ax=>p
  return bones!==undefined?{pos,rotDeg,q,size,held,bones}:{pos,rotDeg,q,size,held}}
 // Lowest point of a (rotated) prop box
 export function propLowest(tf){let m=Infinity;for(let a of [-1,1])for(let b of [-1,1])for(let c of [-1,1]){let v=Q.rot(tf.q,[a*tf.size[0]/2,b*tf.size[1]/2,c*tf.size[2]/2]);m=Math.min(m,tf.pos[1]+v[1])}return m}
+// RC21.110 · bộ lọc tư thế sau cùng (collide.js đăng ký: chống xuyên). Không đăng ký → evalPose y như cũ.
+let _poseFilter=null;export function setPoseFilter(fn){_poseFilter=fn}

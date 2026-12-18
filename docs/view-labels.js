@@ -11,7 +11,7 @@ if (bar && !$('camLabelsBtn')) {
   const seg = document.createElement('div'), btn = document.createElement('button');
   seg.className = 'seg'; seg.id = 'camLabelsSeg';
   btn.type = 'button'; btn.id = 'camLabelsBtn';
-  seg.append(btn); bar.append(seg);
+  seg.append(btn); bar.append(seg); const _tp=()=>{const pop=document.querySelector('.tidyPop');if(pop&&seg.parentElement!==pop){pop.append(seg);const mb=document.querySelector('.tidyMenuBtn');if(mb)mb.title='Công cụ khác: tham chiếu, khoá khớp, kích thước, bóng mờ, null, tên';}};_tp();setInterval(_tp,1000);/* gọn: nằm trong menu ⋯ */
   let show = localStorage.getItem(KEY) !== '0';
   const paint = () => {
     const film = E()?.workspace === 'film';

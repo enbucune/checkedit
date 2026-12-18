@@ -20,13 +20,17 @@ function build() {
   const host = document.querySelector('.viewport') || $('view')?.parentElement;
   if (!host || $('ikXyz')) return null;
   const box = document.createElement('div'); box.id = 'ikXyz'; box.hidden = true;
-  box.innerHTML = `<div class="t" id="ikXyzTitle">IK</div>
+  box.innerHTML = `<div class="r"><span class="t" id="ikXyzTitle" style="flex:1">IK</span><button id="ikXyzFold" title="Thu gọn / mở hộp IK">▾</button></div><div id="ikXyzBody">
   <div class="r" title="Khi kéo chấm IK, điểm kéo chỉ chạy dọc trục đã chọn (không trượt sang hướng khác)"><span class="t">Kéo theo</span>
    <button data-ax="">Tự do</button><button data-ax="x">X</button><button data-ax="y">Y</button><button data-ax="z">Z</button></div>
   <div id="ikXyzRows">${AX.map((a, i) => `<div class="r"><span class="ax ${a}">${a.toUpperCase()}</span><button data-step="${i},-1" title="Lùi 1 cm (Shift: 5 cm)">−</button><input id="ikXyz${i}" type="number" step="0.5" aria-label="${a.toUpperCase()} (cm)"><button data-step="${i},1" title="Tiến 1 cm (Shift: 5 cm)">+</button><span class="t">cm</span></div>`).join('')}</div>
   <div id="ikRotRows">${AX.map((a, i) => `<div class="r"><span class="ax ${a} scrub" data-scrub="${i}" title="Kéo chuột sang trái / phải trên chữ này để xoay (Shift: chậm)">⟲${a.toUpperCase()}</span><button data-rot="${i},-1" title="Xoay −2° (Shift: −10°)">−</button><input id="ikRot${i}" type="number" step="1" aria-label="Xoay ${a.toUpperCase()} (độ)"><button data-rot="${i},1" title="Xoay +2° (Shift: +10°)">+</button><span class="t">°</span></div>`).join('')}</div>
-  <div class="t" id="ikXyzInfo"></div>`;
-  host.append(box); return box;
+  <div class="t" id="ikXyzInfo"></div></div>`;
+  host.append(box);
+  // gọn: bấm ▾ để thu hộp lại chỉ còn tên khớp (nhớ trên máy)
+  const fold = on => { $('ikXyzBody').hidden = on; $('ikXyzFold').textContent = on ? '▸' : '▾'; localStorage.setItem('ams-ik-fold', on ? '1' : '0'); };
+  $('ikXyzFold').onclick = () => { fold(!$('ikXyzBody').hidden); $('ikXyzFold').blur(); }; fold(localStorage.getItem('ams-ik-fold') === '1');
+  return box;
 }
 
 const cur = () => { const s = E()?.selected; return s?.kind === 'joint' && s.actor && !String(s.actor).startsWith('@') ? s : null; };
