@@ -207,7 +207,7 @@ async function main() {
 
   const overview = () => {
     leaveCave();
-    controls.place(0, 3100, 2300, 0, -0.94);
+    controls.place(0, 3900, 2900, 0, -0.94); // lùi xa để thấy cả đảo Đông Hoa và quần đảo tây
   };
   overview();
 
@@ -349,7 +349,7 @@ async function main() {
       controls.stopAuto();
       overview();
     }
-    const n = /^Digit([1-7])$/.exec(e.code);
+    const n = /^Digit([1-8])$/.exec(e.code);
     if (n) {
       leaveCave();
       goCity(capitals[+n[1] - 1]);

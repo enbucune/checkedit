@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { hasRole, isVillage } from './plan.js';
+import { inField } from './settlements.js';
 import { HIGH } from './highlands.js';
 import { merge, part } from './models.js';
 import { CellScatter, RING8, TAU } from './scatter.js';
@@ -136,9 +138,34 @@ export function hotspringModels() {
 }
 
 export function planHotspringCell(cx, cz, ctx = {}, land = ctx.land ?? LAND) {
-  const rnd = mulberry(Math.imul(cx, 2654435761) ^ Math.imul(cz, 2246822519) ^ 0x5a71ce ^ (ctx.seed ?? 0));
-  if (rnd() >= 1 / 6) return [];
-  const ox = (cx + 0.5) * CELL + (rnd() - 0.5) * 11, oz = (cz + 0.5) * CELL + (rnd() - 0.5) * 11;
+  const items = [];
+  for (const c of ctx.clearings ?? []) {
+    if (!isVillage(c) || (c.kind ?? 'village') !== 'village' || !hasRole(c, 'onsen')) continue;
+    const reach = (c.r ?? 0) + 34;
+    if (c.x < cx * CELL - reach || c.x >= (cx + 1) * CELL + reach
+      || c.z < cz * CELL - reach || c.z >= (cz + 1) * CELL + reach) continue;
+    const spring = villageSpring(c, ctx, land);
+    if (spring?.cx === cx && spring.cz === cz) items.push(...spring.items);
+  }
+  return items;
+}
+
+function villageSpring(c, ctx, land) {
+  const rnd = mulberry(Math.imul(Math.round(c.x), 2654435761) ^ Math.imul(Math.round(c.z), 2246822519) ^ 0x5a71ce ^ (ctx.seed ?? 0));
+  const start = c.hill?.a ?? rnd() * TAU;
+  // Chọn cả cụm từ tâm làng. Ô chứa tâm cụm chịu trách nhiệm dựng tất cả các hồ.
+  for (const gap of [14, 24, 34]) {
+    for (let i = 0; i < 12; i++) {
+      const a = start + i * TAU / 12, distance = (c.r ?? 0) + gap;
+      const x = c.x + distance * Math.cos(a), z = c.z + distance * Math.sin(a);
+      const items = springAt(x, z, ctx, land, rnd);
+      if (items.length) return { cx: Math.floor(x / CELL), cz: Math.floor(z / CELL), items };
+    }
+  }
+  return null;
+}
+
+function springAt(ox, oz, ctx, land, rnd) {
   const gx = (land.heightAt(ox + 1, oz) - land.heightAt(ox - 1, oz)) / 2;
   const gz = (land.heightAt(ox, oz + 1) - land.heightAt(ox, oz - 1)) / 2;
   const grade = Math.hypot(gx, gz);
@@ -156,7 +183,8 @@ export function planHotspringCell(cx, cz, ctx = {}, land = ctx.land ?? LAND) {
       const h = du || dv ? land.heightAt(x, z) : center, m = land.masksAt(x, z);
       lo = Math.min(lo, h);
       hi = Math.max(hi, h);
-      return h >= 12 && (h >= HIGH || m.cold >= 0.55) && !(m.river > 0.15 || m.road > 0.25)
+      // Ngưỡng cao và lạnh của làng onsen trong quy hoạch.
+      return h > 6 && (h >= HIGH || m.cold > 0.15) && !(m.river > 0.15 || m.road > 0.25)
         && Math.abs(h - center) <= MAX_GRADE * Math.hypot(du, dv);
     }
     if (!suitable(0, 0)) return null;
@@ -168,7 +196,7 @@ export function planHotspringCell(cx, cz, ctx = {}, land = ctx.land ?? LAND) {
 
   const count = 2 + Math.floor(rnd() * 3), pools = [];
   const reach = Math.max(6.3, (count - 1) * STEP / 2 + 3.2);
-  if (ctx.clearings?.some(c => Math.hypot(ox - c.x, oz - c.z) <= reach + (c.r ?? 0))
+  if (ctx.clearings?.some(c => Math.hypot(ox - c.x, oz - c.z) <= reach + (c.r ?? 0) || inField(c, ox, oz, reach))
     || ctx.sites?.some(s => Math.hypot(ox - s.wx, oz - s.wz) <= reach + (s.radius ?? 0))) return [];
   for (let i = 0; i < count; i++) {
     const v = (i - (count - 1) / 2) * STEP, s = 0.94 + rnd() * 0.12;

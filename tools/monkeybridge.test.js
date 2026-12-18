@@ -52,3 +52,8 @@ test('đường đi trên cầu võng xuống ở giữa và trở về hai đ�
   const models = bridgeModels();
   for (const t of Object.keys(CAPS)) assert.ok(models[t].attributes.position.count > 0);
 });
+
+test('mỗi làng tối đa một cầu khỉ và bỏ qua xóm nhỏ', () => {
+  assert.equal(plansNear(land(), { clearings: [{ x: 40, z: 0, r: 6, kind: 'hamlet', roles: new Set(['farming']) }] }).length, 0);
+  assert.equal(plansNear(land(), { clearings: [{ x: 40, z: 0, r: 11, kind: 'village', roles: new Set(['farming']) }] }).length, 1);
+});

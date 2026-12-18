@@ -32,9 +32,10 @@ function channel({ angle = 0, width = 24, level = 0, ox = 0, oz = 0, mask = () =
       river: clamp(0.45 + 0.5 * (width / 2 - Math.abs(d(x, z)))), ...mask(x, z) };
   } };
 }
+const riverVillage = angle => ({ ...village, roles: new Set(['ferry']), x: CELL / 2 - 76 * Math.cos(angle), z: CELL / 2 - 76 * Math.sin(angle) });
 const plan = (land, extra = {}) => planFerryCell(0, 0, { land, seed, clearings: [village], ...extra });
 
-test('tất định khi thăm lại ô, khoảng một phần năm số ô thích hợp có đò', () => {
+test('kế hoạch đò xác định, làng chưa quy hoạch giữ mật độ cũ', () => {
   assert.deepEqual(LAND, { heightAt, masksAt, farmAt });
   assert.deepEqual(planFerryCell(0, 0), []);
   const land = channel(), sample = plan(land);
@@ -55,14 +56,14 @@ test('tất định khi thăm lại ô, khoảng một phần năm số ô thíc
     }
   }
   const rate = populated / (24 * 19);
-  assert.ok(rate > 0.15 && rate < 0.25, `tỉ lệ ô có đò = ${rate}`);
+  assert.ok(rate > 0.15 && rate < 0.25, `tỉ lệ làng có đò = ${rate}`);
   assert.deepEqual(plan(land), sample);
 });
 
 test('đo vuông góc bờ ngay cả khi sông chảy chéo, nhận cả hai giới hạn 8 và 40', () => {
   for (const angle of [0, 0.54, 1.28, 2.38, Math.PI / 2]) {
     for (const width of [7.8, 8, 23.5, 40, 40.2]) {
-      const land = channel({ width, angle }), items = plan(land);
+      const land = channel({ width, angle }), items = plan(land, { clearings: [riverVillage(angle)] });
       if (width < 8 || width > 40) {
         assert.deepEqual(items, [], `góc ${angle}, rộng ${width}`);
         continue;
@@ -100,7 +101,7 @@ test('cần hai bờ khô gần làng, tránh đường và rừng cả bên kia
 });
 
 test('hai bến đủ đồ, không chồng lấn trên bờ, dây võng nối đúng cọc và ba phao', () => {
-  const land = channel({ angle: 0.63, level: 4 }), items = plan(land), models = ferryModels();
+  const land = channel({ angle: 0.63, level: 4 }), items = plan(land, { clearings: [riverVillage(0.63)] }), models = ferryModels();
   const counts = { ferryDock: 2, gangplank: 2, pierPiles: 2, shelter: 2, lanternPost: 2, bollard: 2,
     cable: 12, buoy: 3, ferrySign: 1, crate: 3, basket: 2, sleepingDog: 1,
     ferryBoat: 1, ferryman: 1, puntingPole: 1, basketCarrier: 1, passenger: 1, goat: 1, wake: 1 };
@@ -253,3 +254,19 @@ for (const level of [0, 5.5]) {
     assert.deepEqual(read('ferryBoat'), before);
   });
 }
+
+test('chỉ làng bến đò được mở một tuyến dù sông chảy qua nhiều ô', () => {
+  const land = channel();
+  const build = (role, extra = {}) => {
+    const c = { ...village, kind: 'village', roles: new Set([role]), ...extra };
+    const items = [];
+    for (let x = -2; x <= 2; x++) for (let z = -2; z <= 2; z++)
+      items.push(...planFerryCell(x, z, { clearings: [c], land, seed }));
+    return items;
+  };
+  assert.deepEqual(build('farming'), []);
+  assert.deepEqual(build('ferry', { kind: 'hamlet' }), []);
+  assert.equal(of(build('ferry'), 'ferryBoat').length, 1);
+  const remote = { ...village, x: -250, roles: new Set(['ferry']) };
+  assert.deepEqual(plan(land, { clearings: [remote, { ...village, roles: new Set(['farming']) }] }), []);
+});

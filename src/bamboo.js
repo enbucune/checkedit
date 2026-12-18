@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { merge, part } from './models.js';
 import { CellScatter, TAU } from './scatter.js';
+import { hasRole, isVillage } from './plan.js';
 import { ball, cone, cyl, limb } from './wonderkit.js';
 import { heightAt, masksAt, mulberry } from './world.js';
 
@@ -113,11 +114,16 @@ export function villageRing(c, land = LAND) {
   return out;
 }
 
+const WARM_REGIONS = new Set([3, 4, 5, 6]);
+
 export function planBambooCell(cx, cz, ctx = {}, land = ctx.land ?? LAND) {
   const x0 = cx * CELL, z0 = cz * CELL;
   const reach = RING[1] + 3 + CELL;
   const out = [];
   for (const c of ctx.clearings ?? []) {
+    // Chỉ trồng lũy tre ở làng nghề 'forestry' thuộc vùng ấm (3, 4, 5, 6)
+    if (!isVillage(c) || !hasRole(c, 'forestry')) continue;
+    if (c.region !== undefined && !WARM_REGIONS.has(c.region)) continue;
     if (Math.abs(c.x - (x0 + CELL / 2)) > reach || Math.abs(c.z - (z0 + CELL / 2)) > reach) continue;
     if ((ctx.sites ?? []).some((s) => Math.hypot(s.wx - c.x, s.wz - c.z) < (s.radius ?? 0) + RING[1] + 4)) continue;
     for (const it of villageRing(c, land)) {

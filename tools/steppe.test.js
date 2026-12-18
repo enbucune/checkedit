@@ -8,7 +8,9 @@ import { heightAt, masksAt, world } from '../src/world.js';
 const grass = { flat: 0.86, forest: 0.07, desert: 0, cold: 0.16, river: 0, road: 0 };
 const plain = { heightAt: () => 7, masksAt: () => grass };
 const slope = { ...plain, heightAt: (x, z) => 6 + 0.035 * x - 0.021 * z };
-const sample = (land = plain, ctx = {}) => planSteppeCell(0, 0, { seed: 35, land, ...ctx });
+const sample = (land = plain, ctx = {}) => planSteppeCell(0, 0, {
+  seed: 35, clearings: [{ x: 210, z: 20, r: 9 }], land, ...ctx,
+});
 const of = (items, type) => items.filter(p => p.type === type);
 const close = (a, b, eps = 1e-5) => assert.ok(Math.abs(a - b) < eps, `${a} khác ${b}`);
 const at = (x, y, z, matrix) => new THREE.Vector3(x, y, z).applyMatrix4(matrix);
@@ -25,7 +27,9 @@ test('cùng seed tái hiện trại và khoảng một phần tám số ô đồ
   let camps = 0;
   for (let cx = -20; cx < 20; cx++) {
     for (let cz = -16; cz < 16; cz++) {
-      const items = planSteppeCell(cx, cz, { land: plain, seed: 17 });
+      const items = planSteppeCell(cx, cz, {
+        land: plain, seed: 17, clearings: [{ x: cx * CELL + 210, z: cz * CELL + 20, r: 9, roles: new Set(['herding']) }],
+      });
       if (!items.length) continue;
       camps++;
       for (const [type, counts] of Object.entries(totals)) counts.add(of(items, type).length);
@@ -139,7 +143,7 @@ test('camera đứng yên vẫn thấy cừu cúi đầu lệch pha, cờ bay, �
   Object.assign(world, { W, H: W, sizeX: 512, sizeZ: 512, heights: new Float32Array(W * W).fill(7),
     mask0: new Uint8Array(W * W * 4), mask1: new Uint8Array(W * W * 4), noise: new Uint8Array(256 * 256 * 4) });
   const land = { ...plain, masksAt: (x, z) => x > 0 && x < CELL && z > 0 && z < CELL ? grass : { ...grass, forest: 1 } };
-  const layer = new Steppe({ land, seed: 35 }), camera = { position: new THREE.Vector3(20, 9, 20) };
+  const layer = new Steppe({ land, seed: 35, clearings: [{ x: 210, z: 20, r: 9, roles: new Set(['herding']) }] }), camera = { position: new THREE.Vector3(20, 9, 20) };
   assert.ok(layer instanceof CellScatter);
   const update = time => {
     layer.update(camera, time);
@@ -185,4 +189,9 @@ test('camera đứng yên vẫn thấy cừu cúi đầu lệch pha, cờ bay, �
   camera.position.set(20, 9, 20);
   update(99 / 20);
   assert.deepEqual(matrix('sheepHead'), before);
+});
+
+test('chỉ dựng trại du mục quanh làng nghề herding', () => {
+  assert.deepEqual(sample(plain, { clearings: [{ x: 210, z: 20, r: 9, roles: new Set(['farming']) }] }), []);
+  assert.ok(sample(plain, { clearings: [{ x: 210, z: 20, r: 9, roles: new Set(['herding']) }] }).length > 0);
 });

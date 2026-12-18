@@ -17,10 +17,33 @@ sys.path.insert(0, os.path.dirname(__file__))
 from mapdata import *
 
 ROOT = os.path.join(os.path.dirname(__file__), "..")
+
 OUT = os.path.join(ROOT, "public", "data")
-SW, SH = 1448, 1086
-W, H = 2048, 1536
+# Khung ảnh gốc 1448x1086; thế giới nới thêm PAD px mỗi bên trái phải để có đất mới (đảo Đông Hoa, quần đảo tây).
+# Dữ liệu trong mapdata.py và world.json giữ toạ độ theo ảnh gốc, chỉ khi vẽ lưới mới cộng PAD.
+SW0, SH0 = 1448, 1086
+PAD = 260
+SW, SH = SW0 + 2 * PAD, SH0
+H = 1536
+W = int(round(2048 * SW / SW0 / 2)) * 2
 SX, SY = W / SW, H / SH
+
+def _shift_pts(pts):
+    return [(x + PAD, y) for x, y in pts]
+
+
+for _r in REGIONS:
+    _r["poly"] = _shift_pts(_r["poly"])
+CITIES = [(n, x + PAD, y, k, g) for n, x, y, k, g in CITIES]
+SEAS = [(n, x + PAD, y) for n, x, y in SEAS]
+RANGES = [(_shift_pts(p), w, h, k) for p, w, h, k in RANGES]
+RIVERS = [(_shift_pts(p), w) for p, w in RIVERS]
+LAKES = [(x + PAD, y, rx, ry) for x, y, rx, ry in LAKES]
+DECOR_RECTS = [(a + PAD, b, c + PAD, d) for a, b, c, d in DECOR_RECTS]
+CLOUDS = [(x + PAD, y, rx, ry) for x, y, rx, ry in CLOUDS]
+LABEL_RECTS = [(a + PAD, b, c + PAD, d) for a, b, c, d in LABEL_RECTS]
+FORCE_LAND = [_shift_pts(p) for p in FORCE_LAND]
+EXTRA_LAND = [_shift_pts(p) for p in EXTRA_LAND]
 HMIN, HMAX = -1500.0, 9000.0
 rng = np.random.default_rng(7)
 
@@ -67,7 +90,14 @@ def smooth(a, b, x):
 
 # ---------------------------------------------------------------- ảnh gốc
 img = Image.open(os.path.join(ROOT, "public", "map.webp")).convert("RGB")
-rgb = np.asarray(img).astype(np.float32)
+rgb0 = np.asarray(img).astype(np.float32)
+# hai dải biển hai bên ảnh gốc (màu biển lấy ở mép ảnh)
+sea_rgb = np.median(rgb0[300:800, SW0 - 60 : SW0 - 30].reshape(-1, 3), 0)
+rgb = np.empty((SH, SW, 3), np.float32)
+rgb[:] = sea_rgb
+rgb[:, PAD : PAD + SW0] = rgb0
+outside = np.ones((SH, SW), bool)
+outside[:, PAD : PAD + SW0] = False
 r, g, b = rgb[..., 0], rgb[..., 1], rgb[..., 2]
 
 water = (b > r + 18) & (b > g - 8)
@@ -79,10 +109,10 @@ for rc in DECOR_RECTS:
     d.rectangle(rc, fill=255)
 for cx, cy, rx, ry in CLOUDS:
     d.ellipse((cx - rx, cy - ry, cx + rx, cy + ry), fill=255)
-d.rectangle((0, 0, SW, 16), fill=255)
-d.rectangle((0, SH - 20, SW, SH), fill=255)
-d.rectangle((0, 0, 20, SH), fill=255)
-d.rectangle((SW - 20, 0, SW, SH), fill=255)
+d.rectangle((PAD, 0, PAD + SW0, 16), fill=255)
+d.rectangle((PAD, SH - 20, PAD + SW0, SH), fill=255)
+d.rectangle((PAD, 0, PAD + 20, SH), fill=255)
+d.rectangle((PAD + SW0 - 20, 0, PAD + SW0, SH), fill=255)
 deco = np.asarray(deco) > 0
 land = ~water & ~deco
 
@@ -107,6 +137,24 @@ df = ImageDraw.Draw(fl)
 for poly in FORCE_LAND:
     df.polygon(poly, fill=255)
 land |= np.asarray(fl) > 0
+# đất mở rộng: bờ khúc khuỷu nhờ cộng nhiễu vào khoảng cách tới mép đa giác, có thêm đảo nhỏ rải quanh
+ex = Image.new("L", (SW, SH), 0)
+de = ImageDraw.Draw(ex)
+for poly in EXTRA_LAND:
+    de.polygon(poly, fill=255)
+ex = np.asarray(ex) > 0
+sd = nd.distance_transform_edt(ex) - nd.distance_transform_edt(~ex)
+_gy, _gx = np.mgrid[0:SH, 0:SW].astype(np.float32)
+
+
+def _noise(scale, seed):
+    g = np.random.default_rng(seed).random((int(SH / scale) + 4, int(SW / scale) + 4)).astype(np.float32)
+    return nd.map_coordinates(g, [_gy / scale, _gx / scale], order=3)
+
+
+coast_n = (_noise(40, 501) - 0.5) * 34 + (_noise(14, 502) - 0.5) * 14 + (_noise(5, 503) - 0.5) * 5
+extra = (sd + coast_n > 0) | ((sd > -45) & (sd < -6) & (_noise(9, 504) > 0.83))
+land |= extra & outside
 
 
 def upscale(a, order=1):
@@ -146,6 +194,7 @@ def region_weight(i, sigma=14):
 
 w_sand = region_weight(3, 9)
 w_red = region_weight(4, 10)
+w_red *= 1 - upscale(outside)  # đảo ngoài khung gốc không mang đất đỏ của Hòa Dương
 w_north = region_weight(1, 28)
 
 
@@ -372,20 +421,24 @@ for ri, chain in enumerate(ROADS):
         mid = (p + q) / 2
         nrm = np.array([-(q - p)[1], (q - p)[0]]) * 0.08
         s = meander([tuple(p), tuple((p + mid) / 2 + nrm), tuple(mid - nrm * 0.3), tuple((mid + q) / 2 - nrm), tuple(q)], 2.0, 900 + ri)
-        road_lines.append([[round(float(v[0]), 2), round(float(v[1]), 2)] for v in s])
+        road_lines.append([[round(float(v[0]) - PAD, 2), round(float(v[1]), 2)] for v in s])
         dd.line([(v[0] * SX * 2, v[1] * SY * 2) for v in s], fill=255, width=3, joint="curve")
 roads = np.asarray(roads.resize((W, H), Image.LANCZOS)).astype(np.float32) / 255
 roads = np.clip(roads * 1.5, 0, 1) * land_hi
 
 # ---------------------------------------------------------------- sinh thái
 green = ((g > r * 0.98) & (g > b * 1.08) & (g < 128)).astype(np.float32)
+_yy, _xx = np.mgrid[0:SH, 0:SW]
+_wild = _noise(30, 808) * 0.65 + _noise(9, 809) * 0.35
+green = np.where(outside, nd.gaussian_filter(smooth(0.46, 0.56, _wild), 1.2), green)
 green[~land] = 0
 # bỏ các ô chữ: nội suy rừng từ xung quanh thay vì lấy hình dạng chữ
 valid = np.ones((SH, SW), np.float32)
 for x0, y0, x1, y1 in LABEL_RECTS:
     valid[y0:y1, x0:x1] = 0
 for _, cx, cy, _, _ in CITIES:
-    valid[cy - 12 : cy + 12, cx - 10 : cx + 95] = 0
+    if PAD <= cx < PAD + SW0:
+        valid[cy - 12 : cy + 12, cx - 10 : cx + 95] = 0
 fill = nd.gaussian_filter(green * valid, 14) / (nd.gaussian_filter(valid, 14) + 1e-4)
 green = np.where(valid > 0, green, fill)
 green = nd.gaussian_filter(green, 2.2)
@@ -410,16 +463,16 @@ def u8(a):
 # Hai ảnh RGB (không dùng alpha để trình duyệt không nhân trước alpha)
 Image.fromarray(np.dstack([u8(forest), u8(desert), u8(w_red)])).save(os.path.join(OUT, "biome.png"))
 Image.fromarray(np.dstack([u8(cold), u8(roads), u8(river * land_hi)])).save(os.path.join(OUT, "water.png"))
-Image.fromarray(np.dstack([(region * 32).astype(np.uint8), u8(flatmask), u8(river * 0)])).save(os.path.join(OUT, "region.png"))
+Image.fromarray(np.dstack([(region * 28).astype(np.uint8), u8(flatmask), u8(river * 0)])).save(os.path.join(OUT, "region.png"))
 
 json.dump(
     {
-        "width": W, "height": H, "srcWidth": SW, "srcHeight": SH,
+        "width": W, "height": H, "srcWidth": SW, "srcHeight": SH, "srcPad": PAD, "regionStep": 28,
         "kmPerPx": KM_PER_PX, "hMin": HMIN, "hMax": HMAX, "modelScale": 100000000,
         "regions": [{"id": r_["id"], "name": r_["name"], "color": r_["color"]} for r_ in REGIONS],
-        "cities": [{"name": n_, "x": x_, "y": y_, "kind": k_, "region": g_} for n_, x_, y_, k_, g_ in CITIES],
+        "cities": [{"name": n_, "x": x_ - PAD, "y": y_, "kind": k_, "region": g_} for n_, x_, y_, k_, g_ in CITIES],
         "roads": road_lines,
-        "seas": [{"name": n_, "x": x_, "y": y_} for n_, x_, y_ in SEAS],
+        "seas": [{"name": n_, "x": x_ - PAD, "y": y_} for n_, x_, y_ in SEAS],
     },
     open(os.path.join(OUT, "world.json"), "w"), ensure_ascii=False, indent=1,
 )
@@ -439,5 +492,5 @@ col[river > 0.4] = (70, 140, 190)
 col[roads > 0.5] = (200, 190, 160)
 col[~land_hi] = (45, 95, 130)
 preview = Image.fromarray(np.clip(col, 0, 255).astype(np.uint8))
-preview.resize((1448, 1086)).save(sys.argv[1] if len(sys.argv) > 1 else "/dev/null", "PNG")
+preview.resize((SW, SH)).save(sys.argv[1] if len(sys.argv) > 1 else "/dev/null", "PNG")
 print("done; h range", h.min(), h.max())

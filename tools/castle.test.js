@@ -9,7 +9,7 @@ const flat = (extra = {}) => ({
 const villages = Array.from({ length: 80 }, (_, i) => ({ x: i * 1000, z: 0, r: 11 }));
 const all = (l, ctx = {}) => {
   const out = [];
-  for (const v of villages)
+  for (const v of ctx.clearings ?? villages)
     for (let cx = Math.floor((v.x - 120) / CELL); cx <= Math.floor((v.x + 120) / CELL); cx++)
       for (let cz = -3; cz <= 2; cz++) out.push(...planCastleCell(cx, cz, { clearings: [v], ...ctx, land: l }));
   return out;
@@ -55,4 +55,20 @@ test('thiên thủ cao vượt tường thành, nền đá loe chân, hào nằm
   }
   assert.ok(m.tenshu.boundingBox.max.y > 17, `thiên thủ cao ${m.tenshu.boundingBox.max.y}`);
   assert.ok(m.ishigaki.boundingBox.max.x > 11.5, 'nền đá phải loe chân');
+});
+
+test('chỉ làng thành có đồi mới dựng thiên thủ trên nền cao nhất, cổng hướng về làng', () => {
+  const c = { x: 0, z: 0, r: 11, kind: 'village', hill: { a: 0, rise: 2 } };
+  const land = { ...flat({ road: 0 }), heightAt: (x, z) => 4 + 0.02 * x + 0.012 * z };
+  const build = (role, extra = {}) => all(land, { clearings: [{ ...c, roles: new Set([role]), ...extra }] });
+  assert.deepEqual(build('farming'), []);
+  assert.deepEqual(build('castle', { kind: 'hamlet' }), []);
+  assert.deepEqual(build('castle', { hill: { a: 0, rise: 1.49 } }), []);
+  const items = build('castle'), moats = items.filter(p => p.type === 'moat');
+  assert.equal(moats.length, 1);
+  const [m] = moats, bridge = items.find(p => p.type === 'castleBridge');
+  assert.ok(Math.abs(Math.hypot(m.x, m.z) - RING) < 1e-6);
+  assert.ok(land.heightAt(m.x, m.z) > land.heightAt(RING, 0));
+  assert.ok(Math.hypot(bridge.x, bridge.z) < RING);
+  assert.ok(Math.abs(m.x * Math.sin(m.yaw) + m.z * Math.cos(m.yaw) + RING) < 1e-6);
 });

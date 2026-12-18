@@ -518,3 +518,8 @@ test('Terraces.update anim theo time: lúa đung đưa, người cấy cúi lệ
   layer.update(camera);
   assert.ok(layer.meshes.paddySurface.count > 0);
 });
+
+test('chỉ dựng ruộng bậc thang ở làng có vai trò terraces', () => {
+  assert.deepEqual(sample(hillside, { clearings: [{ ...village, roles: new Set(['farming']) }] }), []);
+  assert.ok(sample(hillside, { clearings: [{ ...village, roles: new Set(['terraces']) }] }).length > 0);
+});

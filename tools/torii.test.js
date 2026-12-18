@@ -10,7 +10,7 @@ const land = (extra = {}) => ({
 const villages = Array.from({ length: 40 }, (_, i) => ({ x: i * 1000, z: 0, r: 11 }));
 const all = (l, ctx = {}) => {
   const out = [];
-  for (const v of villages) {
+  for (const v of ctx.clearings ?? villages) {
     for (let cx = Math.floor((v.x - 90) / CELL); cx <= Math.floor((v.x + 90) / CELL); cx++)
       for (let cz = -3; cz <= 2; cz++) out.push(...planToriiCell(cx, cz, { clearings: [v], ...ctx, land: l }));
   }
@@ -57,4 +57,14 @@ test('mẫu đứng trên mặt đất, torii nhỏ đủ cao để đi qua, c�
   assert.ok(m.torii.boundingBox.max.y > 2.2 && m.torii.boundingBox.max.x * 2 > 1.5);
   assert.ok(m.toriiBig.boundingBox.max.y > m.torii.boundingBox.max.y + 1);
   assert.ok(R1 - R0 > 20);
+});
+
+test('chỉ làng thần xã có bậc torii leo theo hướng đồi đã khảo sát', () => {
+  const c = { x: 0, z: 0, r: 12, kind: 'village', hill: { a: Math.PI - 0.2, rise: 3 } };
+  const build = (role, extra = {}) => all(land(), { clearings: [{ ...c, roles: new Set([role]), ...extra }] });
+  assert.deepEqual(build('farming'), []);
+  assert.deepEqual(build('shrine', { kind: 'hamlet' }), []);
+  const items = build('shrine'), hall = items.find(p => p.type === 'honden');
+  assert.ok(Math.abs(Math.atan2(hall.z, hall.x) - c.hill.a) < 1e-6);
+  assert.ok(hall.y > items.find(p => p.type === 'toriiBig').y);
 });

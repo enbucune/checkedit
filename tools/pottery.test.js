@@ -551,3 +551,8 @@ test('Pottery.update anim theo time: bàn xoay và bình cùng quay, khói bay l
   flush(79 * 0.25);
   assert.deepEqual(matAt('carrier', 0), snapshot);
 });
+
+test('chỉ dựng xưởng gốm ở làng có vai trò pottery', () => {
+  assert.deepEqual(sample(riverside, { clearings: [{ ...village, roles: new Set(['farming']) }] }), []);
+  assert.ok(sample(riverside, { clearings: [{ ...village, roles: new Set(['pottery']) }] }).length > 0);
+});

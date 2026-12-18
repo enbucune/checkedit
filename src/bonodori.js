@@ -3,16 +3,16 @@
 // người mặc yukata múa quay quanh lầu (vòng trong ngược chiều vòng ngoài); vòng ngoài là các sạp hàng hội yatai rèm
 // noren: vớt cá vàng, bạch tuộc nướng takoyaki, mặt nạ, kẹo táo; trẻ con xách túi cá vàng, cầm bông gòn.
 import * as THREE from 'three';
+import { hasRole, isVillage } from './plan.js';
+import { inField } from './settlements.js';
 import { merge, part } from './models.js';
 import { CellScatter, TAU } from './scatter.js';
 import { ball, box, cone, cyl, limb } from './wonderkit.js';
 import { heightAt, masksAt, mulberry } from './world.js';
-import { villageGate } from './banyan.js';
-import { hillside } from './torii.js';
 
 export const CELL = 40;
 export const LAND = { heightAt, masksAt };
-export const RING = 72; // tâm bãi hội cách tâm làng
+export const RING = 72; // khoảng cách dự phòng cho làng cũ chưa có trục phố
 export const SIZE = 17; // bán kính khu hội
 export const GROUND = 14; // bán kính bãi đất nện
 export const POLE = 12.5; // bán kính vòng cột treo đèn
@@ -250,20 +250,23 @@ export function odoriModels() {
   };
 }
 
-export function odoriSite(c, land = LAND, avoid = null, sites = []) {
+export function odoriSite(c, land = LAND, avoid = null, sites = [], clearings = [c]) {
+  if (!isVillage(c) || (c.kind ?? 'village') !== 'village' || !hasRole(c, 'festival')) return null;
   const rnd = mulberry(Math.imul(Math.round(c.x), 1103515245) ^ Math.imul(Math.round(c.z), 2654435761) ^ 0x0b0d);
-  if (rnd() > 0.25) return null;
+  if (!c.roles && rnd() > 0.25) return null;
   const m0 = land.masksAt(c.x, c.z);
-  if (m0.desert > 0.2 || m0.cold > 0.3) return null;
-  const gate = villageGate(c, land), hill = hillside(c, land);
-  const near = (a, b) => b !== null && Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b))) < 0.7;
-  const start = rnd() * TAU;
-  for (let k = 0; k < 18; k++) {
-    const a = start + (k / 18) * TAU;
-    if (near(a, gate) || near(a, hill)) continue;
-    const gx = c.x + Math.cos(a) * RING, gz = c.z + Math.sin(a) * RING;
+  if (!c.roles && (m0.desert > 0.2 || m0.cold > 0.3)) return null;
+  const axis = c.axis ?? Math.PI / 2, ux = Math.cos(axis), uz = Math.sin(axis);
+  const side = SIZE + 3;
+  const along = c.axis == null ? Math.sqrt(RING * RING - side * side) : (c.r ?? 0) + SIZE + 1;
+  // Bãi tròn nằm sát một bên đầu phố, chừa đủ bề ngang cho người qua lại.
+  const ends = c.axis == null ? [along, -along] : [along, -along, along - 6, -along + 6, along + 6, -along - 6];
+  for (const end of ends) for (const sign of [1, -1]) {
+    const gx = c.x + end * ux - sign * side * uz, gz = c.z + end * uz + sign * side * ux;
+    if (clearings.some(v => Math.hypot(v.x - gx, v.z - gz) <= (v.r ?? 0) + SIZE || inField(v, gx, gz, SIZE))) continue;
     const h0 = land.heightAt(gx, gz);
-    let ok = h0 > 0.5;
+    const center = land.masksAt(gx, gz);
+    let ok = h0 > 0.5 && !(center.river > 0.04 || center.road > 0.05 || avoid?.(gx, gz));
     for (let i = 0; ok && i < 16; i++) {
       const b = (i / 16) * TAU;
       for (const r of [5, 10, SIZE]) {
@@ -272,7 +275,7 @@ export function odoriSite(c, land = LAND, avoid = null, sites = []) {
         if (m.river > 0.04 || (m.road ?? 0) > 0.05 || Math.abs(land.heightAt(x, z) - h0) > 0.5 || avoid?.(x, z)) { ok = false; break; }
       }
     }
-    if (ok && !sites.some((s) => Math.hypot(s.wx - gx, s.wz - gz) < (s.radius ?? 0) + SIZE + 4)) return { x: gx, z: gz, a, rnd };
+    if (ok && !sites.some((s) => Math.hypot(s.wx - gx, s.wz - gz) < (s.radius ?? 0) + SIZE + 4)) return { x: gx, z: gz, a: Math.atan2(gz - c.z, gx - c.x), rnd };
   }
   return null;
 }
@@ -281,9 +284,9 @@ export function planOdoriCell(cx, cz, ctx = {}, land = ctx.land ?? LAND) {
   const x0 = cx * CELL, z0 = cz * CELL;
   const out = [];
   for (const c of ctx.clearings ?? []) {
-    if (c.noFarm || c.reserve) continue;
-    if (c.x < x0 - RING - 2 || c.x >= x0 + CELL + RING + 2 || c.z < z0 - RING - 2 || c.z >= z0 + CELL + RING + 2) continue;
-    const site = odoriSite(c, land, ctx.avoid, ctx.sites ?? []);
+    const reach = Math.max(RING, (c.r ?? 0) + 2 * SIZE + 4);
+    if (c.x < x0 - reach - 2 || c.x >= x0 + CELL + reach + 2 || c.z < z0 - reach - 2 || c.z >= z0 + CELL + reach + 2) continue;
+    const site = odoriSite(c, land, ctx.avoid, ctx.sites ?? [], ctx.clearings);
     if (!site || site.x < x0 || site.x >= x0 + CELL || site.z < z0 || site.z >= z0 + CELL) continue;
     const rnd = site.rnd;
     const yaw = Math.atan2(c.x - site.x, c.z - site.z); // thang lầu (+z) nhìn về làng

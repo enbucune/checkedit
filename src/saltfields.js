@@ -4,6 +4,8 @@
 import * as THREE from 'three';
 import { merge, part } from './models.js';
 import { CellScatter, TAU } from './scatter.js';
+import { hasRole, isVillage } from './plan.js';
+import { inField } from './settlements.js';
 import { ball, box, cone, cyl, limb } from './wonderkit.js';
 import { heightAt, masksAt, mulberry } from './world.js';
 
@@ -17,6 +19,7 @@ const SEA = -0.35; // dưới mức này là biển
 const MIN_H = 0.08, MAX_H = 2.4; // đất ruộng chỉ hơi cao hơn mặt biển
 const PAN_RELIEF = 0.45; // chênh cao tối đa trong một ô
 const MIN_PANS = 6;
+const MAX_VILLAGE = 90;
 const WALK = { saltCarrier: { amp: 5, speed: 0.55 }, saltRaker: { amp: 0.9, speed: 0.45 } };
 
 const EARTH = 0xb48a5e, EARTH_DARK = 0x95704a, BRINE = 0x86d4e0, BRINE_DEEP = 0x5fb8cc;
@@ -129,22 +132,70 @@ export function walkOffset(time, phase, amp, speed) {
   return [Math.sin(t) * amp, Math.cos(t) >= 0 ? 1 : -1];
 }
 
-export function planSaltCell(cx, cz, ctx = {}, land = ctx.land ?? LAND) {
-  const rnd = mulberry(Math.imul(cx, 2654435761) ^ Math.imul(cz, 2246822519) ^ 0x5a17f1e1);
-  if (rnd() >= 0.45) return [];
-  const ax = (cx + 0.2 + rnd() * 0.6) * CELL, az = (cz + 0.2 + rnd() * 0.6) * CELL;
-  const h0 = land.heightAt(ax, az);
-  if (h0 < MIN_H || h0 > MAX_H) return [];
-  const sea = seaward(ax, az, land);
-  if (!sea) return [];
-  const clearings = ctx.clearings ?? [], sites = ctx.sites ?? [];
+// Bãi làm muối của một làng nghề muối: dò từ làng ra bờ biển, lấy dải đất thấp phẳng gần làng nhất.
+const saltSites = new WeakMap();
+function saltAnchor(c, land, bad) {
+  if (saltSites.has(c)) return saltSites.get(c);
+  let found = null;
+  for (let d = 12; d <= MAX_VILLAGE && !found; d += 4) {
+    for (let k = 0; k < 24 && !found; k++) {
+      const a = (k / 24) * TAU, x = c.x + Math.sin(a) * d, z = c.z + Math.cos(a) * d;
+      const h = land.heightAt(x, z);
+      if (h < MIN_H || h > MAX_H || bad(x, z, 4)) continue;
+      const sea = seaward(x, z, land);
+      if (!sea) continue;
+      // dải ruộng trải vào đất liền: các điểm mẫu phải thấp, phẳng, khô
+      const vx = -Math.sin(sea.yaw), vz = -Math.cos(sea.yaw), ux = vz, uz = -vx;
+      let lo = Infinity, hi = -Infinity, ok = true;
+      for (const u of [-6, 0, 6]) for (const v of [1.5, 5, 9]) {
+        const px = x + ux * u + vx * v, pz = z + uz * u + vz * v, ph = land.heightAt(px, pz);
+        if (ph < MIN_H - 0.05 || bad(px, pz, 1)) ok = false;
+        lo = Math.min(lo, ph);
+        hi = Math.max(hi, ph);
+      }
+      if (ok && hi - lo < PAN_RELIEF * 2) found = { x, z, sea };
+    }
+  }
+  saltSites.set(c, found);
+  return found;
+}
 
+export function planSaltCell(cx, cz, ctx = {}, land = ctx.land ?? LAND) {
+  const clearings = ctx.clearings ?? [], sites = ctx.sites ?? [];
   const bad = (x, z, r) => {
     const m = land.masksAt(x, z);
     if (m.forest > 0.35 || m.cold > 0.3 || (m.road ?? 0) > 0.08 || m.river > 0.05) return true;
-    if (clearings.some((c) => Math.hypot(c.x - x, c.z - z) < (c.r ?? 0) + 8 + r)) return true;
+    if (clearings.some((c) => Math.hypot(c.x - x, c.z - z) < (c.r ?? 0) + 8 + r || inField(c, x, z, r))) return true;
     return sites.some((s) => Math.hypot(s.wx - x, s.wz - z) < (s.radius ?? 0) + r);
   };
+  let rnd, ax, az, sea;
+  // Làng đã qua quy hoạch: mỗi làng nghề muối đúng một bãi, ở dải bờ phẳng gần làng nhất về phía biển
+  const planned = clearings.filter((c) => c.roles && isVillage(c) && hasRole(c, 'salt'));
+  if (planned.length) {
+    const x0 = cx * CELL, z0 = cz * CELL;
+    const site = planned.map((c) => saltAnchor(c, land, bad)).find((s) => s && s.x >= x0 && s.x < x0 + CELL && s.z >= z0 && s.z < z0 + CELL);
+    if (!site) return [];
+    ({ x: ax, z: az, sea } = site);
+    rnd = mulberry(Math.imul(cx, 2654435761) ^ Math.imul(cz, 2246822519) ^ 0x5a17f1e1);
+  } else {
+    rnd = mulberry(Math.imul(cx, 2654435761) ^ Math.imul(cz, 2246822519) ^ 0x5a17f1e1);
+    if (rnd() >= 0.45) return [];
+    ax = (cx + 0.2 + rnd() * 0.6) * CELL;
+    az = (cz + 0.2 + rnd() * 0.6) * CELL;
+    const h0 = land.heightAt(ax, az);
+    if (h0 < MIN_H || h0 > MAX_H) return [];
+    sea = seaward(ax, az, land);
+    if (!sea) return [];
+    // Chỉ dựng ruộng muối ở bờ biển phía biển của làng nghề 'salt'
+    const saltVillages = clearings.filter((c) => isVillage(c) && hasRole(c, 'salt'));
+    const nearSalt = saltVillages.find((c) => {
+      const d = Math.hypot(ax - c.x, az - c.z);
+      if (d > MAX_VILLAGE) return false;
+      return (ax - c.x) * Math.sin(sea.yaw) + (az - c.z) * Math.cos(sea.yaw) > 0;
+    });
+    if (!nearSalt) return [];
+  }
+
   if (bad(ax, az, 4)) return [];
 
   // trục v hướng vào đất liền (ngược phía biển), trục u chạy dọc bờ

@@ -148,7 +148,7 @@ float detailH(vec2 p) {
 // và texture() vẫn chọn đúng mức mipmap như khi không rẽ nhánh. Gọi ở luồng chính, không lồng trong if.
 bool on(float w) { return w + 2.0 * fwidth(w) > 0.0; }
 
-int regionAt(vec2 uv) { return int(texture(uRegion, uv).r * 255.0 / 32.0 + 0.5); }
+int regionAt(vec2 uv) { return int(texture(uRegion, uv).r * 255.0 / REGION_STEP + 0.5); }
 
 void main() {
   vec2 p = vWorld.xz;
@@ -409,7 +409,7 @@ export class Terrain {
     geo.setAttribute('iNode', this.nodes);
     this.material = new THREE.ShaderMaterial({
       vertexShader,
-      fragmentShader,
+      fragmentShader: fragmentShader.replace('REGION_STEP', (world.meta.regionStep ?? 32).toFixed(1)), // mã vùng trong region.png = id × bước
       uniforms: {
         ...shared,
         uHeight: { value: world.tex.height },

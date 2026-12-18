@@ -4,6 +4,8 @@
 import * as THREE from 'three';
 import { merge, part } from './models.js';
 import { CellScatter, TAU } from './scatter.js';
+import { hasRole, isVillage } from './plan.js';
+import { inField } from './settlements.js';
 import { ball, box, cone, cyl, limb } from './wonderkit.js';
 import { farmAt, heightAt, masksAt, mulberry } from './world.js';
 
@@ -120,14 +122,19 @@ export function planPastureCell(cx, cz, ctx = {}, land = ctx.land ?? LAND) {
   const rnd = mulberry(Math.imul(cx, 2654435761) ^ Math.imul(cz, 2246822519) ^ 0x7a57e11);
   if (rnd() >= 0.22) return [];
   const ax = (cx + 0.25 + rnd() * 0.5) * CELL, az = (cz + 0.25 + rnd() * 0.5) * CELL;
-  const near = (ctx.clearings ?? []).reduce((m, c) => Math.min(m, Math.hypot(c.x - ax, c.z - az)), Infinity);
+  const clearings = ctx.clearings ?? [];
+  // Chỉ dựng bãi chăn trâu ở làng nghề 'herding' hoặc 'rice'
+  const pastureVillages = clearings.filter((c) => isVillage(c) && (hasRole(c, 'herding') || hasRole(c, 'rice')));
+  const near = pastureVillages.reduce((m, c) => Math.min(m, Math.hypot(c.x - ax, c.z - az)), Infinity);
   if (near < VILLAGE[0] || near > VILLAGE[1]) return [];
+  if (clearings.some((c) => Math.hypot(c.x - ax, c.z - az) < Math.max(VILLAGE[0], c.r ?? 0) || inField(c, ax, az, 2))) return [];
   if ((ctx.sites ?? []).some((s) => Math.hypot(s.wx - ax, s.wz - az) < (s.radius ?? 0) + 20)) return [];
   if (ctx.avoid?.(ax, az) || !meadowOk(ax, az, land)) return [];
 
   const items = [], taken = [];
   const put = (type, x, z, r, extra = {}) => {
     if (!meadowOk(x, z, land) || ctx.avoid?.(x, z)) return null;
+    if (clearings.some((c) => Math.hypot(c.x - x, c.z - z) < Math.max(VILLAGE[0], (c.r ?? 0) + r) || inField(c, x, z, r))) return null;
     if (taken.some(([tx, tz, tr]) => Math.hypot(tx - x, tz - z) < tr + r)) return null;
     taken.push([x, z, r]);
     const it = { type, x, y: land.heightAt(x, z) - 0.04, z, yaw: rnd() * TAU, ...extra };

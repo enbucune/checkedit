@@ -10,41 +10,37 @@ const hill = {
   masksAt: () => ({ cold: 0.85 }),
 };
 const level = (h, cold) => ({ heightAt: () => h, masksAt: () => ({ cold }) });
-const sample = (land = hill, seed = 3) => planHotspringCell(0, 0, { land, seed });
+const village = { kind: 'village', x: -6, z: 18, r: 10, hill: { a: 0, rise: 2 }, roles: new Set(['onsen']) };
+const sample = (land = hill, seed = 3, clearings = [village]) => planHotspringCell(0, 0, { land, seed, clearings });
 const ofType = (items, type) => items.filter(p => p.type === type);
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const near = (a, b, eps = 1e-5) => assert.ok(Math.abs(a - b) < eps, `${a} khác ${b}`);
 const types = ['poolWater', 'basin', 'rim', 'snow', 'spillway', 'steam', 'bambooSpout', 'waterJet',
   'fence', 'shelter', 'bench', 'towel', 'bucket', 'lantern', 'bathingMonkey', 'seatedMonkey'];
 
-test('seed và tọa độ ô xác định bố cục, khoảng một phần sáu số ô thích hợp có suối', () => {
+test('mỗi làng suối nóng có một cụm hồ xác định theo hạt giống và tọa độ làng', () => {
   const land = level(32, 0.8), first = sample(land), second = sample(land, 13);
   assert.ok(first.length && second.length);
   assert.notDeepEqual(first, second);
   const sizes = new Set();
-  let occupied = 0;
-  for (let cz = -16; cz < 16; cz++) {
-    for (let cx = -16; cx < 16; cx++) {
-      const items = planHotspringCell(cx, cz, { seed: 3, land });
-      if (!items.length) continue;
-      occupied++;
-      sizes.add(ofType(items, 'poolWater').length);
-      for (const p of items) {
-        assert.equal(Math.floor(p.x / CELL), cx);
-        assert.equal(Math.floor(p.z / CELL), cz);
-      }
+  for (let i = 0; i < 30; i++) {
+    const c = { ...village, x: village.x + i * CELL, z: village.z - i * CELL };
+    const items = planHotspringCell(i, -i, { seed: 3, land, clearings: [c] });
+    sizes.add(ofType(items, 'poolWater').length);
+    assert.equal(ofType(items, 'shelter').length, 1);
+    for (const p of items) {
+      assert.equal(Math.floor(p.x / CELL), i);
+      assert.ok(Math.floor(p.z / CELL) === -i);
     }
   }
   assert.deepEqual([...sizes].sort(), [2, 3, 4]);
-  const rate = occupied / 1024;
-  assert.ok(rate > 0.135 && rate < 0.20, `tỉ lệ suối ${rate}`);
   assert.deepEqual(sample(land), first);
 });
 
 test('chỉ nhận đất vừa cao có khí hậu lạnh hoặc đất núi, loại biển, sông và vách dốc', () => {
   assert.equal(LAND.heightAt, heightAt);
   assert.equal(LAND.masksAt, masksAt);
-  for (const land of [level(15, 0.85), level(35, 0)]) assert.ok(sample(land).length);
+  for (const land of [level(10, 0.85), level(15, 0.85), level(35, 0)]) assert.ok(sample(land).length);
   for (const land of [level(-1, 1), level(3, 1), level(15, 0.1),
     { ...hill, masksAt: () => ({ cold: 1, river: 0.8 }) },
     { ...hill, heightAt: (x, z) => 45 + 0.22 * x - 0.23 * z }]) {
@@ -58,9 +54,14 @@ test('một nhánh sông hoặc vách cắt ngang mép hồ cũng loại cả c�
   const edge = { x: last.x + 2.1 * last.s * Math.cos(last.yaw), z: last.z - 2.1 * last.s * Math.sin(last.yaw) };
   const atEdge = (x, z) => Math.hypot(x - edge.x, z - edge.z) < 0.34;
   assert.ok(pools.every(p => !atEdge(p.x, p.z)));
-  assert.deepEqual(sample({ ...hill, masksAt: (x, z) => ({ cold: 0.85, river: atEdge(x, z) ? 1 : 0 }) }), []);
-  for (const delta of [-60, 4]) {
-    assert.deepEqual(sample({ ...hill, heightAt: (x, z) => hill.heightAt(x, z) + (atEdge(x, z) ? delta : 0) }), []);
+  const lands = [
+    { ...hill, masksAt: (x, z) => ({ cold: 0.85, river: atEdge(x, z) ? 1 : 0 }) },
+    ...[-60, 4].map(delta => ({ ...hill, heightAt: (x, z) => hill.heightAt(x, z) + (atEdge(x, z) ? delta : 0) })),
+  ];
+  for (const land of lands) {
+    const moved = ofType(sample(land), 'poolWater');
+    assert.ok(moved.every(p => pools.every(q => dist(p, q) > 0.1)));
+    assert.ok(moved.every(p => dist(p, edge) > 2.3));
   }
 });
 
@@ -152,7 +153,7 @@ test('update với camera đứng yên làm hơi nước bốc lên, nở ra và
     mask0: new Uint8Array(W * W * 4), mask1: new Uint8Array(W * W * 4).map((_, i) => i % 4 === 0 ? 220 : 0),
     noise: new Uint8Array(256 * 256 * 4).fill(128) });
   try {
-    const layer = new Hotsprings({ seed: 3 }), camera = { position: { x: 18, y: 36, z: 18 } };
+    const layer = new Hotsprings({ seed: 3, clearings: [village] }), camera = { position: { x: 18, y: 36, z: 18 } };
     assert.ok(layer instanceof CellScatter);
     layer.update(camera, 0);
     for (let i = 0; layer.queue.length && i < 100; i++) layer.update(camera, 0);
@@ -186,4 +187,20 @@ test('update với camera đứng yên làm hơi nước bốc lên, nở ra và
     for (const key in world) if (!(key in saved)) delete world[key];
     Object.assign(world, saved);
   }
+});
+
+test('suối nóng chỉ ở ngoài nhà của làng onsen, mỗi làng một cụm', () => {
+  const build = (role, extra = {}) => {
+    const c = { ...village, roles: new Set([role]), ...extra }, items = [];
+    for (let x = -2; x <= 2; x++) for (let z = -2; z <= 2; z++)
+      items.push(...planHotspringCell(x, z, { clearings: [c], land: hill, seed: 3 }));
+    return items;
+  };
+  assert.deepEqual(sample(hill, 3, []), []);
+  assert.deepEqual(build('farming'), []);
+  assert.deepEqual(build('onsen', { kind: 'hamlet' }), []);
+  const field = { x: 18, z: 18 }, items = build('onsen', { fields: [field] });
+  assert.equal(ofType(items, 'shelter').length, 1);
+  assert.ok(items.every(p => dist(p, village) > village.r && dist(p, village) < village.r + 45));
+  assert.ok(items.every(p => Math.abs(p.x - field.x) > 2.3 || Math.abs(p.z - field.z) > 2.3));
 });

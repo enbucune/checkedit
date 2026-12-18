@@ -64,3 +64,17 @@ test('ô lưới chia vòng tre không trùng lặp, mẫu đứng trên mặt �
   models.bambooClump.computeBoundingBox();
   assert.ok(models.bambooClump.boundingBox.max.y > 6, 'tre phải cao vút');
 });
+
+test('chỉ trồng lũy tre ở làng nghề forestry thuộc vùng ấm', () => {
+  const land = flat(), c = village(land);
+  const cx = Math.floor(c.x / CELL), cz = Math.floor(c.z / CELL);
+  const countInRange = (clearing) => {
+    let total = 0;
+    for (let x = cx - 1; x <= cx + 1; x++)
+      for (let z = cz - 1; z <= cz + 1; z++) total += planBambooCell(x, z, { clearings: [clearing], land }).length;
+    return total;
+  };
+  assert.equal(countInRange({ ...c, roles: new Set(['farming']), region: 4 }), 0);
+  assert.equal(countInRange({ ...c, roles: new Set(['forestry']), region: 1 }), 0);
+  assert.ok(countInRange({ ...c, roles: new Set(['forestry']), region: 4 }) > 0);
+});

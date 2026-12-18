@@ -4,12 +4,15 @@
 import * as THREE from 'three';
 import { merge, part } from './models.js';
 import { CellScatter, TAU } from './scatter.js';
+import { hasRole, isVillage } from './plan.js';
+import { inField } from './settlements.js';
 import { ball, box, cone, cyl, limb } from './wonderkit.js';
 import { heightAt, masksAt, mulberry } from './world.js';
 
 export const CELL = 40;
 export const LAND = { heightAt, masksAt };
 const SEA = -0.35, DEEP = -0.9; // dưới SEA là biển, thuyền chỉ ra chỗ sâu hơn DEEP
+const MAX_VILLAGE = 90;
 const BEACH = [0.02, 1.6];
 export const FLOAT = { coracleRower: 1, coracleCaster: 1, coracleSea: 1, netFloat: 1 };
 
@@ -134,6 +137,11 @@ export function planCoracleCell(cx, cz, ctx = {}, land = ctx.land ?? LAND) {
   if (!sea) return [];
   const m0 = land.masksAt(ax, az);
   if (m0.forest > 0.4 || m0.cold > 0.3 || m0.river > 0.05 || (m0.road ?? 0) > 0.08) return [];
+  const clearings = ctx.clearings ?? [];
+  // Chỉ đặt thuyền thúng ở bờ biển gần làng nghề 'fishing'
+  const fishingVillages = clearings.filter((c) => isVillage(c) && hasRole(c, 'fishing'));
+  if (!fishingVillages.some((c) => Math.hypot(c.x - ax, c.z - az) <= MAX_VILLAGE)) return [];
+  if (clearings.some((c) => Math.hypot(c.x - ax, c.z - az) < (c.r ?? 0) + 6 || inField(c, ax, az, 4))) return [];
   if ((ctx.sites ?? []).some((s) => Math.hypot(s.wx - ax, s.wz - az) < (s.radius ?? 0) + 6)) return [];
 
   // trục v ra biển, trục u dọc bờ

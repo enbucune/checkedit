@@ -3,17 +3,17 @@
 // bốn tầng tường trắng chân ván đen, mái xanh xám có đầu hồi tam giác chidori, mái cong kara ở tầng hai, cá chép vàng
 // shachihoko trên nóc; võ sĩ giáp đỏ cầm giáo gác cổng, cờ nobori dọc hào, anh đào ở bốn góc, một ninja ngồi trên mái.
 import * as THREE from 'three';
+import { hasRole, isVillage } from './plan.js';
+import { inField } from './settlements.js';
 import { merge, part } from './models.js';
 import { CellScatter, TAU } from './scatter.js';
 import { ball, box, cone, cyl, gable, limb, pagodaRoof } from './wonderkit.js';
 import { heightAt, masksAt, mulberry } from './world.js';
-import { villageGate } from './banyan.js';
-import { hillside } from './torii.js';
 import { petals, sakura } from './temple.js';
 
 export const CELL = 48;
 export const LAND = { heightAt, masksAt };
-export const RING = 92; // tâm thành cách tâm làng
+export const RING = 92; // vành ưu tiên để tìm nền thành
 export const SIZE = 21; // bán kính khu thành
 export const OUT = 17; // nửa cạnh mép ngoài hào
 export const BASE = 10; // nửa cạnh mặt trên nền đá
@@ -256,29 +256,43 @@ export function castleModels() {
   };
 }
 
-export function castleSite(c, land = LAND, avoid = null, sites = []) {
+export function castleSite(c, land = LAND, avoid = null, sites = [], clearings = [c]) {
+  if (!isVillage(c) || (c.kind ?? 'village') !== 'village' || !hasRole(c, 'castle')) return null;
+  // Làng cũ chưa có số liệu đồi; làng đã quy hoạch phải có đồi đủ cao.
+  if (c.hill?.rise < 1.5 || (c.roles && !c.hill)) return null;
   const rnd = mulberry(Math.imul(Math.round(c.x), 668265263) ^ Math.imul(Math.round(c.z), 374761393) ^ 0x51c4);
-  if (rnd() > 0.2) return null;
+  if (!c.roles && rnd() > 0.2) return null;
   const m0 = land.masksAt(c.x, c.z);
-  if (m0.desert > 0.2 || m0.cold > 0.3) return null;
-  const gate = villageGate(c, land), hill = hillside(c, land);
-  const near = (a, b) => b !== null && Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b))) < 0.7;
-  const start = rnd() * TAU;
-  for (let k = 0; k < 20; k++) {
-    const a = start + (k / 20) * TAU;
-    if (near(a, gate) || near(a, hill)) continue;
-    const gx = c.x + Math.cos(a) * RING, gz = c.z + Math.sin(a) * RING;
-    const h0 = land.heightAt(gx, gz);
-    let ok = h0 > 0.6;
-    for (let i = 0; ok && i < 20; i++) {
-      const b = (i / 20) * TAU;
-      for (const r of [5, 10, 15, SIZE]) {
-        const x = gx + Math.cos(b) * r, z = gz + Math.sin(b) * r;
-        const m = land.masksAt(x, z);
-        if (m.river > 0.04 || (m.road ?? 0) > 0.05 || Math.abs(land.heightAt(x, z) - h0) > 0.9 || avoid?.(x, z)) { ok = false; break; }
+  if (m0.desert > 0.2 || (!c.roles && m0.cold > 0.3)) return null;
+  const uphill = c.hill?.a ?? Math.PI / 2, base = land.heightAt(c.x, c.z);
+  const footprint = Math.hypot(OUT + 3, OUT + 2) + 2;
+  // Ưu tiên vành ngoài; trên cùng một vành chọn nền cao nhất trong cung hướng lên đồi.
+  for (const offset of [0, -10, 10, -20, 20, -30, 30]) {
+    const distance = RING + offset;
+    let best = null, highest = -Infinity;
+    for (const turn of [0, -1, 1, -2, 2, -3, 3, -4, 4]) {
+      const a = uphill + turn * Math.PI / 12;
+      const x = c.x + Math.cos(a) * distance, z = c.z + Math.sin(a) * distance;
+      const h = land.heightAt(x, z);
+      if (h <= 0.6 || h < base || h <= highest) continue;
+      if (clearings.some(v => Math.hypot(v.x - x, v.z - z) <= (v.r ?? 0) + footprint || inField(v, x, z, footprint))
+        || sites.some(v => Math.hypot(v.wx - x, v.wz - z) < (v.radius ?? 0) + footprint)) continue;
+      // Đo đúng mặt bằng vuông của hào theo hướng cổng, kể cả bốn góc nền.
+      const ux = Math.cos(a), uz = Math.sin(a);
+      let lo = h, hi = h, ok = true;
+      for (let i = -3; ok && i <= 3; i++) for (let j = -3; ok && j <= 3; j++) {
+        const px = x + (ux * i - uz * j) * OUT / 3, pz = z + (uz * i + ux * j) * OUT / 3;
+        const ground = land.heightAt(px, pz), m = land.masksAt(px, pz);
+        lo = Math.min(lo, ground);
+        hi = Math.max(hi, ground);
+        ok = ground > 0.4 && hi - lo <= 2.4 && !(m.river > 0.04 || m.road > 0.05 || avoid?.(px, pz));
+      }
+      if (ok) {
+        highest = h;
+        best = { x, z, a, rnd };
       }
     }
-    if (ok && !sites.some((s) => Math.hypot(s.wx - gx, s.wz - gz) < (s.radius ?? 0) + SIZE + 4)) return { x: gx, z: gz, a, rnd };
+    if (best) return best;
   }
   return null;
 }
@@ -287,9 +301,8 @@ export function planCastleCell(cx, cz, ctx = {}, land = ctx.land ?? LAND) {
   const x0 = cx * CELL, z0 = cz * CELL;
   const out = [];
   for (const c of ctx.clearings ?? []) {
-    if (c.noFarm || c.reserve) continue;
-    if (c.x < x0 - RING - 2 || c.x >= x0 + CELL + RING + 2 || c.z < z0 - RING - 2 || c.z >= z0 + CELL + RING + 2) continue;
-    const site = castleSite(c, land, ctx.avoid, ctx.sites ?? []);
+    if (c.x < x0 - RING - 30 || c.x >= x0 + CELL + RING + 30 || c.z < z0 - RING - 30 || c.z >= z0 + CELL + RING + 30) continue;
+    const site = castleSite(c, land, ctx.avoid, ctx.sites ?? [], ctx.clearings);
     if (!site || site.x < x0 || site.x >= x0 + CELL || site.z < z0 || site.z >= z0 + CELL) continue;
     const rnd = site.rnd;
     const yaw = Math.atan2(c.x - site.x, c.z - site.z); // cổng (+v) nhìn về làng

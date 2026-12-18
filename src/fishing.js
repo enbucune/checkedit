@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { merge, part } from './models.js';
 import { WET } from './riverside.js';
 import { CellScatter, RING8, TAU } from './scatter.js';
+import { hasRole, isVillage } from './plan.js';
 import { inField } from './settlements.js';
 import { atmosphereGLSL } from './shaders.js';
 import { around, ball, box, cone, cyl, limb } from './wonderkit.js';
@@ -218,9 +219,10 @@ function facesOpenSea(point, land) {
 }
 
 function planAtBank(ox, oz, yaw, ctx, land, rnd) {
-  const villages = ctx.clearings;
+  const villages = ctx.clearings ?? [];
+  const fishingVillages = villages.filter(c => isVillage(c) && hasRole(c, 'fishing'));
   const distance = c => Math.hypot(c.x - ox, c.z - oz) - (c.r ?? 0);
-  if (!villages.some(c => distance(c) <= VILLAGE_REACH)
+  if (!fishingVillages.some(c => distance(c) <= VILLAGE_REACH)
     || villages.some(c => distance(c) < SITE_RADIUS || inField(c, ox, oz, SITE_RADIUS))
     || ctx.sites?.some(s => Math.hypot(s.wx - ox, s.wz - oz) < (s.radius ?? 0) + SITE_RADIUS)) return [];
 
@@ -302,7 +304,8 @@ export function planFishingCell(cx, cz, ctx = {}, land = ctx.land ?? LAND) {
   const rnd = mulberry(Math.imul(cx, 668265263) ^ Math.imul(cz, 374761393) ^ 0x711ca5 ^ (ctx.seed ?? 0));
   if (rnd() >= 0.2) return [];
   const mx = (cx + 0.5) * CELL, mz = (cz + 0.5) * CELL;
-  if (!ctx.clearings?.some(c => Math.hypot(c.x - mx, c.z - mz) <= VILLAGE_REACH + (c.r ?? 0) + CELL * 0.71)) return [];
+  const fishingVillages = (ctx.clearings ?? []).filter(c => isVillage(c) && hasRole(c, 'fishing'));
+  if (!fishingVillages.some(c => Math.hypot(c.x - mx, c.z - mz) <= VILLAGE_REACH + (c.r ?? 0) + CELL * 0.71)) return [];
 
   // Dò cả hai trục để bắt được bờ song song với đường quét đầu tiên.
   const first = rnd() < 0.5, shift = rnd();

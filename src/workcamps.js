@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { merge, part } from './models.js';
 import { CellScatter, RING8, TAU } from './scatter.js';
+import { hasRole, isVillage } from './plan.js';
 import { inField } from './settlements.js';
 import { atmosphereGLSL } from './shaders.js';
 import { around, ball, box, cone, cyl, limb } from './wonderkit.js';
@@ -235,6 +236,9 @@ export function planWorkcampCell(cx, cz, ctx = {}, land = ctx.land ?? LAND) {
   const cellRadius = CELL / Math.SQRT2;
   const villages = (ctx.clearings ?? []).filter(c => Math.hypot(c.x - mx, c.z - mz) <= 160 + cellRadius);
   if (!villages.length) return [];
+  const quarryVillages = villages.filter(c => isVillage(c) && hasRole(c, 'quarry'));
+  const forestryVillages = villages.filter(c => isVillage(c) && hasRole(c, 'forestry'));
+  if (!quarryVillages.length && !forestryVillages.length) return [];
   // sites.x/y là pixel ảnh nguồn; wx/wz là tọa độ thế giới.
   const towns = (ctx.sites ?? []).filter(s => Math.hypot(s.wx - mx, s.wz - mz) <= (s.radius ?? 0) + cellRadius);
 
@@ -255,7 +259,17 @@ export function planWorkcampCell(cx, cz, ctx = {}, land = ctx.land ?? LAND) {
     const [gx, gz] = gradient(ax, az, land), grade = Math.hypot(gx, gz);
     const forest = m.forest ?? 0;
     const quarry = grade >= QUARRY_MIN_GRADE && grade <= QUARRY_MAX_GRADE && forest <= 0.35;
-    if (!quarry) {
+    // Mỏ đá chỉ dựng ở làng nghề 'quarry' (hướng lên dốc c.hill.a nếu có); trại gỗ chỉ dựng ở làng nghề 'forestry'
+    if (quarry) {
+      if (!quarryVillages.length) return null;
+      let nearQ = null, nearD = Infinity;
+      for (const c of quarryVillages) {
+        const d = Math.hypot(ax - c.x, az - c.z);
+        if (d < nearD) { nearD = d; nearQ = c; }
+      }
+      if (nearQ?.hill && (ax - nearQ.x) * Math.cos(nearQ.hill.a) + (az - nearQ.z) * Math.sin(nearQ.hill.a) <= 0) return null;
+    } else {
+      if (!forestryVillages.length) return null;
       if (grade > LOGGING_MAX_GRADE || forest < 0.55) return null;
       // Tâm ở phía có rừng; phải nhìn thấy phía thưa cây trong một quãng kéo gỗ ngắn.
       if (!RING8.some(([dx, dz]) => land.masksAt(ax + dx * 14, az + dz * 14).forest < 0.5)) return null;

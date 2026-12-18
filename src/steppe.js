@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { merge, part } from './models.js';
 import { CellScatter, RING8, TAU } from './scatter.js';
+import { hasRole, isVillage } from './plan.js';
 import { around, ball, box, cyl, limb } from './wonderkit.js';
 import { farmAt, heightAt, masksAt, mulberry } from './world.js';
 
@@ -223,7 +224,7 @@ export function steppeModels() {
     ...livestock(), ...ovooModels(), ...campGear(), shepherd: shepherdModel() };
 }
 
-const CAMP_RADIUS = 16, VILLAGE_GAP = 50, MAX_SLOPE = 0.15, FIT = 0.05;
+const CAMP_RADIUS = 16, VILLAGE_GAP = 50, MAX_VILLAGE = 220, MAX_SLOPE = 0.15, FIT = 0.05;
 const SUPPORTS = { ...FEET, yurt: RING8.map(([x, z]) => [1.53 * x, 1.53 * z]),
   horse: [...FEET.horse, [0.25, 1.52]], dryingLine: [[-1.31, 0], [1.31, 0]],
   cart: [[-0.58, 0], [0.58, 0]], shepherd: [[-0.078, 0], [0.078, 0], [0.32, 0.145]] };
@@ -268,8 +269,9 @@ function layout(rnd) {
 }
 
 function meadowHeight(x, z, land) {
+  // thảo nguyên lạnh phương bắc vẫn dựng lều được, chỉ tránh băng tuyết dày
   const m = land.masksAt(x, z);
-  if (m.forest > 0.15 || (m.red ?? 0) > 0.4 || m.desert > 0.12 || m.cold > 0.5
+  if (m.forest > 0.15 || (m.red ?? 0) > 0.4 || m.desert > 0.12 || m.cold > 0.8
     || m.road > 0.12 || m.river > 0.09 || (land.farmAt?.(x, z, m) ?? 0) > 0.08) return NaN;
   const y = land.heightAt(x, z);
   return y > 0.45 ? y : NaN;
@@ -395,7 +397,11 @@ export function planSteppeCell(cx, cz, ctx = {}, land = ctx.land ?? LAND) {
   if (rnd() >= 1 / 8) return [];
   const mx = (cx + 0.5) * CELL, mz = (cz + 0.5) * CELL;
   const ox = mx + (rnd() - 0.5) * 4, oz = mz + (rnd() - 0.5) * 4;
-  const villages = (ctx.clearings ?? []).filter(c =>
+  const allClearings = ctx.clearings ?? [];
+  // Chỉ dựng trại du mục quanh làng nghề 'herding'
+  const herdingVillages = allClearings.filter(c => isVillage(c) && hasRole(c, 'herding'));
+  if (!herdingVillages.some(c => Math.hypot(c.x - ox, c.z - oz) <= MAX_VILLAGE)) return [];
+  const villages = allClearings.filter(c =>
     Math.hypot(c.x - mx, c.z - mz) < (c.r ?? 0) + VILLAGE_GAP + CELL * Math.SQRT1_2);
   if (villages.some(c => Math.hypot(c.x - ox, c.z - oz) < (c.r ?? 0) + VILLAGE_GAP + CAMP_RADIUS)) return [];
   const towns = (ctx.sites ?? []).filter(c => Math.hypot(c.wx - mx, c.wz - mz) < (c.radius ?? 0) + CELL * Math.SQRT1_2);

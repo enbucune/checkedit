@@ -225,3 +225,13 @@ test('update bằng dữ liệu world thực thi CellScatter, lắc tải quanh 
     Object.assign(world, saved);
   }
 });
+
+test('mỏ đá chỉ dựng ở làng nghề quarry và trại gỗ chỉ dựng ở làng nghề forestry', () => {
+  assert.deepEqual(sample(quarry, { clearings: [{ ...village, roles: new Set(['farming']) }] }), []);
+  assert.deepEqual(sample(quarry, { clearings: [{ ...village, roles: new Set(['forestry']) }] }), []);
+  assert.ok(sample(quarry, { clearings: [{ ...village, roles: new Set(['quarry']) }] }).length > 0);
+
+  assert.deepEqual(sample(forestEdge, { clearings: [{ ...village, roles: new Set(['farming']) }] }), []);
+  assert.deepEqual(sample(forestEdge, { clearings: [{ ...village, roles: new Set(['quarry']) }] }), []);
+  assert.ok(sample(forestEdge, { clearings: [{ ...village, roles: new Set(['forestry']) }] }).length > 0);
+});

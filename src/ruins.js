@@ -166,22 +166,31 @@ export function ruinModels() {
 
 export function planRuinCell(cx, cz, ctx = {}, land = ctx.land ?? LAND) {
   const rnd = mulberry(Math.imul(cx, 2654435761) ^ Math.imul(cz, 2246822519) ^ 0x7b41ad ^ (ctx.seed ?? 0));
-  if (rnd() >= 1 / 8) return [];
-  const ox = (cx + 0.5) * CELL + (rnd() - 0.5) * 12, oz = (cz + 0.5) * CELL + (rnd() - 0.5) * 12;
+  const x0 = cx * CELL, z0 = cz * CELL;
+  const planned = ctx.plan
+    ? (ctx.plan.ruins ?? []).find((r) => r.x >= x0 && r.x < x0 + CELL && r.z >= z0 && r.z < z0 + CELL)
+    : null;
+  if (ctx.plan && !planned) return [];
+  if (!ctx.plan && rnd() >= 1 / 8) return [];
+  const ox = planned ? planned.x : (cx + 0.5) * CELL + (rnd() - 0.5) * 12;
+  const oz = planned ? planned.z : (cz + 0.5) * CELL + (rnd() - 0.5) * 12;
   const yaw = rnd() * TAU, cs = Math.cos(yaw), sn = Math.sin(yaw);
   const point = (u, v) => ({ x: ox + cs * u + sn * v, z: oz - sn * u + cs * v });
-  // Khoảng cách từ mép khoảnh làng đến hình chữ nhật bao cả sân trong hệ trục của di tích.
-  for (const c of ctx.clearings ?? []) {
-    const x = c.x - ox, z = c.z - oz;
-    const du = Math.max(0, Math.abs(cs * x - sn * z) - HALF_WIDTH);
-    const dv = Math.max(0, Math.abs(sn * x + cs * z) - HALF_DEPTH);
-    if (Math.hypot(du, dv) <= 80 + (c.r ?? 0)) return [];
+  // Khi có ctx.plan thì dùng ctx.plan.ruins (đã cách xa làng), bỏ qua ctx.clearings.
+  if (!ctx.plan) {
+    for (const c of ctx.clearings ?? []) {
+      const x = c.x - ox, z = c.z - oz;
+      const du = Math.max(0, Math.abs(cs * x - sn * z) - HALF_WIDTH);
+      const dv = Math.max(0, Math.abs(sn * x + cs * z) - HALF_DEPTH);
+      if (Math.hypot(du, dv) <= 80 + (c.r ?? 0)) return [];
+    }
   }
 
   let suitable = true;
   function ground(x, z) {
     const h = land.heightAt(x, z), m = land.masksAt(x, z), cold = m.cold ?? 0;
-    if (!(m.forest >= 0.62 && h > 0.4 && h < 58 - 18 * cold && cold < 0.65)
+    const forestOk = ctx.plan ? true : m.forest >= 0.62;
+    if (!(forestOk && h > 0.4 && h < 58 - 18 * cold && cold < 0.65)
       || m.river > 0.15 || m.desert > 0.3) suitable = false;
     return h;
   }

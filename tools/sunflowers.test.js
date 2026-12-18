@@ -87,3 +87,8 @@ test('hoa quay theo mặt trời: sáng nhìn về đông, chiều nhìn về t�
   assert.ok(morning.dir.x > 0.3, `sáng x=${morning.dir.x}`);
   assert.ok(evening.dir.x < -0.3, `chiều x=${evening.dir.x}`);
 });
+
+test('chỉ dựng đồng hướng dương ở làng có vai trò flowers', () => {
+  assert.deepEqual(sample(gentle, { clearings: [{ ...village, roles: new Set(['farming']) }] }), []);
+  assert.ok(sample(gentle, { clearings: [{ ...village, roles: new Set(['flowers']) }] }).length > 0);
+});

@@ -2,17 +2,17 @@
 // chính điện mái ngói xám cong vút có chuông lắc và hòm công đức, tháp năm tầng tường trắng cột đỏ với chóp sorin chín
 // vòng vàng, gác chuông có quả chuông đồng và khúc gỗ thỉnh chuông, lư hương đồng, đèn đá kasuga dọc lối, ba cây anh
 // đào có cánh hoa xoay bay quanh tán, một nhà sư và hai người chắp tay khấn.
+import { hasRole, isVillage } from './plan.js';
+import { inField } from './settlements.js';
 import { merge, part } from './models.js';
 import { CellScatter, TAU } from './scatter.js';
 import { ball, box, cone, cyl, limb, pagodaRoof } from './wonderkit.js';
 import * as THREE from 'three';
 import { heightAt, masksAt, mulberry } from './world.js';
-import { villageGate } from './banyan.js';
-import { hillside } from './torii.js';
 
 export const CELL = 40;
 export const LAND = { heightAt, masksAt };
-export const RING = 56; // tâm chùa cách tâm làng
+export const RING = 56; // vành ưu tiên để tìm nền chùa
 export const SIZE = 13; // bán kính khu chùa
 export const PAD = [20, 26]; // sân chùa (rộng u × dài v)
 
@@ -300,29 +300,32 @@ export function templeModels() {
   };
 }
 
-export function templeSite(c, land = LAND, avoid = null, sites = []) {
+export function templeSite(c, land = LAND, avoid = null, sites = [], clearings = [c]) {
+  if (!isVillage(c) || (c.kind ?? 'village') !== 'village' || !hasRole(c, 'temple')) return null;
   const rnd = mulberry(Math.imul(Math.round(c.x), 2246822519) ^ Math.imul(Math.round(c.z), 3266489917) ^ 0x7e3a);
-  if (rnd() > 0.24) return null;
+  if (!c.roles && rnd() > 0.24) return null;
   const m0 = land.masksAt(c.x, c.z);
-  if (m0.desert > 0.2 || m0.cold > 0.3) return null;
-  const gate = villageGate(c, land), hill = hillside(c, land);
-  const near = (a, b) => b !== null && Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b))) < 0.8;
-  const start = rnd() * TAU;
-  for (let k = 0; k < 16; k++) {
-    const a = start + (k / 16) * TAU;
-    if (near(a, gate) || near(a, hill)) continue;
-    const gx = c.x + Math.cos(a) * RING, gz = c.z + Math.sin(a) * RING;
-    const h0 = land.heightAt(gx, gz);
-    let ok = h0 > 0.5;
-    for (let i = 0; ok && i < 16; i++) {
-      const b = (i / 16) * TAU;
-      for (const r of [4, 8, SIZE]) {
-        const x = gx + Math.cos(b) * r, z = gz + Math.sin(b) * r;
-        const m = land.masksAt(x, z);
-        if (m.river > 0.04 || (m.road ?? 0) > 0.05 || Math.abs(land.heightAt(x, z) - h0) > 0.55 || avoid?.(x, z)) { ok = false; break; }
+  if (m0.desert > 0.2 || (!c.roles && m0.cold > 0.3)) return null;
+  const uphill = c.hill?.a ?? Math.PI / 2, base = land.heightAt(c.x, c.z);
+  const footprint = Math.hypot(PAD[0], PAD[1]) / 2;
+  for (const distance of [RING, RING - 7, RING + 7, RING - 14, RING + 14, RING - 21]) {
+    for (const turn of [0, -1, 1, -2, 2, -3, 3, -4, 4]) {
+      const a = uphill + turn * Math.PI / 12;
+      const gx = c.x + Math.cos(a) * distance, gz = c.z + Math.sin(a) * distance;
+      if (clearings.some(v => Math.hypot(v.x - gx, v.z - gz) <= (v.r ?? 0) + footprint || inField(v, gx, gz, footprint))
+        || sites.some(s => Math.hypot(s.wx - gx, s.wz - gz) < (s.radius ?? 0) + footprint)) continue;
+      const h0 = land.heightAt(gx, gz), ux = Math.cos(a), uz = Math.sin(a);
+      let lo = h0, hi = h0, ok = h0 > 0.5 && h0 >= base;
+      for (let i = -3; ok && i <= 3; i++) for (let j = -3; ok && j <= 3; j++) {
+        const u = i * PAD[0] / 6, v = j * PAD[1] / 6;
+        const x = gx - uz * u + ux * v, z = gz + ux * u + uz * v;
+        const ground = land.heightAt(x, z), m = land.masksAt(x, z);
+        lo = Math.min(lo, ground);
+        hi = Math.max(hi, ground);
+        ok = ground > 0.4 && hi - lo <= 1.2 && !(m.river > 0.04 || m.road > 0.05 || avoid?.(x, z));
       }
+      if (ok) return { x: gx, z: gz, a, rnd };
     }
-    if (ok && !sites.some((s) => Math.hypot(s.wx - gx, s.wz - gz) < (s.radius ?? 0) + SIZE + 4)) return { x: gx, z: gz, a, rnd };
   }
   return null;
 }
@@ -331,9 +334,8 @@ export function planTempleCell(cx, cz, ctx = {}, land = ctx.land ?? LAND) {
   const x0 = cx * CELL, z0 = cz * CELL;
   const out = [];
   for (const c of ctx.clearings ?? []) {
-    if (c.noFarm || c.reserve) continue;
-    if (c.x < x0 - RING - 2 || c.x >= x0 + CELL + RING + 2 || c.z < z0 - RING - 2 || c.z >= z0 + CELL + RING + 2) continue;
-    const site = templeSite(c, land, ctx.avoid, ctx.sites ?? []);
+    if (c.x < x0 - RING - 14 || c.x >= x0 + CELL + RING + 14 || c.z < z0 - RING - 14 || c.z >= z0 + CELL + RING + 14) continue;
+    const site = templeSite(c, land, ctx.avoid, ctx.sites ?? [], ctx.clearings);
     // chỗ chùa chọn độc lập với ô; chỉ ô chứa tâm chùa mới đặt
     if (!site || site.x < x0 || site.x >= x0 + CELL || site.z < z0 || site.z >= z0 + CELL) continue;
     const rnd = site.rnd;

@@ -240,3 +240,18 @@ test('update déplace les instances au sol et les retourne en bout d’allée sa
   do { market.update(camera, 30); } while (market.queue.length);
   assert.ok(Object.values(market.meshes).every(mesh => mesh.count === 0));
 });
+
+test('chỉ làng chợ có cổng ngay ngoài đầu phố và đổi đầu khi gặp ruộng', () => {
+  const c = { ...village, kind: 'village', axis: 0.8, r: 16 };
+  const land = { ...flatLand(), masksAt: () => ({ road: 0, river: 0, forest: 0, desert: 0, cold: 0 }) };
+  const build = (role, extra = {}) => all(land, { clearings: [{ ...c, roles: new Set([role]), ...extra }] });
+  assert.deepEqual(build('farming'), []);
+  assert.deepEqual(build('market', { kind: 'hamlet' }), []);
+  const gate = only(build('market'), 'marketGate');
+  const along = p => p.x * Math.cos(c.axis) + p.z * Math.sin(c.axis);
+  close(Math.abs(along(gate)), c.r + 2);
+  close(gate.x * Math.sin(c.axis) - gate.z * Math.cos(c.axis), 0);
+  const moved = build('market', { fields: [{ x: gate.x, z: gate.z }] });
+  assert.ok(along(only(moved, 'marketGate')) * along(gate) < 0);
+  assert.ok(moved.every(p => Math.hypot(p.x, p.z) > c.r));
+});

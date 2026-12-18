@@ -1,7 +1,9 @@
 // Bến đò dây kéo. Trục +Z của đò hướng từ bến thứ nhất sang bến thứ hai.
 import * as THREE from 'three';
+import { hasRole, isVillage } from './plan.js';
+import { inField } from './settlements.js';
 import { merge, part } from './models.js';
-import { CellScatter } from './scatter.js';
+import { CellScatter, TAU } from './scatter.js';
 import { ball, box, cone, cyl, limb } from './wonderkit.js';
 import { farmAt, heightAt, masksAt, mulberry } from './world.js';
 
@@ -252,25 +254,21 @@ function span(type, a, b, yaw) {
   return { type, ...a, yaw: e.y, rx: e.x, rz: e.z, sy: Math.hypot(horizontal, rise) };
 }
 
-function landingPlan(cross, land, villages, cx, cz, home) {
+function landingPlan(cross, land, village, nearby, home) {
   const { x, z, dx, dz, width } = cross;
   const yaw = Math.atan2(dx, dz);
   const point = (across, side) => ({ x: x + dx * across + dz * side, z: z + dz * across - dx * side });
   const mid = point(width / 2, 0);
   const owner = n => Math.floor(Math.round(n * 100) / (100 * CELL));
-  if (owner(mid.x) !== cx || owner(mid.z) !== cz) return null;
+  const cx = owner(mid.x), cz = owner(mid.z);
   // Chừa chỗ dọc dòng giữa các ô kế tiếp; hai bờ có thể nằm ở hai ô khác nhau.
   const lane = Math.abs(dx) > Math.abs(dz) ? 'z' : 'x';
   const laneCell = lane === 'z' ? cz : cx;
   function usable(p) {
     if (owner(p[lane]) !== laneCell) return false;
-    let nearest = Infinity;
-    for (const c of villages) {
-      const d = Math.hypot(c.x - p.x, c.z - p.z);
-      if (d < Math.max(20, c.r ?? 0)) return false;
-      nearest = Math.min(nearest, d);
-    }
-    return nearest <= 140 && clear(land.masksAt(p.x, p.z));
+    if (Math.hypot(village.x - p.x, village.z - p.z) > 140) return false;
+    return clear(land.masksAt(p.x, p.z)) && !nearby.some(c =>
+      Math.hypot(c.x - p.x, c.z - p.z) < Math.max(20, c.r ?? 0) || inField(c, p.x, p.z, 0.6));
   }
   // Kiểm tra cả bề ngang vệt chạy, tránh doi đất hoặc đường cắt giữa hai bến.
   const steps = Math.ceil(width - 1);
@@ -349,27 +347,48 @@ function landingPlan(cross, land, villages, cx, cz, home) {
   ]) items.push({ type, ...point(STOP + across, side), y: y + DECK, yaw: yaw + turn });
   const stern = point(STOP - HULL_HALF, 0);
   items.push({ type: 'wake', ...stern, y: waterY(land, stern.x, stern.z) + 0.038, yaw });
-  return items;
+  return { cx, cz, items };
+}
+
+function villageCrossing(c, ctx, land) {
+  const rnd = mulberry(Math.imul(Math.round(c.x), 2654435761) ^ Math.imul(Math.round(c.z), 2246822519) ^ Math.imul(ctx.seed ?? 0, 374761393) ^ 0x6f38da93);
+  // Giữ mật độ cũ khi làng chưa có danh sách vai trò.
+  if (!c.roles && rnd() < 0.8) return null;
+  const start = rnd() * TAU, home = Math.floor(rnd() * 2);
+  const nearby = ctx.clearings.filter(v => Math.hypot(v.x - c.x, v.z - c.z) <= 160 + (v.r ?? 0) || inField(v, c.x, c.z, 140));
+  // Từ làng dò ra sông gần nhất, bước dò nhỏ hơn bề rộng sông tối thiểu.
+  for (let r = 4; r <= 140; r += 6) {
+    const n = Math.ceil(TAU * r / 6);
+    for (let i = 0; i < n; i++) {
+      const a = start + i * TAU / n;
+      const x = c.x + r * Math.cos(a), z = c.z + r * Math.sin(a);
+      if (!wet(land, x, z)) continue;
+      const cross = measureCrossing(land, x, z);
+      if (!cross) continue;
+      const layout = landingPlan(cross, land, c, nearby, home);
+      if (layout) return layout;
+    }
+  }
+  return null;
+}
+
+function crossingInCell(cx, cz, ctx, land, layouts) {
+  for (const c of ctx.clearings ?? []) {
+    if (!isVillage(c) || (c.kind ?? 'village') !== 'village' || !hasRole(c, 'ferry')) continue;
+    if (c.x < cx * CELL - 140 || c.x > (cx + 1) * CELL + 140
+      || c.z < cz * CELL - 140 || c.z > (cz + 1) * CELL + 140) continue;
+    let layout = layouts?.get(c);
+    if (layout === undefined) {
+      layout = villageCrossing(c, ctx, land);
+      layouts?.set(c, layout);
+    }
+    if (layout?.cx === cx && layout.cz === cz) return layout.items;
+  }
+  return [];
 }
 
 export function planFerryCell(cx, cz, ctx = {}, land = ctx.land ?? LAND) {
-  const rnd = mulberry(Math.imul(cx, 2654435761) ^ Math.imul(cz, 2246822519) ^ Math.imul(ctx.seed ?? 0, 374761393) ^ 0x6f38da93);
-  if (rnd() >= 0.2) return [];
-  const mx = (cx + 0.5) * CELL, mz = (cz + 0.5) * CELL;
-  const villages = (ctx.clearings ?? []).filter(c => Math.hypot(c.x - mx, c.z - mz) <= 140 + CELL * Math.SQRT1_2 + MAX_WIDTH);
-  if (!villages.length) return [];
-  const home = Math.floor(rnd() * 2), start = Math.floor(rnd() * 81);
-  // Dò các điểm cách nhau dưới 8 đơn vị, thứ tự thay đổi theo seed của ô.
-  for (let i = 0; i < 81; i++) {
-    const k = (start + i * 31) % 81;
-    const x = (cx + (k % 9 + 0.5) / 9) * CELL, z = (cz + (Math.floor(k / 9) + 0.5) / 9) * CELL;
-    if (!wet(land, x, z)) continue;
-    const cross = measureCrossing(land, x, z);
-    if (!cross) continue;
-    const items = landingPlan(cross, land, villages, cx, cz, home);
-    if (items) return items;
-  }
-  return [];
+  return crossingInCell(cx, cz, ctx, land);
 }
 
 export class Ferry extends CellScatter {
@@ -377,13 +396,14 @@ export class Ferry extends CellScatter {
     super({ name: 'Ferry', geos: ferryModels(), blend, caps: CAPS, cell: CELL, range: 104, fade: 76,
       swap: Object.fromEntries(Object.keys(CAPS).map(type => [type, type])) });
     this.ctx = settlements;
+    this.layouts = new WeakMap();
     this.boatMatrix = new THREE.Matrix4();
     this.stroke = new THREE.Matrix4();
     this.heel = new THREE.Euler(0, 0, 0, 'YXZ');
   }
 
   plan(cx, cz) {
-    return planFerryCell(cx, cz, this.ctx);
+    return crossingInCell(cx, cz, this.ctx, this.ctx.land ?? LAND, this.layouts);
   }
 
   buildCell(cx, cz) {

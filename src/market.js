@@ -1,5 +1,7 @@
 // Chợ quê. Trong hệ trục của chợ, +Z đi từ cổng vào cuối chợ, X đi ngang hai dãy.
 import * as THREE from 'three';
+import { hasRole, isVillage } from './plan.js';
+import { inField } from './settlements.js';
 import { GATE_R, villageGate } from './banyan.js';
 import { merge, part } from './models.js';
 import { CellScatter, TAU } from './scatter.js';
@@ -385,16 +387,18 @@ function shuffle(list, rnd) {
 function makePlot(c, station, yaw, types, ctx, land) {
   const sin = Math.sin(yaw), cos = Math.cos(yaw);
   let verge = 0;
-  while (verge < 14 && land.masksAt(station.x + sin * verge, station.z + cos * verge).road >= 0.05) verge++;
+  while (c.axis == null && verge < 14 && land.masksAt(station.x + sin * verge, station.z + cos * verge).road >= 0.05) verge++;
   if (verge === 14) return null;
   const lastBay = (Math.ceil(types.length / 2) - 1) * PITCH / 2;
   const end = lastBay + 2.8, offset = verge + 2 + end;
   const x = station.x + sin * offset, z = station.z + cos * offset;
   const point = (u, v) => ({ x: x + cos * u + sin * v, z: z - sin * u + cos * v });
+  const nearFields = ctx.clearings.filter(v => (v.fields?.length || v.field) && inField(v, x, z, end + ROW + 3));
   const validGround = (px, pz) => {
     const m = land.masksAt(px, pz);
-    return m.road < 0.05 && m.river < 0.04 && m.forest < 0.4 && m.desert < 0.2 && m.cold < 0.3
-      && land.farmAt(px, pz, m) <= 0.08 && !ctx.avoid?.(px, pz);
+    if (!c.roles && (m.forest >= 0.4 || m.desert >= 0.2 || m.cold >= 0.3)) return false;
+    return !(m.road >= 0.05 || m.river >= 0.04 || land.farmAt?.(px, pz, m) > 0.08)
+      && !nearFields.some(v => inField(v, px, pz, 0.7)) && !ctx.avoid?.(px, pz);
   };
   const width = ROW + 1.1, depth = end + 1.2, radius = Math.hypot(width, depth);
   if ((ctx.sites ?? []).some(s => Math.hypot(s.wx - x, s.wz - z) < (s.radius ?? 0) + radius)) return null;
@@ -404,7 +408,8 @@ function makePlot(c, station, yaw, types, ctx, land) {
     if (other === c) continue;
     if (Math.hypot(other.x - x, other.z - z) < (other.r ?? 0) + radius) return null;
   }
-  if (corners.some(p => Math.hypot(p.x - c.x, p.z - c.z) > 90) || Math.hypot(x - c.x, z - c.z) - radius < 35) return null;
+  if (c.axis == null && (corners.some(p => Math.hypot(p.x - c.x, p.z - c.z) > 90)
+    || Math.hypot(x - c.x, z - c.z) - radius < Math.max(35, c.r ?? 0))) return null;
   // Kiểm tra cả lối khách đi và mép mái. Đo dốc theo hai trục trên lưới cách nhau tối đa một đơn vị.
   const nx = Math.ceil(2 * width), nz = Math.ceil(2 * depth);
   const prev = new Float64Array(nx + 1);
@@ -474,17 +479,26 @@ function populate(plot, types, rnd, land) {
 
 function villageMarket(c, ctx, land) {
   const rnd = mulberry(Math.imul(Math.round(c.x), 73856093) ^ Math.imul(Math.round(c.z), 19349663) ^ 0x43484f);
-  if (rnd() >= 1 / 3) return null;
+  if (!c.roles && rnd() >= 1 / 3) return null;
   const types = shuffle([...stalls], rnd);
   types.push(...types.slice(0, Math.floor(rnd() * 4)));
   const side = rnd() < 0.5 ? 0 : Math.PI;
-  for (const station of shuffle(roadsideStations(c, land), rnd)) {
-    for (const turn of [0, Math.PI]) {
-      const plot = makePlot(c, station, station.yaw + side + turn, types, ctx, land);
-      if (!plot) continue;
-      const items = populate(plot, types, rnd, land);
-      if (items) return { cx: Math.floor(plot.x / CELL), cz: Math.floor(plot.z / CELL), items };
-    }
+  let stations;
+  if (c.axis != null) {
+    // Cổng chợ nằm ngay ngoài dãy nhà, hai dãy sạp chạy tiếp theo trục phố.
+    stations = [0, Math.PI].map(turn => {
+      const a = c.axis + side + turn, r = c.r ?? 0;
+      return { x: c.x + Math.cos(a) * r, z: c.z + Math.sin(a) * r, yaw: Math.PI / 2 - a };
+    });
+  } else {
+    stations = shuffle(roadsideStations(c, land), rnd).flatMap(s =>
+      [0, Math.PI].map(turn => ({ ...s, yaw: s.yaw + side + turn })));
+  }
+  for (const station of stations) {
+    const plot = makePlot(c, station, station.yaw, types, ctx, land);
+    if (!plot) continue;
+    const items = populate(plot, types, rnd, land);
+    if (items) return { cx: Math.floor(plot.x / CELL), cz: Math.floor(plot.z / CELL), items };
   }
   return null;
 }
@@ -492,8 +506,10 @@ function villageMarket(c, ctx, land) {
 function cellItems(cx, cz, ctx, layouts) {
   const out = [], land = ctx.land ?? LAND;
   for (const c of ctx.clearings ?? []) {
-    if (c.noFarm || c.reserve || c.x < cx * CELL - 90 || c.x > (cx + 1) * CELL + 90
-      || c.z < cz * CELL - 90 || c.z > (cz + 1) * CELL + 90) continue;
+    if (!isVillage(c) || (c.kind ?? 'village') !== 'village' || !hasRole(c, 'market')) continue;
+    const reach = c.axis == null ? 90 : (c.r ?? 0) + 14;
+    if (c.x < cx * CELL - reach || c.x > (cx + 1) * CELL + reach
+      || c.z < cz * CELL - reach || c.z > (cz + 1) * CELL + reach) continue;
     let layout = layouts?.get(c);
     if (layout === undefined) {
       layout = villageMarket(c, ctx, land);

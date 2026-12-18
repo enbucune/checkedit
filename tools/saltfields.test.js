@@ -12,13 +12,18 @@ const cellsNearCoast = () => {
   for (let cz = -20; cz < 20; cz++) out.push([0, cz]);
   return out;
 };
-const plansFor = (land, ctx = {}) => cellsNearCoast().map(([cx, cz]) => planSaltCell(cx, cz, { ...ctx, land }));
+const saltVillages = () => cellsNearCoast().map(([cx, cz]) => ({
+  x: cx * CELL + 65, z: cz * CELL + 20, r: 10, roles: new Set(['salt']),
+}));
+const plansFor = (land, ctx = {}) =>
+  cellsNearCoast().map(([cx, cz]) => planSaltCell(cx, cz, { clearings: saltVillages(), ...ctx, land }));
 
 test('ruộng muối xác định theo ô và dùng LAND thật mặc định', () => {
   assert.equal(typeof LAND.heightAt, 'function');
   assert.equal(typeof LAND.masksAt, 'function');
   const land = coast();
-  assert.deepEqual(planSaltCell(0, 3, { land }), planSaltCell(0, 3, { land }));
+  const clearings = [{ x: 65, z: 3 * CELL + 20, r: 10, roles: new Set(['salt']) }];
+  assert.deepEqual(planSaltCell(0, 3, { land, clearings }), planSaltCell(0, 3, { land, clearings }));
 });
 
 test('ruộng muối chỉ có ở bờ biển phẳng, không ở rừng, vùng lạnh, sông, trong làng hay xa biển', () => {
@@ -64,4 +69,12 @@ test('người gánh đi qua lại và quay đầu ở hai đầu đường', ()
   }
   assert.ok(Math.max(...xs) > 4.5 && Math.min(...xs) < -4.5);
   assert.deepEqual([...dirs].sort(), [-1, 1]);
+});
+
+test('chỉ dựng ruộng muối ở làng có vai trò salt', () => {
+  const farming = cellsNearCoast().map(([cx, cz]) => ({
+    x: cx * CELL + 65, z: cz * CELL + 20, r: 10, roles: new Set(['farming']),
+  }));
+  assert.equal(plansFor(coast(), { clearings: farming }).filter((p) => p.length).length, 0);
+  assert.ok(plansFor(coast()).filter((p) => p.length).length >= 3);
 });

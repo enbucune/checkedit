@@ -162,3 +162,13 @@ test('update xoay và làm pha lê phập phồng, đom đóm bay quanh bệ khi
   assert.deepEqual(matrix(crystal), start);
   assert.deepEqual(lights(), before);
 });
+
+test('khi có ctx.plan thì dùng ctx.plan.ruins và bỏ qua ctx.clearings', () => {
+  const clearings = [{ x: 18, z: 18, r: 11, roles: new Set(['farming']) }];
+  assert.deepEqual(sample(forest, { plan: { ruins: [] }, clearings }), []);
+  const items = sample(forest, {
+    plan: { ruins: [{ x: 18, z: 18, r: 9, kind: 'ruin', roles: new Set(['ruins']) }] },
+    clearings,
+  });
+  assert.ok(items.length > 0);
+});

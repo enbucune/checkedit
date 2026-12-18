@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { merge, part } from './models.js';
 import { CellScatter, RING8, TAU } from './scatter.js';
+import { hasRole, isVillage } from './plan.js';
 import { inField } from './settlements.js';
 import { ball, box, cone, cyl, limb } from './wonderkit.js';
 import { farmAt, heightAt, masksAt, mulberry, world } from './world.js';
@@ -519,7 +520,9 @@ export function planSunflowerCell(cx, cz, ctx = {}, land = ctx.land ?? LAND) {
   const clearings = (ctx.clearings ?? []).filter(
     (c) => Math.hypot(c.x - mx, c.z - mz) <= MAX_VILLAGE + cellRadius + (c.r ?? 0),
   );
-  if (!clearings.length) return [];
+  // Chỉ dựng đồng hướng dương ở làng có nghề 'flowers'
+  const flowerVillages = clearings.filter((c) => isVillage(c) && hasRole(c, 'flowers'));
+  if (!flowerVillages.length) return [];
   const sites = (ctx.sites ?? []).filter(
     (s) => Math.hypot(s.wx - mx, s.wz - mz) <= (s.radius ?? 0) + cellRadius,
   );
@@ -533,11 +536,13 @@ export function planSunflowerCell(cx, cz, ctx = {}, land = ctx.land ?? LAND) {
     ) {
       return false;
     }
-    let nearest = Infinity;
     for (const c of clearings) {
       const d = Math.hypot(x - c.x, z - c.z);
       if (d < Math.max(MIN_VILLAGE, c.r ?? 0) + r || inField(c, x, z, r)) return false;
-      nearest = Math.min(nearest, d);
+    }
+    let nearest = Infinity;
+    for (const c of flowerVillages) {
+      nearest = Math.min(nearest, Math.hypot(x - c.x, z - c.z));
     }
     if (nearest + r > MAX_VILLAGE) return false;
     return !sites.some((s) => Math.hypot(x - s.wx, z - s.wz) <= (s.radius ?? 0) + r);

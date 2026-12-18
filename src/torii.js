@@ -3,6 +3,8 @@
 // hòm công đức, dây chuông, dây thừng thiêng shimenawa, giá treo thẻ ema, cây tuyết tùng thiêng quấn thừng; cô miko
 // áo trắng váy đỏ đang quét sân, khách hành hương chắp tay trước điện.
 import * as THREE from 'three';
+import { hasRole, isVillage } from './plan.js';
+import { inField } from './settlements.js';
 import { merge, part } from './models.js';
 import { CellScatter, TAU } from './scatter.js';
 import { ball, box, cone, cyl, limb } from './wonderkit.js';
@@ -193,17 +195,24 @@ export function toriiModels() {
 }
 
 // Chọn hướng sườn đồi dốc lên phía sau làng (tránh hướng đường vào làng), trả về góc hoặc null.
-export function hillside(c, land = LAND) {
-  const gate = villageGate(c, land);
+export function hillside(c, land = LAND, clearings = [c], avoid = null, sites = []) {
+  const uphill = c.hill?.a;
+  const gate = uphill == null ? villageGate(c, land) : null;
   const m0 = land.masksAt(c.x, c.z);
   if (m0.desert > 0.2 || m0.cold > 0.3) return null;
   let best = null;
-  for (let k = 0; k < 32; k++) {
-    const a = (k / 32) * TAU;
+  const nearby = clearings.filter(v => Math.hypot(v.x - c.x, v.z - c.z) <= R1 + 18 + (v.r ?? 0) || inField(v, c.x, c.z, R1 + 18));
+  for (let k = 0; k < (uphill == null ? 32 : 11); k++) {
+    const a = uphill == null ? k * TAU / 32 : uphill + (k % 2 ? -1 : 1) * Math.ceil(k / 2) * TAU / 32;
     if (gate !== null && Math.abs(Math.atan2(Math.sin(a - gate), Math.cos(a - gate))) < 0.9) continue;
-    let ok = true, prev = null, rise = 0;
+    const ux = Math.cos(a), uz = Math.sin(a);
+    const hx = c.x + ux * (R1 + 4), hz = c.z + uz * (R1 + 4);
+    if (sites.some(s => Math.hypot(s.wx - hx, s.wz - hz) < (s.radius ?? 0) + 30)) continue;
+    let ok = true, prev = null;
     for (let r = R0 - 4; r <= R1 + 6; r += 2) {
-      const x = c.x + Math.cos(a) * r, z = c.z + Math.sin(a) * r;
+      const x = c.x + ux * r, z = c.z + uz * r;
+      const pad = r >= R1 ? 8 : 3;
+      if (nearby.some(v => Math.hypot(v.x - x, v.z - z) <= (v.r ?? 0) + pad || inField(v, x, z, pad)) || avoid?.(x, z)) { ok = false; break; }
       const m = land.masksAt(x, z), h = land.heightAt(x, z);
       if (!(h > 0.4) || m.river > 0.04 || (m.road ?? 0) > 0.05 || m.desert > 0.2 || m.cold > 0.3) { ok = false; break; }
       if (prev !== null && Math.abs(h - prev) > 1.1) { ok = false; break; }
@@ -211,28 +220,28 @@ export function hillside(c, land = LAND) {
     }
     if (!ok) continue;
     const p = (r) => land.heightAt(c.x + Math.cos(a) * r, c.z + Math.sin(a) * r);
-    rise = p(R1) - p(R0);
+    const rise = p(R1) - p(R0);
+    if (rise <= 0) continue;
+    if (uphill != null) return a;
     if (!best || rise > best.rise) best = { a, rise };
   }
-  return best && best.rise > -0.5 ? best.a : null;
+  return best?.a ?? null;
 }
 
 export function planToriiCell(cx, cz, ctx = {}, land = ctx.land ?? LAND) {
   const x0 = cx * CELL, z0 = cz * CELL;
   const out = [];
   for (const c of ctx.clearings ?? []) {
-    if (c.noFarm || c.reserve) continue;
+    if (!isVillage(c) || (c.kind ?? 'village') !== 'village' || !hasRole(c, 'shrine')) continue;
     if (c.x < x0 - R1 - 8 || c.x >= x0 + CELL + R1 + 8 || c.z < z0 - R1 - 8 || c.z >= z0 + CELL + R1 + 8) continue;
     const rnd = mulberry(Math.imul(Math.round(c.x), 2654435761) ^ Math.imul(Math.round(c.z), 40503) ^ 0x70717);
-    if (rnd() > 0.3) continue;
-    const a = hillside(c, land);
+    if (!c.roles && rnd() > 0.3) continue;
+    const a = hillside(c, land, ctx.clearings, ctx.avoid, ctx.sites);
     if (a === null) continue;
     const ux = Math.cos(a), uz = Math.sin(a), at = (r, side = 0) => [c.x + ux * r - uz * side, c.z + uz * r + ux * side];
     // ô sở hữu: ô chứa điện thờ
     const [hx, hz] = at(R1 + 4);
     if (hx < x0 || hx >= x0 + CELL || hz < z0 || hz >= z0 + CELL) continue;
-    if ((ctx.sites ?? []).some((s) => Math.hypot(s.wx - hx, s.wz - hz) < (s.radius ?? 0) + 30)) continue;
-    if (ctx.avoid && [R0, (R0 + R1) / 2, R1, R1 + 4].some((r) => ctx.avoid(...at(r)))) continue;
     const yaw = Math.atan2(ux, uz); // hướng +z của mẫu nhìn lên dốc
     const put = (type, r, side, dyaw = 0, extra = {}) => {
       const [x, z] = at(r, side);

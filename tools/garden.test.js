@@ -9,7 +9,7 @@ const flat = (extra = {}) => ({
 const villages = Array.from({ length: 50 }, (_, i) => ({ x: i * 1000, z: 0, r: 11 }));
 const all = (l, ctx = {}) => {
   const out = [];
-  for (const v of villages)
+  for (const v of ctx.clearings ?? villages)
     for (let cx = Math.floor((v.x - 60) / CELL); cx <= Math.floor((v.x + 60) / CELL); cx++)
       for (let cz = -2; cz <= 1; cz++) out.push(...planGardenCell(cx, cz, { clearings: [v], ...ctx, land: l }));
   return out;
@@ -54,4 +54,14 @@ test('mẫu đứng trên mặt đất, cá koi lệch tâm để bơi vòng, c�
   }
   assert.ok(m.koi.boundingBox.min.x > 1.5, 'koi phải lệch tâm');
   assert.ok(m.taikoBridge.boundingBox.max.y > 1.4, 'cầu phải cong vồng');
+});
+
+test('chỉ làng vườn cảnh có ao bên phố, chuyển sang phía đối diện khi vướng ruộng', () => {
+  const c = { x: 0, z: 0, r: 20, kind: 'village', axis: 0, fields: [{ x: 0, z: RING }] };
+  const build = (role, extra = {}) => all(flat(), { clearings: [{ ...c, roles: new Set([role]), ...extra }] });
+  assert.deepEqual(build('farming'), []);
+  assert.deepEqual(build('garden', { kind: 'hamlet' }), []);
+  const items = build('garden'), pond = items.find(p => p.type === 'gardenPond');
+  assert.ok(Math.abs(pond.x) < 1e-6 && Math.abs(pond.z + RING) < 1e-6);
+  assert.ok(items.every(p => Math.hypot(p.x, p.z) > c.r));
 });

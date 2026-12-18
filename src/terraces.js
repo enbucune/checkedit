@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { merge, part } from './models.js';
 import { CellScatter, RING8, TAU } from './scatter.js';
+import { hasRole, isVillage } from './plan.js';
 import { inField } from './settlements.js';
 import { around, ball, box, cone, cyl, limb } from './wonderkit.js';
 import { heightAt, masksAt, mulberry } from './world.js';
@@ -440,7 +441,9 @@ export function planTerraceCell(cx, cz, ctx = {}, land = ctx.land ?? LAND) {
   const clearings = (ctx.clearings ?? []).filter(
     (c) => Math.hypot(c.x - mx, c.z - mz) <= MAX_VILLAGE + cellRadius + (c.r ?? 0),
   );
-  if (!clearings.length) return [];
+  // Chỉ dựng ruộng bậc thang ở làng có nghề 'terraces'
+  const terraceVillages = clearings.filter((c) => isVillage(c) && hasRole(c, 'terraces'));
+  if (!terraceVillages.length) return [];
   const sites = (ctx.sites ?? []).filter(
     (s) => Math.hypot(s.wx - mx, s.wz - mz) <= (s.radius ?? 0) + cellRadius,
   );
@@ -448,11 +451,13 @@ export function planTerraceCell(cx, cz, ctx = {}, land = ctx.land ?? LAND) {
   function inVillageBand(x, z, r = 0) {
     if (x < cx * CELL + r + 0.4 || x >= (cx + 1) * CELL - r - 0.4 ||
         z < cz * CELL + r + 0.4 || z >= (cz + 1) * CELL - r - 0.4) return false;
-    let nearest = Infinity;
     for (const c of clearings) {
       const d = Math.hypot(x - c.x, z - c.z);
       if (d < Math.max(MIN_VILLAGE, (c.r ?? 0) + r) || inField(c, x, z, r)) return false;
-      nearest = Math.min(nearest, d);
+    }
+    let nearest = Infinity;
+    for (const c of terraceVillages) {
+      nearest = Math.min(nearest, Math.hypot(x - c.x, z - c.z));
     }
     if (nearest + r > MAX_VILLAGE) return false;
     return !sites.some((s) => Math.hypot(x - s.wx, z - s.wz) <= (s.radius ?? 0) + r);
@@ -467,6 +472,16 @@ export function planTerraceCell(cx, cz, ctx = {}, land = ctx.land ?? LAND) {
 
   function tryBuild(ax, az) {
     if (!inVillageBand(ax, az, 5.5)) return null;
+    // Ruộng bậc thang leo sườn dốc phía sau làng (theo hướng c.hill.a nếu có)
+    let nearV = null, nearD = Infinity;
+    for (const c of terraceVillages) {
+      const d = Math.hypot(ax - c.x, az - c.z);
+      if (d < nearD) { nearD = d; nearV = c; }
+    }
+    if (nearV?.hill) {
+      const dot = (ax - nearV.x) * Math.cos(nearV.hill.a) + (az - nearV.z) * Math.sin(nearV.hill.a);
+      if (dot <= 0) return null;
+    }
     const hCenter = land.heightAt(ax, az);
     if (!warmHillside(ax, az, hCenter, land)) return null;
     const [gx0, gz0] = gradient(ax, az, land);

@@ -232,3 +232,8 @@ test('camera đứng yên vẫn thấy phao nhấp nhô, thuyền lắc, cá nh�
   close(radius(matrix(ripple)), rings[5].radius);
   close(ripple.instanceColor.getX(0), rings[5].opacity);
 });
+
+test('chỉ dựng bến câu ở làng nghề fishing', () => {
+  assert.deepEqual(sample(lake, { clearings: [{ ...clearings[0], roles: new Set(['farming']) }] }), []);
+  assert.ok(sample(lake, { clearings: [{ ...clearings[0], roles: new Set(['fishing']) }] }).length > 0);
+});

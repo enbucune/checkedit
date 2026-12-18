@@ -22,7 +22,7 @@ export class Labels {
       add((capital ? '★ ' : '○ ') + s.name, capital ? 'capital' : 'city', new THREE.Vector3(s.wx, s.wy + (capital ? 14 : 7), s.wz), capital ? [0, 2200] : [0, 750], () => onPick(s));
     }
     // tên quốc gia đặt đúng chỗ như trên bản đồ
-    const regionSpots = { 1: [375, 285], 2: [745, 232], 3: [1128, 262], 4: [292, 495], 5: [695, 445], 6: [1147, 535], 7: [725, 718] };
+    const regionSpots = { 1: [375, 285], 2: [745, 232], 3: [1128, 262], 4: [292, 495], 5: [695, 445], 6: [1147, 535], 7: [725, 718], 8: [1570, 455] };
     for (const r of world.meta.regions) {
       const [x, z] = srcToWorld(...regionSpots[r.id]);
       add(r.name, 'region', new THREE.Vector3(x, 60, z), [350, 1e9], null, true);
@@ -119,7 +119,7 @@ export class Minimap {
     this.img = this.box.querySelector('img');
     this.img.addEventListener('click', (e) => {
       const r = this.img.getBoundingClientRect();
-      const px = ((e.clientX - r.left) / r.width) * world.meta.srcWidth;
+      const px = ((e.clientX - r.left) / r.width) * world.meta.srcWidth - (world.meta.srcPad ?? 0);
       const py = ((e.clientY - r.top) / r.height) * world.meta.srcHeight;
       onPick(...srcToWorld(px, py));
     });

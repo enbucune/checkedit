@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { merge, part } from './models.js';
 import { CellScatter, TAU } from './scatter.js';
+import { isVillage } from './plan.js';
 import { ball, box, cone, cyl, limb } from './wonderkit.js';
 import { heightAt, masksAt, mulberry } from './world.js';
 
@@ -11,7 +12,7 @@ export const LAND = { heightAt, masksAt };
 export const SEG = 2; // chiều dài một nhịp cầu (mẫu dài 2 dọc trục x)
 const WET = 0.45; // masksAt.river từ mức này là nước
 export const WIDTH = [4, 18]; // bề rộng lạch bắc được cầu khỉ
-const VILLAGE = [18, 130];
+const VILLAGE = [18, 80];
 const SAG = 0.35; // độ võng giữa cầu
 
 export const CAPS = { bridgeSpan: 500, bridgeKid: 80, washPier: 80, washer: 80, washTub: 160 };
@@ -92,27 +93,33 @@ export function along(span, u) {
   return [ax + (bx - ax) * u, ay + (by - ay) * u - SAG * 4 * u * (1 - u), az + (bz - az) * u];
 }
 
-export function planBridgeCell(cx, cz, ctx = {}, land = ctx.land ?? LAND, spans = null) {
+function planBridgeRaw(cx, cz, ctx = {}, land = ctx.land ?? LAND, spans = null) {
   const rnd = mulberry(Math.imul(cx, 2654435761) ^ Math.imul(cz, 2246822519) ^ 0x3b71d9e5);
-  if (rnd() >= 0.6) return [];
-  const clearings = ctx.clearings ?? [];
-  // điểm giữa dòng trong ô, gần một làng
-  let mid = null;
+  if (rnd() >= 0.6) return null;
+  const clearings = (ctx.clearings ?? []).filter(isVillage);
+  if (!clearings.length) return null;
+  // điểm giữa dòng trong ô, ngay cạnh một làng
+  let mid = null, nearVillage = null;
   for (let t = 0; t < 14 && !mid; t++) {
     const x = (cx + rnd()) * CELL, z = (cz + rnd()) * CELL;
     if (!wet(land, x, z)) continue;
-    const near = clearings.reduce((m, c) => Math.min(m, Math.hypot(c.x - x, c.z - z)), Infinity);
-    if (near < VILLAGE[0] || near > VILLAGE[1]) continue;
+    let best = null, bestD = Infinity;
+    for (const c of clearings) {
+      const d = Math.hypot(c.x - x, c.z - z);
+      if (d < bestD) { bestD = d; best = c; }
+    }
+    if (bestD < VILLAGE[0] || bestD > VILLAGE[1]) continue;
     mid = [x, z];
+    nearVillage = best;
   }
-  if (!mid) return [];
+  if (!mid) return null;
   const cr = crossing(mid[0], mid[1], land);
-  if (!cr || cr.width < WIDTH[0] || cr.width > WIDTH[1]) return [];
+  if (!cr || cr.width < WIDTH[0] || cr.width > WIDTH[1]) return null;
   const ha = land.heightAt(...cr.a), hb = land.heightAt(...cr.b);
-  if (Math.abs(ha - hb) > 1.6 || Math.min(ha, hb) < 0.2) return [];
+  if (Math.abs(ha - hb) > 1.6 || Math.min(ha, hb) < 0.2) return null;
   const m = land.masksAt(mid[0], mid[1]);
-  if (m.cold > 0.4 || m.desert > 0.3) return [];
-  if ((ctx.sites ?? []).some((s) => Math.hypot(s.wx - mid[0], s.wz - mid[1]) < (s.radius ?? 0) + 10)) return [];
+  if (m.cold > 0.4 || m.desert > 0.3) return null;
+  if ((ctx.sites ?? []).some((s) => Math.hypot(s.wx - mid[0], s.wz - mid[1]) < (s.radius ?? 0) + 10)) return null;
 
   const span = { a: [cr.a[0], ha + 0.75, cr.a[1]], b: [cr.b[0], hb + 0.75, cr.b[1]] };
   const len = Math.hypot(cr.b[0] - cr.a[0], cr.b[1] - cr.a[1]);
@@ -145,7 +152,26 @@ export function planBridgeCell(cx, cz, ctx = {}, land = ctx.land ?? LAND, spans 
     items.push({ type: 'washer', x: wx, y: ph + 0.08, z: wz, yaw: pyaw });
     items.push({ type: 'washTub', x: px - cr.dz * 0.55 + cr.dx * 0.3, y: ph + 0.08, z: pz + cr.dx * 0.55 + cr.dz * 0.3, yaw: rnd() * TAU });
   }
-  return items;
+  return { items, nearVillage };
+}
+
+export function planBridgeCell(cx, cz, ctx = {}, land = ctx.land ?? LAND, spans = null) {
+  const res = planBridgeRaw(cx, cz, ctx, land, spans);
+  if (!res) return [];
+  // Mỗi làng chỉ có tối đa một cầu khỉ / cầu ao: chỉ giữ ô gần tâm làng nhất dựng được cầu
+  const v = res.nearVillage;
+  const d0 = Math.hypot((cx + 0.5) * CELL - v.x, (cz + 0.5) * CELL - v.z);
+  const vcx = Math.floor(v.x / CELL), vcz = Math.floor(v.z / CELL);
+  const rCells = Math.ceil((VILLAGE[1] + CELL) / CELL);
+  for (let oz = vcz - rCells; oz <= vcz + rCells; oz++) {
+    for (let ox = vcx - rCells; ox <= vcx + rCells; ox++) {
+      if (ox === cx && oz === cz) continue;
+      const d = Math.hypot((ox + 0.5) * CELL - v.x, (oz + 0.5) * CELL - v.z);
+      if (d > d0 + 1e-6 || (Math.abs(d - d0) <= 1e-6 && (oz > cz || (oz === cz && ox > cx)))) continue;
+      if (planBridgeRaw(ox, oz, ctx, land, null)) return [];
+    }
+  }
+  return res.items;
 }
 
 export class MonkeyBridge extends CellScatter {

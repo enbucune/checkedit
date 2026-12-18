@@ -7,15 +7,21 @@ const coast = (extra = {}) => ({
   heightAt: (x) => (x < -8 ? -3 : x < 0 ? -0.6 : 0.5),
   masksAt: () => ({ forest: 0, cold: 0, desert: 0, river: 0, road: 0, ...extra }),
 });
+const fishingVillages = () => {
+  const out = [];
+  for (let cz = -30; cz < 30; cz++) out.push({ x: 55, z: cz * CELL + 20, r: 10, roles: new Set(['fishing']) });
+  return out;
+};
 const plans = (land, ctx = {}) => {
   const out = [];
-  for (let cz = -30; cz < 30; cz++) out.push(planCoracleCell(0, cz, { ...ctx, land }));
+  for (let cz = -30; cz < 30; cz++) out.push(planCoracleCell(0, cz, { clearings: fishingVillages(), ...ctx, land }));
   return out;
 };
 
 test('thuyền thúng xác định theo ô và dùng LAND thật mặc định', () => {
   assert.equal(typeof LAND.heightAt, 'function');
-  assert.deepEqual(planCoracleCell(0, 5, { land: coast() }), planCoracleCell(0, 5, { land: coast() }));
+  const clearings = [{ x: 55, z: 5 * CELL + 20, r: 10, roles: new Set(['fishing']) }];
+  assert.deepEqual(planCoracleCell(0, 5, { land: coast(), clearings }), planCoracleCell(0, 5, { land: coast(), clearings }));
 });
 
 test('thuyền thúng chỉ ở bãi biển, không ở rừng, vùng lạnh, chỗ bị tránh hay xa biển', () => {
@@ -50,4 +56,12 @@ test('thúng bập bềnh trong biên độ nhỏ và thay đổi theo thời gi
   const a = bob(0, 1), b = bob(2, 1);
   assert.notDeepEqual(a, b);
   for (let t = 0; t < 20; t += 0.5) for (const v of bob(t, 0.4).slice(0, 3)) assert.ok(Math.abs(v) <= 0.07 + 1e-9);
+});
+
+test('chỉ đặt thuyền thúng gần làng nghề fishing', () => {
+  const farming = Array.from({ length: 60 }, (_, i) => ({
+    x: 55, z: (i - 30) * CELL + 20, r: 10, roles: new Set(['farming']),
+  }));
+  assert.equal(plans(coast(), { clearings: farming }).filter((p) => p.length).length, 0);
+  assert.ok(plans(coast()).filter((p) => p.length).length >= 5);
 });

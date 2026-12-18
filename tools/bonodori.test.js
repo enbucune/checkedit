@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CAPS, CELL, RING, LAND, odoriModels, planOdoriCell } from '../src/bonodori.js';
+import { CAPS, CELL, RING, GROUND, LAND, odoriModels, planOdoriCell } from '../src/bonodori.js';
 
 const flat = (extra = {}) => ({
   heightAt: () => 2,
@@ -9,7 +9,7 @@ const flat = (extra = {}) => ({
 const villages = Array.from({ length: 60 }, (_, i) => ({ x: i * 1000, z: 0, r: 11 }));
 const all = (l, ctx = {}) => {
   const out = [];
-  for (const v of villages)
+  for (const v of ctx.clearings ?? villages)
     for (let cx = Math.floor((v.x - 80) / CELL); cx <= Math.floor((v.x + 80) / CELL); cx++)
       for (let cz = -3; cz <= 2; cz++) out.push(...planOdoriCell(cx, cz, { clearings: [v], ...ctx, land: l }));
   return out;
@@ -55,4 +55,17 @@ test('mẫu đứng trên mặt đất, người múa lệch tâm thành vòng, 
   assert.ok(m.dancerOut.boundingBox.max.x > 7, 'vòng múa ngoài phải rộng');
   assert.ok(m.lanternLines.boundingBox.max.y > 7.5);
   assert.ok(m.yagura.boundingBox.max.y > 7.5, 'lầu phải có cột treo dây đèn');
+});
+
+test('chỉ làng lễ hội có sân bằng ngay bên đầu phố', () => {
+  const c = { x: 0, z: 0, r: 13, kind: 'village', axis: Math.PI / 3 };
+  const build = (role, extra = {}) => all(flat({ road: 0 }), { clearings: [{ ...c, roles: new Set([role]), ...extra }] });
+  assert.deepEqual(build('farming'), []);
+  assert.deepEqual(build('festival', { kind: 'hamlet' }), []);
+  const items = build('festival'), yard = items.find(p => p.type === 'odoriGround');
+  const along = yard.x * Math.cos(c.axis) + yard.z * Math.sin(c.axis);
+  const side = -yard.x * Math.sin(c.axis) + yard.z * Math.cos(c.axis);
+  assert.ok(Math.abs(along) > c.r && Math.abs(along) < c.r + 22);
+  assert.ok(Math.abs(side) > GROUND && Math.abs(side) < GROUND + 7);
+  assert.ok(items.every(p => Math.hypot(p.x, p.z) > c.r));
 });

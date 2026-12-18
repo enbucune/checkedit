@@ -52,3 +52,9 @@ test('cò bay vòng tròn quanh tâm bãi theo hướng tiếp tuyến', () => {
   const fx = Math.sin(dir), fz = Math.cos(dir);
   assert.ok((vx * fx + vz * fz) / Math.hypot(vx, vz) > 0.95, 'cò phải bay về phía trước');
 });
+
+test('chỉ dựng bãi chăn trâu ở làng nghề herding hoặc rice', () => {
+  assert.equal(plans(meadow(), { clearings: [{ x: 0, z: 0, r: 11, roles: new Set(['farming']) }] }).length, 0);
+  assert.ok(plans(meadow(), { clearings: [{ x: 0, z: 0, r: 11, roles: new Set(['herding']) }] }).length >= 2);
+  assert.ok(plans(meadow(), { clearings: [{ x: 0, z: 0, r: 11, roles: new Set(['rice']) }] }).length >= 2);
+});

@@ -3,12 +3,12 @@
 // tỉa tán mây niwaki, cây phong đỏ momiji, chậu đá tsukubai có ống tre nhỏ nước, trà thất mái lá có hiên gỗ, và một
 // người đứng trên cầu cho cá ăn.
 import * as THREE from 'three';
+import { hasRole, isVillage } from './plan.js';
+import { inField } from './settlements.js';
 import { merge, part } from './models.js';
 import { CellScatter, TAU } from './scatter.js';
 import { ball, box, cone, cyl, limb } from './wonderkit.js';
 import { heightAt, masksAt, mulberry } from './world.js';
-import { villageGate } from './banyan.js';
-import { hillside } from './torii.js';
 
 export const CELL = 40;
 export const LAND = { heightAt, masksAt };
@@ -183,22 +183,22 @@ export function planGardenCell(cx, cz, ctx = {}, land = ctx.land ?? LAND) {
   const x0 = cx * CELL, z0 = cz * CELL;
   const out = [];
   for (const c of ctx.clearings ?? []) {
-    if (c.noFarm || c.reserve) continue;
-    if (c.x < x0 - RING - 2 || c.x >= x0 + CELL + RING + 2 || c.z < z0 - RING - 2 || c.z >= z0 + CELL + RING + 2) continue;
+    if (!isVillage(c) || (c.kind ?? 'village') !== 'village' || !hasRole(c, 'garden')) continue;
+    const footprint = SIZE + 2, distance = Math.max(RING, (c.r ?? 0) + footprint + 1);
+    if (c.x < x0 - distance || c.x >= x0 + CELL + distance || c.z < z0 - distance || c.z >= z0 + CELL + distance) continue;
     const rnd = mulberry(Math.imul(Math.round(c.x), 83492791) ^ Math.imul(Math.round(c.z), 2971215073) ^ 0x6a7d);
-    if (rnd() > 0.28) continue;
+    if (!c.roles && rnd() > 0.28) continue;
     const m0 = land.masksAt(c.x, c.z);
     if (m0.desert > 0.2 || m0.cold > 0.3) continue;
-    const gate = villageGate(c, land), hill = hillside(c, land);
-    const near = (a, b) => b !== null && Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b))) < 0.8;
+    // Thử hai bên phố trước, sau đó xê dịch dọc sườn để tránh ruộng.
+    const side = (c.axis ?? 0) + Math.PI / 2;
     let site = null;
-    const start = rnd() * TAU;
-    for (let k = 0; k < 16 && !site; k++) {
-      const a = start + (k / 16) * TAU;
-      if (near(a, gate) || near(a, hill)) continue;
-      const gx = c.x + Math.cos(a) * RING, gz = c.z + Math.sin(a) * RING;
-      const h0 = land.heightAt(gx, gz);
-      let ok = h0 > 0.5;
+    for (const offset of [0, Math.PI, -0.35, 0.35, Math.PI - 0.35, Math.PI + 0.35, -0.7, 0.7, Math.PI - 0.7, Math.PI + 0.7]) {
+      const a = side + offset;
+      const gx = c.x + Math.cos(a) * distance, gz = c.z + Math.sin(a) * distance;
+      if (ctx.clearings.some(v => Math.hypot(v.x - gx, v.z - gz) <= (v.r ?? 0) + footprint || inField(v, gx, gz, footprint))) continue;
+      const h0 = land.heightAt(gx, gz), center = land.masksAt(gx, gz);
+      let ok = h0 > 0.5 && !(center.river > 0.04 || center.road > 0.05 || ctx.avoid?.(gx, gz));
       for (let i = 0; ok && i < 12; i++) {
         const b = (i / 12) * TAU;
         for (const r of [3, 6, SIZE]) {
@@ -207,7 +207,10 @@ export function planGardenCell(cx, cz, ctx = {}, land = ctx.land ?? LAND) {
           if (m.river > 0.04 || (m.road ?? 0) > 0.05 || Math.abs(land.heightAt(x, z) - h0) > 0.6 || ctx.avoid?.(x, z)) { ok = false; break; }
         }
       }
-      if (ok && !(ctx.sites ?? []).some((s) => Math.hypot(s.wx - gx, s.wz - gz) < (s.radius ?? 0) + SIZE + 4)) site = { x: gx, z: gz, a };
+      if (ok && !(ctx.sites ?? []).some((s) => Math.hypot(s.wx - gx, s.wz - gz) < (s.radius ?? 0) + SIZE + 4)) {
+        site = { x: gx, z: gz };
+        break;
+      }
     }
     // chỗ vườn chọn độc lập với ô; chỉ ô chứa tâm vườn mới đặt
     if (!site || site.x < x0 || site.x >= x0 + CELL || site.z < z0 || site.z >= z0 + CELL) continue;

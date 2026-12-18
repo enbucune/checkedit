@@ -51,3 +51,14 @@ test('mẫu cây đa cao rộng, các mẫu đứng trên mặt đất, không v
   }
   assert.equal(CELL, 40);
 });
+
+test('chỉ làng có vai trò cây đa mới dựng cây và quán ở đầu phố gần đường hơn', () => {
+  const c = { x: 0, z: 0, r: 13, kind: 'village', axis: Math.PI / 2 };
+  const l = { ...land(), masksAt: (x, z) => ({ road: +(Math.abs(x) < 2 && z < -5), river: 0 }) };
+  const build = (role, extra = {}) => all(l, { clearings: [{ ...c, roles: new Set([role]), ...extra }] });
+  assert.deepEqual(build('farming'), []);
+  assert.deepEqual(build('banyan', { kind: 'hamlet' }), []);
+  const items = build('banyan'), tree = items.find(p => p.type === 'banyanTree'), stall = items.find(p => p.type === 'teaStall');
+  assert.ok(tree.z < -c.r && stall.z < -c.r && tree.x * stall.x < 0);
+  assert.ok(items.every(p => Math.hypot(p.x, p.z) > c.r));
+});

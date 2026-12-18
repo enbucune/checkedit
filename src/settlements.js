@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { world, heightAt, masksAt, regionAt, srcToWorld, mulberry } from './world.js';
 import { buildingModels, instancedMaterial } from './models.js';
 import { shared } from './shaders.js';
+import { buildPlan, planStats } from './plan.js';
 
 // quầng sáng ấm đèn đường hắt xuống đất, chỉ hiện về đêm
 function createLampGlow(lamps) {
@@ -97,6 +98,7 @@ const STYLE = {
   5: { roofs: [0xb0542e, 0x8c3a2a, 0x5c5f66], house: 'house', wall: 0xb3aa98 },
   6: { roofs: [0x2d7e94, 0x3a98a8, 0xd9d2c0], house: 'house', wall: 0xc2c4bc },
   7: { roofs: [0x5d6368, 0x71767a, 0x6a4c3c], house: 'house', wall: 0x7e7f80 },
+  8: { roofs: [0x8a3a48, 0x5e3a52, 0xd9c8c0], house: 'house', wall: 0xe6ddd2 }, // Đông Hoa: mái ngói đỏ sẫm, tường vôi trắng
 };
 
 export function createSettlements() {
@@ -250,7 +252,8 @@ export function createSettlements() {
         if (dry(x, z)) add(type, x, heightAt(x, z) - 0.04, z, rnd() * 6.3, s, s, s, color());
       }
     };
-    if (city.region !== 3) scatter('garden', capital ? 420 : 170, 3, R * 1.25, 1, () => blooms[(rnd() * blooms.length) | 0]);
+    // khóm hoa trong phố, không tràn ra đồng
+    if (city.region !== 3) scatter('garden', capital ? 160 : 60, 3, R * 0.8, 1, () => blooms[(rnd() * blooms.length) | 0]);
     scatter('lamp', capital ? 150 : 55, 2.5, R * 0.8, 1, () => 0xffffff);
     scatter('well', capital ? 8 : 3, 5, R * 0.8, 1, () => 0xffffff);
   });
@@ -272,13 +275,13 @@ export function createSettlements() {
     const [cx, cz] = srcToWorld(city.x, city.y);
     const n = city.kind === 'capital' ? 26 : 10;
     for (let i = 0; i < n; i++) {
-      const a = rnd() * Math.PI * 2, d = 4 + rnd() * 9;
+      const a = rnd() * Math.PI * 2, d = (city.kind === 'capital' ? 5 : 3) + rnd() * 4; // quầy chợ quây quanh quảng trường giữa
       const x = cx + Math.cos(a) * d, z = cz + Math.sin(a) * d;
       if (dry(x, z)) add('stall', x, heightAt(x, z) - 0.04, z, rnd() * 6.3, 0.85, 0.85, 0.85, [0xd9483b, 0xf0b429, 0x3a86a8, 0xe8e0cc][(rnd() * 4) | 0]);
     }
   });
 
-  createCountryside({ add, dry, chimneys, mills });
+  const plan = createCountryside({ add, dry, chimneys, mills, sites });
   const bridges = [];
   createBridges({ add }, bridges);
   createCoast({ add });
@@ -487,108 +490,123 @@ export function createSettlements() {
     syncMoving(camera);
   }
 
-  return { group, sites, chimneys, boatSpots, bridges, streets, clearings, update, addDetail };
+  return { group, sites, chimneys, boatSpots, bridges, streets, clearings, plan: Object.assign(plan, { stats: () => planStats(plan) }), update, addDetail };
 }
 
 // vùng đất đã khai hoang (không mọc cây lớn)
 export const clearings = [];
 // điểm (x, z) có nằm trên thửa ruộng của làng c không (pad: lề thêm cho tán cây)
-export const inField = (c, x, z, pad = 0) => !!c.field && Math.abs(c.field.x - x) < 2.3 + pad && Math.abs(c.field.z - z) < 2.3 + pad;
+export const inField = (c, x, z, pad = 0) => (c.fields ?? (c.field ? [c.field] : [])).some((f) => Math.abs(f.x - x) < 2.3 + pad && Math.abs(f.z - z) < 2.3 + pad);
 
-// làng quê dọc đường và giữa đồng: nhà, rơm, hàng rào, cối xay
-function createCountryside({ add, dry, chimneys, mills }) {
+// Làng theo quy hoạch (src/plan.js): một trục phố chạy dọc đường cái hoặc theo đường đồng mức, nhà hai bên quay mặt
+// ra phố, giếng và sân ở giữa, ruộng nằm sau dãy nhà trên đất bằng; làng chăn nuôi có bãi rào thay ruộng.
+function createCountryside({ add, dry, chimneys, mills, sites }) {
+  const plan = buildPlan(sites);
   const rnd = mulberry(2024);
-  const centres = [];
-  const farFromAll = (x, z) =>
-    world.meta.cities.every((c) => {
-      const [cx, cz] = srcToWorld(c.x, c.y);
-      return Math.hypot(cx - x, cz - z) > 55;
-    }) && centres.every((c) => Math.hypot(c.x - x, c.z - z) > 70);
-  const candidates = [];
-  for (const road of world.meta.roads) {
-    for (let i = 8; i < road.length - 8; i += 11) {
-      const [x, z] = srcToWorld(...road[i]);
-      candidates.push([x + (rnd() - 0.5) * 22, z + (rnd() - 0.5) * 22]);
-    }
-  }
-  for (let i = 0; i < 2600; i++) candidates.push([(rnd() - 0.5) * world.sizeX * 0.9, (rnd() - 0.5) * world.sizeZ * 0.9]);
-
-  for (const [vx, vz] of candidates) {
-    if (centres.length >= 330) break;
-    const h = heightAt(vx, vz);
-    const m = masksAt(vx, vz);
-    if (h < 0.7 || h > 20 || m.road > 0.3 || !dry(vx, vz) || !farFromAll(vx, vz)) continue;
-    if (Math.abs(heightAt(vx + 6, vz) - h) > 2.2 || Math.abs(heightAt(vx, vz + 6) - h) > 2.2) continue;
-    centres.push({ x: vx, z: vz });
-    clearings.push({ x: vx, z: vz, r: 11 });
-    const region = regionAt(vx, vz);
+  const LEN = { tiny: 8, small: 14, medium: 20, large: 26 };
+  for (const v of [...plan.villages, ...plan.hamlets]) {
+    const region = regionAt(v.x, v.z);
     const st = STYLE[region ? region.id : 5];
+    const h0 = heightAt(v.x, v.z);
+    // trục phố: dọc đường cái nếu đường ở gần, không thì men theo sườn (vuông góc hướng dốc)
+    const axis = v.road && v.road.d < 32 ? v.road.dir : v.hill ? v.hill.a + Math.PI / 2 : rnd() * Math.PI;
+    const ux = Math.cos(axis), uz = Math.sin(axis); // dọc phố
+    const nx = -uz, nz = ux; // ngang phố
+    const at = (t, s) => [v.x + ux * t + nx * s, v.z + uz * t + nz * s];
+    const L = LEN[v.size];
     const used = [];
-    const spot = (radius, clear) => {
-      for (let t = 0; t < 20; t++) {
-        const a = rnd() * Math.PI * 2, d = Math.sqrt(rnd()) * radius;
-        const x = vx + Math.cos(a) * d, z = vz + Math.sin(a) * d;
-        const mk = masksAt(x, z);
-        if (!dry(x, z) || mk.road > 0.25 || !used.every((u) => Math.hypot(u.x - x, u.z - z) > u.r + clear)) continue;
-        used.push({ x, z, r: clear });
-        return { x, z, y: heightAt(x, z) };
-      }
-      return null;
-    };
-    const houses = 5 + ((rnd() * 10) | 0);
-    for (let i = 0; i < houses; i++) {
-      const p = spot(9, 0.85);
-      if (!p) continue;
-      const s = 0.75 + rnd() * 0.3;
-      const type = m.desert > 0.5 ? (rnd() < 0.6 ? 'adobe' : 'tent') : 'house';
-      add(type, p.x, p.y - 0.06, p.z, rnd() * 6.3, s, s, s, type === 'tent' ? 0xeadcc0 : st.roofs[(rnd() * st.roofs.length) | 0]);
-      if (type === 'house' && rnd() < 0.4) chimneys.push({ x: p.x, y: p.y + s * 1.1, z: p.z, p: rnd() * 10 });
+    const free = (x, z, r) => used.every((u) => Math.hypot(u.x - x, u.z - z) > u.r + r);
+    const ok = (x, z, r = 0.8) => dry(x, z) && masksAt(x, z).road < 0.25 && Math.abs(heightAt(x, z) - h0) < 2.6 && free(x, z, r);
+    const desert = (v.desert ?? masksAt(v.x, v.z).desert) > 0.35;
+    const houseType = () => (desert ? (rnd() < 0.6 ? 'adobe' : 'tent') : 'house');
+    // sân giữa làng: giếng
+    if (v.kind !== 'hamlet' && ok(v.x, v.z, 1.2)) {
+      add('well', v.x, h0 - 0.04, v.z, axis, 1, 1, 1, 0xffffff);
+      used.push({ x: v.x, z: v.z, r: 1.6 });
     }
-    if (m.desert > 0.5) continue;
-    // thửa ruộng có luống, nông dân làm việc ở đây
-    const field = spot(13, 2.6);
-    if (field) {
-      const alongX = rnd() < 0.5;
-      const color = [0x6aa83a, 0x8cbc40, 0xd8b83c][(rnd() * 3) | 0];
+    // dãy nhà hai bên phố, làng lớn có thêm dãy sau
+    const rows = v.size === 'large' ? [2.2, 4.6] : [2.2];
+    let farthest = 4;
+    for (const off of rows) {
+      for (const side of [-1, 1]) {
+        for (let t = -L / 2; t <= L / 2; t += 2.1) {
+          if (Math.abs(t) < 1.8 && off === rows[0]) continue; // chừa sân giữa
+          if (off > 2.5 && Math.abs(t) > L / 3) continue; // dãy sau ngắn hơn
+          if (rnd() < 0.12) continue; // lô trống: vườn rau
+          const [x, z] = at(t + (rnd() - 0.5) * 0.4, side * (off + (rnd() - 0.5) * 0.3));
+          if (!ok(x, z, 0.75)) continue;
+          const s = 0.75 + rnd() * 0.3;
+          const type = houseType();
+          // mặt nhà quay ra phố
+          add(type, x, heightAt(x, z) - 0.06, z, -axis + (side > 0 ? Math.PI : 0) + (rnd() - 0.5) * 0.12, s, s, s, type === 'tent' ? 0xeadcc0 : st.roofs[(rnd() * st.roofs.length) | 0]);
+          used.push({ x, z, r: 0.85 });
+          farthest = Math.max(farthest, Math.hypot(x - v.x, z - v.z));
+          if (type === 'house' && rnd() < 0.35) chimneys.push({ x, y: heightAt(x, z) + s * 1.1, z, p: rnd() * 10 });
+        }
+      }
+    }
+    const c = { x: v.x, z: v.z, r: Math.max(v.kind === 'hamlet' ? 6 : 9, farthest + 1.5), kind: v.kind, roles: v.roles, economy: v.economy, size: v.size, region: v.region, axis, crossroads: !!v.crossroads, hill: v.hill, fields: [] };
+    clearings.push(c);
+    if (desert) continue;
+    // ruộng sau dãy nhà, hai bên phố
+    const back = rows[rows.length - 1] + 4.8;
+    const plots = v.economy === 'herding' ? 0 : v.kind === 'hamlet' ? 1 : v.economy === 'fishing' || v.economy === 'quarry' || v.economy === 'forestry' ? 1 : v.size === 'large' ? 4 : v.size === 'medium' ? 3 : 2;
+    const spots = [];
+    for (const side of [-1, 1]) for (const t of [-L / 4, L / 4, 0]) spots.push([t, side * back]);
+    for (const [t, sOff] of spots) {
+      if (c.fields.length >= plots) break;
+      const [fx, fz] = at(t, sOff);
+      const corners = [[-2.3, -2.3], [2.3, -2.3], [-2.3, 2.3], [2.3, 2.3], [0, 0]].map(([a, b]) => [fx + a, fz + b]);
+      if (corners.some(([x, z]) => !dry(x, z) || masksAt(x, z).road > 0.25 || Math.abs(heightAt(x, z) - heightAt(fx, fz)) > 0.6) || !free(fx, fz, 3)) continue;
+      used.push({ x: fx, z: fz, r: 3.3 });
+      const alongX = Math.abs(ux) > Math.abs(uz);
+      const color = v.economy === 'rice' ? 0x6aa83a : [0x6aa83a, 0x8cbc40, 0xd8b83c][(rnd() * 3) | 0];
       for (let row = 0; row < 6; row++) {
-        const off = (row - 2.5) * 0.7;
-        const x = field.x + (alongX ? 0 : off), z = field.z + (alongX ? off : 0);
-        const ends = [-2, 0, 2].map((t) => [x + (alongX ? t : 0), z + (alongX ? 0 : t)]);
-        if (ends.some(([ex, ez]) => !dry(ex, ez) || masksAt(ex, ez).road > 0.25 || Math.abs(heightAt(ex, ez) - heightAt(x, z)) > 0.25)) continue;
+        const o = (row - 2.5) * 0.7;
+        const x = fx + (alongX ? 0 : o), z = fz + (alongX ? o : 0);
         add('crop', x, heightAt(x, z) - 0.02, z, alongX ? 0 : Math.PI / 2, 1, 1, 1, color);
       }
-      clearings[clearings.length - 1].field = { x: field.x, z: field.z, alongX };
+      c.fields.push({ x: fx, z: fz, alongX });
+      // đụn rơm ở bờ ruộng
+      for (let i = 0; i < 2; i++) {
+        const [hx, hz] = [fx + (rnd() - 0.5) * 5, fz + (alongX ? 3 : -3) * (rnd() < 0.5 ? 1 : -1)];
+        if (ok(hx, hz, 0.4)) {
+          add('hay', hx, heightAt(hx, hz) - 0.04, hz, 0, 0.8, 0.8 + rnd() * 0.4, 0.8, 0xffffff);
+          used.push({ x: hx, z: hz, r: 0.5 });
+        }
+      }
     }
-    for (let i = 0; i < 7; i++) {
-      const p = spot(13, 0.45);
-      if (p) add('hay', p.x, p.y - 0.04, p.z, 0, 0.8, 0.8 + rnd() * 0.4, 0.8, 0xffffff);
-    }
-    // bãi rào chăn nuôi hình chữ nhật
-    const pen = spot(13, 3.2);
-    if (pen) {
+    c.field = c.fields[0];
+    c.r = Math.max(c.r, ...c.fields.map((f) => Math.hypot(f.x - v.x, f.z - v.z) - 2));
+    // bãi rào chăn nuôi: làng chăn nuôi hai bãi, làng nông một bãi sau nhà
+    const pens = v.economy === 'herding' ? 2 : v.kind === 'hamlet' ? 0 : rnd() < 0.5 ? 1 : 0;
+    for (let p = 0, tries = 0; p < pens && tries < 6; tries++) {
+      const [px, pz] = at((rnd() - 0.5) * L * 0.6, (rnd() < 0.5 ? -1 : 1) * (back + (c.fields.length ? 5 : 0)));
+      if (!ok(px, pz, 3.4)) continue;
+      used.push({ x: px, z: pz, r: 3.4 });
+      p++;
       const w = 5, d = 4;
-      for (let i = 0; i < w; i++) {
-        for (const side of [-d / 2, d / 2]) {
-          const x = pen.x - w / 2 + i + 0.5, z = pen.z + side;
-          if (dry(x, z)) add('fence', x, heightAt(x, z) - 0.03, z, 0, 1, 1, 1, 0xffffff);
-        }
+      for (let i = 0; i < w; i++) for (const side of [-d / 2, d / 2]) {
+        const x = px - w / 2 + i + 0.5, z = pz + side;
+        if (dry(x, z)) add('fence', x, heightAt(x, z) - 0.03, z, 0, 1, 1, 1, 0xffffff);
       }
-      for (let i = 0; i < d; i++) {
-        for (const side of [-w / 2, w / 2]) {
-          const x = pen.x + side, z = pen.z - d / 2 + i + 0.5;
-          if (dry(x, z)) add('fence', x, heightAt(x, z) - 0.03, z, Math.PI / 2, 1, 1, 1, 0xffffff);
-        }
+      for (let i = 0; i < d; i++) for (const side of [-w / 2, w / 2]) {
+        const x = px + side, z = pz - d / 2 + i + 0.5;
+        if (dry(x, z)) add('fence', x, heightAt(x, z) - 0.03, z, Math.PI / 2, 1, 1, 1, 0xffffff);
       }
     }
-    if (rnd() < 0.45) {
-      const p = spot(14, 1.8);
-      if (p) {
+    // cối xay gió: làng trồng lúa mì vùng gió (bắc, trung), dựng trên gò ở đầu làng
+    if ((v.economy === 'farming') && [1, 2, 5, 7].includes(v.region) && v.kind !== 'hamlet' && rnd() < 0.5) {
+      const end = rnd() < 0.5 ? 1 : -1;
+      const [mx, mz] = at(end * (L / 2 + 4), 0);
+      if (ok(mx, mz, 1.8)) {
         const s = 1.15, rot = 0.5;
-        add('windmill', p.x, p.y - 0.1, p.z, rot, s, s, s, st.roofs[0]);
-        mills.push({ x: p.x + Math.sin(rot) * 0.74 * s, y: p.y - 0.1 + 2.05 * s, z: p.z + Math.cos(rot) * 0.74 * s, rot, s, w: 0.7 + rnd() * 0.6 });
+        add('windmill', mx, heightAt(mx, mz) - 0.1, mz, rot, s, s, s, st.roofs[0]);
+        mills.push({ x: mx + Math.sin(rot) * 0.74 * s, y: heightAt(mx, mz) - 0.1 + 2.05 * s, z: mz + Math.cos(rot) * 0.74 * s, rot, s, w: 0.7 + rnd() * 0.6 });
       }
     }
   }
+  return plan;
 }
 
 // cầu đá ở mọi chỗ đường cắt sông

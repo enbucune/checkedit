@@ -1,6 +1,7 @@
 # Bản Đồ Thế Giới 3D
 
-Thế giới Three.js dựng từ `public/map.webp`: 7 quốc gia, 28 thành phố, bay lượn tự do.
+Thế giới Three.js dựng từ `public/map.webp`: 8 quốc gia, 32 thành phố, bay lượn tự do.
+Làng xóm và công trình được quy hoạch theo địa hình: xem [docs/quy-hoach.md](docs/quy-hoach.md).
 
 ## Chạy
 

@@ -2,6 +2,8 @@
 // xanh thẫm; dưới gốc miếu nhỏ mái cong có bát hương khói nghi ngút; bên kia đường là quán nước lá dừa với chõng tre,
 // ấm trà, chum nước, cụ già ngồi uống trà và người dắt xe đạp dừng chân.
 import * as THREE from 'three';
+import { hasRole, isVillage } from './plan.js';
+import { inField } from './settlements.js';
 import { merge, part } from './models.js';
 import { CellScatter, TAU } from './scatter.js';
 import { ball, box, cone, cyl, limb } from './wonderkit.js';
@@ -10,7 +12,6 @@ import { heightAt, masksAt, mulberry } from './world.js';
 export const CELL = 40;
 export const LAND = { heightAt, masksAt };
 export const GATE_R = 30; // khoảng cách từ tâm làng ra đầu làng
-const SIDE = 0.36; // lệch sang hai bên đường (radian)
 
 export const CAPS = { banyanTree: 60, banyanShrine: 60, teaStall: 60, teaBench: 120, elder: 120, cyclist: 60, incense: 60 };
 
@@ -132,9 +133,25 @@ export function banyanModels() {
 }
 
 // Đầu làng: góc của đường đất đi vào làng (null nếu làng không có đường hoặc ở vùng không hợp)
-export function villageGate(c, land = LAND) {
+export function villageGate(c, land = LAND, road = c.road) {
   const m0 = land.masksAt(c.x, c.z);
   if (m0.desert > 0.2 || m0.cold > 0.3) return null;
+  if (c.axis != null) {
+    const ux = Math.cos(c.axis), uz = Math.sin(c.axis);
+    if (road) return (road.x - c.x) * ux + (road.z - c.z) * uz < 0 ? c.axis + Math.PI : c.axis;
+    // Khi chỉ có lớp mặt đường, dò hai đầu phố theo khoảng cách tăng dần.
+    const end = (c.r ?? 0) + 8;
+    for (let r = 0; r <= GATE_R; r += 2) {
+      for (const sign of [1, -1]) {
+        const x = c.x + sign * end * ux, z = c.z + sign * end * uz;
+        for (let i = 0; i < (r ? 16 : 1); i++) {
+          const a = i * TAU / 16;
+          if (land.masksAt(x + r * Math.cos(a), z + r * Math.sin(a)).road > 0.05) return sign > 0 ? c.axis : c.axis + Math.PI;
+        }
+      }
+    }
+    return null;
+  }
   let best = null;
   for (let k = 0; k < 48; k++) {
     const a = (k / 48) * TAU;
@@ -148,24 +165,29 @@ export function planBanyanCell(cx, cz, ctx = {}, land = ctx.land ?? LAND) {
   const x0 = cx * CELL, z0 = cz * CELL;
   const out = [];
   for (const c of ctx.clearings ?? []) {
-    if (c.x < x0 - GATE_R - 4 || c.x >= x0 + CELL + GATE_R + 4 || c.z < z0 - GATE_R - 4 || c.z >= z0 + CELL + GATE_R + 4) continue;
-    // mỗi làng chỉ do đúng một ô lo: ô chứa gốc cây đa
-    const gate = villageGate(c, land);
+    if (!isVillage(c) || (c.kind ?? 'village') !== 'village' || !hasRole(c, 'banyan')) continue;
+    const end = c.axis == null ? GATE_R : (c.r ?? 0) + 8;
+    const side = c.axis == null ? 11 : 6.5, reach = end + side;
+    if (c.x < x0 - reach || c.x >= x0 + CELL + reach || c.z < z0 - reach || c.z >= z0 + CELL + reach) continue;
+    const road = c.road ?? ctx.plan?.villages?.find(v => v.x === c.x && v.z === c.z)?.road;
+    const gate = villageGate(c, land, road);
     if (gate === null) continue;
-    const ta = gate + SIDE, tx = c.x + Math.cos(ta) * (GATE_R + 2), tz = c.z + Math.sin(ta) * (GATE_R + 2);
+    const ux = Math.cos(gate), uz = Math.sin(gate);
+    const gx = c.x + ux * end, gz = c.z + uz * end;
+    const tx = gx - uz * side, tz = gz + ux * side, qx = gx + uz * side, qz = gz - ux * side;
     if (tx < x0 || tx >= x0 + CELL || tz < z0 || tz >= z0 + CELL) continue;
-    if ((ctx.sites ?? []).some((s) => Math.hypot(s.wx - tx, s.wz - tz) < (s.radius ?? 0) + 8)) continue;
-    const ok = (x, z) => {
-      const m = land.masksAt(x, z);
-      const h = land.heightAt(x, z);
-      return h > 0.4 && m.river < 0.04 && (m.road ?? 0) < 0.05 && Math.abs(land.heightAt(x + 2, z) - h) < 1.2 && Math.abs(land.heightAt(x, z + 2) - h) < 1.2;
+    const ok = (x, z, pad = 0.5) => {
+      if (ctx.clearings.some(v => Math.hypot(v.x - x, v.z - z) <= (v.r ?? 0) + pad || inField(v, x, z, pad))
+        || ctx.sites?.some(s => Math.hypot(s.wx - x, s.wz - z) < (s.radius ?? 0) + pad)) return false;
+      const m = land.masksAt(x, z), h = land.heightAt(x, z);
+      return h > 0.4 && !(m.river > 0.04 || m.road > 0.05) && Math.abs(land.heightAt(x + 2, z) - h) < 1.2 && Math.abs(land.heightAt(x, z + 2) - h) < 1.2;
     };
-    if (!ok(tx, tz)) continue;
+    if (!ok(tx, tz, 6) || !ok(qx, qz, 2.2)) continue;
     const rnd = mulberry(Math.imul(Math.round(c.x), 73856093) ^ Math.imul(Math.round(c.z), 19349663));
     const y = (x, z) => land.heightAt(x, z);
     out.push({ type: 'banyanTree', x: tx, y: y(tx, tz) - 0.1, z: tz, yaw: rnd() * TAU, s: 0.85 + rnd() * 0.3 });
     // miếu dưới gốc, quay ra đường
-    const roadYaw = Math.atan2(Math.cos(gate) * GATE_R + c.x - tx, Math.sin(gate) * GATE_R + c.z - tz);
+    const roadYaw = Math.atan2(gx - tx, gz - tz);
     const sx = tx + Math.sin(roadYaw) * 3.4, sz = tz + Math.cos(roadYaw) * 3.4;
     if (ok(sx, sz)) {
       out.push({ type: 'banyanShrine', x: sx, y: y(sx, sz), z: sz, yaw: roadYaw });
@@ -175,11 +197,10 @@ export function planBanyanCell(cx, cz, ctx = {}, land = ctx.land ?? LAND) {
     const bx = tx - Math.sin(roadYaw) * 3.6, bz = tz - Math.cos(roadYaw) * 3.6;
     if (ok(bx, bz)) out.push({ type: 'teaBench', x: bx, y: y(bx, bz), z: bz, yaw: roadYaw + Math.PI / 2 });
     // quán nước bên kia đường
-    const qa = gate - SIDE, qx = c.x + Math.cos(qa) * (GATE_R + 1), qz = c.z + Math.sin(qa) * (GATE_R + 1);
-    if (ok(qx, qz) && rnd() < 0.8) {
-      const qYaw = Math.atan2(Math.cos(gate) * GATE_R + c.x - qx, Math.sin(gate) * GATE_R + c.z - qz);
-      out.push({ type: 'teaStall', x: qx, y: y(qx, qz), z: qz, yaw: qYaw });
-      const ex = qx + Math.sin(qYaw) * 1.3, ez = qz + Math.cos(qYaw) * 1.3;
+    const qYaw = Math.atan2(gx - qx, gz - qz);
+    out.push({ type: 'teaStall', x: qx, y: y(qx, qz), z: qz, yaw: qYaw });
+    const ex = qx + Math.sin(qYaw) * 1.3, ez = qz + Math.cos(qYaw) * 1.3;
+    if (ok(ex, ez)) {
       out.push({ type: 'teaBench', x: ex, y: y(ex, ez), z: ez, yaw: qYaw + Math.PI / 2 });
       out.push({ type: 'elder', x: ex, y: y(ex, ez), z: ez, yaw: qYaw + Math.PI });
       if (rnd() < 0.6) {

@@ -9,7 +9,7 @@ const flat = (extra = {}) => ({
 const villages = Array.from({ length: 60 }, (_, i) => ({ x: i * 1000, z: 0, r: 11 }));
 const all = (l, ctx = {}) => {
   const out = [];
-  for (const v of villages)
+  for (const v of ctx.clearings ?? villages)
     for (let cx = Math.floor((v.x - 80) / CELL); cx <= Math.floor((v.x + 80) / CELL); cx++)
       for (let cz = -3; cz <= 2; cz++) out.push(...planTempleCell(cx, cz, { clearings: [v], ...ctx, land: l }));
   return out;
@@ -55,4 +55,19 @@ test('mẫu đứng trên mặt đất, tháp cao vượt chính điện, cánh 
   assert.ok(m.pagoda.boundingBox.max.y > 18, `tháp cao ${m.pagoda.boundingBox.max.y}`);
   assert.ok(m.pagoda.boundingBox.max.y > m.hondo.boundingBox.max.y + 6);
   assert.ok(m.petals.boundingBox.max.x > 3, 'cánh hoa phải tỏa quanh tán');
+});
+
+test('chỉ làng chùa có sân trên sườn sau làng, tránh cả thửa ruộng thứ hai', () => {
+  const c = { x: 0, z: 0, r: 19, kind: 'village', hill: { a: Math.PI / 2, rise: 3 } };
+  const land = { ...flat(), heightAt: (x, z) => 2 + 0.02 * z };
+  const fields = [{ x: -100, z: -100 }, { x: 0, z: RING }];
+  const build = (role, extra = {}) => all(land, { clearings: [{ ...c, roles: new Set([role]), ...extra }] });
+  assert.deepEqual(build('farming'), []);
+  assert.deepEqual(build('temple', { kind: 'hamlet' }), []);
+  const first = build('temple').find(p => p.type === 'templeYard');
+  assert.ok(Math.abs(first.x) < 1e-6 && Math.abs(first.z - RING) < 1e-6);
+  const items = build('temple', { fields });
+  assert.equal(items.filter(p => p.type === 'templeYard').length, 1);
+  assert.ok(items.every(p => p.z > 0 && Math.hypot(p.x, p.z) > c.r));
+  assert.ok(items.every(p => Math.abs(p.x) > 2.3 || Math.abs(p.z - RING) > 2.3));
 });

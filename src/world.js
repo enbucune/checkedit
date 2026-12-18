@@ -66,6 +66,7 @@ export async function loadWorld() {
   // mask0: rừng, sa mạc, đất đỏ, nền thành phố | mask1: lạnh, đường, sông, mã vùng
   const mask0 = new Uint8Array(W * H * 4);
   const mask1 = new Uint8Array(W * H * 4);
+  const STEP = meta.regionStep ?? 32; // mã vùng trong region.png = id × STEP
   const regionIds = new Uint8Array(W * H * 4);
   for (let i = 0; i < W * H; i++) {
     const k = i * 4;
@@ -77,7 +78,7 @@ export async function loadWorld() {
     mask1[k + 1] = water[k + 1];
     mask1[k + 2] = water[k + 2];
     mask1[k + 3] = 255;
-    regionIds[k] = Math.round(region[k] / 32) * 32;
+    regionIds[k] = Math.round(region[k] / STEP) * STEP;
     regionIds[k + 3] = 255;
   }
 
@@ -302,9 +303,10 @@ export function regionAt(x, z) {
   if (u < 0 || u > 1 || v < 0 || v > 1) return null;
   if (bilinear(world.heights, 1, 0, u, v) <= 0) return null;
   const i = (Math.floor(v * (world.H - 1)) * world.W + Math.floor(u * (world.W - 1))) * 4;
-  return world.meta.regions.find((r) => r.id === world.regionIds[i] / 32) || null;
+  return world.meta.regions.find((r) => r.id === world.regionIds[i] / (world.meta.regionStep ?? 32)) || null;
 }
 
 export function srcToWorld(px, py) {
-  return [(px - world.meta.srcWidth / 2) * world.unitsPerSrcPx, (py - world.meta.srcHeight / 2) * world.unitsPerSrcPx];
+  // toạ độ theo ảnh bản đồ gốc; thế giới nới thêm srcPad px mỗi bên trái phải
+  return [(px + (world.meta.srcPad ?? 0) - world.meta.srcWidth / 2) * world.unitsPerSrcPx, (py - world.meta.srcHeight / 2) * world.unitsPerSrcPx];
 }
