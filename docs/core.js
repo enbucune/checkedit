@@ -43,10 +43,14 @@ const LIMITS=[
 export function jointLimit(joint,axis){for(let [re,l] of LIMITS)if(re.test(joint))return l[axis];return null}
 // RC21.118/119 · Vặn bắp tay thật quanh trục xương (độ), so với dáng "không vặn" của rig đưa bắp tay tới cùng hướng
 // (Euler XYZ với Y = 0, như mọi dáng thư viện). q = quaternion local của vai. null = gần đường dang ngang (chữ T), mốc không xác định.
-export const SHOULDER_TWIST=95;
+export const SHOULDER_TWIST=95,HIP_TWIST=60;
+// Giới hạn vặn (độ) theo khớp: bắp tay ±95°, đùi ±60° (xương đùi cũng buông dọc −Y nên đo cùng cách).
+export function twistLimitOf(joint){return /_shoulder$/.test(joint)?SHOULDER_TWIST:/_hip$/.test(joint)?HIP_TWIST:null}
 export function shoulderTwist(q){const b=Q.rot(q,[0,-1,0]),cz=Math.sqrt(Math.max(0,1-b[0]*b[0]));if(cz<.25)return null;const qn=Q.euler(Math.atan2(-b[2],-b[1]),0,Math.asin(Math.max(-1,Math.min(1,b[0])))),r=Q.mul(Q.inv(qn),q),t=2*Math.atan2(r[1],r[3])*180/Math.PI;return ((t+180)%360+360)%360-180}
-// Euler (độ) của vai đưa về trong giới hạn vặn: xoay quanh trục bắp tay, hướng bắp tay giữ nguyên.
-export function limitShoulderTwist(r){const R=Math.PI/180,q=Q.euler(r[0]*R,r[1]*R,r[2]*R),tw=shoulderTwist(q);if(tw===null||Math.abs(tw)<=SHOULDER_TWIST)return r;const over=(tw-Math.sign(tw)*SHOULDER_TWIST)*R,
+export const boneTwist=shoulderTwist;
+// Euler (độ) của vai / háng đưa về trong giới hạn vặn: xoay quanh trục xương, hướng xương giữ nguyên.
+export function limitShoulderTwist(r){return limitTwist('L_shoulder',r)}
+export function limitTwist(joint,r){const L=twistLimitOf(joint);if(L===null)return r;const R=Math.PI/180,q=Q.euler(r[0]*R,r[1]*R,r[2]*R),tw=shoulderTwist(q);if(tw===null||Math.abs(tw)<=L)return r;const over=(tw-Math.sign(tw)*L)*R,
  e=Q.toEuler(Q.mul(q,[0,Math.sin(-over/2),0,Math.cos(-over/2)])).map(x=>x/R);return e.map((x,i)=>x+360*Math.round((r[i]-x)/360))}
 
 // ---------- Hand presets (degrees per segment, X = curl, Z = thumb opposition) ----------
