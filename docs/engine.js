@@ -311,12 +311,20 @@ const jointNameCache=new WeakMap();
 function jointNameOfGroup(g){if(jointNameCache.has(g))return jointNameCache.get(g);let n=null;for(let a of actors)for(let [k,j] of Object.entries(a.joints))if(j===g)n=k;jointNameCache.set(g,n);return n}
 // Một hướng có hai cách ghi Euler XYZ: (x,y,z) và (x+180°, 180°−y, z+180°). Chỉ chặn khi CẢ HAI cách đều ra ngoài biên độ;
 // nếu cách thứ hai nằm trong biên độ thì đổi sang cách ghi đó (hướng khớp không đổi), tránh giật tay / chân sai chỗ.
+// RC21.118 · Vặn bắp tay: góc Euler Y của vai không phải góc vặn thật quanh trục xương. Đo vặn so với tư thế "không vặn" của rig
+// đưa bắp tay tới cùng hướng (Euler Y = 0, như mọi dáng trong thư viện) và giới hạn ±SHOULDER_TWIST°. Gần đường dang ngang (chữ T)
+// mốc này không xác định nên không kẹp ở đó.
+const SHOULDER_TWIST=95;
+function shoulderTwist(q){const b=new T.Vector3(0,-1,0).applyQuaternion(q),cz=Math.sqrt(Math.max(0,1-b.x*b.x));if(cz<.25)return null;
+ const qn=new T.Quaternion().setFromEuler(new T.Euler(Math.atan2(-b.z,-b.y),0,Math.asin(Math.max(-1,Math.min(1,b.x))),'XYZ')),r=qn.invert().multiply(q);let t=2*Math.atan2(r.y,r.w)*180/Math.PI;return ((t+180)%360+360)%360-180}
+function twistFixed(g){const tw=shoulderTwist(g.quaternion);if(tw===null||Math.abs(tw)<=SHOULDER_TWIST)return null;const over=tw-Math.sign(tw)*SHOULDER_TWIST,q=g.quaternion.clone().multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),-over*Math.PI/180)),e=new T.Euler().setFromQuaternion(q,g.rotation.order),r=g.rotation;
+ for(const ax of ['x','y','z'])e[ax]+=Math.round((r[ax]-e[ax])/(2*Math.PI))*2*Math.PI;return {e,over:Math.abs(over)}}
 function jointFit(g){let n=jointNameOfGroup(g);if(!n)return null;let lim={};for(let ax of ['x','y','z'])lim[ax]=jointLimit(n,ax);if(!lim.x&&!lim.y&&!lim.z)return null;
- const r=g.rotation,D=180/Math.PI,cands=[[r.x*D,r.y*D,r.z*D],[r.x*D+180,180-r.y*D,r.z*D+180]];
+ const tf=/_shoulder$/.test(n)?twistFixed(g):null,r=tf?tf.e:g.rotation,D=180/Math.PI,cands=[[r.x*D,r.y*D,r.z*D],[r.x*D+180,180-r.y*D,r.z*D+180]];
  const fit=(v,l)=>{if(!l)return {v,bad:0};let w=((v+180)%360+360)%360-180,opts=[v,w,w-360,w+360].filter(c=>c>=l[0]-1e-6&&c<=l[1]+1e-6);if(opts.length)return {v:opts.reduce((a,b)=>Math.abs(b-v)<Math.abs(a-v)?b:a),bad:0};
   let dist=b=>Math.abs(((w-b+180)%360+360)%360-180),c=dist(l[0])<=dist(l[1])?l[0]:l[1];return {v:c,bad:dist(c)}};
  let best=null;for(let c of cands){let f=['x','y','z'].map((ax,k)=>fit(c[k],lim[ax])),bad=f.reduce((s,o)=>s+o.bad,0);if(!best||bad<best.bad-1e-9)best={f,bad}}
- return {bad:best.bad,out:best.f.map(o=>o.v/D)}}
+ return {bad:best.bad+(tf?tf.over:0),out:best.f.map(o=>o.v/D)}}
 // độ vượt biên độ (độ) của khớp ở hướng hiện tại, 0 = hợp lệ
 function limitBad(g){let f=jointFit(g);return f?f.bad:0}
 function clampJoint(g){let f=jointFit(g);if(!f)return false;let r=g.rotation,out=f.out,ch=['x','y','z'].some((ax,k)=>Math.abs(out[k]-r[ax])>1e-9);
@@ -1880,7 +1888,16 @@ for(let [id,dir] of [['prevKey',-1],['nextKey',1]]){let b=$(id),timer=null;if(!b
  canvas.onpointermove=e=>{if(barDrag){moveBar(e);return}_move(e);if(!drag){const h=pickBar(e),k=h?.key||'';if(k!==hoverKey){hoverKey=k;canvas.style.cursor=k?'grab':'';invalidate()}}};
  canvas.onpointerup=canvas.onpointercancel=e=>{if(barDrag){barDrag=null;invalidate()}_up(e)};
  $('ikBars')?.addEventListener('change',()=>{invalidate();$('ikBars').blur()});
- Object.assign(window.ams||(window.ams={}),{bodyBars:{ends:()=>{const a=barActor();return a?barEnds(a):null},pick:pickBar,lookAt:(id,p)=>{const a=actors.find(x=>x.spec.id===id);if(!a)return null;const r=lookAtGoal(a,new T.Vector3(...p),n=>pins.has(id+'|'+n));for(const n of ['neck','head'])rememberNode(a.joints[n]);invalidate();return r}}});
+ // RC21.118 · Vạch mặt bắp tay (khi chỉnh IK / Xoay nhân vật đang chọn, lớp phủ nên không lên ảnh xuất): mỗi tay chỉ hiện vạch của mặt
+ // đang quay về phía camera — cam = mặt ngoài, xanh = mặt trong — nên nhìn là biết bắp tay đang vặn ra hay vào.
+ const stripeScene=new T.Scene(),stripeMat={out:new T.MeshBasicMaterial({color:0xff8a3d,depthTest:false,transparent:true,opacity:.95}),in:new T.MeshBasicMaterial({color:0x3da5ff,depthTest:false,transparent:true,opacity:.95})},stripeBox=new T.BoxGeometry(1,1,1),stripes=[0,1].map(()=>{const m=new T.Mesh(stripeBox,stripeMat.out);m.renderOrder=998;m.matrixAutoUpdate=false;stripeScene.add(m);return m}),ARM_R=.055;
+ function stripesOn(){return !!project&&!recording&&!exporting&&!playing&&!shotView&&['ik','rotate'].includes($('tool').value)&&$('ikBars')?.checked!==false&&selected?.actor}
+ function renderStripes(){for(const m of stripes)m.visible=false;if(!stripesOn())return;const a=actors.find(x=>x.spec.id===selected.actor);if(!a)return;scene.updateMatrixWorld(true);const cp=camera.getWorldPosition(new T.Vector3());let any=false;
+  ['L','R'].forEach((side,i)=>{const sh=a.joints[side+'_shoulder'],el=a.joints[side+'_elbow'];if(!sh||!el)return;const k=side==='L'?1:-1,len=el.position.length(),q=sh.getWorldQuaternion(new T.Quaternion()),sc=sh.getWorldScale(new T.Vector3()).x,lat=new T.Vector3(k,0,0).applyQuaternion(q),mid=sh.localToWorld(el.position.clone().multiplyScalar(.5)),
+   face=lat.dot(cp.clone().sub(mid))>=0?1:-1,pos=mid.clone().addScaledVector(lat,face*ARM_R*sc),m=stripes[i];m.material=face>0?stripeMat.out:stripeMat.in;m.matrix.compose(pos,q,new T.Vector3(.008*sc,len*.6*sc,.03*sc));m.matrixWorld.copy(m.matrix);m.visible=true;any=true});
+  if(!any)return;const old=renderer.autoClear;renderer.autoClear=false;renderer.render(stripeScene,camera);renderer.autoClear=old}
+ const _renderGizmo2=renderGizmo;renderGizmo=function(){renderStripes();_renderGizmo2()};
+ Object.assign(window.ams||(window.ams={}),{bodyBars:{twist:(id,side)=>{const a=actors.find(x=>x.spec.id===id);return a?shoulderTwist(a.joints[side+'_shoulder'].quaternion):null},ends:()=>{const a=barActor();return a?barEnds(a):null},pick:pickBar,lookAt:(id,p)=>{const a=actors.find(x=>x.spec.id===id);if(!a)return null;const r=lookAtGoal(a,new T.Vector3(...p),n=>pins.has(id+'|'+n));for(const n of ['neck','head'])rememberNode(a.joints[n]);invalidate();return r}}});
 }
 if(project)draw();
 /* RC21.62 · Cầu nối cho edit-ui.js (thanh "Đang chỉnh", bước frame, Lặp nhịp này). Chỉ đọc trạng thái + gọi lại hàm có sẵn. */
