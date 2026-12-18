@@ -41,6 +41,13 @@ const LIMITS=[
  [/_toe\d_\d$/,{x:[-70,70],y:[-20,20],z:[-20,20]}],
 ];
 export function jointLimit(joint,axis){for(let [re,l] of LIMITS)if(re.test(joint))return l[axis];return null}
+// RC21.118/119 · Vặn bắp tay thật quanh trục xương (độ), so với dáng "không vặn" của rig đưa bắp tay tới cùng hướng
+// (Euler XYZ với Y = 0, như mọi dáng thư viện). q = quaternion local của vai. null = gần đường dang ngang (chữ T), mốc không xác định.
+export const SHOULDER_TWIST=95;
+export function shoulderTwist(q){const b=Q.rot(q,[0,-1,0]),cz=Math.sqrt(Math.max(0,1-b[0]*b[0]));if(cz<.25)return null;const qn=Q.euler(Math.atan2(-b[2],-b[1]),0,Math.asin(Math.max(-1,Math.min(1,b[0])))),r=Q.mul(Q.inv(qn),q),t=2*Math.atan2(r[1],r[3])*180/Math.PI;return ((t+180)%360+360)%360-180}
+// Euler (độ) của vai đưa về trong giới hạn vặn: xoay quanh trục bắp tay, hướng bắp tay giữ nguyên.
+export function limitShoulderTwist(r){const R=Math.PI/180,q=Q.euler(r[0]*R,r[1]*R,r[2]*R),tw=shoulderTwist(q);if(tw===null||Math.abs(tw)<=SHOULDER_TWIST)return r;const over=(tw-Math.sign(tw)*SHOULDER_TWIST)*R,
+ e=Q.toEuler(Q.mul(q,[0,Math.sin(-over/2),0,Math.cos(-over/2)])).map(x=>x/R);return e.map((x,i)=>x+360*Math.round((r[i]-x)/360))}
 
 // ---------- Hand presets (degrees per segment, X = curl, Z = thumb opposition) ----------
 // Finger index f = 0…4 ordered along the hand (the mannequin has no anatomical thumb; finger0 is the outer finger, given a small extra Z spread). Values: [[x0,x1,x2] per finger…, z0].
