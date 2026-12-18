@@ -1,6 +1,6 @@
 // RC21.110 · Chống xuyên cho tay chân (đăng ký vào core.evalPose qua setPoseFilter khi trang nạp file này).
 // Bàn / ghế dùng đúng các khối của mô hình (PROP_PARTS: mặt bàn, chân bàn…) nên chân để dưới gầm bàn hay ngồi ghế không bị đẩy nhầm.
-import {fk,evalLocal,Q,V,actorTracks,hasTerrain,groundHit,solveHinge,attachAt,propTransform,ankleHeight,setPoseFilter} from './core.js';
+import {fk,evalLocal,Q,V,actorTracks,hasTerrain,groundHit,solveHinge,attachAt,propTransform,ankleHeight,setPoseFilter,setPropFilter} from './core.js';
 import {PROP_PARTS} from './prop-models.js';
 function objectBoxes(o,tf){const parts=PROP_PARTS[o?.shape];if(!parts)return [{pos:tf.pos,q:tf.q,size:tf.size}];return parts.map(pt=>({pos:V.add(tf.pos,Q.rot(tf.q,pt.c.map((v,k)=>v*tf.size[k]))),q:tf.q,size:pt.s.map((v,k)=>v*Math.abs(tf.size[k]))}))}
 // RC21.110 · Chống xuyên (bật mặc định, tắt ở p.studio.collide = {floor,props,self,plant}: false):
@@ -9,7 +9,7 @@ function objectBoxes(o,tf){const parts=PROP_PARTS[o?.shape];if(!parts)return [{p
 // - props: tay / chân không đâm vào vật thể (hộp bao của vật thể, trừ vật đang được cầm) và không đâm vào thân người khác
 // - self: tay không xuyên qua thân / đầu, cổ chân không xuyên qua chân kia
 // Chỉ sửa đầu mút tay chân bằng IK hai đốt; key gốc không đổi. Dùng chung cho khung 3D và xuất file (evalPose).
-export function collideOpts(p){let c=p?.studio?.collide;if(c===false)return null;c=c&&typeof c==='object'?c:{};return {floor:c.floor!==false,plant:c.plant===true,/* giữ chân giữa 2 key: bật tay (phụ thuộc vị trí key nên tắt mặc định) */props:c.props!==false,self:c.self!==false}}
+export function collideOpts(p){let c=p?.studio?.collide;if(c===false)return null;c=c&&typeof c==='object'?c:{};return {objects:c.objects!==false,floor:c.floor!==false,plant:c.plant===true,/* giữ chân giữa 2 key: bật tay (phụ thuộc vị trí key nên tắt mặc định) */props:c.props!==false,self:c.self!==false}}
 function keyTimesOf(p,id){let s=new Set();for(let tr of p.tracks)if(tr.actor===id&&tr.axis!=='contact')for(let k of tr.keys)s.add(+k[0].toFixed(6));return [...s].sort((a,b)=>a-b)}
 const _segDist=(pt,a,b)=>{let ab=V.sub(b,a),l2=V.dot(ab,ab),u=l2<1e-12?0:Math.max(0,Math.min(1,V.dot(V.sub(pt,a),ab)/l2)),c=V.add(a,V.mul(ab,u));return {c,d:V.len(V.sub(pt,c))}};
 // đẩy điểm ra khỏi các hộp vật thể (bán kính r); ưu tiên đẩy lên trên nếu điểm ở gần mặt trên
@@ -43,3 +43,36 @@ export function bodyCollide(p,id,t,local){let o=collideOpts(p);if(!o||!local)ret
  return changed}
 
 setPoseFilter(bodyCollide);
+
+// ---------- RC21.112 · vật thể không đâm xuyên vật thể ----------
+// Chỉ vật đang chuyển động (có track vị trí / xoay / cỡ) bị đẩy ra; vật đứng yên không bao giờ bị dời.
+// Hai vật cùng chuyển động: vật có số thứ tự lớn hơn nhường. Vật đang được cầm, ẩn, noCollide: bỏ qua.
+// Đẩy theo hướng lún ít nhất (SAT trên 6 trục mặt của hai hộp), bàn / ghế dùng đúng các khối mặt + chân. Không lún dưới sàn.
+let busy=false;
+function movingObjects(p){let s=new Set();for(let tr of p.tracks){if(!tr.actor.startsWith('@object:')||tr.joint!=='$root'||tr.keys.length<2)continue;if(!/^[prs][xyz]$/.test(tr.axis))continue;let v0=tr.keys[0][1];if(tr.keys.some(k=>Math.abs(k[1]-v0)>1e-9))s.add(+tr.actor.slice(8))}return s}
+function axesOf(q){return [Q.rot(q,[1,0,0]),Q.rot(q,[0,1,0]),Q.rot(q,[0,0,1])]}
+function obbPush(a,b){let A=axesOf(a.q),B=axesOf(b.q),ha=a.size.map(v=>Math.abs(v)/2),hb=b.size.map(v=>Math.abs(v)/2),d=V.sub(b.pos,a.pos),best=null;
+ for(let L of [...A,...B]){let rA=ha[0]*Math.abs(V.dot(A[0],L))+ha[1]*Math.abs(V.dot(A[1],L))+ha[2]*Math.abs(V.dot(A[2],L)),rB=hb[0]*Math.abs(V.dot(B[0],L))+hb[1]*Math.abs(V.dot(B[1],L))+hb[2]*Math.abs(V.dot(B[2],L)),dist=V.dot(d,L),ov=rA+rB-Math.abs(dist);if(ov<=1e-6)return null;if(!best||ov<best.ov)best={ov,L,s:dist>=0?-1:1}}
+ return V.mul(best.L,best.s*best.ov)}
+function lowestY(bx){let A=axesOf(bx.q),h=bx.size.map(v=>Math.abs(v)/2);return bx.pos[1]-(h[0]*Math.abs(A[0][1])+h[1]*Math.abs(A[1][1])+h[2]*Math.abs(A[2][1]))}
+// Mô phỏng theo từng frame từ đầu cảnh: mỗi frame đi từ vị trí thật hiện tại thẳng tới vị trí key muốn, gặp vật cản thì đẩy ra
+// (bước lớn được chia nhỏ để không lọt qua tường mỏng). Đụng tường thì dừng / trượt dọc tường, đi ngược lại thì rời ra.
+// Kết quả mỗi frame = độ lệch so với vị trí theo key; giữa hai frame nội suy. Nhớ tạm trong một lượt vẽ (đổi key là tính lại).
+let cache={p:null,sig:'',paths:new Map()},fresh=false;
+function sceneSig(p){let parts=[p.duration,p.fps,JSON.stringify(p.studio?.collide??null)];(p.objects||[]).forEach((o,i)=>parts.push(i,o.shape||'',o.hidden?1:0,o.noCollide?1:0,o.position.join(','),o.size.join(',')));for(let tr of p.tracks)if(tr.actor.startsWith('@object:'))parts.push(tr.actor,tr.axis,tr.keys.map(k=>k[0]+':'+(typeof k[1]==='object'?JSON.stringify(k[1]):k[1])+':'+(k[2]||'')).join(';'));return parts.join('|')}
+function rawTf(p,i,t){let was=busy;busy=true;try{return propTransform(p,i,t)}finally{busy=was}}
+function resolve(o,tf,pos,others,floor){let total=V.sub(pos,tf.pos);for(let it=0;it<6;it++){let moved=false;for(let a of objectBoxes(o,{...tf,pos:V.add(tf.pos,total)}))for(let b of others){let m=obbPush(a,b);if(m&&V.len(m)>1e-7){total=V.add(total,m);moved=true;a={...a,pos:V.add(a.pos,m)}}}
+  if(floor){let low=Math.min(...objectBoxes(o,{...tf,pos:V.add(tf.pos,total)}).map(lowestY));if(low<-1e-7){total=V.add(total,[0,-low,0]);moved=true}}if(!moved)break}return V.add(tf.pos,total)}
+function simPath(p,i,op,mv){let o=p.objects[i],N=Math.max(1,Math.round(p.duration*p.fps)),out=new Array(N+1).fill(null),actual=null,prevRaw=null,stat=[];
+ for(let j=0;j<p.objects.length;j++){if(j===i||mv.has(j))continue;let oj=p.objects[j];if(!oj||oj.hidden||oj.noCollide)continue;let tj=rawTf(p,j,0);if(!tj.held)stat.push(...objectBoxes(oj,tj))}
+ let minH=Math.max(.01,Math.min(...o.size.map(v=>Math.abs(v)))*.4);
+ for(let f=0;f<=N;f++){let t=Math.min(p.duration,f/p.fps),tf=rawTf(p,i,t);if(tf.held||attachAt(p,i,t)?.to){actual=null;prevRaw=null;continue}
+  let others=stat.slice();for(let j of mv){if(j>=i)continue;let oj=p.objects[j];if(!oj||oj.hidden||oj.noCollide)continue;let tj=rawTf(p,j,t);if(tj.held)continue;let d=objectOffset(p,j,t,op,mv);others.push(...objectBoxes(oj,d?{...tj,pos:V.add(tj.pos,d)}:tj))}
+  let pos;if(!actual){pos=resolve(o,tf,tf.pos,others,op.floor)}else{/* đi từ chỗ đang đứng thẳng tới chỗ key muốn: bị cản thì đứng lại, hết cản thì về đúng đường key */let step=V.sub(tf.pos,actual),n=Math.min(60,Math.max(1,Math.ceil(V.len(step)/minH)));pos=actual;for(let s=1;s<=n;s++)pos=resolve(o,tf,V.add(pos,V.mul(step,1/n)),others,op.floor)}
+  out[f]=V.sub(pos,tf.pos);actual=pos;prevRaw=tf.pos}
+ return out}
+function objectOffset(p,i,t,op,mv){if(cache.p!==p||!fresh){let sig=sceneSig(p);if(cache.p!==p||cache.sig!==sig)cache={p,sig,paths:new Map()};fresh=true;queueMicrotask(()=>{fresh=false})}
+ let path=cache.paths.get(i);if(!path){path=simPath(p,i,op,mv);cache.paths.set(i,path)}let x=Math.max(0,Math.min(path.length-1,t*p.fps)),a=Math.floor(x),b=Math.min(path.length-1,a+1),u=x-a,A=path[a],B=path[b];if(!A&&!B)return null;if(!A)return B;if(!B)return A;return V.add(V.mul(A,1-u),V.mul(B,u))}
+export function objectPush(p,i,t){if(busy)return null;let op=collideOpts(p);if(!op||!op.objects)return null;let o=p.objects?.[i];if(!o||o.hidden||o.noCollide)return null;let mv=movingObjects(p);if(!mv.has(i))return null;
+ let d=objectOffset(p,i,t,op,mv);return d&&V.len(d)>1e-6?d:null}
+setPropFilter(objectPush);

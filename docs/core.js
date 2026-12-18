@@ -437,9 +437,11 @@ export function evalObjectBones(p,i,t){let o=p?.objects?.[i];if(!o?.bones?.lengt
 export function propTransform(p,i,t,stack=new Set()){let o=p.objects[i],tr=ax=>p.tracks.find(x=>x.actor==='@object:'+i&&x.joint==='$root'&&x.axis===ax),val=(ax,d)=>{let k=tr(ax);return k&&k.keys.length?sample(k.keys,t):d};
  let pos=[0,1,2].map(k=>val('p'+'xyz'[k],o.position[k])),rotDeg=[0,1,2].map(k=>val('r'+'xyz'[k],0)),size=[0,1,2].map(k=>val('s'+'xyz'[k],o.size[k])),q=Q.euler(...rotDeg.map(v=>v*R)),held=attachAt(p,i,t);
  if(held&&p.characters.some(c=>c.id===held.to)){let w=fk(evalPose(p,held.to,t,stack)),jp=w.pos[held.joint],jq=w.q[held.joint];if(jp){pos=V.add(jp,Q.rot(jq,held.offset));q=Q.mul(jq,Q.euler(...held.rot.map(v=>v*R)));rotDeg=Q.toEuler(q).map(v=>v/R)}}
+ if(_propFilter&&!held){let d=_propFilter(p,i,t,{pos,q,size});if(d)pos=V.add(pos,d)}/* RC21.112 · chống xuyên vật thể (collide.js) */
  let bones=o?.bones?.length?evalObjectBones(p,i,t):undefined;
  return bones!==undefined?{pos,rotDeg,q,size,held,bones}:{pos,rotDeg,q,size,held}}
 // Lowest point of a (rotated) prop box
 export function propLowest(tf){let m=Infinity;for(let a of [-1,1])for(let b of [-1,1])for(let c of [-1,1]){let v=Q.rot(tf.q,[a*tf.size[0]/2,b*tf.size[1]/2,c*tf.size[2]/2]);m=Math.min(m,tf.pos[1]+v[1])}return m}
 // RC21.110 · bộ lọc tư thế sau cùng (collide.js đăng ký: chống xuyên). Không đăng ký → evalPose y như cũ.
 let _poseFilter=null;export function setPoseFilter(fn){_poseFilter=fn}
+let _propFilter=null;export function setPropFilter(fn){_propFilter=fn}
