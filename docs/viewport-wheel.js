@@ -16,6 +16,14 @@ export function zoomDelta(dy){dy=Number(dy)||0;return Math.sign(dy)*Math.min(ZOO
 // Camera Studio giữ cách cũ (không chặn mỗi nấc): wheelDistanceFree.
 export function wheelDistanceFree(distance,delta){return Math.max(.15,Math.min(80,distance*Math.exp((Number(delta)||0)*.0018)));}
 export function wheelDistance(distance,delta){return Math.max(.15,Math.min(80,distance*Math.exp(zoomDelta(delta)*.0018)));}
-// Điểm neo của zoom theo con trỏ nằm trên tia chuột, cách camera trong khoảng [0,4 ; 1,5] × khoảng cách nhìn:
-// trỏ vào nền đất xa tít hay sát nhân vật thì tốc độ zoom vẫn gần như nhau.
-export function zoomPivotDistance(hitDistance,viewDistance){const d=Math.max(.05,viewDistance),t=Number.isFinite(hitDistance)?hitDistance:d;return Math.max(.4*d,Math.min(1.5*d,t));}
+
+// RC21.127 · Animation Studio: lăn chuột = camera CHẠY TỚI / LÙI thẳng theo hướng đang nhìn (dolly), không zoom ống kính,
+// không phụ thuộc con trỏ. Mỗi nấc đi 12 % khoảng cách tới tâm nhìn (tối thiểu 6 cm). Lùi: tâm đứng yên, camera lùi ra (tối đa 80 m).
+// Tới: camera lại gần tâm; khi đã sát tâm (0,6 m) thì đẩy luôn tâm đi tới để camera chạy tiếp, không bao giờ kẹt.
+export const DOLLY_MIN=.6,DOLLY_MAX=80;
+export function dollyStep(distance,dy){
+ const n=zoomDelta(dy)/ZOOM_STEP_CAP,d=Number(distance)>0?Number(distance):DOLLY_MIN,lo=Math.min(DOLLY_MIN,d),step=Math.max(.06,.12*d)*Math.abs(n);
+ if(!n)return {distance:d,push:0,move:0};
+ if(n>0){const d2=Math.min(Math.max(DOLLY_MAX,d),d+step);return {distance:d2,push:0,move:-(d2-d)};}
+ const d2=Math.max(lo,d-step);return {distance:d2,push:step-(d-d2),move:step};
+}
