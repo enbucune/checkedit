@@ -169,11 +169,38 @@ function buildShape(spec) {
 // ---------- Môi trường ----------
 export const ENVIRONMENTS = {
   studio: 'Studio (phông xám, đèn 3 điểm)',
+  void: 'Không gian (kiểu Blender: nền xám, lưới sàn vô tận)',
   dojo: 'Võ đường (sàn chiếu, đèn ấm)',
   day: 'Ngoài trời ban ngày',
   dusk: 'Hoàng hôn',
   night: 'Đêm trăng',
 };
+
+// RC21.125 · Lưới sàn vô tận kiểu Blender: ô 1 m + ô 10 m, trục X đỏ / trục Z (Y của Blender) xanh lá, mờ dần theo khoảng cách.
+// Vẽ bằng shader trên một tấm phẳng lớn, nét luôn mảnh 1 px nhờ fwidth (không răng cưa khi zoom xa / gần).
+export function makeVoidGrid(size = 400) {
+  const mat = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: 4, polygonOffsetUnits: 4,
+    uniforms: { uFade: { value: 70 } },
+    vertexShader: `varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position,1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
+    fragmentShader: `varying vec3 vW; uniform float uFade;
+      float line(vec2 p, float s){ vec2 g = abs(fract(p / s - .5) - .5) / fwidth(p / s); return 1. - min(min(g.x, g.y), 1.); }
+      void main(){
+        vec2 p = vW.xz; float d = length(cameraPosition.xz - p) + abs(cameraPosition.y) * .5;
+        float fade = 1. - smoothstep(uFade * .35, uFade, d);
+        float a1 = line(p, 1.) * .32, a10 = line(p, 10.) * .5;
+        vec2 ax = abs(p) / fwidth(p); float onX = 1. - min(ax.y, 1.), onZ = 1. - min(ax.x, 1.);
+        vec3 col = vec3(.36); float a = max(a1, a10);
+        if (onX > .01) { col = vec3(.86, .24, .28); a = max(a, onX * .9); }
+        if (onZ > .01) { col = vec3(.45, .74, .2); a = max(a, onZ * .9); }
+        gl_FragColor = vec4(col, a * fade);
+        if (gl_FragColor.a < .003) discard;
+      }`,
+  });
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(size, size), mat);
+  m.rotation.x = -Math.PI / 2; m.position.y = .0005; m.renderOrder = -1; m.userData.voidGrid = true; m.frustumCulled = false;
+  return m;
+}
 
 export class Stage {
   constructor(renderer) {
@@ -252,6 +279,16 @@ export class Stage {
         const w = add(new THREE.Mesh(new THREE.BoxGeometry(16, 5, .2), wallMat)); w.position.set(x, 2.5, z); w.rotation.y = ry; w.receiveShadow = true;
       }
       scene.fog = new THREE.Fog('#1b130d', 14, 40);
+    } else if (kind === 'void') { // RC21.125 · không gian mở kiểu Blender: không tường, không sương gần, lưới vô tận
+      scene.background = new THREE.Color('#3d3d3d');
+      scene.environment = this.pmrem.fromScene(new RoomEnvironment(), .04).texture;
+      this.envIntensity = .55;
+      const catcher = add(new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.ShadowMaterial({ opacity: .28 })));
+      catcher.rotation.x = -Math.PI / 2; catcher.receiveShadow = true;
+      add(makeVoidGrid());
+      sun('#ffffff', 2.4, new THREE.Vector3(6, 10, 5));
+      const fill = add(new THREE.DirectionalLight('#dfe8ff', .55)); fill.position.set(-6, 4, -5);
+      add(new THREE.HemisphereLight('#f2f4f8', '#3a3a3a', .9));
     } else { // studio
       scene.background = new THREE.Color('#2a2d33');
       scene.environment = this.pmrem.fromScene(new RoomEnvironment(), .04).texture;
