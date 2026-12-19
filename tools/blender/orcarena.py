@@ -239,6 +239,13 @@ def orc_royal_box():
         A.cyl(0.45, 0.50, 16.2, DARK_WOOD, T(sx * 15.6, 8.1, -5.2), seg=7)
         for by in (3.0, 7.0, 11.0, 14.8):
             A.cyl(0.49, 0.50, 0.24, IRON, T(sx * 15.6, by, -5.2), seg=7)
+        # Trụ ốp góc (vòng 35b): che đường nối sáng giữa tháp lô vua và vòng tường cong khán đài
+        A.box(2.6, 16.6, 9.4, 0x2d2825, T(sx * 16.9, 8.3, -2.2), bevel=0.12)
+        A.box(3.0, 0.8, 9.8, 0x4b433f, T(sx * 16.9, 0.4, -2.2))
+        A.box(3.0, 0.6, 9.8, 0x4b433f, T(sx * 16.9, 16.3, -2.2))
+        A.cyl(0.42, 0.48, 16.4, DARK_WOOD, T(sx * 16.9, 8.2, -7.0), seg=7)
+        for by in (3.0, 7.0, 11.0, 14.8):
+            A.cyl(0.47, 0.49, 0.24, IRON, T(sx * 16.9, by, -7.0), seg=7)
         # Hàng cọc gỗ nhọn trên đỉnh cánh nối
         for pk in range(3):
             px = sx * (11.8 + pk * 1.4)
@@ -782,6 +789,27 @@ def orc_main_gate():
     for sx in (-1, 1):
         A.tube([(sx * 0.65, 8.95, 2.35), (sx * 1.45, 9.35, 2.45), (sx * 1.75, 10.05, 2.55)],
                [0.20, 0.13, 0.04], BONE, rseg=6, smooth=True, caps=True)
+
+    # 4b. Tầng tường trên cổng (vòng 35b): lấp mảng tường trơn từ đỉnh vòm tới đỉnh khán đài 15.6 m
+    A.box(10.6, 6.4, 2.4, BASALT, T(0, 12.6, -0.6))
+    A.box(11.2, 0.5, 2.8, BASALT_LIGHT, T(0, 9.75, -0.4))
+    A.box(11.2, 0.6, 2.8, BASALT_DARK, T(0, 15.6, -0.4))
+    for sx in (-1, 1):
+        # 2 ô vòm tầng trên như orcArcadeBay (lòng tối + gờ vòm đá)
+        A.box(2.2, 2.6, 0.3, 0x14100e, T(sx * 3.2, 12.4, 0.62))
+        pts = [(sx * 3.2 + math.cos(math.pi * i / 8) * 1.15, 13.7 + math.sin(math.pi * i / 8) * 1.1, 0.72) for i in range(9)]
+        A.tube(pts, 0.2, BASALT_LIGHT, rseg=6, smooth=False, caps=True)
+        A.cyl(0.36, 0.40, 6.6, DARK_WOOD, T(sx * 5.3, 12.6, 0.75), seg=6)
+    # Cờ lớn giữa: vải đỏ thẫm + biểu tượng đầu lâu orc
+    A.box(2.2, 4.4, 0.12, CRIMSON, T(0, 12.8, 0.9))
+    A.box(0.9, 0.9, 0.14, SKULL_DARK, T(0, 13.4, 0.97))
+    for k in range(3):
+        A.box(0.55, 0.6 + (k % 2) * 0.3, 0.12, CRIMSON, T(-0.7 + k * 0.7, 10.4 - (k % 2) * 0.15, 0.9))
+    # Hàng cọc nhọn trên đỉnh tầng cổng
+    for k in range(7):
+        px = -4.5 + k * 1.5
+        A.cyl(0.15, 0.17, 1.3, WOOD, T(px, 16.55, -0.4), seg=5)
+        A.cyl(0.015, 0.15, 0.5, 0x735237, T(px, 17.45, -0.4), seg=5)
 
     # 5. Mái vải đỏ rách võng che trên cổng
     def gate_canopy(u, v):

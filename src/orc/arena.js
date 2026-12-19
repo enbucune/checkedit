@@ -638,6 +638,16 @@ export function place(ctx) {
     }
     bayIdx++;
   }
+  // Vòng 35b: ốp 1 ô vòm lên mặt cắt khán đài ở hai mép cung lô vua (±20°), che vệt mặt cắt sáng chỗ nối tháp lô vua
+  for (const sgn of [-1, 1]) {
+    const a = sgn * 20 * DEG;
+    const f = 0.93;
+    const px = Math.sin(a) * ARENA_OUTER.rx * f, pz = Math.cos(a) * ARENA_OUTER.rz * f;
+    // pháp tuyến mặt cắt hướng VÀO cung trống (ngược chiều tăng |góc|)
+    let nx = -sgn * Math.cos(a) * ARENA_OUTER.rx, nz = sgn * Math.sin(a) * ARENA_OUTER.rz;
+    const nl = Math.hypot(nx, nz); nx /= nl; nz /= nl;
+    putLocal('orcArcadeBay', px + nx * 1.1, pz + nz * 1.1, Math.atan2(nx, nz), 1.0, 0xffffff, ay + ARENA_PIT_Y);
+  }
   putLocal('orcMainGate', 0, -ARENA_OUTER.rz - 1.5, Math.PI, 1.0, 0xffffff, ay + ARENA_PIT_Y);
   for (const sx of [-1, 1]) {
     putLocal('orcGuard', sx * 5.2, -ARENA_OUTER.rz - 5.2, Math.PI, 1.0, 0xffffff, ay + ARENA_PIT_Y + 0.9);
