@@ -2,6 +2,8 @@
 
 Anh gửi 21 nguồn (20/12/2026). Mục tiêu: lấy mẫu có sẵn để đỡ dựng tay phần cấu trúc, nhưng **xếp đúng tộc, đúng công dụng, đúng cỡ** theo `docs/quy-tac-the-gioi.md`.
 
+Danh bạ đầy đủ mọi nguồn (đường dẫn, giấy phép, theo loại): `docs/danh-ba-mau-3d.md`.
+
 ## 1. Giấy phép — được phát công khai trên GitHub Pages không?
 
 Thế giới chạy trên GitHub Pages nên mọi file `.glb` đều tải được công khai. Vì vậy chỉ dùng nguồn cho phép **phát lại file**.
