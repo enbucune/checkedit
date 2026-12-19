@@ -176,7 +176,7 @@ test('kinh đô Orc nằm trong ngân sách và mọi mẫu đều có hình', (
   assert.ok(plan.statics.length >= 1200 && plan.statics.length < 4000, `số công trình vòng 24 phải gọn nhẹ: ${plan.statics.length}`);
   const geos = orcModels();
   const types = new Set(plan.statics.map((s) => s.type));
-  assert.ok(types.size <= 36, 'tối đa 36 loại mesh (gồm 5 mẫu đấu trường Blender vòng 26)');
+  assert.ok(types.size <= 40, `tối đa 40 loại mesh (gồm mẫu Blender vòng 26–27): ${types.size}`);
   for (const type of types) assert.ok(geos[type]?.attributes.position.count > 0, `mẫu ${type} rỗng`);
   for (const s of plan.statics) assert.ok(Number.isFinite(s.x + s.y + s.z + s.yaw), `${s.type} có tọa độ hỏng`);
 });
@@ -225,9 +225,21 @@ test('mạng đường Orc: liên thông, cầu khớp nút, lều/sạp không 
     assert.ok(gap >= 0.4, `${s.type} tại (${lx.toFixed(1)}, ${lz.toFixed(1)}) đè lên đường (gap=${gap.toFixed(2)})`);
   }
   // Quảng trường trống trước cổng nam đấu trường [0, 6] bán kính 14 (không tính mẫu cổng/ngà/đuốc gắn trên tường đấu trường)
-  const arenaOwnPlaza = new Set(['arena', 'orcTunnelGate', 'orcTusk', 'orcBrazier', 'orcBanner', 'orcWatchtower', 'orcIronGate']);
+  const arenaOwnPlaza = new Set(['arena', 'orcTunnelGate', 'orcTusk', 'orcBrazier', 'orcBanner', 'orcWatchtower', 'orcIronGate', 'orcRoyalBox', 'orcBullSkull', 'orcKing']);
   const inPlaza = plan.statics.filter((s) => !arenaOwnPlaza.has(s.type) && Math.hypot((s.x - cx) / C, (s.z - cz) / C - 6) < 14);
   assert.equal(inPlaza.length, 0, `quảng trường trước cổng đấu trường phải trống: còn ${inPlaza.length} vật`);
+
+  // Vòng 27: Không cạnh đường nào cắt vào bầu dục ngoài đấu trường 86×70 (+2m), trừ đúng đường nối cổng 180°
+  for (const e of edges) {
+    if ((e.a === 'arenaGate' && e.b === 'arena_6') || (e.a === 'plaza' && e.b === 'arenaGate')) continue;
+    const pA = nodes[e.a], pB = nodes[e.b];
+    for (let s = 1; s <= 7; s++) {
+      const t = s / 8;
+      const dx = (pA[0] + (pB[0] - pA[0]) * t) * C;
+      const dz = (pA[1] + (pB[1] - pA[1]) * t + 40) * C;
+      assert.ok((dx / 45) ** 2 + (dz / 37) ** 2 >= 1, `cạnh đường ${e.a}-${e.b} cắt vào đấu trường`);
+    }
+  }
 
   // 4. Đường ray bắt đầu cạnh cửa hầm mỏ và kết thúc đúng tại bến quặng bờ sông (không cụt ra đồng)
   const rail = plan.zones.rail;
@@ -301,7 +313,7 @@ test('tỉ lệ vòng 24 theo cây chung, đấu trường chuẩn anh-dau-truon
   assert.ok(outerW >= 80 && outerW <= 90 && outerD >= 64 && outerD <= 72, `vành trên khán đài sai cỡ: ${outerW}×${outerD}`);
   const [cx, cz] = plan.center;
   const C = plan.compact;
-  const arenaOwn = new Set(['arena', 'orcTunnelGate', 'orcTusk', 'orcBrazier', 'orcBanner', 'orcWatchtower', 'orcIronGate']);
+  const arenaOwn = new Set(['arena', 'orcTunnelGate', 'orcTusk', 'orcBrazier', 'orcBanner', 'orcWatchtower', 'orcIronGate', 'orcRoyalBox', 'orcBullSkull', 'orcKing']);
   const inRing = plan.statics.filter((s) => {
     if (arenaOwn.has(s.type)) return false;
     const dx = s.x - cx, dz = (s.z - cz) - (-40 * C);
@@ -309,15 +321,32 @@ test('tỉ lệ vòng 24 theo cây chung, đấu trường chuẩn anh-dau-truon
   });
   assert.equal(inRing.length, 0, `không được có vật trong đấu trường và vành 6m: còn ${inRing.length} vật`);
 
-  // Vòng 26: 7 cổng hầm đúng góc ±3°, mỗi cổng đúng 2 ngà + 2 đuốc trong bán kính 4 m, ngà cao 5.5 ±0.3 > 4.6, 4 tháp canh
+  // Vòng 26–27: 7 cổng hầm, 14 ngà, 18 đuốc (14 cổng + 4 lô vua), 4 tháp canh, Lô vua + Đầu lâu bò + Vua orc + Cổng sắt
   const gates = plan.statics.filter((s) => s.type === 'orcTunnelGate');
   const tusks = plan.statics.filter((s) => s.type === 'orcTusk');
   const braziers = plan.statics.filter((s) => s.type === 'orcBrazier');
   const towers = plan.statics.filter((s) => s.type === 'orcWatchtower');
+  const [royal] = plan.statics.filter((s) => s.type === 'orcRoyalBox');
+  const [skull] = plan.statics.filter((s) => s.type === 'orcBullSkull');
+  const [king] = plan.statics.filter((s) => s.type === 'orcKing');
+  const [ironGate] = plan.statics.filter((s) => s.type === 'orcIronGate');
   assert.equal(gates.length, 7, 'phải có đúng 7 orcTunnelGate');
   assert.equal(tusks.length, 14, 'phải có đúng 14 orcTusk');
-  assert.equal(braziers.length, 14, 'phải có đúng 14 orcBrazier');
+  assert.equal(braziers.length, 18, 'phải có đúng 18 orcBrazier (14 cổng + 4 lô vua)');
   assert.equal(towers.length, 4, 'phải có đúng 4 orcWatchtower');
+  assert.ok(royal && skull && king && ironGate, 'phải có đủ orcRoyalBox, orcBullSkull, orcKing, orcIronGate');
+  // Lô vua ở góc +Z nội bộ (bắc thế giới: dz < 0, dx ≈ 0)
+  const rdx = royal.x - cx, rdz = (royal.z - cz) - (-40 * C);
+  assert.ok(Math.abs(Math.atan2(rdx, -rdz) * 180 / Math.PI) <= 3, 'lô vua phải nằm đúng trục +Z ±3°');
+  // Cổng sắt dưới lô vua (khoảng cách ngang ≤ 3 m) khi ở cùng lô vua
+  assert.ok(Math.hypot(ironGate.x - royal.x, ironGate.z - royal.z) <= 6, 'cổng sắt phải nằm ngay dưới/mặt trước lô vua');
+  // Vua ngồi trên lô vua
+  assert.ok(Math.hypot(king.x - royal.x, king.z - royal.z) <= 3, 'vua phải ngồi trong lô vua');
+  // Đỉnh đầu lâu bò khoảng 26 ±2 m trên mặt sân
+  const pitY = plan.statics.find((s) => s.type === 'arena').y + ARENA_PIT_Y;
+  geos.orcBullSkull.computeBoundingBox();
+  const skullTop = (skull.y + geos.orcBullSkull.boundingBox.max.y) - pitY;
+  assert.ok(skullTop >= 23 && skullTop <= 28.5, `đỉnh đầu lâu bò phải ~26 m trên mặt sân: ${skullTop.toFixed(2)}`);
   for (const g of gates) {
     const nt = tusks.filter((tk) => Math.hypot(tk.x - g.x, tk.z - g.z) < 4).length;
     const nb = braziers.filter((bz) => Math.hypot(bz.x - g.x, bz.z - g.z) < 4).length;

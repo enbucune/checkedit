@@ -345,7 +345,9 @@ export function models() {
   const orcBrazier = merge([
     part(cyl(0.18, 0.42, 1.5, 6), C.timber, { y: 0.75 }),
     part(cyl(0.46, 0.26, 0.42, 8), 0x2b2b2e, { y: 1.56 }),
-    part(cone(0.34, 0.52, 6), 0xff8a2a, { y: 1.98, glow: 0.9 }),
+    part(box(0.46, 0.56, 0.06), 0xff8a2a, { y: 1.98, rz: 0.14, glow: 0.9 }),
+    part(box(0.46, 0.56, 0.06), 0xff8a2a, { y: 1.98, ry: Math.PI / 3, rz: -0.14, glow: 0.9 }),
+    part(box(0.46, 0.56, 0.06), 0xffd260, { y: 1.94, ry: (2 * Math.PI) / 3, glow: 0.9 }),
   ]);
   const orcBanner = merge([
     part(cyl(0.05, 0.05, 1.5, 5).rotateZ(Math.PI / 2), C.darkTimber, { y: 2.52 }),
@@ -359,7 +361,28 @@ export function models() {
     part(box(0.95, 0.55, 0.06), 0xa3261e, { x: 0.48, y: 11.72 }),
   ]);
 
-  return { arena, longhouse, orcTusk, orcTunnelGate, orcBrazier, orcBanner, orcWatchtower };
+  const orcRoyalBox = merge([
+    part(box(22.0, 10.0, 9.8), 0x34302c, { y: 5.0 }),
+    part(box(22.4, 0.75, 10.8), C.timber, { y: 10.1 }),
+    part(box(20.6, 0.65, 12.2), 0xa3261e, { y: 20.5 }),
+    part(box(2.4, 3.4, 0.6), 0x2c2926, { y: 12.6 }),
+  ]);
+  const orcBullSkull = merge([
+    part(box(5.8, 3.2, 2.2), 0xe0d4b8, { y: 2.0 }),
+    ...tusk(-2.4, 3.2, 0.0, 5.2, 0.55, Math.PI / 2, -1.2, 0xe0d4b8),
+    ...tusk(2.4, 3.2, 0.0, 5.2, 0.55, -Math.PI / 2, -1.2, 0xe0d4b8),
+  ]);
+  const orcKing = merge([
+    part(box(0.95, 1.1, 0.65), 0x3b2c22, { y: 0.8 }),
+    part(box(0.55, 0.55, 0.55), 0x5f7f34, { y: 1.55 }),
+    part(box(0.52, 0.2, 0.52), 0xe0d4b8, { y: 1.85 }),
+  ]);
+  const orcIronGate = merge([
+    part(box(7.4, 0.5, 0.55), 0x2b2b2e, { y: 6.9 }),
+    ...[-3, -2, -1, 0, 1, 2, 3].map((x) => part(cyl(0.1, 0.1, 6.8, 5), 0x2b2b2e, { x, y: 3.4 })),
+  ]);
+
+  return { arena, longhouse, orcTusk, orcTunnelGate, orcBrazier, orcBanner, orcWatchtower, orcRoyalBox, orcBullSkull, orcKing, orcIronGate };
 }
 
 export function place(ctx) {
@@ -435,15 +458,26 @@ export function place(ctx) {
     putLocal('orcWatchtower', wx, wz, Math.atan2(-wx, -wz), 1.0, 0xffffff, ay + ARENA_WALL_H + ARENA_PIT_Y - 8.2);
   }
 
-  // 5 khu đại sảnh lều vua xếp hình bông hoa + 1 sảnh chợ lớn
+  // Vòng 27: Đặt Lô vua (K) + Đầu lâu bò + Vua orc + Cổng sắt lớn (L) + 4 đuốc + 2 cờ tại +Z nội bộ đấu trường (bắc thế giới)
+  putLocal('orcRoyalBox', 0, 26.2, Math.PI, 1.0, 0xffffff, ay + ARENA_PIT_Y);
+  putLocal('orcBullSkull', 0, 26.2, Math.PI, 1.0, 0xffffff, ay + ARENA_PIT_Y + 18.8);
+  putLocal('orcKing', 0, 25.4, Math.PI, 1.0, 0xffffff, ay + ARENA_PIT_Y + 11.45);
+  putLocal('orcIronGate', 0, 21.0, Math.PI, 1.0, 0xffffff, ay + ARENA_PIT_Y);
+  for (const sx of [-1, 1]) {
+    putLocal('orcBrazier', sx * 4.6, 20.6, Math.PI, 1.0, 0xffffff, ay + ARENA_PIT_Y);
+    putLocal('orcBrazier', sx * 8.6, 30.8, Math.PI, 1.0, 0xffffff, ay + ARENA_PIT_Y + 10.4);
+    putLocal('orcBanner', sx * 6.8, 30.9, Math.PI, 1.2, 0xffffff, ay + ARENA_PIT_Y + 5.2);
+  }
+
+  // 5 khu đại sảnh lều vua xếp hình bông hoa + 1 sảnh chợ lớn (dời đại sảnh bắc ra ngoài khe Lô vua +Z)
   const hideRoofs = [0x8e4a2c, 0x9a6a44, 0x7c3a24, 0xa8743f, 0x823622, 0xb06e3a];
   const compounds = [
-    [-10, -115, 23, 1.15],
-    [-75, -90, 23, 1.12],
-    [70, -95, 23, 1.15],
-    [-96, -25, 23, 1.10],
-    [94, -30, 23, 1.12],
-    [-46, 34, 19, 1.08],
+    [-10, -138, 21, 1.12],
+    [-75, -90, 21, 1.12],
+    [70, -95, 21, 1.15],
+    [-96, -25, 21, 1.10],
+    [94, -30, 21, 1.12],
+    [-46, 34, 18, 1.08],
   ];
   compounds.forEach(([x, z, rr, sc], idx) => {
     ctx.reserve(x, z, 11.5, 'longhouse');

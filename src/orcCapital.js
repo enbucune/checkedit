@@ -55,20 +55,22 @@ function buildRoadGraph(riverMid) {
   const smHalf = Math.max(8, (rvSm.half ?? 5.5) + 3);
 
   const rings = [
-    { id: 'arena', cx: 0, cz: -40, r: 46, width: 3.8, kind: 'branch', segs: 20 },
-    { id: 'ringN', cx: -10, cz: -115, r: 23, width: 2.8, kind: 'lane', segs: 12 },
-    { id: 'ringNW', cx: -75, cz: -90, r: 23, width: 2.8, kind: 'lane', segs: 12 },
-    { id: 'ringNE', cx: 70, cz: -95, r: 23, width: 2.8, kind: 'lane', segs: 12 },
-    { id: 'ringW', cx: -75, cz: -25, r: 23, width: 2.8, kind: 'lane', segs: 12 },
-    { id: 'ringE', cx: 70, cz: -30, r: 23, width: 2.8, kind: 'lane', segs: 12 },
-    { id: 'ringMarketHall', cx: -40, cz: 15, r: 19, width: 2.8, kind: 'lane', segs: 12 },
-    { id: 'ringFeast', cx: 55, cz: 35, r: 22, width: 3.0, kind: 'branch', segs: 12 },
+    // Vòng bao ngoài đấu trường: bầu dục 48×40 m (1:1 thực tế → / ORC_COMPACT) để tuyệt đối không cắt qua khán đài 43×35 m
+    { id: 'arena', cx: 0, cz: -40, rx: 48 / ORC_COMPACT, rz: 40 / ORC_COMPACT, width: 3.8, kind: 'branch', segs: 24 },
+    { id: 'ringN', cx: -10, cz: -138, r: 21, width: 2.8, kind: 'lane', segs: 12 },
+    { id: 'ringNW', cx: -75, cz: -90, r: 21, width: 2.8, kind: 'lane', segs: 12 },
+    { id: 'ringNE', cx: 70, cz: -95, r: 21, width: 2.8, kind: 'lane', segs: 12 },
+    { id: 'ringW', cx: -96, cz: -25, r: 21, width: 2.8, kind: 'lane', segs: 12 },
+    { id: 'ringE', cx: 94, cz: -30, r: 21, width: 2.8, kind: 'lane', segs: 12 },
+    { id: 'ringMarketHall', cx: -46, cz: 34, r: 18, width: 2.8, kind: 'lane', segs: 12 },
+    { id: 'ringFeast', cx: 55, cz: 35, r: 20, width: 3.0, kind: 'branch', segs: 12 },
   ];
 
   const nodes = {
-    plaza: [0, 18],
-    avenueMid: [16, 52],
-    arenaGate: [0, 6],
+    plaza: [0, 38],
+    avenueMid: [16, 62],
+    // Cổng vào 180° nằm ngay mép nam bầu dục đấu trường (z = -40 + 35 / 0.56 = +22.5)
+    arenaGate: [0, -40 + 35 / ORC_COMPACT],
     bridgeWest: [brX - brHalf, 95],
     bridgeEast: [brX + brHalf, 95],
     farms: [72, 102],
@@ -115,11 +117,11 @@ function buildRoadGraph(riverMid) {
     { a: 'stones', b: 'springs', width: 3.4, kind: 'branch' },
     { a: 'springs', b: 'pasture', width: 3.2, kind: 'lane' },
 
-    // Các đoạn ngắn nối 5 vòng đại sảnh thành mạng bông hoa quanh đấu trường (20 cạnh)
-    { a: 'arena_15', b: 'ringN_3', width: 3.2, kind: 'branch' },
-    { a: 'arena_12', b: 'ringNW_2', width: 3.0, kind: 'branch' },
-    { a: 'arena_17', b: 'ringNE_5', width: 3.0, kind: 'branch' },
-    { a: 'arena_10', b: 'ringW_0', width: 3.0, kind: 'branch' },
+    // Các đoạn ngắn nối 5 vòng đại sảnh thành mạng bông hoa quanh đấu trường (dùng vòng bầu dục 24 đoạn)
+    { a: 'arena_18', b: 'ringN_3', width: 3.2, kind: 'branch' },
+    { a: 'arena_15', b: 'ringNW_2', width: 3.0, kind: 'branch' },
+    { a: 'arena_21', b: 'ringNE_5', width: 3.0, kind: 'branch' },
+    { a: 'arena_12', b: 'ringW_0', width: 3.0, kind: 'branch' },
     { a: 'arena_0', b: 'ringE_6', width: 3.0, kind: 'branch' },
     { a: 'ringW_9', b: 'ringNW_3', width: 2.6, kind: 'lane' },
     { a: 'ringNW_0', b: 'ringN_6', width: 2.6, kind: 'lane' },
@@ -135,11 +137,13 @@ function buildRoadGraph(riverMid) {
     { a: 'ringN_9', b: 'ringNE_9', width: 2.8, kind: 'lane' },
   ];
 
-  // Sinh các nút và cạnh cho 8 đường vòng tròn
+  // Sinh các nút và cạnh cho 8 đường vòng tròn / bầu dục
   for (const ring of rings) {
+    const rx = ring.rx ?? ring.r;
+    const rz = ring.rz ?? ring.r;
     for (let i = 0; i < ring.segs; i++) {
       const a = (i / ring.segs) * Math.PI * 2;
-      nodes[`${ring.id}_${i}`] = [ring.cx + Math.cos(a) * ring.r, ring.cz + Math.sin(a) * ring.r];
+      nodes[`${ring.id}_${i}`] = [ring.cx + Math.cos(a) * rx, ring.cz + Math.sin(a) * rz];
     }
     for (let i = 0; i < ring.segs; i++) {
       edges.push({
@@ -150,8 +154,22 @@ function buildRoadGraph(riverMid) {
       });
     }
   }
-  // Nối cổng nam đấu trường vào vòng đấu trường
-  edges.push({ a: 'arenaGate', b: 'arena_5', width: 5.0, kind: 'main' });
+  // Nối cổng nam đấu trường (180°) ra đại lộ (không chạy xuyên qua khán đài)
+  edges.push({ a: 'arenaGate', b: 'arena_6', width: 5.0, kind: 'main' });
+
+  // Chặn mọi cạnh đường vô tình cắt vào bầu dục đấu trường 86×70 + 2m (trừ đúng cạnh nối cổng 180°)
+  const safeEdges = edges.filter((e) => {
+    if ((e.a === 'arenaGate' && e.b === 'arena_6') || (e.a === 'plaza' && e.b === 'arenaGate')) return true;
+    const pA = nodes[e.a], pB = nodes[e.b];
+    if (!pA || !pB) return false;
+    for (let s = 1; s <= 7; s++) {
+      const t = s / 8;
+      const dx = (pA[0] + (pB[0] - pA[0]) * t) * ORC_COMPACT;
+      const dz = (pA[1] + (pB[1] - pA[1]) * t + 40) * ORC_COMPACT;
+      if ((dx / 45) ** 2 + (dz / 37) ** 2 < 1) return false;
+    }
+    return true;
+  });
 
   const main = ['bridgeEast', 'bridgeWest', 'avenueMid', 'plaza', 'arenaGate'].map((id) => nodes[id]);
   const routes = [
@@ -164,11 +182,11 @@ function buildRoadGraph(riverMid) {
 
   return {
     nodes,
-    edges,
+    edges: safeEdges,
     rings,
     main,
     routes,
-    plaza: { center: [0, 12], radius: 10 },
+    plaza: { center: [0, 38], radius: 10 },
     bridge: { x: brX, z: 95, half: brHalf },
     smallBridge: { x: smX, z: -18, half: smHalf },
   };
@@ -260,7 +278,7 @@ export function layoutOrcCapital(realm) {
 
   // Xoá sạch mọi vật lọt vào bầu dục ngoài đấu trường 86×70 + vành 6 m (49×41) hoặc quảng trường trước cổng nam (bán kính 14)
   // (giữ lại các mẫu riêng của đấu trường vòng 26: cổng hầm, ngà, đuốc, cờ, tháp canh)
-  const arenaOwn = new Set(['arena', 'orcTunnelGate', 'orcTusk', 'orcBrazier', 'orcBanner', 'orcWatchtower', 'orcIronGate']);
+  const arenaOwn = new Set(['arena', 'orcTunnelGate', 'orcTusk', 'orcBrazier', 'orcBanner', 'orcWatchtower', 'orcIronGate', 'orcRoyalBox', 'orcBullSkull', 'orcKing']);
   const arenaCx = cx;
   const arenaCz = cz + (-40) * C;
   const gateCz = arenaCz + 35; // cổng vào 180° ở mép nam đấu trường
