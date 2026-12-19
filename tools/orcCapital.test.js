@@ -66,10 +66,15 @@ test('kinh đô Orc 石州: đủ các khu theo quy hoạch vòng 1, đúng phí
   // Kho tròn bên kia sông (đông nam)
   assert.ok(one('granary').every(([x, z]) => x > 75 && z > 45), 'kho tròn ở đông nam');
   // Chợ lều dày đặc
-  assert.ok(one('stall').length + one('tent').length >= 120, 'chợ lều dày đặc');
-  // Đại doanh có cổng ngà và chậu lửa
+  assert.ok(one('stall').length + one('tent').length >= 350, 'chợ lều dày đặc (350+)');
+  // Đại doanh có cổng ngà, chậu lửa và tường thành
   assert.ok(one('tuskGate').every(([x, z]) => x < -40 && z < -40), 'cổng ngà đại doanh ở tây bắc');
-  for (const type of ['rail', 'archSpan', 'field', 'mammoth', 'waterfall', 'banner', 'smithy', 'wheelFrame']) one(type);
+  assert.equal(one('standingStone').length, 12, '12 cột đá dựng');
+  assert.ok(one('pool').length >= 5, 'ít nhất 5 hồ suối nóng');
+  assert.ok(one('mine').length >= 4, 'ít nhất 4 cửa hầm mỏ');
+  assert.ok(one('granary').length >= 5, 'ít nhất 5 kho tròn');
+  assert.ok(one('waterfall').length >= 4, 'ít nhất 4 thác nước');
+  for (const type of ['barracks', 'waterTank', 'rhino', 'volcano', 'rail', 'archSpan', 'field', 'mammoth', 'waterfall', 'banner', 'smithy', 'wheelFrame']) one(type);
 });
 
 test('địa hình Orc: vách bắc, gò đông bắc, gò đông, sườn mỏ tây nam và nhánh sông có mask', (t) => {

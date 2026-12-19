@@ -1,100 +1,173 @@
 // Khu 8 — Khu mỏ – luyện – rèn – đường ray – cầu cạn – bánh xe nước (tây nam).
-// Sườn mỏ x -180…-110, z -20…+80; lò luyện x -110…-60, z +40…+80; bánh xe nước x ≈ -30, z ≈ +60;
-// ray chạy về đông tới cầu cạn đá vòm qua sông ở z ≈ +95.
+// Góc dưới trái ảnh tham khảo: sườn đá nhiều bậc có cửa hầm mỏ + cần cẩu gỗ treo thùng đá,
+// lò luyện hình nón cụt miệng rực lửa bốc khói đen dày, lán rèn có đe + giá vũ khí + thợ rèn Orc,
+// 2 bể nước xanh lục tròn lớn bằng đá, bánh xe nước lớn và cầu cạn đá vòm chở đường ray xe quặng.
 import { part, merge } from '../models.js';
-import { box, cyl, ball, hipRoof, C, TAU, yawOf, alongPath } from './common.js';
+import { box, cyl, cone, ball, hipRoof, C, TAU, yawOf, alongPath } from './common.js';
+
+// Thợ rèn / thợ mỏ Orc (~1.9 đơn vị cao)
+function worker(x, y, z, skin = 0x4e6c34, apron = 0x4a3020) {
+  return [
+    part(box(0.5, 0.5, 0.35), 0x2a2018, { x, y: y + 0.25, z }),
+    part(box(0.62, 0.85, 0.44), apron, { x, y: y + 0.9, z }),
+    part(ball(0.28, 1, 1, 1), skin, { x, y: y + 1.6, z }),
+    part(cyl(0.05, 0.05, 1.1, 4), C.darkTimber, { x: x + 0.4, y: y + 1.15, z: z + 0.2, rx: 0.5 }),
+    part(box(0.32, 0.2, 0.22), 0x3a3d42, { x: x + 0.4, y: y + 1.5, z: z + 0.55 }),
+  ];
+}
 
 export function models() {
-  // Lò luyện hình nón, ống khói cao, miệng lò sáng
+  // 1. Lò luyện hình nón cụt bằng đá/gạch, đai sắt, miệng lò đỏ rực, ống khói cao, đống than
   const furnace = merge([
-    part(cyl(1.3, 2.6, 4.5, 8), 0x5d5650, { y: 2.25 }),
-    part(cyl(0.55, 0.7, 4.5, 8), 0x4a4440, { y: 6.7 }),
-    part(box(1.2, 1.2, 0.3), 0xff5a10, { y: 1, z: 2.1, glow: 1 }),
+    part(cyl(2.8, 3.1, 1.0, 8), C.rock, { y: 0.5 }),
+    part(cyl(1.4, 2.7, 4.8, 9), 0x5d5650, { y: 3.1 }),
+    part(cyl(2.15, 2.25, 0.28, 9), 0x2e2e32, { y: 2.8 }), // đai sắt
+    part(cyl(1.65, 1.75, 0.25, 9), 0x2e2e32, { y: 4.5 }), // đai sắt trên
+    part(cyl(0.62, 0.78, 5.2, 8), 0x4a4440, { y: 7.8 }), // ống khói cao
+    part(cyl(0.82, 0.65, 0.5, 8), 0x383330, { y: 10.5 }),
+    // Miệng lò đỏ rực và dòng xỉ nóng
+    part(box(1.5, 1.4, 0.35), 0xff520e, { y: 1.4, z: 2.25, glow: 1 }),
+    part(box(0.8, 0.85, 0.25), 0xffaa28, { y: 1.35, z: 2.4, glow: 1 }),
+    part(box(1.8, 0.3, 1.0), 0xff520e, { y: 0.25, z: 2.85, glow: 1 }),
+    // Đống than và thùng gỗ bên cạnh
+    part(ball(0.85, 1.2, 0.55, 1), 0x262422, { x: -2.4, y: 0.45, z: 1.4 }),
+    part(cyl(0.32, 0.28, 0.7, 6), C.timber, { x: 2.3, y: 0.35, z: 1.6 }),
   ]);
+
+  // 2. Lán rèn: cột gỗ, mái nghiêng, lò lửa, đe, giá vũ khí, thùng, thợ rèn Orc lớn
   const smithy = merge([
-    ...[-1, 1].flatMap((x) => [-1, 1].map((z) => part(cyl(0.12, 0.14, 2.8, 5), C.timber, { x: x * 2.2, y: 1.4, z: z * 1.5 }))),
-    part(box(5.2, 0.25, 3.8), 0x6b4a32, { y: 2.9, rx: 0.12 }),
-    part(box(1.6, 1, 1.2), 0x5d5650, { x: -1, y: 0.5 }),
-    part(box(1, 0.3, 0.8), 0xff6a10, { x: -1, y: 1.05, glow: 1 }),
-    part(box(0.7, 0.6, 0.4), 0x2e2e30, { x: 1, y: 0.3 }),
-    part(box(1.4, 0.8, 0.8), C.timber, { x: 1.6, y: 0.4, z: -1.2 }),
+    part(box(6.0, 0.3, 4.6), C.rock, { y: 0.15 }),
+    ...[-1, 1].flatMap((x) => [-1, 1].map((z) => part(cyl(0.14, 0.16, 3.2, 5), C.timber, { x: x * 2.5, y: 1.6, z: z * 1.8 }))),
+    part(box(6.0, 0.28, 4.6), 0x6b4a32, { y: 3.3, rx: 0.12 }),
+    part(box(5.8, 0.18, 0.35), 0x3a322e, { y: 3.45, z: 2.1 }),
+    // Lò rèn rực lửa
+    part(box(1.9, 1.15, 1.4), 0x5d5650, { x: -1.2, y: 0.72 }),
+    part(box(1.3, 0.35, 0.95), 0xff6210, { x: -1.2, y: 1.32, glow: 1 }),
+    // Đe sắt
+    part(box(0.85, 0.65, 0.45), 0x2e2e32, { x: 0.9, y: 0.6, z: 0.3 }),
+    part(box(1.1, 0.25, 0.3), 0x484b52, { x: 0.9, y: 0.95, z: 0.3 }),
+    // Giá vũ khí (kiếm, rìu)
+    part(box(1.8, 0.9, 0.75), C.timber, { x: 1.7, y: 0.6, z: -1.35 }),
+    part(box(0.12, 1.6, 0.08), 0xb8bcc2, { x: 1.2, y: 1.5, z: -1.35 }),
+    part(box(0.12, 1.8, 0.08), 0xb8bcc2, { x: 1.7, y: 1.6, z: -1.35 }),
+    part(box(0.38, 0.32, 0.08), 0x9aa0a6, { x: 2.2, y: 1.9, z: -1.35 }),
+    part(cyl(0.05, 0.05, 1.5, 4), C.darkTimber, { x: 2.2, y: 1.25, z: -1.35 }),
+    // Thợ rèn Orc đứng cạnh đe
+    ...worker(0.1, 0.25, 1.15, 0x4a6830, 0x523422),
   ]);
-  const oreHeap = part(ball(1.3, 1, 0.55, 1), 0x2f2c2a);
+
+  const oreHeap = merge([
+    part(ball(1.4, 1.1, 0.62, 1), 0x2f2c2a, { y: 0.3 }),
+    part(ball(0.95, 1.0, 0.5, 0.9), 0x3f3b38, { x: 0.9, y: 0.25, z: 0.6 }),
+    part(cyl(0.32, 0.28, 0.75, 6), C.timber, { x: -1.3, y: 0.38, z: 0.8 }),
+  ]);
+
+  // 3. Cửa hầm mỏ: vách đá, khung gỗ dày, đèn lồng sáng, cần cẩu gỗ treo thùng đá và thợ mỏ
   const mine = merge([
-    part(ball(5, 1.2, 0.8, 1), C.rock, { y: 1.4, z: -2.5 }),
-    part(box(3, 3, 1.5), 0x120a06, { y: 1.5, z: 1.4 }),
-    ...[-1.6, 1.6].map((x) => part(box(0.4, 3.6, 0.4), C.timber, { x, y: 1.8, z: 2.2 })),
-    part(box(4, 0.5, 0.5), C.timber, { y: 3.7, z: 2.2 }),
-    part(box(0.6, 0.6, 0.2), C.fire, { x: -1.6, y: 2.6, z: 2.5, glow: 1 }),
+    part(ball(5.4, 1.25, 0.85, 1), C.rock, { y: 1.6, z: -2.8 }),
+    part(box(3.4, 3.2, 1.8), 0x100805, { y: 1.6, z: 1.5 }),
+    ...[-1.85, 1.85].map((x) => part(box(0.48, 4.0, 0.48), C.timber, { x, y: 2.0, z: 2.4 })),
+    part(box(4.6, 0.6, 0.6), C.timber, { y: 4.1, z: 2.4 }),
+    // Đèn lồng sáng hai bên cửa hầm
+    part(box(0.55, 0.65, 0.24), C.fire, { x: -1.85, y: 2.8, z: 2.7, glow: 1 }),
+    part(box(0.55, 0.65, 0.24), C.fire, { x: 1.85, y: 2.8, z: 2.7, glow: 1 }),
+    // Cần cẩu gỗ có ròng rọc treo thùng đá
+    part(box(0.4, 6.2, 0.4), C.darkTimber, { x: 3.4, y: 3.1, z: 3.0 }),
+    part(box(0.3, 0.35, 4.2), C.timber, { x: 3.4, y: 5.9, z: 4.6, rx: 0.25 }),
+    part(cyl(0.04, 0.04, 2.8, 4), 0x26221e, { x: 3.4, y: 4.0, z: 6.2 }),
+    part(box(1.1, 0.75, 1.1), C.timber, { x: 3.4, y: 2.3, z: 6.2 }),
+    part(ball(0.45, 1, 0.5, 1), 0x2f2c2a, { x: 3.4, y: 2.75, z: 6.2 }),
+    // Thợ mỏ bên cửa hầm
+    ...worker(-2.8, 0, 3.6, 0x526e36, 0x3f2c1c),
   ]);
+
+  // 4. Bể nước xanh lục tròn lớn bằng đá
+  const waterTank = merge([
+    part(cyl(3.8, 4.0, 2.6, 14), C.stone, { y: 1.3 }),
+    part(cyl(3.3, 3.3, 2.65, 14), 0x3e9e98, { y: 1.35, glow: 0.1 }),
+    part(cyl(4.05, 4.05, 0.25, 14), 0x2e2e32, { y: 1.0 }),
+    part(cyl(4.05, 4.05, 0.25, 14), 0x2e2e32, { y: 2.0 }),
+  ]);
+
   const rail = merge([
     ...[-0.5, 0.5].map((x) => part(box(0.1, 0.12, 2.05), 0x3a3634, { x, y: 0.2 })),
     ...[-0.65, 0, 0.65].map((z) => part(box(1.5, 0.1, 0.25), C.timber, { y: 0.08, z })),
   ]);
+
   const cart = merge([
-    part(box(1.2, 0.7, 1.6), C.timber, { y: 0.65 }),
-    part(ball(0.6, 1, 0.5, 1.2), 0x2f2c2a, { y: 1.05 }),
-    ...[-0.65, 0.65].flatMap((x) => [-0.5, 0.5].map((z) => part(cyl(0.25, 0.25, 0.12, 8).rotateZ(Math.PI / 2), 0x2e2e30, { x, y: 0.28, z }))),
+    part(box(1.25, 0.72, 1.65), C.timber, { y: 0.66 }),
+    part(ball(0.62, 1, 0.52, 1.2), 0x262422, { y: 1.08 }),
+    ...[-0.68, 0.68].flatMap((x) => [-0.52, 0.52].map((z) => part(cyl(0.26, 0.26, 0.12, 8).rotateZ(Math.PI / 2), 0x2e2e30, { x, y: 0.28, z }))),
   ]);
-  // Bánh xe nước: trục theo X, quay quanh X
-  const wheelParts = [part(cyl(0.5, 0.5, 1.8, 8).rotateZ(Math.PI / 2), C.darkTimber)];
-  for (let i = 0; i < 12; i++) {
-    const a = (i / 12) * TAU;
-    wheelParts.push(part(box(1.4, 0.15, 1.3), C.timber, { y: Math.cos(a) * 3.6, z: Math.sin(a) * 3.6, rx: a }));
-    wheelParts.push(part(box(0.25, 3.6, 0.2), C.darkTimber, { y: Math.cos(a) * 1.8, z: Math.sin(a) * 1.8, rx: a }));
+
+  // Bánh xe nước lớn quay quanh trục X
+  const wheelParts = [part(cyl(0.55, 0.55, 2.0, 8).rotateZ(Math.PI / 2), C.darkTimber)];
+  for (let i = 0; i < 14; i++) {
+    const a = (i / 14) * TAU;
+    wheelParts.push(part(box(1.5, 0.18, 1.35), C.timber, { y: Math.cos(a) * 4.0, z: Math.sin(a) * 4.0, rx: a }));
+    wheelParts.push(part(box(0.28, 4.0, 0.22), C.darkTimber, { y: Math.cos(a) * 2.0, z: Math.sin(a) * 2.0, rx: a }));
   }
   const waterwheel = merge(wheelParts);
   const wheelFrame = merge([
-    ...[-1.2, 1.2].map((x) => part(box(0.4, 4.6, 0.6), C.darkTimber, { x, y: 2.3 })),
-    part(box(1, 0.6, 8), C.timber, { x: -2, y: 4.4, z: -3 }),
-    part(box(4, 3, 4), 0x5d5650, { x: -4.2, y: 1.5 }),
-    part(hipRoof(5, 1.4, 5), 0x6b4a32, { x: -4.2, y: 3.7 }),
-  ]);
-  // Cầu đá vòm cho đường ray (đoạn dài 6, trụ cắm xuống lòng sông)
-  const archSpan = merge([
-    part(box(3.4, 0.8, 6.05), 0x8a8278, { y: 0 }),
-    part(box(3.4, 6, 1.4), 0x7b736a, { y: -3.4 }),
-    part(box(3.6, 0.5, 0.4), 0x6b645c, { y: 0.6, x: 0, z: 2.9 }),
+    ...[-1.3, 1.3].map((x) => part(box(0.45, 5.2, 0.65), C.darkTimber, { x, y: 2.6 })),
+    part(box(1.1, 0.65, 8.8), C.timber, { x: -2.2, y: 4.8, z: -3.2 }),
+    part(box(4.4, 3.2, 4.4), 0x5d5650, { x: -4.4, y: 1.6 }),
+    part(hipRoof(5.4, 1.6, 5.4), 0x6b4a32, { x: -4.4, y: 4.0 }),
+    part(box(1.1, 1.3, 0.18), 0xff6a20, { x: -4.4, y: 1.2, z: 2.25, glow: 1 }),
   ]);
 
-  return { furnace, smithy, oreHeap, mine, rail, cart, waterwheel, wheelFrame, archSpan };
+  // Cầu cạn đá vòm cho đường ray (đoạn dài 6, trụ cắm xuống lòng sông)
+  const archSpan = merge([
+    part(box(3.6, 0.85, 6.08), 0x8a8278, { y: 0 }),
+    part(box(3.6, 6.5, 1.45), 0x7b736a, { y: -3.55 }),
+    part(box(3.8, 0.55, 0.45), 0x6b645c, { y: 0.62, z: 2.9 }),
+    part(box(3.8, 0.55, 0.45), 0x6b645c, { y: 0.62, z: -2.9 }),
+  ]);
+
+  return { furnace, smithy, oreHeap, mine, waterTank, rail, cart, waterwheel, wheelFrame, archSpan };
 }
 
 export function place(ctx) {
   const { cx, cz, smokes, zones, rnd, extras } = ctx;
 
-  // 3–4 lò luyện hình nón ở x -110…-60, z +40…+80, bốc khói đen dày
+  // 4 lò luyện hình nón cụt bốc khói đen dày cuồn cuộn (x -110…-60, z +40…+80)
   for (const [x, z] of [[-102, 52], [-86, 62], [-70, 56], [-94, 72]]) {
-    const p = ctx.spot(x, z, 3.2, 8) ?? [x, z];
-    ctx.reserve(p[0], p[1], 3.5, 'forge');
-    const y = ctx.foot(p[0], p[1], 2.4) - 0.1;
+    const p = ctx.spot(x, z, 3.4, 8) ?? [x, z];
+    ctx.reserve(p[0], p[1], 3.8, 'forge');
+    const y = ctx.foot(p[0], p[1], 2.5) - 0.1;
     ctx.put('furnace', p[0], p[1], ctx.face(p[0], p[1], 0, 0), 1, 0xffffff, y);
-    smokes.push({ x: cx + p[0], z: cz + p[1], y: y + 9, c: 0x2c2a2a });
+    smokes.push({ x: cx + p[0], z: cz + p[1], y: y + 10.6, c: 0x2c2a2a });
   }
 
-  // Lán rèn và đống quặng cạnh lò
+  // 4 lán rèn có đe, giá vũ khí, thợ rèn và đống quặng
   for (const [x, z] of [[-82, 46], [-66, 48], [-74, 70], [-58, 64]]) {
-    const p = ctx.spot(x, z, 3.2, 8) ?? [x, z];
-    ctx.reserve(p[0], p[1], 3.4, 'forge');
+    const p = ctx.spot(x, z, 3.4, 8) ?? [x, z];
+    ctx.reserve(p[0], p[1], 3.6, 'forge');
     ctx.put('smithy', p[0], p[1], ctx.face(p[0], p[1], 0, 0));
-    ctx.put('oreHeap', p[0] + 3.2, p[1] - 1.5, rnd() * TAU);
+    ctx.put('oreHeap', p[0] + 3.4, p[1] - 1.6, rnd() * TAU);
   }
 
-  // 3 cửa hầm mỏ trên sườn đá tây nam (x -180…-110, z -20…+80), mặt quay về đông
-  const mines = [[-132, 8], [-128, 38], [-124, 68]];
+  // 4 cửa hầm mỏ trên sườn đá bậc thang tây nam (x -180…-110, z -20…+80)
+  const mines = [[-132, 8], [-128, 38], [-142, 54], [-124, 68]];
   for (const [mx, mz] of mines) {
-    ctx.reserve(mx, mz, 4.5, 'mine');
+    ctx.reserve(mx, mz, 4.8, 'mine');
     ctx.put('mine', mx, mz, Math.PI / 2, 1, 0xffffff, ctx.H(mx + 3, mz) - 0.2);
   }
 
-  // Bánh xe nước ở x ≈ -30, z ≈ +60
+  // 2 bể nước xanh lục tròn lớn bằng đá gần x ≈ -60, z ≈ +20
+  for (const [tx, tz] of [[-62, 18], [-53, 24]]) {
+    ctx.reserve(tx, tz, 4.5, 'waterTank');
+    ctx.put('waterTank', tx, tz, 0, 1, 0xffffff, ctx.foot(tx, tz, 3.8) - 0.15);
+  }
+
+  // Bánh xe nước lớn quay ở x ≈ -30, z ≈ +60
   const ww = [-30, 60];
-  ctx.reserve(ww[0], ww[1], 4.5, 'waterwheel');
-  const wheelY = ctx.H(ww[0], ww[1]) + 2.6;
+  ctx.reserve(ww[0], ww[1], 4.8, 'waterwheel');
+  const wheelY = ctx.H(ww[0], ww[1]) + 2.8;
   ctx.put('wheelFrame', ww[0], ww[1], 0, 1, 0xffffff, ctx.H(ww[0], ww[1]) - 0.2);
   extras.wheel = { x: cx + ww[0], z: cz + ww[1], y: wheelY };
 
-  // Đường ray từ cửa mỏ → lò luyện → cầu cạn đá vòm chạy về đông tới sông (z ≈ +95)
+  // Đường ray từ cửa mỏ → bãi lò luyện → cầu cạn đá nhiều vòm chạy về đông tới sông (z ≈ +95)
   const rz = 95;
   const rv = ctx.riverMid(rz);
   const riverX = rv.mid ?? ctx.riverX(rz);
@@ -150,7 +223,7 @@ export function place(ctx) {
       color: 0xffffff,
       update(time, dummy, mesh) {
         dummy.position.set(extras.wheel.x, extras.wheel.y, extras.wheel.z);
-        dummy.rotation.set(time * 0.8, 0, 0);
+        dummy.rotation.set(time * 0.85, 0, 0);
         dummy.scale.setScalar(1);
         dummy.updateMatrix();
         mesh.setMatrixAt(0, dummy.matrix);
@@ -159,11 +232,11 @@ export function place(ctx) {
     },
     {
       type: 'cart',
-      count: 5,
+      count: 7,
       color: 0xffffff,
       update(time, dummy, mesh) {
-        for (let i = 0; i < 5; i++) {
-          const [x, z, yaw] = alongPath(railLine, time * 0.008 + i * 0.2);
+        for (let i = 0; i < 7; i++) {
+          const [x, z, yaw] = alongPath(railLine, time * 0.0085 + i / 7);
           dummy.position.set(x, railY(x, z) + 0.1, z);
           dummy.rotation.set(0, yaw, 0);
           dummy.scale.setScalar(1);
