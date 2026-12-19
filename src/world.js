@@ -46,6 +46,10 @@ function dataTex(data, w, h, { type = THREE.UnsignedByteType, format = THREE.RGB
 export async function loadWorld() {
   const meta = await (await fetch('data/world.json')).json();
   for (const k of ['regions', 'cities', 'seas']) for (const it of meta[k]) it.name = ja(it.name);
+  // Chỉ giữ một thành phố: kinh đô Orc 石州 (vùng 7) dựng theo ảnh tham khảo (docs/thanh-pho-orc.md).
+  // Các thành phố cũ bỏ hết; allCities giữ tọa độ cũ cho bay tự động và nút vùng.
+  meta.allCities = meta.cities;
+  meta.cities = meta.cities.filter((c) => c.kind === 'capital' && c.region === 7);
   const [buf, biome, water, region] = await Promise.all([
     fetch('data/height.bin').then((r) => r.arrayBuffer()),
     loadPixels('data/biome.png'),

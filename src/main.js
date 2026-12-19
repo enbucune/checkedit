@@ -272,7 +272,13 @@ async function main() {
 
   // ---- thanh quốc gia
   const bar = $('nations');
-  const capitals = world.meta.regions.map((r) => settlements.sites.find((s) => s.region === r.id && s.kind === 'capital'));
+  const capitals = world.meta.regions.map((r) => {
+    const s = settlements.sites.find((t) => t.region === r.id && t.kind === 'capital');
+    if (s) return s;
+    const c = (world.meta.allCities ?? []).find((k) => k.region === r.id && k.kind === 'capital'); // vùng không còn thành phố: bay tới chỗ cũ
+    const [wx, wz] = c ? srcToWorld(c.x, c.y) : [0, 0];
+    return { wx, wz, kind: 'region' };
+  });
   const button = (text, color, onClick) => {
     const b = document.createElement('button');
     b.textContent = text;

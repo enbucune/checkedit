@@ -116,7 +116,7 @@ export class FlyControls {
     const names = ['雲城', '盛州', '砂州', '藍城', '石州', '陽州', '中州'];
     const pts = [this.camera.position.clone()];
     for (const n of names) {
-      const c = world.meta.cities.find((k) => k.name === n);
+      const c = (world.meta.allCities ?? world.meta.cities).find((k) => k.name === n);
       const [x, z] = srcToWorld(c.x, c.y);
       pts.push(new THREE.Vector3(x - 20, Math.max(heightAt(x, z), 0) + 42, z + 70));
     }
