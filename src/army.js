@@ -342,105 +342,70 @@ export function layoutArmy(realm, _ctx = {}) {
     const kColor = k.color ?? 0xc0392b;
     const kName = ja(k.name ?? '');
 
-    // ---- 1. Cấm quân trong hoàng thành (sân tập tại (0, half - 12) hướng k.citadel.yaw)
-    if (k.citadel) {
-      const { x: cx, z: cz, half = 42, yaw = 0 } = k.citadel;
+    // ---- 1. Cấm quân canh cổng hoàng thành / phủ chúa (k.citadel / k.seat)
+    const seat = k.citadel ?? k.seat;
+    if (seat) {
+      const { x: sx, z: sz, half = 10, yaw = 0 } = seat;
       const fx = Math.cos(yaw);
       const fz = Math.sin(yaw);
       const rx = -fz;
       const rz = fx;
-      const yardDist = half - 12;
-      const yx = cx + fx * yardDist;
-      const yz = cz + fz * yardDist;
+      const gateDist = Math.max(6, half - 2);
+      const yx = sx + fx * (gateDist + 4);
+      const yz = sz + fz * (gateDist + 4);
 
-      // Doanh trại cấm quân kẹp hai bên sân tập
-      pushStatic('longBarrack', yx + rx * 7.5, yz + rz * 7.5, yawOf(-rx, -rz), 1.0, 0xe0a828, { kind: 'imperial' });
-      pushStatic('longBarrack', yx - rx * 7.5, yz - rz * 7.5, yawOf(rx, rz), 1.0, 0xe0a828, { kind: 'imperial' });
-      pushStatic('rack', yx + rx * 5.2 - fx * 3, yz + rz * 5.2 - fz * 3, yawOf(-rx, -rz), 1.0, 0xffffff, { kind: 'imperial' });
-      pushStatic('banner', yx + rx * 4.5 + fx * 3.5, yz + rz * 4.5 + fz * 3.5, yawOf(fx, fz), 1.1, kColor, { kind: 'imperial' });
-      pushStatic('banner', yx - rx * 4.5 + fx * 3.5, yz - rz * 4.5 + fz * 3.5, yawOf(fx, fz), 1.1, kColor, { kind: 'imperial' });
+      pushStatic('banner', sx + fx * gateDist + rx * 3.6, sz + fz * gateDist + rz * 3.6, yawOf(fx, fz), 1.1, kColor, { kind: 'imperial' });
+      pushStatic('banner', sx + fx * gateDist - rx * 3.6, sz + fz * gateDist - rz * 3.6, yawOf(fx, fz), 1.1, kColor, { kind: 'imperial' });
+      pushStatic('rack', yx + rx * 4.2, yz + rz * 4.2, yawOf(-rx, -rz), 1.0, 0xffffff, { kind: 'imperial' });
 
-      // Đội hình cấm quân tập luyện trên sân (3×4 = 12 cấm quân + 1 sĩ quan)
+      // Đội hình cấm quân trước cổng phủ chúa
       drills.push({
         x: yx,
         z: yz,
         yaw,
-        rows: 3,
+        rows: 2,
         cols: 4,
-        spacingX: 1.4,
-        spacingZ: 1.35,
+        spacingX: 1.35,
+        spacingZ: 1.3,
         rank: 'imperialGuard',
         color: kColor,
         withOfficer: true,
-        amp: 1.2,
+        amp: 1.0,
       });
 
-      // Hai hàng cấm quân giáp vàng đứng kẹp hai bên cổng Ngọ
-      const gateDist = half - 1.5;
-      for (let i = 0; i < 5; i++) {
-        const d = gateDist - i * 1.35;
+      // Hai hàng cấm quân giáp vàng đứng kẹp hai bên cổng hoàng thành
+      for (let i = 0; i < 4; i++) {
+        const d = gateDist - i * 1.3;
         for (const side of [-1, 1]) {
-          const gx = cx + fx * d + rx * side * 2.5;
-          const gz = cz + fz * d + rz * side * 2.5;
+          const gx = sx + fx * d + rx * side * 2.4;
+          const gz = sz + fz * d + rz * side * 2.4;
           pushGuard('imperialGuard', gx, gz, yawOf(-rx * side, -rz * side), kColor, 1.3, 0, { kind: 'meridian' });
         }
       }
     }
 
-    // ---- 2. Lính gác cổng và ủng thành ở mọi k.gates[i]
-    for (const g of k.gates ?? []) {
-      const ux = Math.cos(g.a);
-      const uz = Math.sin(g.a);
-      const tx = -uz;
-      const tz = ux;
-      const outYaw = yawOf(ux, uz);
-
-      // 2 lính đứng ngay cổng
-      pushGuard('soldier', g.x + tx * 1.9, g.z + tz * 1.9, outYaw, kColor, 1.25, 0, { kind: 'gate' });
-      pushGuard('soldier', g.x - tx * 1.9, g.z - tz * 1.9, outYaw, kColor, 1.25, 0, { kind: 'gate' });
-
-      // Tiểu đội 4 người trong ủng thành tại wallR + 5 dọc góc cổng
-      const bx = k.x + ux * ((k.wallR ?? 160) + 5);
-      const bz = k.z + uz * ((k.wallR ?? 160) + 5);
-      pushStatic('banner', bx + tx * 3.0, bz + tz * 3.0, outYaw, 1.0, kColor, { kind: 'barbican' });
-      pushStatic('banner', bx - tx * 3.0, bz - tz * 3.0, outYaw, 1.0, kColor, { kind: 'barbican' });
-      for (const sx of [-1.0, 1.0]) {
-        for (const sz of [-0.9, 0.9]) {
-          pushGuard('soldier', bx + tx * sx + ux * sz, bz + tz * sx + uz * sz, outYaw, kColor, 1.25, 0, { kind: 'barbican' });
-        }
+    // ---- 2. Lính tuần dọc trục phố chính trong quy hoạch atlas (mang đuốc ban đêm)
+    const spine = k.routes?.[0];
+    if (spine && spine.length >= 2) {
+      const mid = Math.floor(spine.length / 2);
+      for (const [a, b, idx] of [
+        [spine[0], spine[mid], 0],
+        [spine[mid], spine[spine.length - 1], 1],
+      ]) {
+        patrols.push({
+          mode: 'avenue',
+          a,
+          b,
+          count: 3,
+          phase: idx * 0.6 + rnd() * 0.3,
+          speed: 0.024,
+          yOffset: 0,
+          color: kColor,
+        });
       }
     }
 
-    // ---- 3. Lính tuần trên tường thành và dọc đại lộ
-    const wallR = k.wallR ?? 160;
-    for (let s = 0; s < 2; s++) {
-      patrols.push({
-        mode: 'wall',
-        cx: k.x,
-        cz: k.z,
-        radius: wallR,
-        count: 3,
-        phase: s * Math.PI + rnd() * 0.4,
-        speed: 0.018,
-        yOffset: 1.6,
-        color: kColor,
-      });
-    }
-    for (let i = 0; i < (k.avenues ?? []).length; i++) {
-      const av = k.avenues[i];
-      patrols.push({
-        mode: 'avenue',
-        a: av.a,
-        b: av.b,
-        count: 3,
-        phase: i * 0.5 + rnd() * 0.25,
-        speed: 0.025,
-        yOffset: 0,
-        color: kColor,
-      });
-    }
-
-    // ---- 4. Đại doanh tại k.camp (60×60, đầy đủ lều tướng, sĩ quan, doanh trại, thao trường, bãi bắn, kho, chuồng ngựa)
+    // ---- 3. Đại doanh tại k.camp (vị trí quân sự trong atlas ngay cạnh kinh đô)
     if (k.camp) {
       const { x: cmx, z: cmz, yaw = 0 } = k.camp;
       const fx = Math.cos(yaw);
@@ -452,9 +417,9 @@ export function layoutArmy(realm, _ctx = {}) {
       const faceRight = yawOf(rx, rz);
       const faceLeft = yawOf(-rx, -rz);
 
-      // Tường rào gỗ vuông 60×60 (nửa cạnh = 30), mở cổng phía trước (+lz = 30)
-      const H = 30;
-      for (let t = -28; t <= 28; t += 4) {
+      // Tường rào gỗ vuông 44×44 (nửa cạnh = 22), mở cổng phía trước (+lz = 22)
+      const H = 22;
+      for (let t = -20; t <= 20; t += 4) {
         const [bx, bz] = campPt(t, -H);
         pushStatic('palisade', bx, bz, faceFwd, 1, 0xffffff, { kind: 'camp' });
         if (Math.abs(t) > 3.5) {
@@ -471,73 +436,84 @@ export function layoutArmy(realm, _ctx = {}) {
       for (const sx of [-H, H]) {
         for (const sz of [-H, H]) {
           const [tx, tz] = campPt(sx, sz);
-          pushStatic('watchtower', tx, tz, faceFwd, 1.15, kColor, { kind: 'camp' });
-          pushStatic('banner', tx, tz, faceFwd, 1.1, kColor, { kind: 'camp' });
+          pushStatic('watchtower', tx, tz, faceFwd, 1.1, kColor, { kind: 'camp' });
+          pushStatic('banner', tx, tz, faceFwd, 1.05, kColor, { kind: 'camp' });
         }
       }
-      for (const sx of [-4.2, 4.2]) {
+      for (const sx of [-4.0, 4.0]) {
         const [tx, tz] = campPt(sx, H);
         pushStatic('watchtower', tx, tz, faceFwd, 1.0, kColor, { kind: 'camp' });
-        pushGuard('soldier', ...campPt(sx * 0.65, H + 1.2), faceFwd, kColor, 1.25, 0, { kind: 'camp' });
+        pushGuard('soldier', ...campPt(sx * 0.6, H + 1.2), faceFwd, kColor, 1.25, 0, { kind: 'camp' });
       }
 
       // Lều tướng lớn + cờ soái + tướng quân cưỡi ngựa áo choàng đỏ
-      const [gtx, gtz] = campPt(0, -18);
-      pushStatic('generalTent', gtx, gtz, faceFwd, 1.15, kColor, { kind: 'camp' });
-      for (const sx of [-4.2, 4.2]) {
-        pushStatic('banner', ...campPt(sx, -15), faceFwd, 1.45, kColor, { kind: 'camp' });
-        pushStatic('rack', ...campPt(sx * 1.3, -14), faceFwd, 1.05, 0xffffff, { kind: 'camp' });
+      const [gtx, gtz] = campPt(0, -14);
+      pushStatic('generalTent', gtx, gtz, faceFwd, 1.1, kColor, { kind: 'camp' });
+      for (const sx of [-4.0, 4.0]) {
+        pushStatic('banner', ...campPt(sx, -11.5), faceFwd, 1.4, kColor, { kind: 'camp' });
+        pushStatic('rack', ...campPt(sx * 1.3, -11), faceFwd, 1.0, 0xffffff, { kind: 'camp' });
       }
-      pushGuard('general', ...campPt(0, -12.5), faceFwd, kColor, 1.35, 0, { kind: 'camp' });
+      pushGuard('general', ...campPt(0, -9.5), faceFwd, kColor, 1.35, 0, { kind: 'camp' });
 
       // Lều sĩ quan và các sĩ quan mũ lông
       for (const [lx, lz, fy] of [
-        [-12, -17, faceRight],
-        [12, -17, faceLeft],
-        [-12, -10, faceRight],
-        [12, -10, faceLeft],
+        [-10, -13, faceRight],
+        [10, -13, faceLeft],
+        [-10, -7, faceRight],
+        [10, -7, faceLeft],
       ]) {
-        pushStatic('officerTent', ...campPt(lx, lz), fy, 1.05, kColor, { kind: 'camp' });
+        pushStatic('officerTent', ...campPt(lx, lz), fy, 1.0, kColor, { kind: 'camp' });
       }
-      pushGuard('officer', ...campPt(-9.5, -14), faceRight, kColor, 1.28, 0, { kind: 'camp' });
-      pushGuard('officer', ...campPt(9.5, -14), faceLeft, kColor, 1.28, 0, { kind: 'camp' });
+      pushGuard('officer', ...campPt(-7.5, -10.5), faceRight, kColor, 1.28, 0, { kind: 'camp' });
+      pushGuard('officer', ...campPt(7.5, -10.5), faceLeft, kColor, 1.28, 0, { kind: 'camp' });
 
       // Dãy nhà lính dài hai bên
-      for (const lz of [-3, 5, 13]) {
-        pushStatic('longBarrack', ...campPt(-21, lz), faceRight, 1.0, kColor, { kind: 'camp' });
-        pushStatic('longBarrack', ...campPt(21, lz), faceLeft, 1.0, kColor, { kind: 'camp' });
+      for (const lz of [-1, 6]) {
+        pushStatic('longBarrack', ...campPt(-16, lz), faceRight, 0.95, kColor, { kind: 'camp' });
+        pushStatic('longBarrack', ...campPt(16, lz), faceLeft, 0.95, kColor, { kind: 'camp' });
       }
 
       // Thao trường ở trung tâm: đội hình 4×6 tập theo khối
       drills.push({
-        x: cmx + fx * 3,
-        z: cmz + fz * 3,
+        x: cmx + fx * 2,
+        z: cmz + fz * 2,
         yaw,
         rows: 4,
         cols: 6,
-        spacingX: 1.5,
-        spacingZ: 1.4,
+        spacingX: 1.4,
+        spacingZ: 1.3,
         rank: 'soldier',
         color: kColor,
         withOfficer: true,
-        amp: 2.2,
+        amp: 2.0,
       });
 
       // Bãi tập bắn cung với bia và cung thủ
       for (let i = 0; i < 4; i++) {
-        const lx = -16 + i * 2.2;
-        pushStatic('target', ...campPt(lx, 24), yawOf(-fx, -fz), 1.1, 0xffffff, { kind: 'camp' });
-        pushGuard('archer', ...campPt(lx, 18.5), faceFwd, kColor, 1.25, 0, { kind: 'camp' });
+        const lx = -13 + i * 2.1;
+        pushStatic('target', ...campPt(lx, 17.5), yawOf(-fx, -fz), 1.05, 0xffffff, { kind: 'camp' });
+        pushGuard('archer', ...campPt(lx, 12.8), faceFwd, kColor, 1.25, 0, { kind: 'camp' });
       }
 
       // Kho lương & chuồng ngựa có ngựa
-      pushStatic('granary', ...campPt(18, -21), faceLeft, 1.05, 0xffffff, { kind: 'camp' });
-      pushStatic('granary', ...campPt(12, -23), faceFwd, 1.0, 0xffffff, { kind: 'camp' });
-      pushStatic('stable', ...campPt(14, 21), yawOf(-fx, -fz), 1.05, 0xffffff, { kind: 'camp' });
-      pushStatic('stable', ...campPt(21, 21), yawOf(-fx, -fz), 1.05, 0xffffff, { kind: 'camp' });
+      pushStatic('granary', ...campPt(14, -16), faceLeft, 1.0, 0xffffff, { kind: 'camp' });
+      pushStatic('stable', ...campPt(11, 16), yawOf(-fx, -fz), 1.0, 0xffffff, { kind: 'camp' });
       for (let i = 0; i < 4; i++) {
-        pushStatic('horse', ...campPt(12.5 + i * 2.8, 17.8), faceFwd, 1.1, kColor, { kind: 'camp' });
+        pushStatic('horse', ...campPt(8.5 + i * 2.2, 13.0), faceFwd, 1.05, kColor, { kind: 'camp' });
       }
+
+      // Tốp tuần tra quanh doanh trại (mang đuốc ban đêm)
+      patrols.push({
+        mode: 'wall',
+        cx: cmx,
+        cz: cmz,
+        radius: H + 2.5,
+        count: 3,
+        phase: rnd() * TAU,
+        speed: 0.03,
+        yOffset: 0,
+        color: kColor,
+      });
 
       places.push({
         name: `${kName}大営`,

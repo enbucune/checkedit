@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { ja } from './ja.js';
 import { sculptWonders } from './sculpt.js';
+import { sculptCities } from './atlas.js';
 
 export const KM_PER_UNIT = 2;
 export const H_SCALE = 0.017; // đơn vị / mét
@@ -82,8 +83,9 @@ export async function loadWorld() {
     regionIds[k + 3] = 255;
   }
 
-  // nắn địa hình cho các kỳ cảnh trước khi tính pháp tuyến, bóng và mọi thứ dựng sau
+  // nắn địa hình cho các kỳ cảnh và đô thị trước khi tính pháp tuyến, bóng và mọi thứ dựng sau
   sculptWonders({ heights, mask0, mask1, W, H, sizeX, sizeZ });
+  sculptCities(meta, heights, mask0, mask1, W, H, sizeX, sizeZ);
 
   // Nhiễu lặp dùng chung cho CPU và GPU
   const rnd = mulberry(1234);

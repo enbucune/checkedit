@@ -4,7 +4,7 @@ import { world, heightAt, masksAt, regionAt, srcToWorld, mulberry } from './worl
 import { buildingModels, instancedMaterial } from './models.js';
 import { shared } from './shaders.js';
 import { buildPlan, planStats } from './plan.js';
-import { CAPITAL } from './kingdom.js';
+import { urbanModels, buildTowns } from './urban.js';
 
 // quầng sáng ấm đèn đường hắt xuống đất, chỉ hiện về đêm
 function createLampGlow(lamps) {
@@ -103,13 +103,13 @@ const STYLE = {
 };
 
 export function createSettlements() {
-  const models = buildingModels();
+  const models = { ...buildingModels(), ...urbanModels() };
   const lists = {};
   for (const k in models) lists[k] = [];
   const dummy = new THREE.Object3D();
-  const add = (type, x, y, z, rot, sx, sy, sz, color) => {
+  const add = (type, x, y, z, rot, sx, sy, sz, color, pitch = 0) => {
     dummy.position.set(x, y, z);
-    dummy.rotation.set(0, rot, 0);
+    dummy.rotation.set(0, rot, pitch, 'YXZ');
     dummy.scale.set(sx, sy, sz);
     dummy.updateMatrix();
     lists[type].push({ m: dummy.matrix.clone(), c: new THREE.Color(color) });
@@ -121,173 +121,7 @@ export function createSettlements() {
   const flags = [];
   const streets = []; // đoạn phố cho cư dân đi lại
 
-  world.meta.cities.forEach((city, ci) => {
-    const rnd = mulberry(500 + ci);
-    const [cx, cz] = srcToWorld(city.x, city.y);
-    const capital = city.kind === 'capital';
-    const st = STYLE[city.region];
-    const R = capital ? CAPITAL.outerR : 36;
-    const wallR = capital ? CAPITAL.wallR : 0;
-    sites.push({ ...city, wx: cx, wz: cz, wy: Math.max(heightAt(cx, cz), 0), radius: R });
-    // kinh đô do capital.js dựng theo quy hoạch kingdom.js; ở đây chỉ ghi chỗ
-    if (capital) {
-      Object.assign(sites[sites.length - 1], { base: 0, wallR, spacing: 1.75 });
-      return;
-    }
-    const placed = [];
-    const free = (x, z, r) => placed.every((p) => Math.hypot(p.x - x, p.z - z) > p.r + r);
-    const roof = () => st.roofs[(rnd() * st.roofs.length) | 0];
-    const prng = mulberry(2600 + ci); // đồ vật cạnh nhà, tách riêng để không xô lệch bố cục phố
-
-    // công trình trung tâm
-    if (dry(cx, cz)) {
-      const s = capital ? 1.7 : 0.9;
-      if (city.region === 3 && !capital) add('hall', cx, heightAt(cx, cz) - 0.05, cz, 0, 1.4, 1.2, 1.4, roof());
-      else add('pagoda', cx, heightAt(cx, cz) - 0.1, cz, 0, s, s, s, st.roofs[0]);
-      placed.push({ x: cx, z: cz, r: capital ? 4 : 2.2 });
-    }
-    // cung điện và đình đài
-    const halls = capital ? 14 : 3;
-    for (let i = 0, tries = 0; i < halls && tries < 200; tries++) {
-      const a = rnd() * Math.PI * 2, d = 4 + rnd() * (capital ? 9 : 7);
-      const x = cx + Math.cos(a) * d, z = cz + Math.sin(a) * d;
-      if (!dry(x, z) || !free(x, z, 1.7)) continue;
-      const s = 0.9 + rnd() * 0.45;
-      add('hall', x, heightAt(x, z) - 0.05, z, Math.round(rnd() * 4) * (Math.PI / 2), s, s, s, roof());
-      placed.push({ x, z, r: 1.6 * s });
-      i++;
-    }
-    // nhà dân theo ô phố
-    const spacing = 1.75;
-    const base = rnd() * Math.PI;
-    const ca = Math.cos(base), sa = Math.sin(base);
-    Object.assign(sites[sites.length - 1], { base, wallR, spacing });
-    const n = Math.ceil(R / spacing);
-    for (let j = -n; j <= n; j++) {
-      for (let i = -n; i <= n; i++) {
-        if (i % 4 === 0 || j % 5 === 0) continue; // đường phố
-        const lx = i * spacing + (rnd() - 0.5) * 0.3, lz = j * spacing + (rnd() - 0.5) * 0.3;
-        const d = Math.hypot(lx, lz);
-        const x = cx + lx * ca - lz * sa, z = cz + lx * sa + lz * ca;
-        const density = d < wallR ? 0.86 : Math.max(0, 1 - (d - wallR * 0.6) / (R - wallR * 0.6)) * 0.8;
-        if (rnd() > density || (wallR && Math.abs(d - wallR) < 1.6) || !dry(x, z) || !free(x, z, 0.75)) continue;
-        const s = 0.8 + rnd() * 0.35;
-        const type = city.region === 3 && !capital && d > R * 0.6 ? 'tent' : st.house;
-        const sy = s * (0.9 + rnd() * 0.5);
-        const pickKind = rnd();
-        const kind = type !== 'house' ? type : pickKind < 0.14 && d < R * 0.6 ? 'shop' : pickKind < 0.22 && d > 7 ? 'longhouse' : 'house';
-        if (kind === 'longhouse' && !free(x, z, 1.3)) continue;
-        add(kind, x, heightAt(x, z) - 0.06, z, -base + (rnd() < 0.5 ? 0 : Math.PI / 2), s, kind === 'house' ? sy : s, s, type === 'tent' ? 0xeadcc0 : roof());
-        placed.push({ x, z, r: 0.6 });
-        // thùng, chum, xe kéo dựng sát hồi nhà
-        const roll = prng();
-        if (type === 'house' && roll < 0.16) {
-          const side = prng() < 0.5 ? 1 : -1, rot = -base + (prng() < 0.5 ? 0 : Math.PI / 2);
-          const ox = Math.cos(-rot) * 0.8 * side, oz = Math.sin(-rot) * 0.8 * side;
-          const px = x + ox, pz = z + oz;
-          if (dry(px, pz) && free(px, pz, 0.3)) add(roll < 0.05 ? 'cart' : 'crates', px, heightAt(px, pz) - 0.02, pz, rot + prng() * 0.6 - 0.3, 1, 1, 1, 0xffffff);
-        }
-        if (type === 'house' && rnd() < 0.16) chimneys.push({ x, y: heightAt(x, z) + sy * 1.15, z, p: rnd() * 10 });
-      }
-    }
-    // các dải phố chừa trống, cắt ở sông, tường thành và tháp giữa
-    const walkR = R * 0.75;
-    const center = capital ? 4.5 : 2.6;
-    for (const [axis, every] of [[0, 4], [1, 5]]) {
-      for (let k = -n; k <= n; k++) {
-        if (k % every !== 0) continue;
-        let run = [];
-        const flush = () => {
-          if (run.length > 3) streets.push({ site: sites.length - 1, a: run[0], b: run[run.length - 1], len: (run.length - 1) * 0.8 });
-          run = [];
-        };
-        for (let t = -walkR; t <= walkR; t += 0.8) {
-          const lx = axis ? t : k * spacing, lz = axis ? k * spacing : t;
-          const d = Math.hypot(lx, lz);
-          const x = cx + lx * ca - lz * sa, z = cz + lx * sa + lz * ca;
-          if (d > walkR || d < center || (wallR && Math.abs(d - wallR) < 1.8) || !dry(x, z)) flush();
-          else run.push([x, z]);
-        }
-        flush();
-      }
-    }
-    // tường thành thủ đô, 8 cạnh, 4 cổng
-    if (wallR) {
-      const corners = [];
-      for (let i = 0; i < 8; i++) {
-        const a = (i / 8) * Math.PI * 2 + Math.PI / 8;
-        corners.push([cx + Math.cos(a) * wallR, cz + Math.sin(a) * wallR]);
-      }
-      for (let i = 0; i < 8; i++) {
-        const [ax, az] = corners[i], [bx, bz] = corners[(i + 1) % 8];
-        const len = Math.hypot(bx - ax, bz - az);
-        const segs = Math.ceil(len / 1.4);
-        const rot = -Math.atan2(bz - az, bx - ax);
-        for (let k = 0; k < segs; k++) {
-          const t = (k + 0.5) / segs;
-          const x = ax + (bx - ax) * t, z = az + (bz - az) * t;
-          if (i % 2 === 1 && Math.abs(t - 0.5) < 0.12) continue; // cổng
-          if (dry(x, z)) add('wall', x, heightAt(x, z) - 0.1, z, rot, (len / segs) * 1.04, 1, 1, st.wall);
-        }
-        if (dry(ax, az)) {
-          add('tower', ax, heightAt(ax, az) - 0.1, az, rot, 1.15, 1.15, 1.15, st.wall);
-          flags.push({ x: ax, y: heightAt(ax, az) + 3.0, z: az, s: 1.2, c: world.meta.regions[city.region - 1].color });
-        }
-        if (i % 2 === 1) {
-          for (const t of [0.34, 0.66]) {
-            const x = ax + (bx - ax) * t, z = az + (bz - az) * t;
-            if (dry(x, z)) add('tower', x, heightAt(x, z) - 0.1, z, rot, 0.85, 1.05, 0.85, st.wall);
-          }
-        }
-      }
-    }
-  });
-
-  // đèn đường, giếng, cây vườn xen giữa nhà
-  world.meta.cities.forEach((city, ci) => {
-    const rnd = mulberry(1800 + ci);
-    const [cx, cz] = srcToWorld(city.x, city.y);
-    const capital = city.kind === 'capital';
-    if (capital) return;
-    const R = 34;
-    const blooms = city.region === 5 || city.region === 2 ? [0xf2a7c0, 0x4f8034] : city.region === 4 ? [0xc4502a, 0x8a7a30] : city.region === 1 ? [0x3a574c, 0xcfdde2] : [0x4f8034, 0x6a9c3c];
-    const scatter = (type, n, min, max, scale, color) => {
-      for (let i = 0; i < n; i++) {
-        const a = rnd() * Math.PI * 2, d = min + Math.sqrt(rnd()) * (max - min);
-        const x = cx + Math.cos(a) * d, z = cz + Math.sin(a) * d;
-        const s = scale * (0.8 + rnd() * 0.45);
-        if (dry(x, z)) add(type, x, heightAt(x, z) - 0.04, z, rnd() * 6.3, s, s, s, color());
-      }
-    };
-    // khóm hoa trong phố, không tràn ra đồng
-    if (city.region !== 3) scatter('garden', capital ? 160 : 60, 3, R * 0.8, 1, () => blooms[(rnd() * blooms.length) | 0]);
-    // không dựng cột đèn dọc phố: thời trung cổ chưa có đèn đường, chỉ có đèn lồng treo hiên
-    scatter('well', capital ? 8 : 3, 5, R * 0.8, 1, () => 0xffffff);
-  });
-
-  // dãy đèn lồng đỏ dọc phố các kinh đô
-  for (const st of streets) {
-    if (sites[st.site].kind !== 'capital') continue;
-    const dx = (st.b[0] - st.a[0]) / st.len, dz = (st.b[1] - st.a[1]) / st.len;
-    for (let t = 0.8; t < st.len; t += 3.2) {
-      const x = st.a[0] + dx * t - dz * 0.65, z = st.a[1] + dz * t + dx * 0.65;
-      // tay đèn vươn vào phía lòng phố
-      if (dry(x, z)) add('redlamp', x, heightAt(x, z) - 0.04, z, Math.atan2(-dx, -dz), 1, 1, 1, 0xffffff);
-    }
-  }
-
-  // chợ và cờ giữa phố
-  world.meta.cities.forEach((city, ci) => {
-    const rnd = mulberry(1500 + ci);
-    const [cx, cz] = srcToWorld(city.x, city.y);
-    if (city.kind === 'capital') return;
-    const n = 14;
-    for (let i = 0; i < n; i++) {
-      const a = rnd() * Math.PI * 2, d = (city.kind === 'capital' ? 5 : 3) + rnd() * 4; // quầy chợ quây quanh quảng trường giữa
-      const x = cx + Math.cos(a) * d, z = cz + Math.sin(a) * d;
-      if (dry(x, z)) add('stall', x, heightAt(x, z) - 0.04, z, rnd() * 6.3, 0.85, 0.85, 0.85, [0xd9483b, 0xf0b429, 0x3a86a8, 0xe8e0cc][(rnd() * 4) | 0]);
-    }
-  });
+  buildTowns({ add, sites, streets, chimneys, flags, styles: STYLE, dry });
 
   const plan = createCountryside({ add, dry, chimneys, mills, sites });
   const bridges = [];
@@ -296,7 +130,7 @@ export function createSettlements() {
 
   // thuyền buồm ở vùng nước nông ven bờ
   const rnd = mulberry(777);
-  const coastal = world.meta.cities.filter((c) => c.region === 6 || ['明江', '富安', '雲石', '白林', '黄河'].includes(c.name));
+  const coastal = world.meta.cities.filter((c) => c.region === 6 || ['明江', '富安', '雲石', '白林', '黄河', '望海'].includes(c.name));
   const boatSpots = [];
   for (const city of coastal) {
     const [cx, cz] = srcToWorld(city.x, city.y);

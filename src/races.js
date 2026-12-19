@@ -132,7 +132,7 @@ function peopleModels() {
 }
 
 // ---- công trình, mặt trước quay về +z
-function buildingSet() {
+export function buildingSet() {
   const rnd = mulberry(31);
   const clump = (r, x, y, z, color) => part(ball(r, 1, 0.62, 1), color, { x, y, z });
 

@@ -1,7 +1,6 @@
 // Người đi phố dùng đoạn đường đã gắn phường. Mỗi kiệu tính cả người ngồi và bốn phu.
 import * as THREE from 'three';
 import { merge, part } from './models.js';
-import { wardAt } from './kingdom.js';
 import { ball, box, cone, cyl, limb } from './wonderkit.js';
 import { mulberry } from './world.js';
 import { beastModel, cartModel, movingTraffic, robeModel, TRADE_LAND } from './trade.js';
@@ -81,10 +80,23 @@ function costume(role, variant) {
 }
 
 const suburbWard = w => ['suburb', 'suburbs', 'slums'].includes(w);
+function wardOfSector(k, x, z) {
+  const TAU = Math.PI * 2;
+  const d = Math.hypot(x - k.x, z - k.z);
+  if (k.wallR && d > k.wallR) return null;
+  const a = Math.atan2(z - k.z, x - k.x);
+  for (const w of k.wards) {
+    if (d < w.r0 || d > w.r1) continue;
+    if (w.a1 - w.a0 >= TAU - 1e-6) return w.kind;
+    const t = ((a - w.a0) % TAU + TAU) % TAU;
+    if (t <= ((w.a1 - w.a0) % TAU + TAU) % TAU) return w.kind;
+  }
+  return 'commons';
+}
 function wardMatches(k, ward, x, z) {
   if (!k?.wards?.length) return true;
-  const actual = wardAt(k, x, z);
-  if (suburbWard(ward)) return actual === null && Math.hypot(x - k.x, z - k.z) <= k.outerR;
+  const actual = wardOfSector(k, x, z);
+  if (suburbWard(ward)) return actual === null && Math.hypot(x - k.x, z - k.z) <= (k.outerR ?? k.radius ?? 113);
   return actual === ward;
 }
 
@@ -128,7 +140,7 @@ export function crowdLayout(realm, ctx = {}, land = ctx.land ?? TRADE_LAND) {
   for (const s of ctx.settlements?.streets ?? []) {
     if (!socialClass(s.ward, 0) || !s.a || !s.b) continue;
     const site = sites[s.site], k = kingdoms.find(k => k.region === site?.region)
-      ?? kingdoms.find(k => Math.hypot(s.a[0] - k.x, s.a[1] - k.z) <= k.outerR);
+      ?? kingdoms.find(k => Math.hypot(s.a[0] - k.x, s.a[1] - k.z) <= (k.radius ?? 113));
     const key = k?.region ?? site?.region ?? 0;
     const spans = walkableRuns(s, k, land);
     if (!spans.length) continue;

@@ -1,5 +1,10 @@
 # Vương quốc: kế hoạch
 
+> **Cập nhật 19/12:** kinh đô hình tròn (capital.js) đã bỏ. Kinh đô nay là thị trấn mọc theo địa hình, mỗi tộc một kiểu
+> nhà, quy hoạch trong `src/atlas.js` (seat, army, works, farm, các trục phố) và dựng bằng `src/urban.js`.
+> `src/kingdom.js` lấy đại doanh, chợ, kho từ atlas; biên ải, tháp lửa hiệu, thủy trại, tuyến buôn giữ như dưới đây.
+> Các mục 1–2 về kinh đô tròn chỉ còn giá trị tham khảo.
+
 Mỗi vùng là một vương quốc. Kinh đô cũ chỉ là một cụm nhà bán kính 34 (khoảng 70 km), còn đồn quân được đặt tay ở
 toạ độ cố định cách kinh đô 200–340, chẳng liên quan gì tới kinh đô. Kế hoạch này dựng mỗi vương quốc thành một hệ thống
 có lý: kinh đô lớn nhiều lớp, dân chia tầng lớp sống đúng chỗ, quân đội đóng đúng chỗ phải đóng, hàng hoá chạy trên

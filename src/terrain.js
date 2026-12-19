@@ -282,41 +282,15 @@ void main() {
   albedo = mix(albedo, srgb(214.0, 194.0, 148.0) * (0.9 + fine * 0.2), beach * (1.0 - smoothstep(0.1, 0.4, river)));
   albedo = mix(albedo, srgb(70.0, 104.0, 96.0), smoothstep(0.0, -6.0, h));
 
-  // nền thành phố: trong tường thành và quảng trường giữa lát đá, ngoại ô là đất nện
-  // xen cỏ mòn, phố xá chạy theo đúng ô phố của từng thành (uCities: x, z, góc, bán kính tường)
-  float paved = 0.0, lane = 0.0;
+  // nền thành phố: đất nện xen cỏ mòn và quảng trường lát đá theo quy hoạch atlas/urban
+  float paved = 0.0;
   if (on(city - 0.3)) {
-    // kênh G của uRegion = số thứ tự thành gần nhất + 1 (tính sẵn khi tải)
-    int idx = int(texture(uRegion, uv).g * 255.0 + 0.5) - 1;
-    vec4 ci = uCities[clamp(idx, 0, CITY_N - 1)];
-    float best = idx < 0 ? 1e9 : distance(p, ci.xy);
-    vec2 rel = p - ci.xy;
-    float ca = cos(ci.z), sa = sin(ci.z);
-    vec2 l = vec2(rel.x * ca + rel.y * sa, -rel.x * sa + rel.y * ca);
-    bool cap = ci.w > 0.5;
-    // kinh đô: ô phố lớn 14 × 17,5 (khớp capital.js), thành thường 7 × 8,75
-    vec2 blk = cap ? vec2(14.0, 17.5) : vec2(7.0, 8.75);
-    vec2 sd = abs(fract(l / blk + 0.5) - 0.5) * blk;
-    float town = smoothstep(0.35, 0.8, city + (meso - 0.5) * 0.4);
-    float jag = (meso - 0.5) * 1.6 + (fine - 0.5) * 0.5;
-    // kinh đô: lát đá trong hoàng thành (≈ 0,3 bán kính tường); thành thường: quảng trường giữa
-    float core = cap ? ci.w * 0.32 : 6.5;
-    float inner = 1.0 - smoothstep(core - 0.5, core + 0.5, best + jag);
-    // đất nện, chỗ đậm chỗ nhạt, vá cỏ ở chỗ ít người qua
     vec3 earth = mix(srgb(140.0, 124.0, 90.0), srgb(122.0, 116.0, 78.0), smoothstep(0.4, 0.75, n1(p * 0.45 + 3.0)));
-    // đám cỏ mọc lại ở chỗ ít người qua, sỏi lấm tấm, vệt ẩm sẫm
     earth = mix(earth, srgb(92.0, 120.0, 56.0), smoothstep(0.52, 0.72, n2(p * 0.9 + 7.0)) * 0.8);
-    earth = mix(earth, srgb(84.0, 110.0, 50.0), smoothstep(0.62, 0.7, n1(p * 3.1 + 2.0)) * 0.5 * nearK);
-    earth *= 1.0 - smoothstep(0.7, 0.78, n2(p * 7.0)) * 0.22 * nearK;
-    earth *= 1.0 - smoothstep(0.55, 0.8, n1(p * 0.21 + 9.0)) * 0.12;
-    // thành sa mạc: cát nện vàng thay cho đất cỏ
     earth = mix(earth, srgb(204.0, 168.0, 112.0) * (0.9 + fine * 0.2), desert);
-    float outskirts = smoothstep(cap ? ci.w * 1.25 : 31.0, cap ? ci.w * 1.8 : 42.0, best + jag * 4.0);
-    albedo = mix(albedo, earth * (0.86 + fine * 0.28), town * (1.0 - inner) * (1.0 - outskirts) * 0.85);
-    // phố: mặt đá lát giữa hai rãnh nước, ra ngoại ô thành đường đất sáng màu
-    float street = 1.0 - smoothstep(cap ? 0.9 : 0.5, cap ? 1.4 : 0.8, min(sd.x, sd.y));
-    lane = street * town * (1.0 - outskirts) * (1.0 - inner) * step(core * 0.5, best) * (1.0 - desert * 0.6);
-    paved = inner * town * (1.0 - desert * 0.6);
+    float town = smoothstep(0.35, 0.8, city + (meso - 0.5) * 0.4);
+    albedo = mix(albedo, earth * (0.86 + fine * 0.28), town * 0.65);
+    paved = smoothstep(0.85, 1.0, city + (meso - 0.5) * 0.3 + (n1(p * 0.13) - 0.5) * 0.4) * (1.0 - desert * 0.6);
   }
   if (paved > 0.0) {
     vec2 st = p * 2.4 + vec2(step(1.0, mod(floor(p.y * 2.4), 2.0)) * 0.5, 0.0);
@@ -325,15 +299,6 @@ void main() {
     vec3 stone = srgb(168.0, 158.0, 140.0) * (0.82 + hash(floor(st)) * 0.3);
     stone *= mix(1.0, 0.7 + joint * 0.3, nearK);
     albedo = mix(albedo, stone, paved * 0.85);
-  }
-  if (lane > 0.0) {
-    vec3 grit = srgb(176.0, 160.0, 124.0) * (0.86 + fine * 0.26);
-    grit *= 1.0 - smoothstep(0.62, 0.8, n1(p * 6.0)) * 0.25 * nearK;
-    albedo = mix(albedo, grit, lane * 0.8);
-    // mép phố sẫm như nét vẽ, hai vệt bánh xe giữa phố
-    float rim = lane * (1.0 - lane) * 4.0;
-    albedo *= 1.0 - rim * 0.28 * nearK;
-    albedo *= 1.0 - smoothstep(0.88, 0.99, lane) * smoothstep(0.4, 0.9, n1(p * 1.3)) * 0.12 * nearK;
   }
 
   // mép đường lởm chởm, sỏi và vết bánh xe
@@ -437,11 +402,11 @@ export class Terrain {
     this.mat = new THREE.Matrix4();
   }
 
-  // tâm, hướng ô phố và bán kính tường thành của từng thành phố cho nền đất/lát đá
+  // tâm và hướng ô phố của từng thành phố cho nền đất/lát đá
   setCities(sites) {
     const arr = this.material.uniforms.uCities.value;
     const list = sites.slice(0, arr.length);
-    list.forEach((s, i) => arr[i].set(s.wx, s.wz, s.base || 0, s.wallR || 0));
+    list.forEach((s, i) => arr[i].set(s.wx, s.wz, s.base || 0, 0));
     // ghi thành gần nhất vào kênh G của bản đồ vùng cho những ô có nền thành phố
     const { W, H, mask0, regionIds, sizeX, sizeZ } = world;
     for (let y = 0; y < H; y++) {
