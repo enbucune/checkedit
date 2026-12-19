@@ -507,6 +507,26 @@ function sculptOrcCapital(heights, mask0, mask1, W, H, cx, cz, sizeX, sizeZ, bas
         }
       }
 
+      // 5c. Sân đấu trường vòng 26: hạ địa hình trong bầu dục sân 46×36 m (×0.75/0.42 → rx=41.07, rz=32.14 tại z=-40)
+      //     xuống 1,0 m thiết kế × ORC_SCALE (0.75) để mesh cát y=-1.0 lộ rõ, và xóa mask0.a trong toàn đấu trường 86×70 m.
+      {
+        // Tâm đấu trường: arena.js đặt ở z = −40 thiết kế, thu gọn ×ORC_COMPACT → thế giới −22,4 → toạ độ bố cục (÷ L) = −22,4 / L
+        const AZ = (-40 * 0.56) / L; // = −53,3
+        const dArenaOuter = Math.hypot(x / (43 * 0.75 / L), (z - AZ) / (35 * 0.75 / L));
+        // mask0.a còn là cờ 'đất phẳng' của shader terrain (tắt gợn đất ngẫu nhiên): giữ 255 trong đấu trường để đất không trồi qua sân cát/khán đài
+        if (dArenaOuter < 1.04) {
+          mask0[m + 3] = 255;
+        }
+        const dPit = Math.hypot(x / (23 * 0.75 / L), (z - AZ) / (18 * 0.75 / L));
+        const pitBlend = ss(1.06, 0.90, dPit);
+        if (pitBlend > 0) {
+          // san PHẲNG lòng sân ở một độ cao (mặt nền tại tâm đấu trường − 0,78), không bám dốc chung
+          const pitTarget = base + 1.8 - ((AZ + 10) / 130) * 1.8 - 0.78;
+          heights[n] += (pitTarget - heights[n]) * pitBlend;
+          mask0[m + 3] = 255;
+        }
+      }
+
       // 6. Nhánh sông rộng ≥ 6 đơn vị thế giới (halfW = 8.0..10.5 × 0.42 ≈ 6.7–8.8 đơn vị rộng)
       let rd = 1e9;
       for (let q = 1; q < ORC_RIVER.length; q++) {

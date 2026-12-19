@@ -61,25 +61,30 @@ export function place(ctx) {
     });
   };
 
-  // 2a. Vách đá bắc (x -200…+210): 4 tầng đá bazan nhỏ bám sát mặt dốc, chừa khe cho 4 thác nước
-  for (let x = -196; x <= 208; x += 6.5) {
-    if (wfXs.some((wx) => Math.abs(x - wx) < 5.5)) continue;
-    const toe = orcCliffZ(x);
-    const yBot = ctx.H(x, toe + 0.5);
-    const yTop = ctx.H(x, toe - 10);
-    for (const [frac, zOff] of [[0.18, -1.2], [0.42, -3.2], [0.68, -5.5], [0.9, -7.8]]) {
-      if (frac > 0.8 && rnd() > 0.75) continue;
-      const rx = x + (rnd() - 0.5) * 2.2;
-      const rz = toe + zOff + (rnd() - 0.5) * 0.9;
-      const ry = Math.max(yBot, ctx.H(rx, rz)) - 0.4 + (yTop - yBot) * 0.04;
+  // 2a. Vách đá bắc (x -200…+210): 5 dải tầng đá nằm ngang XẾP LIỀN chồng mép nhau dọc mặt vách (không lấm tấm chấm bi)
+  //     (rockGeo cao ~0.99, rộng ~1.1; root.scale = 0.75 → phiến rộng 2.0–3.8, cao 1.1–1.9 đơn vị thế giới)
+  for (const [zOff, syBase, yJitter] of [
+    [-0.9, 2.35, 0.0],
+    [-2.8, 2.45, 0.2],
+    [-4.8, 2.55, 0.1],
+    [-6.9, 2.40, -0.1],
+    [-8.9, 2.25, 0.0],
+  ]) {
+    const stepX = 3.1; // khoảng cách < bề rộng phiến (3.6–4.8) → các phiến chồng mép liền thành dải tầng
+    for (let x = -196; x <= 208; x += stepX) {
+      if (wfXs.some((wx) => Math.abs(x - wx) < 5.0)) continue;
+      const toe = orcCliffZ(x);
+      const rx = x + (rnd() - 0.5) * 0.5;
+      const rz = toe + zOff + (rnd() - 0.5) * 0.35;
+      const ry = ctx.H(rx, rz) - 0.2 + yJitter + (rnd() - 0.5) * 0.35;
       pushRock(
         rx,
         ry,
         rz,
-        2.6 + rnd() * 2.2,
-        1.8 + rnd() * 2.4,
-        1.8 + rnd() * 1.6,
-        (rnd() - 0.5) * 0.55,
+        3.8 + rnd() * 1.1,
+        syBase + (rnd() - 0.5) * 0.55,
+        1.9 + rnd() * 0.8,
+        (rnd() - 0.5) * 0.22,
       );
     }
   }

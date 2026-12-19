@@ -148,6 +148,15 @@ test('địa hình Orc: vách bắc, gò đông bắc, gò đông, sườn mỏ 
   assert.ok(sample(0, 37).river < 0.1, 'giữa chợ không được dính mask sông cũ');
   assert.ok(sample(150, 15).river < 0.1, 'mỏm đá đông không được dính mask sông cũ');
   assert.ok(sample(155, 50).river < 0.1, 'suối nóng không được dính mask sông cũ');
+  // Sân cát lộ rõ: tâm đấu trường ở z thiết kế −40 × 0,56 = −22,4 thế giới (÷ L trong toạ độ bố cục).
+  // Lòng sân san PHẲNG (gợn < 0,25) và giữ mask0.a = 255 (cờ 'đất phẳng' của shader, nếu = 0 đất gợn trồi qua cát).
+  const AZ = (-40 * 0.56) / L;
+  const pitC = sample(0, AZ);
+  const pitH = [[-30, 0], [30, 0], [0, -22], [0, 22], [-20, -15], [20, 15]].map(([dx, dz]) => sample(dx, AZ + dz).h);
+  assert.ok(Math.max(...pitH, pitC.h) - Math.min(...pitH, pitC.h) < 0.25, 'lòng sân đấu trường phải phẳng');
+  const rimE = sample((43 * 0.75) / L + 4, AZ);
+  assert.ok(rimE.h - pitC.h > 0.3, `sân phải thấp hơn mép ngoài: ${(rimE.h - pitC.h).toFixed(2)}`);
+  assert.equal(world.mask0[(Math.round(cz + (AZ * L * H) / sizeZ) * W + Math.round(cx)) * 4 + 3], 255, 'mask0.a = 255 trong sân để tắt gợn đất');
   // Mask ruộng ô cờ trong shader (mask1 alpha) bị xóa phía nam chợ và khu mỏ
   const alphaAt = (dx, dz) => {
     const k = Math.max(0, Math.min(W - 1, Math.round(cx + (dx * L * W) / sizeX)));
@@ -167,7 +176,7 @@ test('kinh đô Orc nằm trong ngân sách và mọi mẫu đều có hình', (
   assert.ok(plan.statics.length >= 1200 && plan.statics.length < 4000, `số công trình vòng 24 phải gọn nhẹ: ${plan.statics.length}`);
   const geos = orcModels();
   const types = new Set(plan.statics.map((s) => s.type));
-  assert.ok(types.size <= 30, 'tối đa 30 loại mesh');
+  assert.ok(types.size <= 36, 'tối đa 36 loại mesh (gồm 5 mẫu đấu trường Blender vòng 26)');
   for (const type of types) assert.ok(geos[type]?.attributes.position.count > 0, `mẫu ${type} rỗng`);
   for (const s of plan.statics) assert.ok(Number.isFinite(s.x + s.y + s.z + s.yaw), `${s.type} có tọa độ hỏng`);
 });
@@ -215,8 +224,9 @@ test('mạng đường Orc: liên thông, cầu khớp nút, lều/sạp không 
     const gap = roadGap(lx, lz);
     assert.ok(gap >= 0.4, `${s.type} tại (${lx.toFixed(1)}, ${lz.toFixed(1)}) đè lên đường (gap=${gap.toFixed(2)})`);
   }
-  // Quảng trường trống trước cổng nam đấu trường [0, 6] bán kính 14
-  const inPlaza = plan.statics.filter((s) => Math.hypot((s.x - cx) / C, (s.z - cz) / C - 6) < 14);
+  // Quảng trường trống trước cổng nam đấu trường [0, 6] bán kính 14 (không tính mẫu cổng/ngà/đuốc gắn trên tường đấu trường)
+  const arenaOwnPlaza = new Set(['arena', 'orcTunnelGate', 'orcTusk', 'orcBrazier', 'orcBanner', 'orcWatchtower', 'orcIronGate']);
+  const inPlaza = plan.statics.filter((s) => !arenaOwnPlaza.has(s.type) && Math.hypot((s.x - cx) / C, (s.z - cz) / C - 6) < 14);
   assert.equal(inPlaza.length, 0, `quảng trường trước cổng đấu trường phải trống: còn ${inPlaza.length} vật`);
 
   // 4. Đường ray bắt đầu cạnh cửa hầm mỏ và kết thúc đúng tại bến quặng bờ sông (không cụt ra đồng)
@@ -291,15 +301,35 @@ test('tỉ lệ vòng 24 theo cây chung, đấu trường chuẩn anh-dau-truon
   assert.ok(outerW >= 80 && outerW <= 90 && outerD >= 64 && outerD <= 72, `vành trên khán đài sai cỡ: ${outerW}×${outerD}`);
   const [cx, cz] = plan.center;
   const C = plan.compact;
+  const arenaOwn = new Set(['arena', 'orcTunnelGate', 'orcTusk', 'orcBrazier', 'orcBanner', 'orcWatchtower', 'orcIronGate']);
   const inRing = plan.statics.filter((s) => {
-    if (s.type === 'arena') return false;
+    if (arenaOwn.has(s.type)) return false;
     const dx = s.x - cx, dz = (s.z - cz) - (-40 * C);
     return (dx / (ARENA_OUTER.rx + 6)) ** 2 + (dz / (ARENA_OUTER.rz + 6)) ** 2 < 1;
   });
   assert.equal(inRing.length, 0, `không được có vật trong đấu trường và vành 6m: còn ${inRing.length} vật`);
 
-  // cliffRocks thế giới phải trong khoảng 1–4 đơn vị (sửa lỗi tảng đá 27–36 đơn vị ở vòng 24)
-  assert.ok(plan.cliffRocks.length >= 100, 'phải có lớp đá vách cliffRocks');
+  // Vòng 26: 7 cổng hầm đúng góc ±3°, mỗi cổng đúng 2 ngà + 2 đuốc trong bán kính 4 m, ngà cao 5.5 ±0.3 > 4.6, 4 tháp canh
+  const gates = plan.statics.filter((s) => s.type === 'orcTunnelGate');
+  const tusks = plan.statics.filter((s) => s.type === 'orcTusk');
+  const braziers = plan.statics.filter((s) => s.type === 'orcBrazier');
+  const towers = plan.statics.filter((s) => s.type === 'orcWatchtower');
+  assert.equal(gates.length, 7, 'phải có đúng 7 orcTunnelGate');
+  assert.equal(tusks.length, 14, 'phải có đúng 14 orcTusk');
+  assert.equal(braziers.length, 14, 'phải có đúng 14 orcBrazier');
+  assert.equal(towers.length, 4, 'phải có đúng 4 orcWatchtower');
+  for (const g of gates) {
+    const nt = tusks.filter((tk) => Math.hypot(tk.x - g.x, tk.z - g.z) < 4).length;
+    const nb = braziers.filter((bz) => Math.hypot(bz.x - g.x, bz.z - g.z) < 4).length;
+    assert.equal(nt, 2, `mỗi cổng phải có đúng 2 ngà trong 4 m: ${nt}`);
+    assert.equal(nb, 2, `mỗi cổng phải có đúng 2 đuốc trong 4 m: ${nb}`);
+  }
+  geos.orcTusk.computeBoundingBox();
+  const tuskH = geos.orcTusk.boundingBox.max.y - geos.orcTusk.boundingBox.min.y;
+  assert.ok(tuskH >= 5.0 && tuskH <= 6.2 && tuskH > 4.6, `ngà phải cao > 4.6 m và quanh 5.5 m: ${tuskH.toFixed(2)}`);
+
+  // Dải đá vách cliffRocks dày (xếp liền 5 tầng) và mỗi phiến cao thế giới 1–4 đơn vị
+  assert.ok(plan.cliffRocks.length >= 500, `dải tầng đá vách phải >= 500 phiến: ${plan.cliffRocks.length}`);
   for (const rk of plan.cliffRocks) {
     const wh = 0.99 * rk.sy * ORC_SCALE;
     assert.ok(wh >= 1.0 && wh <= 4.0, `cliffRock cao thế giới ngoài 1–4: ${wh.toFixed(2)}`);
@@ -343,6 +373,7 @@ test('tỉ lệ vòng 24 theo cây chung, đấu trường chuẩn anh-dau-truon
     { kind: 'longhouse', height: worldHeightOf('longhouse'), race: 'orc', name: 'longhouse' },
     { kind: 'greatHall', height: worldHeightOf('feastHall'), race: 'orc', name: 'feastHall' },
     { kind: 'watchtower', height: worldHeightOf('barracks'), race: 'orc', name: 'barracks (tới đỉnh tháp canh)' },
+    { kind: 'watchtower', height: worldHeightOf('orcWatchtower'), race: 'orc', name: 'orcWatchtower' },
     { kind: 'fortress', height: worldHeightOf('fortress'), race: 'orc', name: 'fortress' },
     { kind: 'arena', height: ARENA_WALL_H * ORC_SCALE, race: 'orc', name: 'arena (tường)' },
     { kind: 'furnace', height: worldHeightOf('furnace'), race: 'orc', name: 'furnace' },

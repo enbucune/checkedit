@@ -259,12 +259,14 @@ export function layoutOrcCapital(realm) {
   }
 
   // Xoá sạch mọi vật lọt vào bầu dục ngoài đấu trường 86×70 + vành 6 m (49×41) hoặc quảng trường trước cổng nam (bán kính 14)
+  // (giữ lại các mẫu riêng của đấu trường vòng 26: cổng hầm, ngà, đuốc, cờ, tháp canh)
+  const arenaOwn = new Set(['arena', 'orcTunnelGate', 'orcTusk', 'orcBrazier', 'orcBanner', 'orcWatchtower', 'orcIronGate']);
   const arenaCx = cx;
   const arenaCz = cz + (-40) * C;
   const gateCz = arenaCz + 35; // cổng vào 180° ở mép nam đấu trường
   for (let i = statics.length - 1; i >= 0; i--) {
     const s = statics[i];
-    if (s.type === 'arena') continue;
+    if (arenaOwn.has(s.type)) continue;
     const dx = s.x - arenaCx;
     const dz = s.z - arenaCz;
     const inRing = (dx / 49) ** 2 + (dz / 41) ** 2 < 1;
@@ -438,8 +440,9 @@ export function createOrcCapital(realm, _ctx = {}) {
   // Dựng dải đường bám địa hình từ đồ thị đường
   root.add(buildRoadMesh(plan));
 
-  // Dựng InstancedMesh theo loại vật tĩnh
+  // Dựng InstancedMesh theo loại vật tĩnh (tạm dùng mẫu code, sau khi tải xong orcarena.glb sẽ tự thay geometry)
   const byType = {};
+  const meshesByType = {};
   for (const it of plan.statics) (byType[it.type] ||= []).push(it);
   for (const [type, list] of Object.entries(byType)) {
     const mesh = new THREE.InstancedMesh(geos[type], mat, list.length);
@@ -452,7 +455,21 @@ export function createOrcCapital(realm, _ctx = {}) {
       mesh.setColorAt(i, color.set(it.color));
     });
     mesh.computeBoundingSphere();
+    meshesByType[type] = mesh;
     root.add(mesh);
+  }
+  // Nạp bất đồng bộ mẫu Blender orcarena.glb (dynamic import để Node test không chạm lodApproved.json)
+  if (typeof document !== 'undefined') {
+    import('./blendModels.js').then(({ loadBlendModels }) =>
+      loadBlendModels('models/orcarena.glb').then((blend) => {
+        for (const [type, geo] of Object.entries(blend)) {
+          if (meshesByType[type] && geo?.attributes?.position?.count > 0) {
+            meshesByType[type].geometry = geo;
+            meshesByType[type].computeBoundingSphere();
+          }
+        }
+      }),
+    ).catch(() => {});
   }
 
   // Phần động chung: khói lò, khói bếp, khói núi lửa và hơi suối nóng dùng billboard mềm bán trong suốt
