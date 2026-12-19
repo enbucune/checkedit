@@ -768,14 +768,13 @@ def orc_main_gate():
         # Đuốc gắn tường bên trong hầm
         A.box(0.18, 0.45, 0.18, DARK_WOOD, T(sx * 2.55, 3.6, -0.4))
         A.cyl(0.02, 0.18, 0.45, FLAME, T(sx * 2.55, 4.05, -0.4), seg=5, flag='g0.9', smooth=False)
-    # Cửa song sắt kéo lên một nửa (đáy ở y = 3.4 m để thấy ánh sáng sân phía sau!)
-    A.box(6.4, 0.36, 0.36, DARK_IRON, T(0, 3.55, 0.65))
+    # Cửa song sắt KÉO HẲN LÊN (vòng 36: cổng là lối vào thật, đáy song sắt ở y = 5.6 m, orc 2.7 m đi lọt)
+    A.box(6.4, 0.36, 0.36, DARK_IRON, T(0, 5.75, 0.65))
     for k in range(11):
         bx = -2.75 + k * 0.55
-        A.cyl(0.085, 0.085, 4.0, DARK_IRON, T(bx, 5.55, 0.65), seg=6)
-        A.cyl(0.015, 0.10, 0.28, IRON, T(bx, 3.30, 0.65) @ R(rx=math.pi), seg=4)
-    for hy in (4.8, 6.2):
-        A.box(6.2, 0.16, 0.20, IRON, T(0, hy, 0.65))
+        A.cyl(0.085, 0.085, 1.8, DARK_IRON, T(bx, 6.65, 0.65), seg=6)
+        A.cyl(0.015, 0.10, 0.28, IRON, T(bx, 5.50, 0.65) @ R(rx=math.pi), seg=4)
+    A.box(6.2, 0.16, 0.20, IRON, T(0, 6.9, 0.65))
 
     # 4. Vòm gỗ nặng phía trên + đầu lâu bò nhỏ treo giữa vòm
     arch_pts = []

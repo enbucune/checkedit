@@ -385,7 +385,7 @@ test('tỉ lệ vòng 24 theo cây chung, đấu trường chuẩn anh-dau-truon
     assert.ok(((lx / 45) ** 2 + ((lz + 40) / 37) ** 2) >= 1, `caravanPath lọt vòng đấu trường: (${lx.toFixed(1)}, ${lz.toFixed(1)})`);
   }
 
-  const arenaOwn = new Set(['arena', 'orcTunnelGate', 'orcTusk', 'orcBrazier', 'orcBanner', 'orcWatchtower', 'orcIronGate', 'orcRoyalBox', 'orcBullSkull', 'orcKing', 'orcAwning', 'orcArcadeBay', 'orcMainGate', 'orcCage', 'orcWarg', 'orcBoar', 'orcGladiator', 'orcGladiatorArm', 'orcGuard']);
+  const arenaOwn = new Set(['arena', 'orcTunnelGate', 'orcTunnelGateOpen', 'orcTusk', 'orcBrazier', 'orcBanner', 'orcWatchtower', 'orcIronGate', 'orcRoyalBox', 'orcBullSkull', 'orcKing', 'orcAwning', 'orcArcadeBay', 'orcMainGate', 'orcCage', 'orcWarg', 'orcBoar', 'orcGladiator', 'orcGladiatorArm', 'orcGuard']);
   const inRing = plan.statics.filter((s) => {
     if (arenaOwn.has(s.type)) return false;
     const dx = s.x - cx, dz = (s.z - cz) - (-40 * C);
@@ -394,7 +394,7 @@ test('tỉ lệ vòng 24 theo cây chung, đấu trường chuẩn anh-dau-truon
   assert.equal(inRing.length, 0, `không được có vật trong đấu trường và vành 6m: còn ${inRing.length} vật`);
 
   // Vòng 26–27: 7 cổng hầm, 14 ngà, 18 đuốc (14 cổng + 4 lô vua), 4 tháp canh, Lô vua + Đầu lâu bò + Vua orc + Cổng sắt
-  const gates = plan.statics.filter((s) => s.type === 'orcTunnelGate');
+  const gates = plan.statics.filter((s) => s.type === 'orcTunnelGate' || s.type === 'orcTunnelGateOpen');
   const tusks = plan.statics.filter((s) => s.type === 'orcTusk');
   const braziers = plan.statics.filter((s) => s.type === 'orcBrazier');
   const towers = plan.statics.filter((s) => s.type === 'orcWatchtower');
@@ -534,4 +534,45 @@ test('nhà dân chung không mọc trong kinh đô Orc (urban.js nhường cho o
   const main = fs.readFileSync(path.join(ROOT, 'src/main.js'), 'utf8');
   assert.match(main, /createOrcCapital\(realm/);
   assert.ok(srcToWorld);
+});
+
+// Vòng 36: cổng nam là lối vào thật — hầm thông từ ngoài cổng vào tới sân, không khối nào chắn
+test('hầm chính nam đi xuyên được từ cổng ngoài vào sân', async () => {
+  const THREE = await import('three');
+  const { models, ARENA_TUNNEL, tunnelFloorY } = await import('../src/orc/arena.js');
+  const m = models();
+  const mesh = new THREE.Mesh(m.arena, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
+  const gate = new THREE.Mesh(m.orcTunnelGateOpen, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
+  // cổng hầm phía sân: đặt như place() (tại mép tường sân 180°, quay mặt vào tâm)
+  gate.position.set(0, ARENA_PIT_Y, -(ARENA_WALL.rz + 0.1));
+  gate.updateMatrixWorld();
+  const T = ARENA_TUNNEL;
+  const z0 = T.zOut - 1.5, z1 = T.zIn + 1.5;
+  const rc = new THREE.Raycaster();
+  let rays = 0;
+  for (const x of [-1.5, 0, 1.5]) {
+    for (const h of [0.6, 1.8, 2.9]) {
+      // tia nghiêng theo sàn dốc, luôn cách sàn đúng h
+      const a = new THREE.Vector3(x, tunnelFloorY(z0) + h, z0);
+      const b = new THREE.Vector3(x, tunnelFloorY(z1) + h, z1);
+      const dir = b.clone().sub(a);
+      const len = dir.length();
+      rc.set(a, dir.normalize());
+      rc.far = len;
+      const hits = rc.intersectObjects([mesh, gate], false);
+      assert.equal(hits.length, 0, `vướng tại x=${x} h=${h}: z=${hits[0]?.point.z.toFixed(2)} y=${hits[0]?.point.y.toFixed(2)}`);
+      rays++;
+    }
+  }
+  assert.equal(rays, 9);
+  // sàn dốc đều, không bậc: cổng ngoài cao hơn mặt sân, chênh mỗi mét < 0,1
+  let prev = tunnelFloorY(T.zOut);
+  for (let z = T.zOut; z <= T.zIn; z += 0.5) {
+    const y = tunnelFloorY(z);
+    assert.ok(Math.abs(y - prev) < 0.05, `bậc sàn tại z=${z}`);
+    prev = y;
+  }
+  assert.ok(tunnelFloorY(T.zOut) > tunnelFloorY(T.zIn));
+  // trần hầm đủ cao cho orc (2,7 m) ở cả hai đầu
+  assert.ok(T.ceil - 0.65 - tunnelFloorY(T.zOut) >= 3.0);
 });
