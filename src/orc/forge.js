@@ -179,18 +179,19 @@ export function place(ctx) {
   ctx.put('wheelFrame', ww[0], ww[1], 0, 1, 0xffffff, ctx.H(ww[0], ww[1]) - 0.2);
   extras.wheel = { x: cx + ww[0], z: cz + ww[1], y: wheelY };
 
-  // Đường ray từ cửa mỏ → bãi lò luyện → cầu cạn đá nhiều vòm chạy về đông tới sông (z ≈ +95)
+  // Đường ray: cửa hầm mỏ → bãi lò luyện → cầu cạn đá nhiều vòm → kết thúc ở BẾN QUẶNG bờ tây sông (z ≈ +95)
+  // Không chạy cụt ra đồng ruộng phía đông sông.
   const rz = 95;
   const rv = ctx.riverMid(rz);
   const riverX = rv.mid ?? ctx.riverX(rz);
-  const rh = Math.max(8, (rv.half ?? 6) + 3);
+  const rh = Math.max(8, (rv.half ?? 6) + 2);
+  const pierX = riverX - rh;
   const railPath = [
     [mines[1][0] + 4, mines[1][1]],
-    [-100, 66],
-    [-65, rz],
-    [-10, rz],
-    [riverX - rh, rz],
-    [riverX + rh, rz],
+    [-98, 56],
+    [-68, rz],
+    [-12, rz],
+    [pierX, rz],
   ];
   const railPts = [];
   let bridgeY = null;
@@ -198,7 +199,7 @@ export function place(ctx) {
     const [ax, az] = railPath[q - 1], [bx2, bz2] = railPath[q];
     const len = Math.hypot(bx2 - ax, bz2 - az);
     const yaw = yawOf(bx2 - ax, bz2 - az);
-    const bridge = q >= 4; // cầu cạn đá nhiều vòm từ x=-10 kéo dài qua sông
+    const bridge = q === 4; // cầu cạn đá nhiều vòm kéo dài từ x=-12 tới bến quặng bên bờ sông
     if (bridge && bridgeY === null) bridgeY = Math.max(ctx.H(ax, az), ctx.H(bx2, bz2)) + 1.8;
     const step = bridge ? 6 : 2;
     for (let t = step / 2; t < len; t += step) {
@@ -214,10 +215,17 @@ export function place(ctx) {
       railPts.push([cx + x, cz + z, bridge ? bridgeY : ctx.H(x, z), yaw]);
     }
   }
+  // Bến quặng tại đầu cuối đường ray sát bờ sông (đống quặng, bệ gỗ, cột đèn)
+  ctx.reserve(pierX, rz, 5, 'orePier');
+  ctx.put('oreHeap', pierX - 2.5, rz - 4.2, 0.3, 1.35, 0xffffff, ctx.H(pierX - 2.5, rz - 4.2));
+  ctx.put('oreHeap', pierX - 2.5, rz + 4.2, -0.4, 1.2, 0xffffff, ctx.H(pierX - 2.5, rz + 4.2));
+  ctx.put('banner', pierX + 0.5, rz - 3.6, 0, 1.2);
   zones.rail = railPath;
+  zones.orePier = [[pierX, rz]];
   extras.railPts = railPts;
 
-  const railLine = railPts.map(([x, z]) => [x, z]);
+  const railFwd = railPts.map(([x, z]) => [x, z]);
+  const railLine = [...railFwd, ...railFwd.slice(0, -1).reverse()]; // xe quặng chạy đi về giữa mỏ và bến quặng
   const railY = (x, z) => {
     let best = null, bd = 1e9;
     for (const p of railPts) {

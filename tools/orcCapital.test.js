@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
 import { world, srcToWorld } from '../src/world.js';
-import { sculptCities, ORC_CLIFF, orcCliffZ, ORC_RIVER } from '../src/atlas.js';
+import { sculptCities, ORC_CLIFF, orcCliffZ, ORC_RIVER, distance } from '../src/atlas.js';
 import { layoutOrcCapital, orcModels } from '../src/orcCapital.js';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
@@ -64,12 +64,12 @@ test('kinh đô Orc 石州: đủ các khu theo quy hoạch vòng 1, đúng phí
   assert.ok(one('waterTank').every(([x, z]) => x < -80 && z > 25), 'bể nước xanh lục phải ở khu mỏ tây nam');
   // Cửa mỏ ở sát mặt vách bậc đá xám tây nam (x ≈ -112 / -132)
   assert.ok(one('mine').every(([x]) => x < -108), 'cửa mỏ ở sườn tây nam');
-  // Cầu gỗ có mái qua sông ở x ≈ +55, z ≈ +55
-  assert.ok(one('coveredSpan').every(([x, z]) => x > 35 && x < 80 && Math.abs(z - 55) < 5), 'cầu gỗ có mái sai vị trí');
+  // Cầu gỗ có mái qua sông ở z ≈ +55 và cầu nhỏ ở z ≈ +12
+  assert.ok(one('coveredSpan').every(([x, z]) => x > 35 && x < 95 && (Math.abs(z - 55) < 5 || Math.abs(z - 12) < 5)), 'cầu gỗ có mái sai vị trí');
   // Kho tròn bên kia sông (đông nam)
   assert.ok(one('granary').every(([x, z]) => x > 75 && z > 45), 'kho tròn ở đông nam');
-  // Chợ lều dày đặc lấp kín thành
-  assert.ok(one('stall').length + one('tent').length >= 600, 'chợ lều dày đặc (600+)');
+  // Chợ lều dày đặc có trật tự theo ô phố quanh quảng trường
+  assert.ok(one('stall').length + one('tent').length >= 160, 'chợ lều dày đặc (160+)');
   // Núi lửa đẩy ra xa đông bắc (cách tâm >= 450)
   const [[vx, vz]] = one('volcano');
   assert.ok(Math.hypot(vx, vz) >= 450 && vx > 200 && vz < -300, `núi lửa phải xa đông bắc: ${vx}, ${vz}`);
@@ -152,6 +152,59 @@ test('kinh đô Orc nằm trong ngân sách và mọi mẫu đều có hình', (
   assert.ok(types.size <= 30, 'tối đa 30 loại mesh');
   for (const type of types) assert.ok(geos[type]?.attributes.position.count > 0, `mẫu ${type} rỗng`);
   for (const s of plan.statics) assert.ok(Number.isFinite(s.x + s.y + s.z + s.yaw), `${s.type} có tọa độ hỏng`);
+});
+
+test('mạng đường Orc: liên thông, cầu khớp nút, lều/sạp không đè đường, ray kết thúc ở bến quặng', (t) => {
+  fakeWorld(t);
+  const plan = layoutOrcCapital({ kingdoms: [] });
+  const [cx, cz] = plan.center;
+  const { nodes, edges, plaza } = plan.roadGraph;
+
+  // 1. Đồ thị liên thông từ quảng trường tới mọi khu trọng điểm
+  const adj = {};
+  for (const e of edges) {
+    (adj[e.a] ||= []).push(e.b);
+    (adj[e.b] ||= []).push(e.a);
+  }
+  const seen = new Set(['plaza']);
+  const q = ['plaza'];
+  while (q.length) {
+    const u = q.shift();
+    for (const v of adj[u] ?? []) if (!seen.has(v)) (seen.add(v), q.push(v));
+  }
+  for (const target of ['arenaGate', 'bridgeWest', 'bridgeEast', 'fortressFoot', 'barracksGate', 'forgeYard', 'feastHall', 'springs', 'stones', 'farms', 'fields']) {
+    assert.ok(seen.has(target), `đồ thị đường không tới được nút ${target}`);
+  }
+
+  // 2. Hai đầu cầu gỗ có mái cách nút đường bridgeWest / bridgeEast < 2
+  const [wEnd, eEnd] = plan.zones.bridgeEnds;
+  assert.ok(Math.hypot(wEnd[0] - nodes.bridgeWest[0], wEnd[1] - nodes.bridgeWest[1]) < 2, 'đầu tây cầu gỗ lệch nút đường');
+  assert.ok(Math.hypot(eEnd[0] - nodes.bridgeEast[0], eEnd[1] - nodes.bridgeEast[1]) < 2, 'đầu đông cầu gỗ lệch nút đường');
+
+  // 3. Không có lều/sạp nào nằm đè lên lòng đường hay quảng trường trung tâm
+  const roadGap = (x, z) => {
+    let d = Math.hypot(x - plaza.center[0], z - plaza.center[1]) - plaza.radius;
+    for (const e of edges) {
+      if (e.kind === 'bridge') continue;
+      d = Math.min(d, distance(x, z, nodes[e.a], nodes[e.b]) - e.width * 0.5);
+    }
+    return d;
+  };
+  for (const s of plan.statics) {
+    if (s.type !== 'tent' && s.type !== 'stall') continue;
+    const lx = s.x - cx, lz = s.z - cz;
+    const gap = roadGap(lx, lz);
+    assert.ok(gap >= 0.4, `${s.type} tại (${lx.toFixed(1)}, ${lz.toFixed(1)}) đè lên đường (gap=${gap.toFixed(2)})`);
+  }
+
+  // 4. Đường ray bắt đầu cạnh cửa hầm mỏ và kết thúc đúng tại bến quặng bờ sông (không cụt ra đồng)
+  const rail = plan.zones.rail;
+  const start = rail[0];
+  const end = rail.at(-1);
+  const mines = plan.zones.mine;
+  const [pierX, pierZ] = plan.zones.orePier[0];
+  assert.ok(mines.some(([mx, mz]) => Math.hypot(start[0] - mx, start[1] - mz) < 8), 'đầu ray không nối cửa hầm mỏ');
+  assert.ok(Math.hypot(end[0] - pierX, end[1] - pierZ) < 1, 'cuối ray không kết thúc ở bến quặng bờ sông');
 });
 
 test('nhà dân chung không mọc trong kinh đô Orc (urban.js nhường cho orcCapital.js)', () => {

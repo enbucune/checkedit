@@ -88,14 +88,11 @@ export function models() {
 }
 
 export function place(ctx) {
-  const { rnd, zones } = ctx;
+  const { rnd, zones, roadGraph } = ctx;
 
-  // Cầu gỗ có mái dáng vòm nổi rõ qua nhánh sông đông ở z ≈ +55, nối chợ với bờ đông
-  const brZ = 55;
-  const rv = ctx.riverMid(brZ);
-  const brX = rv.mid ?? ctx.riverX(brZ);
-  const brHalf = Math.max(10, Math.ceil(((rv.half ?? 7) + 4) / 4) * 4);
-  const brY = Math.max(ctx.H(brX - brHalf - 2, brZ), ctx.H(brX + brHalf + 2, brZ)) + 2.2;
+  // Cầu gỗ có mái dáng vòm khớp chính xác hai nút bridgeWest / bridgeEast của đồ thị đường
+  const { x: brX, z: brZ, half: brHalf } = roadGraph.bridge;
+  const brY = Math.max(ctx.H(brX - brHalf, brZ), ctx.H(brX + brHalf, brZ)) + 2.2;
   for (let t = -brHalf + 2; t <= brHalf - 2; t += 4) {
     const arch = Math.cos((t / brHalf) * Math.PI * 0.45) * 2.2;
     ctx.put('coveredSpan', brX + t, brZ, Math.PI / 2, 1, 0xffffff, brY + arch);
@@ -106,6 +103,15 @@ export function place(ctx) {
     }
   }
   zones.bridge = [[brX, brZ]];
+  zones.bridgeEnds = [[brX - brHalf, brZ], [brX + brHalf, brZ]];
+
+  // Cầu nhỏ phía bắc (z = 12) nối sảnh yến với suối nóng và lối lên vòng đá
+  const { x: smX, z: smZ, half: smHalf } = roadGraph.smallBridge;
+  const smY = Math.max(ctx.H(smX - smHalf, smZ), ctx.H(smX + smHalf, smZ)) + 1.0;
+  for (let t = -smHalf + 2; t <= smHalf - 2; t += 4) {
+    ctx.put('coveredSpan', smX + t, smZ, Math.PI / 2, 0.72, 0x9c724c, smY);
+  }
+  zones.smallBridge = [[smX, smZ]];
 
   // 6 kho tròn mái nón bên kia sông (x +80…+120, z +50…+80)
   for (const [x, z] of [[86, 56], [96, 58], [106, 55], [90, 68], [102, 72], [112, 65]]) {

@@ -1,9 +1,11 @@
-// Khu 4 — Chợ lều dày đặc (x -110…+60, z -40…+40), đường chính, người đi chợ và đoàn voi chở hàng.
-// Biển lều/sạp chiếm diện tích lớn giữa ảnh: 420+ lều da chóp nón, sạp mái che vải đỏ/kem/nâu
-// kèm hàng hóa (bao, thùng, chum), ngõ đất ngoằn ngoèo, cờ đỏ & đèn lồng dọc đường chính,
-// khói bếp, đám đông đi lại (động) và 3 đoàn voi ma mút chở hàng (động).
+// Khu 4 — Chợ lều có trật tự theo đồ thị mạng đường (src/orcCapital.js buildRoadGraph):
+// - Quảng trường chợ trung tâm (bán kính 12) để trống ở giữa, sạp hàng xếp quanh mép quay mặt vào trong.
+// - Sạp lớn mái đỏ/kem xếp đều hai bên đường chính (rộng 6) và đường nhánh (rộng 4), mặt quay ra đường.
+// - Lều nhỏ mái da xếp thành dãy dọc mép ngõ chợ (rộng 2) và lấp gọn trong các ô phố.
+// - Bất biến nghiêm ngặt: KHÔNG đè lên đường (roadGap >= r + 0.35), KHÔNG chồng lên nhau (free).
+// - Người đi chợ và đoàn voi chở hàng chạy đúng theo tuyến đường đồ thị, đi bên phải.
 import { part, merge } from '../models.js';
-import { box, cyl, cone, ball, C, yawOf, alongPath } from './common.js';
+import { box, cyl, cone, ball, C, TAU, yawOf, alongPath } from './common.js';
 
 export function models() {
   // Lều da chóp nón có vạt cửa, cột đỉnh, cờ nhỏ và bao/thùng bên cửa
@@ -22,13 +24,11 @@ export function models() {
     ...[-1, 1].flatMap((x) => [-1, 1].map((z) => part(cyl(0.07, 0.07, 2.0, 4), C.timber, { x: x * 1.25, y: 1.0, z: z * 0.8 }))),
     part(box(2.5, 0.65, 0.9), C.timber, { y: 0.4, z: 0.5 }),
     part(box(2.9, 0.14, 2.2), 0xffffff, { y: 2.1, rx: 0.22, tint: 1 }),
-    // Hàng hóa chất đống trên quầy và dưới đất
     part(ball(0.32, 1.4, 0.6, 1), 0xb0783c, { x: -0.6, y: 0.9, z: 0.5 }),
     part(ball(0.28, 1.2, 0.6, 1), 0x6f8a3a, { x: 0.55, y: 0.88, z: 0.5 }),
     part(cyl(0.26, 0.22, 0.55, 7), 0x8a5836, { x: 0, y: 0.98, z: 0.45 }),
     part(cyl(0.24, 0.2, 0.55, 6), 0x5c3c22, { x: 1.45, y: 0.28, z: 0.8 }),
     part(box(0.55, 0.5, 0.55), 0x7c5634, { x: -1.45, y: 0.25, z: 0.75 }),
-    // Đèn lồng đỏ treo góc mái
     part(ball(0.18, 1, 1.2, 1), 0xff7a2a, { x: 1.15, y: 1.72, z: 1.25, glow: 1 }),
   ]);
 
@@ -51,91 +51,160 @@ export function models() {
 }
 
 export function place(ctx) {
-  const { roads, routes, rnd, cx, cz, smokes } = ctx;
-  const main = roads.main;
-  const awnings = [0xa8281c, 0xc8a066, 0x8e4a2c, 0xb85a2a, 0xd8c090, 0x9c3224];
+  const { roadGraph, rnd, cx, cz, smokes, roadGap } = ctx;
+  const { nodes, edges, main, routes, plaza } = roadGraph;
+  const awningsMain = [0xa8281c, 0x9c281e, 0xb83824, 0x8e2418];
+  const awningsLane = [0xc8a066, 0xb85a2a, 0xd8c090, 0x8e4a2c, 0xa8281c];
   const tentHides = [0x9a6a44, 0x7c5a3a, 0xa87c4c, 0x8e4a2c, 0xb88c58];
 
-  // Các ngõ đất ngoằn ngoèo phụ xuyên chợ để tạo nhịp phố
-  const lanes = [
-    ...routes,
-    [[-95, -20], [-55, -12], [-20, -18], [18, -8], [48, -14]],
-    [[-90, 18], [-48, 22], [-12, 14], [25, 22], [50, 18]],
-  ];
-
-  // Rải 780 lều/sạp dày đặc lấp kín khoảng trống giữa đại doanh – đấu trường – chợ – sảnh yến – chân gò pháo đài
-  for (let k = 0, n = 0; k < 26000 && n < 780; k++) {
-    const x = -120 + rnd() * 204;
-    const z = -98 + rnd() * 150;
-    const r = 1.65;
-    if (!ctx.ok(x, z, r)) continue;
+  const tryPlace = (type, x, z, yaw, s, color, r) => {
+    if (!ctx.dry(x, z)) return false;
+    if (roadGap(x, z) < r + 0.35) return false;
+    if (!ctx.free(x, z, r)) return false;
     ctx.reserve(x, z, r, 'market');
-    n++;
+    ctx.put(type, x, z, yaw, s, color);
+    return true;
+  };
 
-    let best = 1e9, tx = 0, tz = 0;
-    for (const p of lanes) {
-      for (let q = 1; q < p.length; q++) {
-        const [ax, az] = p[q - 1], [bx2, bz2] = p[q];
-        const vx = bx2 - ax, vz = bz2 - az, L2 = vx * vx + vz * vz || 1;
-        const t = Math.max(0, Math.min(1, ((x - ax) * vx + (z - az) * vz) / L2));
-        const qx = ax + vx * t, qz = az + vz * t, dd = Math.hypot(x - qx, z - qz);
-        if (dd < best) (best = dd), (tx = qx), (tz = qz);
+  // 1. Sạp hàng xếp đều quanh mép quảng trường trung tâm (r = 12 + 2.2), quay mặt vào trong
+  const plazaRingR = plaza.radius + 2.4;
+  for (let i = 0; i < 24; i++) {
+    const a = (i / 24) * TAU;
+    const x = plaza.center[0] + Math.cos(a) * plazaRingR;
+    const z = plaza.center[1] + Math.sin(a) * plazaRingR;
+    tryPlace('stall', x, z, ctx.face(x, z, ...plaza.center), 1.15, awningsMain[i % awningsMain.length], 1.75);
+  }
+
+  // 2. Xếp dãy sạp/nhà lớn dọc hai bên đường chính (main) và đường nhánh (branch), mặt quay thẳng ra đường
+  for (const e of edges) {
+    if (e.kind === 'bridge' || e.kind === 'lane') continue;
+    const a = nodes[e.a], b = nodes[e.b];
+    const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    if (len < 6) continue;
+    const ux = (b[0] - a[0]) / len, uz = (b[1] - a[1]) / len;
+    const nx = -uz, nz = ux;
+    const isMain = e.kind === 'main';
+    const r = isMain ? 1.8 : 1.65;
+    const step = isMain ? 5.2 : 4.8;
+    const off = e.width * 0.5 + r + 0.7;
+    for (let t = 3.2; t <= len - 3.2; t += step) {
+      const px = a[0] + ux * t, pz = a[1] + uz * t;
+      for (const s of [-1, 1]) {
+        const x = px + nx * off * s, z = pz + nz * off * s;
+        tryPlace(
+          'stall',
+          x,
+          z,
+          ctx.face(x, z, px, pz),
+          isMain ? 1.2 + rnd() * 0.15 : 1.05 + rnd() * 0.18,
+          isMain ? awningsMain[Math.floor(rnd() * awningsMain.length)] : awningsLane[Math.floor(rnd() * awningsLane.length)],
+          r,
+        );
       }
     }
-    // Xen kẽ đa dạng giữa sạp mái ngang và lều da chóp nón lớn nhỏ
-    const near = best < 8.5 || rnd() < 0.42;
-    ctx.put(
-      near ? 'stall' : 'tent',
-      x,
-      z,
-      ctx.face(x, z, tx, tz),
-      1.05 + rnd() * 0.55,
-      near ? awnings[Math.floor(rnd() * awnings.length)] : tentHides[Math.floor(rnd() * tentHides.length)],
-    );
   }
-  ctx.zones.market = [[-25, 0]];
 
-  // Cờ đỏ + đèn lồng dọc hai bên đường chính từ cầu gỗ xuyên chợ lên đấu trường
+  // 3. Xếp dãy lều nhỏ dọc mép các ngõ chợ (lane), mặt quay thẳng ra ngõ
+  for (const e of edges) {
+    if (e.kind !== 'lane') continue;
+    const a = nodes[e.a], b = nodes[e.b];
+    const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    if (len < 5) continue;
+    const ux = (b[0] - a[0]) / len, uz = (b[1] - a[1]) / len;
+    const nx = -uz, nz = ux;
+    const r = 1.5;
+    const off = e.width * 0.5 + r + 0.55;
+    for (let t = 2.6; t <= len - 2.6; t += 4.2) {
+      const px = a[0] + ux * t, pz = a[1] + uz * t;
+      for (const s of [-1, 1]) {
+        const x = px + nx * off * s, z = pz + nz * off * s;
+        const isStall = rnd() < 0.35;
+        tryPlace(
+          isStall ? 'stall' : 'tent',
+          x,
+          z,
+          ctx.face(x, z, px, pz),
+          0.95 + rnd() * 0.25,
+          isStall ? awningsLane[Math.floor(rnd() * awningsLane.length)] : tentHides[Math.floor(rnd() * tentHides.length)],
+          r,
+        );
+      }
+    }
+  }
+
+  // 4. Lấp gọn phần lõi bên trong các ô phố chợ (lưới trật tự, KHÔNG bao giờ đè đường hay chồng nhau)
+  for (let gx = -92; gx <= 56; gx += 4.4) {
+    for (let gz = -42; gz <= 42; gz += 4.4) {
+      const x = gx + (rnd() - 0.5) * 0.5;
+      const z = gz + (rnd() - 0.5) * 0.5;
+      if (Math.hypot(x, z) < plaza.radius + 3.2) continue;
+      const r = 1.5;
+      const isStall = rnd() < 0.32;
+      // quay mặt về cạnh ngõ/đường gần nhất
+      let best = 1e9, tx = 0, tz = 0;
+      for (const e of edges) {
+        if (e.kind === 'bridge') continue;
+        const a = nodes[e.a], b = nodes[e.b];
+        const vx = b[0] - a[0], vz = b[1] - a[1], L2 = vx * vx + vz * vz || 1;
+        const tt = Math.max(0, Math.min(1, ((x - a[0]) * vx + (z - a[1]) * vz) / L2));
+        const qx = a[0] + vx * tt, qz = a[1] + vz * tt, dd = Math.hypot(x - qx, z - qz);
+        if (dd < best) (best = dd), (tx = qx), (tz = qz);
+      }
+      tryPlace(
+        isStall ? 'stall' : 'tent',
+        x,
+        z,
+        ctx.face(x, z, tx, tz),
+        0.92 + rnd() * 0.32,
+        isStall ? awningsLane[Math.floor(rnd() * awningsLane.length)] : tentHides[Math.floor(rnd() * tentHides.length)],
+        r,
+      );
+    }
+  }
+  ctx.zones.market = [[0, 0]];
+
+  // 5. Cờ đỏ + đèn lồng dọc hai bên đường chính (không đứng lên mặt đường)
   for (let q = 1; q < main.length; q++) {
     const [ax, az] = main[q - 1], [bx2, bz2] = main[q];
     const len = Math.hypot(bx2 - ax, bz2 - az);
-    for (let t = 8; t < len; t += 14) {
-      const ux = (bx2 - ax) / len, uz = (bz2 - az) / len;
+    const ux = (bx2 - ax) / (len || 1), uz = (bz2 - az) / (len || 1);
+    for (let t = 8; t < len - 4; t += 15) {
       for (const s of [-1, 1]) {
-        const x = ax + ux * t - uz * 3.1 * s, z = az + uz * t + ux * 3.1 * s;
-        if (ctx.dry(x, z) && ctx.free(x, z, 0.35)) ctx.put('banner', x, z, yawOf(ux, uz), 1);
+        const x = ax + ux * t - uz * 3.4 * s, z = az + uz * t + ux * 3.4 * s;
+        if (ctx.dry(x, z) && roadGap(x, z) >= 0.25 && ctx.free(x, z, 0.35)) {
+          ctx.put('banner', x, z, yawOf(ux, uz), 1);
+        }
       }
     }
   }
 
-  // Khói bếp nhẹ bốc lên ở 4 điểm trong chợ
-  for (const [kx, kz] of [[-62, -16], [-28, 12], [12, -18], [32, 14]]) {
+  // Khói bếp nhẹ bốc lên từ 4 cụm trong ô phố chợ
+  for (const [kx, kz] of [[-52, -16], [-28, 18], [18, -18], [26, 20]]) {
     smokes.push({ x: cx + kx, z: cz + kz, y: ctx.H(kx, kz) + 3.8, c: 0xd0d4d8 });
   }
 
-  // 3 đoàn voi ma mút chở hàng (tổng 14 con) đi tới lui trên đường chính
+  // 6. 3 đoàn voi ma mút chở hàng đi tới lui dọc ĐƯỜNG CHÍNH (đi sát lề phải)
   const caravanPath = main.map(([x, z]) => [cx + x, cz + z]);
   const caravanLine = [...caravanPath, ...caravanPath.slice(0, -1).reverse()];
   ctx.extras.caravanPath = caravanPath;
   const convoys = [
-    { start: 0.02, count: 5, gap: 0.028, speed: 0.0042 },
-    { start: 0.38, count: 5, gap: 0.028, speed: 0.0038 },
-    { start: 0.72, count: 4, gap: 0.028, speed: 0.0045 },
+    { start: 0.04, count: 5, gap: 0.028, speed: 0.0040 },
+    { start: 0.40, count: 5, gap: 0.028, speed: 0.0036 },
+    { start: 0.74, count: 4, gap: 0.028, speed: 0.0042 },
   ];
   const totalMammoths = convoys.reduce((a, c) => a + c.count, 0);
 
-  // 160 người đi chợ nhỏ di chuyển dọc đường chính và 2 ngõ ngang
-  const walkerPaths = [
-    caravanLine,
-    [[-95, -20], [-55, -12], [-20, -18], [18, -8], [48, -14], [18, -8], [-20, -18], [-55, -12]].map(([x, z]) => [cx + x, cz + z]),
-    [[-90, 18], [-48, 22], [-12, 14], [25, 22], [50, 18], [25, 22], [-12, 14], [-48, 22]].map(([x, z]) => [cx + x, cz + z]),
-  ];
+  // 7. 160 người đi chợ đi ĐÚNG theo các tuyến đồ thị đường (lệch về làn phải của hướng đi)
+  const walkerRoutes = routes.map((r) => {
+    const fwd = r.map(([x, z]) => [cx + x, cz + z]);
+    return [...fwd, ...fwd.slice(0, -1).reverse()];
+  });
   const walkers = Array.from({ length: 160 }, (_, i) => ({
-    pi: i % walkerPaths.length,
+    pi: i % walkerRoutes.length,
     off: rnd(),
-    spd: 0.006 + rnd() * 0.009,
-    side: (rnd() - 0.5) * 3.6,
-    phase: rnd() * 6.28,
+    spd: 0.006 + rnd() * 0.008,
+    lane: 0.7 + rnd() * 0.9, // đi bên phải theo chiều di chuyển
+    phase: rnd() * TAU,
   }));
 
   return [
@@ -148,7 +217,10 @@ export function place(ctx) {
         for (const cv of convoys) {
           for (let i = 0; i < cv.count; i++) {
             const [mx, mz, my] = alongPath(caravanLine, cv.start + time * cv.speed + i * cv.gap);
-            dummy.position.set(mx, ctx.worldH(mx, mz) - 0.05, mz);
+            // Đi lệch nhẹ về bên phải lòng đường chính
+            const rx = Math.cos(my) * 1.1, rz = -Math.sin(my) * 1.1;
+            const px = mx + rx, pz = mz + rz;
+            dummy.position.set(px, ctx.worldH(px, pz) - 0.05, pz);
             dummy.rotation.set(0, my, 0);
             dummy.scale.setScalar(1);
             dummy.updateMatrix();
@@ -164,9 +236,8 @@ export function place(ctx) {
       color: 0x8a5838,
       update(time, dummy, mesh) {
         walkers.forEach((w, i) => {
-          const [wx, wz, wy] = alongPath(walkerPaths[w.pi], w.off + time * w.spd);
-          const nx = Math.cos(wy) * w.side, nz = -Math.sin(wy) * w.side;
-          const px = wx + nx, pz = wz + nz;
+          const [wx, wz, wy] = alongPath(walkerRoutes[w.pi], w.off + time * w.spd);
+          const px = wx + Math.cos(wy) * w.lane, pz = wz - Math.sin(wy) * w.lane;
           const bob = Math.abs(Math.sin(time * 5.2 + w.phase)) * 0.08;
           dummy.position.set(px, ctx.worldH(px, pz) + bob, pz);
           dummy.rotation.set(0, wy, 0);

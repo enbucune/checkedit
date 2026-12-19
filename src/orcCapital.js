@@ -1,10 +1,11 @@
 // Kinh đô Orc 石州 (vùng 7 石原): bộ điều phối ghép các khu trong src/orc/.
-// Tìm tâm kinh đô, tạo ctx dùng chung, gọi lần lượt các khu, dựng InstancedMesh và chạy phần động.
+// Tìm tâm kinh đô, dựng đồ thị mạng đường có thứ bậc (chính / nhánh / ngõ chợ / cầu),
+// tạo ctx dùng chung, gọi lần lượt các khu, dựng InstancedMesh, dải đường bám địa hình và phần động.
 // Tọa độ cục bộ tính từ tâm kinh đô, -z là hướng bắc, +x là hướng đông.
 import * as THREE from 'three';
 import { heightAt, masksAt, world, srcToWorld } from './world.js';
 import { layout, distance } from './atlas.js';
-import { instancedMaterial } from './models.js';
+import { instancedMaterial, merge } from './models.js';
 import { VIEW_DIST, ANIM_DIST, yawOf, orcRiverX } from './orc/common.js';
 import * as fortress from './orc/fortress.js';
 import * as barracks from './orc/barracks.js';
@@ -38,30 +39,119 @@ function orcSite() {
   return null;
 }
 
-// Mạng đường đất chính theo quy hoạch mới:
-// trục chính từ cầu gỗ (+55, +55) xuyên chợ lên cổng nam đấu trường (0, -55),
-// cộng nhánh lên pháo đài chúa, nhánh sang đại doanh và nhánh xuống khu rèn.
-function buildRoads(riverX) {
-  const brX = riverX(55);
-  const main = [
-    [brX + 24, 55],
-    [brX, 55],
-    [22, 32],
-    [2, 0],
-    [-4, -32],
-    [0, -55],
+// Dựng mạng đường có thứ bậc (đồ thị nút–cạnh):
+// - main (rộng 6): cầu gỗ có mái (tây) → quảng trường → cổng nam đấu trường
+// - branch (rộng 4): quảng trường → pháo đài / đại doanh / khu lò rèn / sảnh yến → cầu nhỏ → suối nóng & vòng đá; bờ đông cầu gỗ → kho tròn & ruộng
+// - lane (rộng 2): lưới ngõ hơi cong chia chợ thành các ô phố quanh quảng trường trung tâm (bán kính 12)
+function buildRoadGraph(riverMid) {
+  const rv55 = riverMid(55);
+  const brX = rv55.mid ?? orcRiverX(55);
+  const brHalf = Math.max(10, Math.ceil(((rv55.half ?? 7) + 4) / 4) * 4);
+  const rv12 = riverMid(12);
+  const smX = rv12.mid ?? orcRiverX(12);
+  const smHalf = Math.max(7, (rv12.half ?? 5.5) + 2.5);
+
+  const nodes = {
+    plaza: [0, 0],
+    plazaSouth: [14, 18],
+    plazaNorth: [-2, -26],
+    arenaGate: [0, -49],
+    bridgeWest: [brX - brHalf, 55],
+    bridgeEast: [brX + brHalf, 55],
+    farms: [98, 66],
+    fields: [128, 92],
+    fortMid1: [30, -20],
+    fortMid2: [64, -36],
+    fortressFoot: [95, -52],
+    barMid1: [-24, -24],
+    barMid2: [-46, -50],
+    barracksGate: [-62, -75],
+    forgeMid: [-36, 26],
+    forgeYard: [-74, 52],
+    feastHall: [46, -5],
+    smallBridgeW: [smX - smHalf, 12],
+    smallBridgeE: [smX + smHalf, 12],
+    springs: [122, 24],
+    stonesMid: [108, -8],
+    stones: [134, -22],
+    // Nút ngõ chợ hơi cong chia ô phố quanh quảng trường
+    nw1: [-36, -12], nw2: [-68, -10],
+    w1: [-36, 12], w2: [-68, 14],
+    sw1: [-22, 32],
+    n1: [-34, -32], n2: [24, -34],
+    s1: [0, 34], s2: [24, 34],
+    e1: [28, -4], e2: [32, 16],
+  };
+
+  const edges = [
+    // Đường chính (main, rộng 6)
+    { a: 'bridgeWest', b: 'plazaSouth', width: 6, kind: 'main' },
+    { a: 'plazaSouth', b: 'plaza', width: 6, kind: 'main' },
+    { a: 'plaza', b: 'plazaNorth', width: 6, kind: 'main' },
+    { a: 'plazaNorth', b: 'arenaGate', width: 6, kind: 'main' },
+    { a: 'bridgeWest', b: 'bridgeEast', width: 5.2, kind: 'bridge' },
+
+    // Đường nhánh lớn (branch, rộng 4)
+    { a: 'bridgeEast', b: 'farms', width: 4, kind: 'branch' },
+    { a: 'farms', b: 'fields', width: 3.6, kind: 'branch' },
+    { a: 'plaza', b: 'fortMid1', width: 4, kind: 'branch' },
+    { a: 'fortMid1', b: 'fortMid2', width: 4, kind: 'branch' },
+    { a: 'fortMid2', b: 'fortressFoot', width: 4, kind: 'branch' },
+    { a: 'plaza', b: 'barMid1', width: 4, kind: 'branch' },
+    { a: 'barMid1', b: 'barMid2', width: 4, kind: 'branch' },
+    { a: 'barMid2', b: 'barracksGate', width: 4, kind: 'branch' },
+    { a: 'plaza', b: 'forgeMid', width: 4, kind: 'branch' },
+    { a: 'forgeMid', b: 'forgeYard', width: 4, kind: 'branch' },
+    { a: 'plaza', b: 'e1', width: 4, kind: 'branch' },
+    { a: 'e1', b: 'feastHall', width: 4, kind: 'branch' },
+    { a: 'feastHall', b: 'smallBridgeW', width: 3.6, kind: 'branch' },
+    { a: 'smallBridgeW', b: 'smallBridgeE', width: 3.4, kind: 'bridge' },
+    { a: 'smallBridgeE', b: 'springs', width: 3.6, kind: 'branch' },
+    { a: 'smallBridgeE', b: 'stonesMid', width: 3.4, kind: 'branch' },
+    { a: 'stonesMid', b: 'stones', width: 3.4, kind: 'branch' },
+
+    // Ngõ chợ (lane, rộng 2) — chia chợ thành các ô phố có trật tự quanh quảng trường
+    { a: 'plaza', b: 'nw1', width: 2.2, kind: 'lane' },
+    { a: 'nw1', b: 'nw2', width: 2.2, kind: 'lane' },
+    { a: 'nw1', b: 'w1', width: 2.2, kind: 'lane' },
+    { a: 'nw2', b: 'w2', width: 2.2, kind: 'lane' },
+    { a: 'w1', b: 'w2', width: 2.2, kind: 'lane' },
+    { a: 'w1', b: 'forgeMid', width: 2.2, kind: 'lane' },
+    { a: 'nw1', b: 'n1', width: 2.2, kind: 'lane' },
+    { a: 'n1', b: 'barMid1', width: 2.2, kind: 'lane' },
+    { a: 'n1', b: 'plazaNorth', width: 2.2, kind: 'lane' },
+    { a: 'plazaNorth', b: 'n2', width: 2.2, kind: 'lane' },
+    { a: 'n2', b: 'fortMid1', width: 2.2, kind: 'lane' },
+    { a: 'plazaSouth', b: 's1', width: 2.2, kind: 'lane' },
+    { a: 's1', b: 'sw1', width: 2.2, kind: 'lane' },
+    { a: 'sw1', b: 'forgeMid', width: 2.2, kind: 'lane' },
+    { a: 'plazaSouth', b: 's2', width: 2.2, kind: 'lane' },
+    { a: 's2', b: 'e2', width: 2.2, kind: 'lane' },
+    { a: 'e2', b: 'e1', width: 2.2, kind: 'lane' },
   ];
+
+  // Các tuyến đường chính/phụ dạng mảng điểm để tương thích với API cũ
+  const main = ['bridgeEast', 'bridgeWest', 'plazaSouth', 'plaza', 'plazaNorth', 'arenaGate'].map((id) => nodes[id]);
   const routes = [
     main,
-    [[-4, -32], [45, -45], [96, -74]], // nhánh lên pháo đài đông bắc
-    [[-4, -32], [-35, -52], [-62, -75]], // nhánh sang cổng ngà đại doanh
-    [[2, 0], [-45, 22], [-80, 48]], // nhánh xuống khu lò rèn tây nam
-    [[22, 32], [58, -5]], // nhánh vào sảnh yến đỏ
+    ['plaza', 'fortMid1', 'fortMid2', 'fortressFoot'].map((id) => nodes[id]),
+    ['plaza', 'barMid1', 'barMid2', 'barracksGate'].map((id) => nodes[id]),
+    ['plaza', 'forgeMid', 'forgeYard'].map((id) => nodes[id]),
+    ['plaza', 'e1', 'feastHall', 'smallBridgeW', 'smallBridgeE', 'springs'].map((id) => nodes[id]),
   ];
-  return { main, routes };
+
+  return {
+    nodes,
+    edges,
+    main,
+    routes,
+    plaza: { center: [0, 0], radius: 12 },
+    bridge: { x: brX, z: 55, half: brHalf },
+    smallBridge: { x: smX, z: 12, half: smHalf },
+  };
 }
 
-/** Bố trí thuần (không tạo mesh) để kiểm thử: trả về danh sách vật tĩnh, vùng và phần động. */
+/** Bố trí thuần (không tạo mesh) để kiểm thử: trả về danh sách vật tĩnh, vùng, đồ thị đường và phần động. */
 export function layoutOrcCapital(realm) {
   const site = orcSite();
   if (!site) return null;
@@ -72,19 +162,33 @@ export function layoutOrcCapital(realm) {
   const smokes = [];
   const steams = [];
   const extras = {};
-  const roads = buildRoads(orcRiverX);
-  const { routes } = roads;
 
   const H = (x, z) => heightAt(cx + x, cz + z);
   const worldH = (wx, wz) => heightAt(wx, wz);
   const dry = (x, z) => H(x, z) > 0.45 && masksAt(cx + x, cz + z).river < 0.12;
+  // Tìm tâm x và nửa bề rộng nhánh sông tại độ sâu z (nếu mask sông trống trong test phẳng thì trả về ORC_RIVER)
+  const riverMid = (z) => {
+    const guess = orcRiverX(z);
+    let a = null, b = null;
+    for (let x = guess - 20; x <= guess + 20; x += 0.5) {
+      const wet = !dry(x, z);
+      if (wet && a === null) a = x;
+      if (wet) b = x;
+      else if (a !== null && x - b > 3) break;
+    }
+    return a === null ? { mid: guess, half: 6 } : { mid: (a + b) / 2, half: (b - a) / 2 };
+  };
+
+  const roadGraph = buildRoadGraph(riverMid);
+  const { nodes, edges, routes, plaza } = roadGraph;
+
+  // Khoảng cách rảnh tới mép ngoài đoạn đường gần nhất (âm nếu nằm trên đường)
   const roadGap = (x, z) => {
-    let d = 1e9;
-    routes.forEach((p, j) => {
-      for (let q = 1; q < p.length; q++) {
-        d = Math.min(d, distance(x, z, p[q - 1], p[q]) - (j === 0 ? 2.4 : 1.3));
-      }
-    });
+    let d = Math.hypot(x - plaza.center[0], z - plaza.center[1]) - plaza.radius;
+    for (const e of edges) {
+      if (e.kind === 'bridge') continue;
+      d = Math.min(d, distance(x, z, nodes[e.a], nodes[e.b]) - e.width * 0.5);
+    }
     return d;
   };
   const free = (x, z, r) => blocked.every((b) => Math.hypot(x - b.x, z - b.z) > r + b.r);
@@ -107,26 +211,14 @@ export function layoutOrcCapital(realm) {
     if (zone) (zones[zone] ||= []).push([x, z]);
   };
   const face = (x, z, tx, tz) => yawOf(tx - x, tz - z);
-  // Tìm tâm x và nửa bề rộng nhánh sông tại độ sâu z (nếu mask sông trống trong test phẳng thì trả về ORC_RIVER)
-  const riverMid = (z) => {
-    const guess = orcRiverX(z);
-    let a = null, b = null;
-    for (let x = guess - 20; x <= guess + 20; x += 0.5) {
-      const wet = !dry(x, z);
-      if (wet && a === null) a = x;
-      if (wet) b = x;
-      else if (a !== null && x - b > 3) break;
-    }
-    return a === null ? { mid: guess, half: 6 } : { mid: (a + b) / 2, half: (b - a) / 2 };
-  };
   const rnd = (() => {
     let s = 7177;
     return () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646;
   })();
 
   const ctx = {
-    cx, cz, realm, H, worldH, dry, free, ok, spot, foot, put, reserve, face, rnd,
-    riverMid, riverX: orcRiverX, roads, routes, smokes, steams, zones, extras,
+    cx, cz, realm, H, worldH, dry, free, ok, spot, foot, put, reserve, face, rnd, roadGap,
+    riverMid, riverX: orcRiverX, roads: roadGraph, roadGraph, routes, smokes, steams, zones, extras,
   };
 
   // Gọi lần lượt từng khu, gom các đối tượng động trả về
@@ -144,11 +236,94 @@ export function layoutOrcCapital(realm) {
     zones,
     smokes,
     steams,
+    roadGraph,
     railPts: extras.railPts ?? [],
     caravanPath: extras.caravanPath ?? [],
     wheel: extras.wheel ?? null,
     dynamics,
   };
+}
+
+// Dựng dải đường đất nện bám địa hình (có viền sẫm hai bên) + quảng trường trung tâm trống
+function buildRoadMesh(plan) {
+  const [cx, cz] = plan.center;
+  const { nodes, edges, plaza } = plan.roadGraph;
+  const parts = [];
+  const makeStrip = (a, b, w, yOff, col) => {
+    const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    const steps = Math.max(2, Math.ceil(len / 4));
+    const nx = -(b[1] - a[1]) / (len || 1);
+    const nz = (b[0] - a[0]) / (len || 1);
+    const verts = [];
+    const indices = [];
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps;
+      const x = a[0] + (b[0] - a[0]) * t;
+      const z = a[1] + (b[1] - a[1]) * t;
+      const lx = x - nx * (w * 0.5), lz = z - nz * (w * 0.5);
+      const rx = x + nx * (w * 0.5), rz = z + nz * (w * 0.5);
+      const ly = heightAt(cx + lx, cz + lz) + yOff;
+      const ry = heightAt(cx + rx, cz + rz) + yOff;
+      verts.push(cx + lx, ly, cz + lz, cx + rx, ry, cz + rz);
+      if (i > 0) {
+        const k = i * 2;
+        indices.push(k - 2, k, k - 1, k - 1, k, k + 1);
+      }
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
+    geo.setIndex(indices);
+    geo.computeVertexNormals();
+    const colors = new Float32Array(verts.length);
+    const c = new THREE.Color(col);
+    for (let i = 0; i < verts.length; i += 3) {
+      colors[i] = c.r;
+      colors[i + 1] = c.g;
+      colors[i + 2] = c.b;
+    }
+    geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+    return geo;
+  };
+
+  for (const e of edges) {
+    if (e.kind === 'bridge') continue;
+    const a = nodes[e.a], b = nodes[e.b];
+    // Viền đá tối hai bên mép đường
+    parts.push(makeStrip(a, b, e.width + 0.9, 0.11, 0x5c4a38));
+    // Lòng đường đất nện sáng hơn ở giữa
+    const roadCol = e.kind === 'main' ? 0xc29e70 : e.kind === 'branch' ? 0xb49064 : 0xa58359;
+    parts.push(makeStrip(a, b, e.width, 0.16, roadCol));
+  }
+
+  // Quảng trường chợ trung tâm hình tròn lát đất sáng + viền đá
+  const disc = (r, yOff, col) => {
+    const geo = new THREE.CircleGeometry(r, 24).rotateX(-Math.PI / 2);
+    const pos = geo.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      const lx = pos.getX(i) + plaza.center[0];
+      const lz = pos.getZ(i) + plaza.center[1];
+      pos.setXYZ(i, cx + lx, heightAt(cx + lx, cz + lz) + yOff, cz + lz);
+    }
+    geo.computeVertexNormals();
+    const colors = new Float32Array(pos.count * 3);
+    const c = new THREE.Color(col);
+    for (let i = 0; i < pos.count; i++) {
+      colors[i * 3] = c.r;
+      colors[i * 3 + 1] = c.g;
+      colors[i * 3 + 2] = c.b;
+    }
+    geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+    return geo;
+  };
+  parts.push(disc(plaza.radius + 0.8, 0.12, 0x5c4a38));
+  parts.push(disc(plaza.radius, 0.17, 0xc8a678));
+
+  const mesh = new THREE.Mesh(
+    merge(parts),
+    new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }),
+  );
+  mesh.name = 'orcRoads';
+  return mesh;
 }
 
 export function createOrcCapital(realm, _ctx = {}) {
@@ -160,6 +335,9 @@ export function createOrcCapital(realm, _ctx = {}) {
   const mat = instancedMaterial({ build: true });
   const dummy = new THREE.Object3D();
   const color = new THREE.Color();
+
+  // Dựng dải đường bám địa hình từ đồ thị đường
+  group.add(buildRoadMesh(plan));
 
   // Dựng InstancedMesh theo loại vật tĩnh
   const byType = {};
@@ -179,7 +357,6 @@ export function createOrcCapital(realm, _ctx = {}) {
   }
 
   // Phần động chung: khói lò, khói bếp, khói núi lửa và hơi suối nóng dùng billboard mềm bán trong suốt
-  // (thay khối cầu đặc hình ky bowling ở bản cũ)
   const puffsPer = 10;
   const sources = [...plan.smokes, ...plan.steams];
   const puffCount = Math.max(1, sources.length * puffsPer);
@@ -235,7 +412,7 @@ export function createOrcCapital(realm, _ctx = {}) {
   puffs.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   group.add(puffs);
 
-  // Phần động do từng khu đăng ký (bánh xe nước, xe quặng, đoàn voi…)
+  // Phần động do từng khu đăng ký (bánh xe nước, xe quặng, đoàn voi, người đi chợ…)
   const dynMeshes = plan.dynamics.map((d) => {
     const mesh = new THREE.InstancedMesh(geos[d.type], mat, d.count);
     for (let i = 0; i < d.count; i++) mesh.setColorAt(i, color.set(d.color ?? 0xffffff));
@@ -274,7 +451,6 @@ export function createOrcCapital(realm, _ctx = {}) {
         dummy.scale.setScalar(baseScale * (0.55 + t * expand));
         dummy.updateMatrix();
         puffs.setMatrixAt(idx, dummy.matrix);
-        // Mờ dần vào lúc sinh và tan dần khi bay cao
         const fadeIn = Math.min(1, t / 0.12);
         const fadeOut = Math.pow(Math.max(0, 1 - t), thick ? 1.25 : 1.45);
         const peak = volcano ? 0.58 : thick ? 0.72 : dark ? 0.48 : steam ? 0.28 : 0.32;
