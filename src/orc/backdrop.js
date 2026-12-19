@@ -44,8 +44,8 @@ export function place(ctx) {
     (zones.waterfall ||= []).push([x, toe]);
   }
 
-  // 2. Lớp MESH ĐÁ bazan/đá phiến ốp kín mặt vách bắc, vách gò pháo đài và vách bậc mỏ tây
-  //    (giữ ngoài plan.statics để không vượt ngân sách 30 loại mesh tĩnh, dựng thành 1 InstancedMesh riêng)
+  // 2. Lớp MESH ĐÁ bazan/đá phiến nhỏ (1–4 đơn vị thế giới) xếp lớp sát mặt vách đứng
+  //    (vì root.scale = ORC_SCALE = 0.75 và rockGeo cao ~0.99, nên sy ∈ [1.5, 4.9] → cao thế giới ~1.1–3.6 đơn vị)
   const rockCols = [0x3d3833, 0x46403a, 0x4f4841, 0x5a5148, 0x423d37];
   const cliffRocks = [];
   const pushRock = (x, y, z, sx, sy, sz, yaw) => {
@@ -61,73 +61,55 @@ export function place(ctx) {
     });
   };
 
-  // 2a. Vách đá bắc (x -200…+210): 2–3 tầng đá bazan xếp dọc mặt dốc, chừa khe cho 4 thác nước
-  for (let x = -196; x <= 208; x += 8.5) {
+  // 2a. Vách đá bắc (x -200…+210): 4 tầng đá bazan nhỏ bám sát mặt dốc, chừa khe cho 4 thác nước
+  for (let x = -196; x <= 208; x += 6.5) {
     if (wfXs.some((wx) => Math.abs(x - wx) < 5.5)) continue;
     const toe = orcCliffZ(x);
-    const yBot = ctx.H(x, toe + 1);
-    const yTop = ctx.H(x, toe - 11);
-    const h = Math.max(10, yTop - yBot);
-    // Tầng dưới gần chân vách
-    pushRock(
-      x + (rnd() - 0.5) * 2.5,
-      yBot + h * 0.22,
-      toe - 1.5 - rnd() * 2.2,
-      5.5 + rnd() * 4.5,
-      h * 0.38 + rnd() * 2.0,
-      3.5 + rnd() * 2.8,
-      (rnd() - 0.5) * 0.5,
-    );
-    // Tầng giữa lồi ra tạo gờ đá ngang
-    pushRock(
-      x + (rnd() - 0.5) * 3.0,
-      yBot + h * 0.56,
-      toe - 4.2 - rnd() * 2.2,
-      6.0 + rnd() * 4.8,
-      h * 0.32 + rnd() * 2.2,
-      3.2 + rnd() * 2.6,
-      (rnd() - 0.5) * 0.6,
-    );
-    // Mỏm đá nhô ở mép trên vách
-    if (rnd() < 0.72) {
+    const yBot = ctx.H(x, toe + 0.5);
+    const yTop = ctx.H(x, toe - 10);
+    for (const [frac, zOff] of [[0.18, -1.2], [0.42, -3.2], [0.68, -5.5], [0.9, -7.8]]) {
+      if (frac > 0.8 && rnd() > 0.75) continue;
+      const rx = x + (rnd() - 0.5) * 2.2;
+      const rz = toe + zOff + (rnd() - 0.5) * 0.9;
+      const ry = Math.max(yBot, ctx.H(rx, rz)) - 0.4 + (yTop - yBot) * 0.04;
       pushRock(
-        x + (rnd() - 0.5) * 2.8,
-        yTop - 1.8 - rnd() * 2.0,
-        toe - 7.8 - rnd() * 2.0,
-        4.5 + rnd() * 4.2,
-        4.2 + rnd() * 3.2,
-        3.0 + rnd() * 2.4,
-        rnd() * TAU,
+        rx,
+        ry,
+        rz,
+        2.6 + rnd() * 2.2,
+        1.8 + rnd() * 2.4,
+        1.8 + rnd() * 1.6,
+        (rnd() - 0.5) * 0.55,
       );
     }
   }
 
   // 2b. Vách gò pháo đài đông bắc (155, -112, rx=32, rz=26)
-  for (let i = 0; i < 32; i++) {
-    const a = (i / 32) * TAU;
-    const rx = 155 + Math.cos(a) * 33;
-    const rz = -112 + Math.sin(a) * 27;
-    const yBot = ctx.H(rx + Math.cos(a) * 5, rz + Math.sin(a) * 5);
-    const yTop = ctx.H(155, -112);
-    const h = Math.max(10, yTop - yBot);
-    pushRock(
-      rx,
-      yBot + h * 0.35 + (rnd() - 0.5) * 3,
-      rz,
-      5.2 + rnd() * 3.8,
-      h * 0.55 + rnd() * 3.5,
-      4.0 + rnd() * 2.8,
-      a + (rnd() - 0.5) * 0.4,
-    );
+  for (let i = 0; i < 40; i++) {
+    const a = (i / 40) * TAU;
+    for (const [rMul, hBias] of [[1.02, 0.2], [0.95, 0.6]]) {
+      const rx = 155 + Math.cos(a) * 32 * rMul;
+      const rz = -112 + Math.sin(a) * 26 * rMul;
+      const y = ctx.H(rx, rz) - 0.3 + hBias;
+      pushRock(
+        rx,
+        y,
+        rz,
+        2.4 + rnd() * 2.0,
+        1.9 + rnd() * 2.4,
+        1.9 + rnd() * 1.6,
+        a + (rnd() - 0.5) * 0.4,
+      );
+    }
   }
 
   // 2c. Vách bậc đá xám khu mỏ phía tây (x ≈ -148, -168, -188)
   for (const mx of [-148, -168, -188]) {
-    for (let z = -10; z <= 130; z += 12) {
+    for (let z = -10; z <= 130; z += 9) {
       if (mx === -148 && (Math.abs(z - 15) < 7 || Math.abs(z - 42) < 7)) continue;
       if (mx === -168 && (Math.abs(z - 28) < 7 || Math.abs(z - 72) < 7)) continue;
       const y = ctx.H(mx, z);
-      pushRock(mx - 1.5, y - 0.6, z + (rnd() - 0.5) * 2, 4.2 + rnd() * 2.4, 4.8 + rnd() * 2.2, 6.2 + rnd() * 3.4, (rnd() - 0.5) * 0.25);
+      pushRock(mx - 0.8, y - 0.5, z + (rnd() - 0.5) * 1.8, 2.2 + rnd() * 1.8, 2.0 + rnd() * 2.2, 2.6 + rnd() * 1.8, (rnd() - 0.5) * 0.25);
     }
   }
   extras.cliffRocks = cliffRocks;

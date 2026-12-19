@@ -6,7 +6,7 @@ import { world, srcToWorld } from '../src/world.js';
 import { sculptCities, ORC_CLIFF, orcCliffZ, ORC_RIVER, distance } from '../src/atlas.js';
 import { layoutOrcCapital, orcModels, createOrcCapital } from '../src/orcCapital.js';
 import { ORC_SCALE, ORC_LAYOUT, ORC_COMPACT } from '../src/orc/common.js';
-import { ARENA_TIERS, ARENA_PIT, ARENA_WALL_H } from '../src/orc/arena.js';
+import { ARENA_TIERS, ARENA_PIT, ARENA_OUTER, ARENA_PIT_Y, ARENA_WALL_H, ARENA_GATE_ANGLES } from '../src/orc/arena.js';
 import { UNITS_PER_M, RACE_SCALE, TREE_UNITS, toUnits, auditScale } from '../src/worldScale.js';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
@@ -276,20 +276,34 @@ test('tỉ lệ vòng 24 theo cây chung, đấu trường chuẩn anh-dau-truon
     return { x: d.x * ORC_SCALE, y: d.y * ORC_SCALE, z: d.z * ORC_SCALE };
   };
 
-  // Đấu trường thiết kế 80–90 × 64–72 m, ≥ 10 bậc khán đài, khán giả ≥ 300, sân trống
+  // Đấu trường vòng 25: sân 46×36 ±5%, thấp hơn ngoài 1,0 ±0,2, 12 bậc, đỉnh 15,6 ±1, 7 khe cổng, không vật trong sân và vành 6m
+  const pitW = ARENA_PIT.rx * 2, pitD = ARENA_PIT.rz * 2;
+  assert.ok(Math.abs(pitW - 46) <= 46 * 0.05 && Math.abs(pitD - 36) <= 36 * 0.05, `sân đấu trường sai cỡ: ${pitW}×${pitD}`);
+  assert.ok(Math.abs(ARENA_PIT_Y + 1.0) <= 0.2, `mặt sân phải thấp hơn đất ngoài 1.0 ±0.2: ${ARENA_PIT_Y}`);
+  assert.equal(ARENA_TIERS, 12, 'khán đài phải đúng 12 bậc');
+  assert.ok(Math.abs(ARENA_WALL_H - 15.6) <= 1.0, `đỉnh khán đài phải 15.6 ±1 m thiết kế: ${ARENA_WALL_H}`);
+  assert.equal(ARENA_GATE_ANGLES.length, 7, 'phải có đúng 7 khe cổng');
+  for (const ang of [35, -35, 75, -75, 120, -120, 180]) {
+    assert.ok(ARENA_GATE_ANGLES.some((g) => Math.abs(g - ang) <= 3), `thiếu khe cổng góc ${ang}°`);
+  }
   const arenaD = designDim('arena');
-  assert.ok(arenaD.x >= 80 && arenaD.x <= 90 && arenaD.z >= 64 && arenaD.z <= 72, `đấu trường thiết kế sai cỡ: ${arenaD.x.toFixed(1)}×${arenaD.z.toFixed(1)}`);
-  assert.ok(ARENA_TIERS >= 10, `khán đài phải >= 10 bậc: ${ARENA_TIERS}`);
-  const spectators = plan.statics.filter((s) => s.type === 'spectator');
-  assert.ok(spectators.length >= 300, `khán giả đấu trường phải >= 300: ${spectators.length}`);
+  const outerW = ARENA_OUTER.rx * 2, outerD = ARENA_OUTER.rz * 2;
+  assert.ok(outerW >= 80 && outerW <= 90 && outerD >= 64 && outerD <= 72, `vành trên khán đài sai cỡ: ${outerW}×${outerD}`);
   const [cx, cz] = plan.center;
   const C = plan.compact;
-  const inPit = plan.statics.filter((s) => {
-    if (s.type === 'arena' || s.type === 'spectator') return false;
+  const inRing = plan.statics.filter((s) => {
+    if (s.type === 'arena') return false;
     const dx = s.x - cx, dz = (s.z - cz) - (-40 * C);
-    return (dx / (ARENA_PIT.rx - 1)) ** 2 + (dz / (ARENA_PIT.rz - 1)) ** 2 < 1;
+    return (dx / (ARENA_OUTER.rx + 6)) ** 2 + (dz / (ARENA_OUTER.rz + 6)) ** 2 < 1;
   });
-  assert.equal(inPit.length, 0, `sân đấu trường phải trống ngoài đấu sĩ: còn ${inPit.length} vật`);
+  assert.equal(inRing.length, 0, `không được có vật trong đấu trường và vành 6m: còn ${inRing.length} vật`);
+
+  // cliffRocks thế giới phải trong khoảng 1–4 đơn vị (sửa lỗi tảng đá 27–36 đơn vị ở vòng 24)
+  assert.ok(plan.cliffRocks.length >= 100, 'phải có lớp đá vách cliffRocks');
+  for (const rk of plan.cliffRocks) {
+    const wh = 0.99 * rk.sy * ORC_SCALE;
+    assert.ok(wh >= 1.0 && wh <= 4.0, `cliffRock cao thế giới ngoài 1–4: ${wh.toFixed(2)}`);
+  }
 
   // Người thường ≈ 0.9; orc thế giới 1.4–2.0 (≤ cây 2.7); voi ma mút thế giới ≤ 3.5
   const humanWorld = toUnits(1.8, 'human');

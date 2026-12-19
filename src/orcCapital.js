@@ -258,6 +258,20 @@ export function layoutOrcCapital(realm) {
     else dynamics.push(res);
   }
 
+  // Xoá sạch mọi vật lọt vào bầu dục ngoài đấu trường 86×70 + vành 6 m (49×41) hoặc quảng trường trước cổng nam (bán kính 14)
+  const arenaCx = cx;
+  const arenaCz = cz + (-40) * C;
+  const gateCz = arenaCz + 35; // cổng vào 180° ở mép nam đấu trường
+  for (let i = statics.length - 1; i >= 0; i--) {
+    const s = statics[i];
+    if (s.type === 'arena') continue;
+    const dx = s.x - arenaCx;
+    const dz = s.z - arenaCz;
+    const inRing = (dx / 49) ** 2 + (dz / 41) ** 2 < 1;
+    const inPlaza = Math.hypot(s.x - arenaCx, s.z - gateCz) < 14;
+    if (inRing || inPlaza) statics.splice(i, 1);
+  }
+
   // Thu gọn tọa độ smokes / steams / cliffRocks theo C (đồng bộ với put)
   const scaleList = (arr) => arr.map((p) => ({ ...p, x: cx + (p.x - cx) * C, z: cz + (p.z - cz) * C }));
 
