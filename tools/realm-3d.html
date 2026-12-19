@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <title>Xem 3D Vương Quốc (Vòng 33)</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 100%; height: 100%; overflow: hidden; font-family: system-ui, -apple-system, sans-serif; background: #14181d; color: #e8edf2; }
+    #app { width: 100%; height: 100%; display: block; }
+    #hud {
+      position: fixed; top: 12px; left: 12px; width: 290px;
+      background: rgba(16, 20, 26, 0.88); border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 10px; padding: 12px; backdrop-filter: blur(8px);
+      font-size: 12.5px; line-height: 1.45;
+    }
+    #hud h1 { font-size: 14px; font-weight: 700; margin-bottom: 8px; color: #f2c97d; }
+    .row { display: flex; gap: 6px; margin-bottom: 6px; align-items: center; }
+    .row label { width: 64px; color: #a7b4c2; flex-shrink: 0; }
+    select, input, button {
+      flex: 1; background: #1f2630; color: #e8edf2; border: 1px solid #354150;
+      border-radius: 6px; padding: 4px 6px; font-size: 12px;
+    }
+    button { background: #3b6ea5; border-color: #4f86c2; cursor: pointer; font-weight: 600; }
+    button:hover { background: #4a80bc; }
+    #stats {
+      margin-top: 8px; padding-top: 8px; border-top: 1px solid rgba(255,255,255,0.1);
+      display: grid; grid-template-columns: 1fr 1fr; gap: 4px 8px;
+      font-variant-numeric: tabular-nums;
+    }
+    .k { color: #8ea0b2; }
+    .v { color: #f5f7fa; text-align: right; font-weight: 600; }
+    #status { margin-top: 6px; font-size: 11px; color: #9ec5a0; }
+    #status.err { color: #ff8e8e; }
+    #hint { position: fixed; bottom: 10px; left: 12px; font-size: 11px; color: rgba(232,237,242,0.65); }
+  </style>
+</head>
+<body>
+  <canvas id="app"></canvas>
+  <div id="hud">
+    <h1>Xem 3D Vương Quốc</h1>
+    <div class="row">
+      <label for="terrainSel">Địa hình</label>
+      <select id="terrainSel">
+        <option value="plainRiver">plainRiver (đồng bằng có sông)</option>
+        <option value="coast">coast (bờ biển)</option>
+        <option value="mountainSlope">mountainSlope (sườn núi)</option>
+        <option value="forest">forest (rừng)</option>
+      </select>
+    </div>
+    <div class="row">
+      <label for="raceSel">Tộc</label>
+      <select id="raceSel">
+        <option value="human">human (Loài người)</option>
+        <option value="elf">elf (Tiên)</option>
+        <option value="orc">orc (Orc)</option>
+        <option value="dwarf">dwarf (Người lùn)</option>
+        <option value="undead">undead (Xác sống)</option>
+      </select>
+    </div>
+    <div class="row">
+      <label for="seedInp">Seed</label>
+      <input id="seedInp" type="number" value="11" min="1" max="99999" />
+      <button id="genBtn">Sinh 3D</button>
+    </div>
+    <div id="stats">
+      <span class="k">Cấu trúc</span><span class="v" id="stStruct">-</span>
+      <span class="k">Mục đích</span><span class="v" id="stPurpose">-</span>
+      <span class="k">Nhà ở</span><span class="v" id="stHouse">-</span>
+      <span class="k">Lô dư</span><span class="v" id="stSurp">-</span>
+      <span class="k">Độ nhô / gò</span><span class="v" id="stSeat">-</span>
+      <span class="k">Công trình</span><span class="v" id="stBld">-</span>
+      <span class="k">Trùng (%)</span><span class="v" id="stDup">-</span>
+      <span class="k">InstancedMesh</span><span class="v" id="stMesh">-</span>
+      <span class="k">Draw calls</span><span class="v" id="stCalls">-</span>
+      <span class="k">Triangles</span><span class="v" id="stTris">-</span>
+      <span class="k">FPS</span><span class="v" id="stFps">-</span>
+      <span class="k">Lỗi validate</span><span class="v" id="stErr">-</span>
+    </div>
+    <div id="status">Sẵn sàng</div>
+  </div>
+  <div id="hint">Kéo chuột xoay · Cuộn zoom · Chuột phải trượt (OrbitControls)</div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+    import { planRealm, syntheticTerrain, buildingSignature } from '../src/realm/index.js';
+    import { buildRealm3D } from '../src/realm/build3d.js';
+
+    const canvas = document.getElementById('app');
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.05;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x9fb8cc);
+    scene.fog = new THREE.Fog(0x9fb8cc, 260, 620);
+
+    const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.5, 1200);
+    camera.position.set(115, 92, 130);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.08;
+    controls.maxPolarAngle = Math.PI * 0.48;
+    controls.minDistance = 12;
+    controls.maxDistance = 460;
+
+    // Ánh sáng ban ngày rõ khối
+    const hemi = new THREE.HemisphereLight(0xdceeff, 0x4b553b, 0.9);
+    scene.add(hemi);
+    const sun = new THREE.DirectionalLight(0xfff1d6, 1.35);
+    sun.position.set(140, 200, 90);
+    scene.add(sun);
+
+    const worldRoot = new THREE.Group();
+    scene.add(worldRoot);
+
+    let activeRealm = null;
+
+    // Áp dụng các chỉnh sửa địa hình (như gò motte) lên hàm heightAt khi hiển thị 3D
+    function makeHeightFn(plan) {
+      const edits = plan.terrainEdits || [];
+      return (x, z) => {
+        let h = plan.grid.heightAt(x, z);
+        for (const e of edits) {
+          if (e.kind === 'motte') {
+            const d = Math.hypot(x - e.x, z - e.z);
+            if (d < e.radius) h += e.rise;
+            else if (d < e.radius + e.fade) {
+              const t = 1 - (d - e.radius) / e.fade;
+              h += e.rise * t * t * (3 - 2 * t);
+            }
+          }
+        }
+        return h;
+      };
+    }
+
+    function buildTerrainMesh(plan, heightAt, waterAt) {
+      const size = plan.grid.size;
+      const segs = 128;
+      const geo = new THREE.PlaneGeometry(size, size, segs, segs);
+      geo.rotateX(-Math.PI / 2);
+      const pos = geo.attributes.position;
+      const colors = new Float32Array(pos.count * 3);
+      const col = new THREE.Color();
+      const seat = plan.seat;
+
+      for (let i = 0; i < pos.count; i++) {
+        const x = pos.getX(i);
+        const z = pos.getZ(i);
+        const h = heightAt(x, z);
+        const isW = waterAt(x, z);
+        pos.setY(i, isW ? Math.min(h, -0.35) : h);
+
+        if (isW) col.setHex(0x3a6f92);
+        else if (Math.hypot(x - seat.x, z - seat.z) < 16 && plan.seat.motte) col.setHex(0x8e8064);
+        else if (h < 1.2) col.setHex(0xc2b280);
+        else if (h > 14) col.setHex(0x7c7e7c);
+        else col.setHex(0x5d7a46);
+        colors[i * 3] = col.r;
+        colors[i * 3 + 1] = col.g;
+        colors[i * 3 + 2] = col.b;
+      }
+      geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+      geo.computeVertexNormals();
+      const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.94, metalness: 0.02 });
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.name = 'realmTerrain';
+
+      // Mặt nước phẳng
+      const waterGeo = new THREE.PlaneGeometry(size, size);
+      waterGeo.rotateX(-Math.PI / 2);
+      const waterMat = new THREE.MeshStandardMaterial({ color: 0x2d688a, roughness: 0.25, metalness: 0.12, transparent: true, opacity: 0.72 });
+      const waterMesh = new THREE.Mesh(waterGeo, waterMat);
+      waterMesh.position.y = -0.15;
+      waterMesh.name = 'realmWater';
+
+      const g = new THREE.Group();
+      g.add(mesh, waterMesh);
+      return g;
+    }
+
+    function disposeGroup(g) {
+      g.traverse((o) => {
+        if (o.geometry) o.geometry.dispose();
+        if (o.material) {
+          if (Array.isArray(o.material)) o.material.forEach((m) => m.dispose());
+          else o.material.dispose();
+        }
+      });
+    }
+
+    function regenerate() {
+      const kind = document.getElementById('terrainSel').value;
+      const race = document.getElementById('raceSel').value;
+      const seed = parseInt(document.getElementById('seedInp').value, 10) || 11;
+
+      while (worldRoot.children.length) {
+        const old = worldRoot.children[0];
+        disposeGroup(old);
+        worldRoot.remove(old);
+      }
+
+      const t0 = performance.now();
+      const terrain = syntheticTerrain(kind, seed);
+      const plan = planRealm({ terrain, race, seed });
+      const heightAt = makeHeightFn(plan);
+
+      const terrainGroup = buildTerrainMesh(plan, heightAt, terrain.water);
+      const realmGroup = buildRealm3D(plan, { heightAt });
+      worldRoot.add(terrainGroup, realmGroup);
+      activeRealm = realmGroup;
+
+      controls.target.set(plan.seat.x, heightAt(plan.seat.x, plan.seat.z) + 2, plan.seat.z);
+      camera.position.set(plan.seat.x + 110, heightAt(plan.seat.x, plan.seat.z) + 78, plan.seat.z + 120);
+      controls.update();
+
+      // Tính % trùng chữ ký kiến trúc
+      const blds = realmGroup.userData.buildings || [];
+      const seen = new Set();
+      let dups = 0;
+      for (const b of blds) {
+        const sig = buildingSignature(b);
+        if (seen.has(sig)) dups++;
+        else seen.add(sig);
+      }
+      const dupPct = blds.length ? ((dups / blds.length) * 100).toFixed(1) : '0.0';
+
+      document.getElementById('stStruct').textContent = plan.structure;
+      document.getElementById('stPurpose').textContent = plan.purpose;
+      document.getElementById('stHouse').textContent = `${plan.balance.builtHouses}/${plan.balance.demand}`;
+      document.getElementById('stSurp').textContent = String(plan.balance.surplusCount);
+      document.getElementById('stSeat').textContent = `${plan.seat.prom.toFixed(1)}m${plan.seat.motte ? ' (đắp gò)' : ''}`;
+      document.getElementById('stBld').textContent = String(blds.length);
+      document.getElementById('stDup').textContent = `${dupPct}%`;
+      document.getElementById('stMesh').textContent = String(realmGroup.userData.meshCount);
+      document.getElementById('stErr').textContent = String(plan.errors.length);
+
+      const st = document.getElementById('status');
+      const dt = (performance.now() - t0).toFixed(0);
+      if (plan.errors.length) {
+        st.textContent = `Lỗi: ${plan.errors[0]}`;
+        st.className = 'err';
+      } else {
+        st.textContent = `OK (${dt} ms) · dân số ${plan.economy.population}`;
+        st.className = '';
+      }
+    }
+
+    document.getElementById('genBtn').addEventListener('click', regenerate);
+    document.getElementById('terrainSel').addEventListener('change', regenerate);
+    document.getElementById('raceSel').addEventListener('change', regenerate);
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    regenerate();
+
+    let frames = 0, lastFpsTime = performance.now();
+    function animate() {
+      requestAnimationFrame(animate);
+      controls.update();
+      if (activeRealm?.userData?.updateLOD) activeRealm.userData.updateLOD(camera);
+      renderer.render(scene, camera);
+      frames++;
+      const now = performance.now();
+      if (now - lastFpsTime >= 500) {
+        const fps = (frames * 1000) / (now - lastFpsTime);
+        document.getElementById('stFps').textContent = fps.toFixed(0);
+        document.getElementById('stCalls').textContent = String(renderer.info.render.calls);
+        document.getElementById('stTris').textContent = String(renderer.info.render.triangles);
+        frames = 0;
+        lastFpsTime = now;
+      }
+    }
+    animate();
+  </script>
+</body>
+</html>

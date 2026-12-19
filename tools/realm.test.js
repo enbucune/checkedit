@@ -1,7 +1,9 @@
 // Kiểm thử hệ thống quy hoạch vương quốc src/realm/ (5 seed × 4 địa hình × 5 tộc = 100 kế hoạch).
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { planRealm, syntheticTerrain, RACE_PROFILE, STRUCTURES, isGraphConnected } from '../src/realm/index.js';
+import { planRealm, syntheticTerrain, RACE_PROFILE, STRUCTURES, isGraphConnected, designBuilding, buildingSignature } from '../src/realm/index.js';
+import { buildRealm3D } from '../src/realm/build3d.js';
+import { auditScale } from '../src/worldScale.js';
 import { buildRoadNetwork } from '../src/realm/roads.js';
 import { analyzeTerrain } from '../src/realm/terrain.js';
 import { validatePlan } from '../src/realm/validate.js';
@@ -20,6 +22,10 @@ test('100 kế hoạch (5 seed × 4 địa hình × 5 tộc): không lỗi valid
         assert.deepEqual(plan.errors, [], `lỗi validate (${kind}, ${race}, seed=${seed}): ${plan.errors.join('; ')}`);
         assert.ok(plan.blocks.length >= 4, `quá ít khu phố (${kind}, ${race}): ${plan.blocks.length}`);
         assert.ok(plan.lots.length >= 6, `quá ít lô đất (${kind}, ${race}): ${plan.lots.length}`);
+        assert.ok(
+          plan.seat.prom >= 1.0 || plan.terrainEdits.some((e) => e.kind === 'motte'),
+          `ghế quyền lực thiếu độ nhô và không đắp gò (${kind}, ${race}, seed=${seed}): prom=${plan.seat.prom}`,
+        );
         count++;
       }
     }
@@ -124,4 +130,54 @@ test('validate bắt được mọi lỗi phá cố ý', () => {
   const noHousing = clone(base);
   noHousing.lots = noHousing.lots.slice(0, 2);
   assert.ok(validatePlan(noHousing).some((e) => e.includes('Thiếu lô nhà ở')), 'phải bắt thiếu lô nhà ở');
+});
+
+test('kiến trúc 3D (vòng 33): auditScale sạch, % trùng <= 15%, 5 tộc khác nhau rõ rệt', () => {
+  const raceStyleSets = {};
+  for (const r of RACES) raceStyleSets[r] = new Set();
+
+  for (const kind of TERRAINS) {
+    for (const race of RACES) {
+      const plan = planRealm({ terrain: syntheticTerrain(kind, 11), race, seed: 11 });
+      const builtLots = plan.lots.filter((l) => !l.empty);
+      const blds = builtLots.map((lot) => designBuilding(lot, race, lot.func, 11));
+
+      const scaleErrs = auditScale(blds.map((b) => ({ kind: b.kind, height: b.worldH, race: b.race })));
+      assert.deepEqual(scaleErrs, [], `auditScale lỗi (${kind}, ${race}): ${scaleErrs.join('; ')}`);
+
+      const seen = new Set();
+      let dups = 0;
+      for (const b of blds) {
+        const sig = buildingSignature(b);
+        if (seen.has(sig)) dups++;
+        else seen.add(sig);
+        raceStyleSets[race].add(`${b.roof.type}|${b.material.wall}`);
+      }
+      const dupPct = blds.length ? (dups / blds.length) * 100 : 0;
+      assert.ok(dupPct <= 15, `tỉ lệ trùng kiến trúc quá cao (${kind}, ${race}): ${dupPct.toFixed(1)}%`);
+    }
+  }
+
+  // Mỗi cặp tộc phải có tập (kiểu mái | màu tường) khác nhau
+  for (let i = 0; i < RACES.length; i++) {
+    for (let j = i + 1; j < RACES.length; j++) {
+      const a = raceStyleSets[RACES[i]], b = raceStyleSets[RACES[j]];
+      const same = a.size === b.size && [...a].every((x) => b.has(x));
+      assert.ok(!same, `tộc ${RACES[i]} và ${RACES[j]} có ngữ pháp kiến trúc giống hệt nhau`);
+    }
+  }
+});
+
+test('buildRealm3D (vòng 33): chạy được trong Node, InstancedMesh <= 60, chân móng |diff| <= 0.3', () => {
+  for (const kind of TERRAINS) {
+    for (const race of RACES) {
+      const plan = planRealm({ terrain: syntheticTerrain(kind, 29), race, seed: 29 });
+      const group = buildRealm3D(plan);
+      const { meshCount, baseAudit } = group.userData;
+      assert.ok(meshCount >= 1 && meshCount <= 60, `số InstancedMesh không hợp lệ (${kind}, ${race}): ${meshCount}`);
+      for (const a of baseAudit) {
+        assert.ok(Math.abs(a.diff) <= 0.3, `chân móng lệch cao độ (${kind}, ${race}, lot=${a.lotId}): diff=${a.diff}`);
+      }
+    }
+  }
 });
