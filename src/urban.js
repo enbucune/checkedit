@@ -124,8 +124,9 @@ export function buildTowns({ add, sites, streets, chimneys, flags, styles, dry }
     lots.push({ x: sx, z: sz, r: 10 * S, kind: royal });
     // kinh đô: chừa trọn khu đại doanh (army.js dựng rào 44×44 tại đây) để nhà dân không mọc trong trại
     if (cap) lots.push({ x: army[0], z: army[1], r: 33, kind: 'camp' });
-    put('block', sx, sz, 16 * S, style.wall, theta, 2.3 * S, H(sx, sz) + 0.25 * S, 12 * S);
-    palace(
+    const orcCap = cap && orc; // kinh đô Orc 石州: công trình do src/orcCapital.js dựng theo ảnh tham khảo
+    if (!orcCap) put('block', sx, sz, 16 * S, style.wall, theta, 2.3 * S, H(sx, sz) + 0.25 * S, 12 * S);
+    if (!orcCap) palace(
       royal,
       0,
       -1,
@@ -133,7 +134,7 @@ export function buildTowns({ add, sites, streets, chimneys, flags, styles, dry }
       elf ? 2.1 : sand ? 5 : orc ? 3.6 : cap ? 2.1 : 4,
       color,
     );
-    for (const side of [-1, 1]) {
+    if (!orcCap) for (const side of [-1, 1]) {
       palace(
         elf ? 'treehouse' : sand ? 'sand_dome' : orc ? 'totem' : 'tower',
         6.1 * side,
@@ -145,7 +146,7 @@ export function buildTowns({ add, sites, streets, chimneys, flags, styles, dry }
       palace(elf ? 'elf_arch' : orc ? 'totem' : 'tower', 6.4 * side, -4, 1.15, 2.1, color);
     }
     if (elf) palace('elf_arch', 0, 4, 2, 2.4, 0xffffff);
-    for (let k = 0; k < 3; k++) {
+    if (!orcCap) for (let k = 0; k < 3; k++) {
       const v = S * (6.25 + k * 0.52);
       put(
         'block',
@@ -271,6 +272,7 @@ export function buildTowns({ add, sites, streets, chimneys, flags, styles, dry }
     }
 
     const clearRoad = (x, z, r) => edges.every((e) => distance(x, z, e.a, e.b) > e.w * 0.5 + r);
+    if (orcCap) return;
     if (cap) {
       // Bến cảng nội đô dọc bờ sông
       for (const x of id === 6 ? [-54, -42, -31, 9, 22, 37, 53] : [-35, 27]) {

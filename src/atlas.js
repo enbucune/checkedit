@@ -399,5 +399,44 @@ export function sculptCities(meta, heights, mask0, mask1, W, H, sizeX, sizeZ) {
         if (water > 0) mask1[m + 2] = Math.max(mask1[m + 2], Math.round(255 * water));
       }
     }
+    if (cap && c.region === 7) sculptOrcCapital(heights, mask0, W, H, cx, cz, sizeX, sizeZ, base);
   });
+}
+
+// Kinh đô Orc 石州 theo ảnh tham khảo: vách đá đen chắn phía bắc với cao nguyên trên đỉnh,
+// gò đá phía đông cho vòng đá dựng, sườn mỏ đá phía tây cho khu lò rèn. (-z là hướng bắc)
+export const ORC_CLIFF = { toe: -64, top: -78, rise: 17 };
+export const orcCliffZ = (x) => ORC_CLIFF.toe - 5 * Math.sin(x / 23) - 3 * Math.sin(x / 9 + 1.7);
+function sculptOrcCapital(heights, mask0, W, H, cx, cz, sizeX, sizeZ, base) {
+  const ss = (a, b, t) => {
+    const k = Math.min(1, Math.max(0, (t - a) / (b - a)));
+    return k * k * (3 - 2 * k);
+  };
+  const r = 66;
+  for (let j = Math.max(0, Math.floor(cz) - r); j <= Math.min(H - 1, cz + r); j++) {
+    for (let k = Math.max(0, Math.floor(cx) - r); k <= Math.min(W - 1, cx + r); k++) {
+      const x = ((k - cx) * sizeX) / W;
+      const z = ((j - cz) * sizeZ) / H;
+      const n = j * W + k;
+      // mờ dần ở rìa vùng nắn để nối êm với địa hình chung
+      const edge = ss(190, 150, Math.hypot(x * 0.8, z));
+      if (edge <= 0) continue;
+      let target = -1;
+      // vách bắc: chân vách ở orcCliffZ, dựng gần như thẳng đứng 14 đơn vị, đỉnh là cao nguyên
+      const toe = orcCliffZ(x);
+      const cliff = ss(toe, toe - 9, z) * ss(150, 118, Math.abs(x));
+      if (cliff > 0) target = base + ORC_CLIFF.rise * cliff + 1.2 * Math.sin(x * 0.7) * cliff * (1 - cliff) * 4;
+      // gò đá phía đông: đỉnh phẳng cho vòng đá dựng
+      const ridge = ss(24, 14, Math.hypot(x - 90, (z + 16) * 1.25));
+      if (ridge > 0) target = Math.max(target, base + 6.5 * ridge);
+      // sườn mỏ đá phía tây: bậc đá dốc về phía đông
+      const quarry = ss(-86, -97, x) * ss(30, 16, Math.abs(z - 2)) ;
+      if (quarry > 0) target = Math.max(target, base + 8 * quarry);
+      if (target < 0) continue;
+      const w = edge;
+      heights[n] = Math.max(heights[n], heights[n] + (target - heights[n]) * w);
+      // đá trơ: không lát đường, không ruộng trên mặt vách
+      if (cliff > 0.15 && cliff < 0.95) mask0[n * 4 + 3] = 0;
+    }
+  }
 }
