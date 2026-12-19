@@ -4,6 +4,7 @@ import { world, heightAt, masksAt, regionAt, srcToWorld, mulberry } from './worl
 import { buildingModels, instancedMaterial } from './models.js';
 import { shared } from './shaders.js';
 import { buildPlan, planStats } from './plan.js';
+import { CAPITAL } from './kingdom.js';
 
 // quầng sáng ấm đèn đường hắt xuống đất, chỉ hiện về đêm
 function createLampGlow(lamps) {
@@ -125,9 +126,14 @@ export function createSettlements() {
     const [cx, cz] = srcToWorld(city.x, city.y);
     const capital = city.kind === 'capital';
     const st = STYLE[city.region];
-    const R = capital ? 34 : 22;
-    const wallR = capital ? 17 : 0;
+    const R = capital ? CAPITAL.outerR : 36;
+    const wallR = capital ? CAPITAL.wallR : 0;
     sites.push({ ...city, wx: cx, wz: cz, wy: Math.max(heightAt(cx, cz), 0), radius: R });
+    // kinh đô do capital.js dựng theo quy hoạch kingdom.js; ở đây chỉ ghi chỗ
+    if (capital) {
+      Object.assign(sites[sites.length - 1], { base: 0, wallR, spacing: 1.75 });
+      return;
+    }
     const placed = [];
     const free = (x, z, r) => placed.every((p) => Math.hypot(p.x - x, p.z - z) > p.r + r);
     const roof = () => st.roofs[(rnd() * st.roofs.length) | 0];
@@ -242,7 +248,8 @@ export function createSettlements() {
     const rnd = mulberry(1800 + ci);
     const [cx, cz] = srcToWorld(city.x, city.y);
     const capital = city.kind === 'capital';
-    const R = capital ? 32 : 20;
+    if (capital) return;
+    const R = 34;
     const blooms = city.region === 5 || city.region === 2 ? [0xf2a7c0, 0x4f8034] : city.region === 4 ? [0xc4502a, 0x8a7a30] : city.region === 1 ? [0x3a574c, 0xcfdde2] : [0x4f8034, 0x6a9c3c];
     const scatter = (type, n, min, max, scale, color) => {
       for (let i = 0; i < n; i++) {
@@ -254,7 +261,7 @@ export function createSettlements() {
     };
     // khóm hoa trong phố, không tràn ra đồng
     if (city.region !== 3) scatter('garden', capital ? 160 : 60, 3, R * 0.8, 1, () => blooms[(rnd() * blooms.length) | 0]);
-    scatter('lamp', capital ? 150 : 55, 2.5, R * 0.8, 1, () => 0xffffff);
+    // không dựng cột đèn dọc phố: thời trung cổ chưa có đèn đường, chỉ có đèn lồng treo hiên
     scatter('well', capital ? 8 : 3, 5, R * 0.8, 1, () => 0xffffff);
   });
 
@@ -273,7 +280,8 @@ export function createSettlements() {
   world.meta.cities.forEach((city, ci) => {
     const rnd = mulberry(1500 + ci);
     const [cx, cz] = srcToWorld(city.x, city.y);
-    const n = city.kind === 'capital' ? 26 : 10;
+    if (city.kind === 'capital') return;
+    const n = 14;
     for (let i = 0; i < n; i++) {
       const a = rnd() * Math.PI * 2, d = (city.kind === 'capital' ? 5 : 3) + rnd() * 4; // quầy chợ quây quanh quảng trường giữa
       const x = cx + Math.cos(a) * d, z = cz + Math.sin(a) * d;

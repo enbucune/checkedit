@@ -1,0 +1,10 @@
+# Ý kiến về quy hoạch quân đội (`docs/vuong-quoc.md`) — Gemini Army
+
+1. **Cấm quân & cổng Ngọ**: `vuong-quoc.md` thiếu kích thước và tọa độ cụ thể cho trại cấm quân. Bản dựng đặt doanh trại + sân tập tại tọa độ nội bộ `(0, half - 12)` dọc trục `k.citadel.yaw` (`half = 42`, khớp vùng chừa `20×14` của `capital.js`), kèm 2 hàng cấm quân giáp vàng kẹp hai bên cổng Ngọ.
+2. **Lính gác cổng & ủng thành**: Tài liệu chưa chốt khoảng cách ủng thành ngoài tường; ta đặt 2 lính ngay cổng (`wallR`) và tiểu đội 4 lính trong ủng thành tại `wallR + 5` theo góc `gate.a` cho mọi `k.gates[i]`.
+3. **Lính tuần trên tường & đại lộ**: Chưa ghi độ cao mặt tường (`ground + 1.6`) và cơ chế đuốc đêm; ta cho tốp 3–4 lính tuần trên tường `wallR` và dọc `k.avenues`, ban đêm (`night > 0.5`) cầm đuốc bằng point sprite phát sáng (không tạo `Light` thật).
+4. **Đại doanh (`k.camp`)**: Tài liệu liệt kê hạng mục nhưng thiếu phân bổ không gian và cấp bậc; ta dựng tường gỗ `60×60` theo `k.camp.yaw`, 4 tháp canh góc, lều tướng + cờ soái, lều sĩ quan, dãy nhà lính dài, thao trường đội hình tập (hoạt ảnh theo khối), bãi bắn cung có bia, kho lương, chuồng ngựa có ngựa; phân biệt rõ tướng (áo choàng đỏ, cưỡi ngựa), sĩ quan (mũ lông), lính (`k.color`), cung thủ.
+5. **Biên ải (`passes`)**: Chưa rõ cách lấy màu cờ hai nước; ta tra `kingdoms` theo `regions: [a, b]` để dựng tường chắn ngang đường có cổng, 2 tháp, trại nhỏ mỗi bên và cờ hai nước đối diện nhau (dự phòng màu trung tính nếu thiếu vương quốc).
+6. **Tháp lửa hiệu (`beacons`)**: Chưa chốt ngưỡng kích hoạt lửa; ta dựng tháp đá có chậu lửa chỉ cháy và nhấp nháy khi `night > 0.5`, kèm 2 lính gác trên nền đất khô (`heightAt >= 0.4`, `river <= 0.15`).
+7. **Thủy trại (`k.harbor`)**: Chưa nêu độ sâu neo thuyền; ta dựng cầu tàu, nhà thuyền, tháp canh trên bờ tại `k.harbor`, còn 4–6 chiến thuyền chỉ neo ngoài khơi nơi `heightAt < -1`.
+8. **Ngân sách & tích hợp**: Giới hạn tổng `≤ 1.500` instance binh lính toàn cõi, gom vật tĩnh theo ô `96×96` (ẩn `> 900`), chỉ hoạt ảnh trong bán kính `600` quanh camera; xuất `places` gồm đại doanh (`<Tên>大営`) và biên ải (`<a>・<b>関`) để `main.js` thay `FORTS` cũ.

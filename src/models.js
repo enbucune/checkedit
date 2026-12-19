@@ -408,6 +408,7 @@ export function instancedMaterial({ fadeStart = 1e6, fadeEnd = 2e6, sway = 0, bu
       varying float vTint;
       varying vec3 vLocal;
       varying vec3 vLocalN;
+      varying float vLit;
       void main() {
         vLocal = position * vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz));
         vLocalN = normal;
@@ -441,12 +442,16 @@ export function instancedMaterial({ fadeStart = 1e6, fadeEnd = 2e6, sway = 0, bu
         vWorld = w.xyz;
         vGlow = fx.x;
         vTint = fx.y;
+        // thời trung cổ không có điện: chỉ khoảng một nửa nhà còn thắp đèn dầu, nến; mỗi nhà một độ sáng, lay lắt
+        float hsh = fract(sin(dot(floor(origin.xz * 3.0), vec2(12.9898, 78.233))) * 43758.5453);
+        vLit = step(hsh, 0.5) * (0.45 + 0.35 * fract(hsh * 7.31)) * (0.85 + 0.15 * sin(uTime * (5.0 + hsh * 6.0) + hsh * 40.0));
         gl_Position = projectionMatrix * viewMatrix * w;
       }`,
     fragmentShader: /* glsl */ `
       varying vec3 vColor;
       varying vec3 vNormalW;
       varying vec3 vWorld;
+      varying float vLit;
       varying float vGlow;
       varying float vTint;
       uniform float uFoliage;
@@ -519,7 +524,7 @@ export function instancedMaterial({ fadeStart = 1e6, fadeEnd = 2e6, sway = 0, bu
         }
         vec3 col = albedo * (uSunColor * (cel(min(diff, 1.0)) + max(diff - 1.0, 0.0)) + uAmbient * (0.65 + 0.35 * N.y));
         // glow < 0.5: vật tự phát đúng màu của nó (đèn lồng đỏ); còn lại: ánh vàng của cửa sổ, đèn
-        col += (vGlow > 0.5 ? vec3(1.6, 0.85, 0.3) * vGlow : vColor * vGlow * 4.0) * uNight;
+        col += (vGlow > 0.5 ? vec3(1.5, 0.72, 0.24) * vGlow * vLit : vColor * vGlow * 4.0) * uNight;
         // kênh alpha 0.5 = vật có viền nét chi tiết (nhà, đá, người, thú); lớp viền nét đọc lại
         gl_FragColor = vec4(finalColor(applyFog(col, vWorld)), uAnime > 0.5 && uSway == 0.0 ? 0.5 : 1.0);
       }`,

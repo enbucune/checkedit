@@ -194,7 +194,8 @@ const TEMPLES = [
   { name: '海神神社', at: [1138, 548], roof: 0x2d7e94 },
   { name: '石巌禅院', at: [660, 735], roof: 0x5d6368, buddha: true },
 ];
-const FORTS = [
+// đồn quân đặt tay cũ: nay quân đội đóng theo quy hoạch vương quốc (army.js)
+const FORTS_OLD = [
   { name: '北門関', at: [405, 345], color: 0x2e6da4 },
   { name: '緑盛大営', at: [748, 305], color: 0x3f8f5a },
   { name: '砂漠砦', at: [1055, 330], color: 0xd9a030 },
@@ -203,6 +204,7 @@ const FORTS = [
   { name: '海藍水寨', at: [1090, 610], color: 0x2d9ab0, navy: true },
   { name: '石関要塞', at: [740, 725], color: 0x8a8f96 },
 ];
+const FORTS = [];
 const CAVES = [
   { name: '氷晶洞', at: [300, 270], theme: 'ice' },
   { name: '火焔洞', at: [235, 450], theme: 'fire' },

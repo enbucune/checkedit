@@ -122,7 +122,7 @@ uniform sampler2D uMask1;
 uniform sampler2D uRegion;
 uniform sampler2D uShadow;
 uniform sampler2D uNoise;
-#define CITY_N 28
+#define CITY_N 32
 uniform vec4 uCities[CITY_N];
 uniform vec2 uWorldSize;
 uniform vec2 uTexSize;
@@ -293,11 +293,14 @@ void main() {
     vec2 rel = p - ci.xy;
     float ca = cos(ci.z), sa = sin(ci.z);
     vec2 l = vec2(rel.x * ca + rel.y * sa, -rel.x * sa + rel.y * ca);
-    vec2 sd = abs(fract(l / vec2(7.0, 8.75) + 0.5) - 0.5) * vec2(7.0, 8.75);
     bool cap = ci.w > 0.5;
+    // kinh đô: ô phố lớn 14 × 17,5 (khớp capital.js), thành thường 7 × 8,75
+    vec2 blk = cap ? vec2(14.0, 17.5) : vec2(7.0, 8.75);
+    vec2 sd = abs(fract(l / blk + 0.5) - 0.5) * blk;
     float town = smoothstep(0.35, 0.8, city + (meso - 0.5) * 0.4);
     float jag = (meso - 0.5) * 1.6 + (fine - 0.5) * 0.5;
-    float core = cap ? ci.w + 0.4 : 6.5;
+    // kinh đô: lát đá trong hoàng thành (≈ 0,3 bán kính tường); thành thường: quảng trường giữa
+    float core = cap ? ci.w * 0.32 : 6.5;
     float inner = 1.0 - smoothstep(core - 0.5, core + 0.5, best + jag);
     // đất nện, chỗ đậm chỗ nhạt, vá cỏ ở chỗ ít người qua
     vec3 earth = mix(srgb(140.0, 124.0, 90.0), srgb(122.0, 116.0, 78.0), smoothstep(0.4, 0.75, n1(p * 0.45 + 3.0)));
@@ -308,10 +311,10 @@ void main() {
     earth *= 1.0 - smoothstep(0.55, 0.8, n1(p * 0.21 + 9.0)) * 0.12;
     // thành sa mạc: cát nện vàng thay cho đất cỏ
     earth = mix(earth, srgb(204.0, 168.0, 112.0) * (0.9 + fine * 0.2), desert);
-    float outskirts = smoothstep(cap ? 30.0 : 19.0, cap ? 40.0 : 28.0, best + jag * 4.0);
+    float outskirts = smoothstep(cap ? ci.w * 1.25 : 31.0, cap ? ci.w * 1.8 : 42.0, best + jag * 4.0);
     albedo = mix(albedo, earth * (0.86 + fine * 0.28), town * (1.0 - inner) * (1.0 - outskirts) * 0.85);
     // phố: mặt đá lát giữa hai rãnh nước, ra ngoại ô thành đường đất sáng màu
-    float street = 1.0 - smoothstep(0.5, 0.8, min(sd.x, sd.y));
+    float street = 1.0 - smoothstep(cap ? 0.9 : 0.5, cap ? 1.4 : 0.8, min(sd.x, sd.y));
     lane = street * town * (1.0 - outskirts) * (1.0 - inner) * step(core * 0.5, best) * (1.0 - desert * 0.6);
     paved = inner * town * (1.0 - desert * 0.6);
   }
@@ -422,7 +425,7 @@ export class Terrain {
         uTexSize: { value: new THREE.Vector2(world.W, world.H) },
         uHScale: { value: 0.017 },
         uBorders: { value: 1 },
-        uCities: { value: Array.from({ length: 28 }, () => new THREE.Vector4(1e6, 1e6, 0, 0)) },
+        uCities: { value: Array.from({ length: 32 }, () => new THREE.Vector4(1e6, 1e6, 0, 0)) },
       },
       side: THREE.DoubleSide,
     });

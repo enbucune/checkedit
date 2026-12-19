@@ -391,9 +391,9 @@ h = np.where(rmask & land_hi, np.minimum(h, nd.gaussian_filter(h, 3)), h)
 # ---------------------------------------------------------------- thành phố: san phẳng nền
 flatmask = np.zeros((H, W), np.float32)
 for name, cx, cy, kind, reg in CITIES:
-    inner, outer = (7.5, 12.5) if kind == "capital" else (4.5, 8.5)
+    inner, outer = (36.0, 44.0) if kind == "capital" else (6.5, 10.5)  # kinh đô: tường bán kính 160 đơn vị = 37,5 px
     flatmask = np.maximum(flatmask, smooth(outer * SX, inner * SX, np.hypot(xx - cx * SX, yy - cy * SY)).astype(np.float32))
-    rad = (17 if kind == "capital" else 11) * SX
+    rad = (40 if kind == "capital" else 13) * SX
     dist = np.hypot(xx - cx * SX, yy - cy * SY)
     near = (dist < rad) & land_hi & ~rmask
     if not near.any():

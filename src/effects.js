@@ -218,8 +218,9 @@ export class Effects {
     const rnd = mulberry(4321);
     const capitals = settlements.sites.filter((s) => s.kind === 'capital');
     this.balloons = [];
+    // thế giới trung cổ: khinh khí cầu (thế kỷ 18) không hợp thời, chỉ giữ đèn trời
     for (const s of capitals) {
-      for (let i = 0; i < 3; i++) {
+      for (let i = 0; i < 0; i++) {
         this.balloons.push({ x: s.wx, z: s.wz, y: s.wy + 24 + rnd() * 30, r: 25 + rnd() * 60, p: rnd() * 6.3, w: (rnd() < 0.5 ? -1 : 1) * (0.015 + rnd() * 0.02), c: [0xc0392b, 0x2e6da4, 0xd9822b, 0x3f8f5a, 0x8a4a9a][(rnd() * 5) | 0] });
       }
     }

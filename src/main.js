@@ -14,6 +14,11 @@ import { Soundscape } from './audio.js';
 import { createSettlements, Birds } from './settlements.js';
 import { FlyControls } from './controls.js';
 import { createLandmarks } from './landmarks.js';
+import { planKingdoms, reserveRealm } from './kingdom.js';
+import { createCapitals } from './capital.js';
+import { createArmy } from './army.js';
+import { createTrade } from './trade.js';
+import { createCrowds } from './crowds.js';
 import { CaveSystem } from './cave.js';
 import { createRaces } from './races.js';
 import { Wildlife } from './wildlife.js';
@@ -92,6 +97,15 @@ async function main() {
   const settlements = createSettlements();
   terrain.setCities(settlements.sites);
   reserveWonders(settlements.clearings); // đền chùa, làng chủng tộc, sinh cảnh tránh vùng kỳ cảnh
+  // vương quốc: kinh đô, quân đội, giao thương theo quy hoạch kingdom.js (docs/vuong-quoc.md)
+  const realm = planKingdoms(settlements.sites);
+  reserveRealm(realm, settlements.clearings);
+  terrain.setCities(settlements.sites); // ô phố kinh đô quay theo trục cổng chính
+  const capitalCity = createCapitals(realm, { settlements });
+  const army = createArmy(realm, { settlements });
+  const trade = createTrade(realm, { settlements });
+  const crowds = createCrowds(realm, { settlements });
+  scene.add(capitalCity.group, army.group, trade.group, crowds.group);
   const birds = new Birds();
   const extras = loadBlendModels(new URL('models/accents.glb', document.baseURI).href);
   const grotto = await loadBlendModels(new URL('models/grotto.glb', document.baseURI).href);
@@ -184,6 +198,7 @@ async function main() {
     leaveCave();
     controls.flyTo(s.wx, s.wz, s.view[0], s.view[1], s.view[2]);
   };
+  if (army.places.length) landmarks.places.fort = army.places; // phím N bay tới đại doanh, biên ải
   landmarks.places.race = races.places;
   landmarks.places.eco = ecosystems.places;
   landmarks.places.wonder = wonders.places;
@@ -422,6 +437,7 @@ async function main() {
     sound.update(camera, dt, { rain: weather.rain, storm: weather.storm, night: shared.uNight.value, falls: waterfalls.falls });
     ocean.position.set(camera.position.x, 0, camera.position.z);
     terrain.update(camera);
+    for (const m of [capitalCity, army, trade, crowds]) m.update(camera, shared.uTime.value, shared.uNight.value, +timeInput.value);
     vegetation.update(camera);
     cover.update(camera);
     yards.update(camera, time);
@@ -514,7 +530,7 @@ async function main() {
   $('loading').remove();
 
   // tiện cho việc kiểm tra từ console
-  window.__world = { odori, castle, temple, garden, torii, market, ferry, pasture, monkeyBridge, banyan, coracles, bamboo, saltFields, sunflowers, pottery, terraces, steppe, fishing, ruins, onsen, camps, orchard, nightSky, sacred, critters, festival, roadside, wetlands, riverside, shore, highlands, yards, desert, forestFloor, countryside, wonders, hall, inside, shoot, captureFrame, updateScene, ecosystems, wildlife, races, landmarks, caves, enterCave, waterfalls, sound, weather, effects, life, cover, renderer, camera, controls, terrain, vegetation, settlements, frame, srcToWorld, heightAt, scene };
+  window.__world = { realm, capitalCity, army, trade, crowds, odori, castle, temple, garden, torii, market, ferry, pasture, monkeyBridge, banyan, coracles, bamboo, saltFields, sunflowers, pottery, terraces, steppe, fishing, ruins, onsen, camps, orchard, nightSky, sacred, critters, festival, roadside, wetlands, riverside, shore, highlands, yards, desert, forestFloor, countryside, wonders, hall, inside, shoot, captureFrame, updateScene, ecosystems, wildlife, races, landmarks, caves, enterCave, waterfalls, sound, weather, effects, life, cover, renderer, camera, controls, terrain, vegetation, settlements, frame, srcToWorld, heightAt, scene };
 }
 
 main().catch((err) => {
