@@ -240,7 +240,7 @@ export function place(ctx) {
             const px = mx + rx, pz = mz + rz;
             dummy.position.set(px, ctx.worldH(px, pz) - 0.05, pz);
             dummy.rotation.set(0, my, 0);
-            dummy.scale.setScalar(1);
+            dummy.scale.setScalar(0.85); // voi chở hàng cao ~4.0
             dummy.updateMatrix();
             mesh.setMatrixAt(idx++, dummy.matrix);
           }
@@ -260,7 +260,7 @@ export function place(ctx) {
           const bob = Math.abs(Math.sin(time * 5.2 + w.phase)) * 0.08;
           dummy.position.set(px, ctx.worldH(px, pz) + bob, pz);
           dummy.rotation.set(0, wy, 0);
-          dummy.scale.setScalar(0.95 + (i % 3) * 0.08);
+          dummy.scale.setScalar(1.12 + (i % 3) * 0.06); // người cao ~1.9–2.1 (bảng tỉ lệ 1.8–2.2)
           dummy.updateMatrix();
           mesh.setMatrixAt(i, dummy.matrix);
         });

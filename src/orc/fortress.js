@@ -226,7 +226,7 @@ export function place(ctx) {
   const fy = ctx.face(sx, sz, 70, -30);
   ctx.reserve(sx, sz, 28, 'fortress');
   const baseY = ctx.foot(sx, sz, 16) - 1.2;
-  ctx.put('fortress', sx, sz, fy, 1, 0xffffff, baseY);
+  ctx.put('fortress', sx, sz, fy, 0.92, 0xffffff, baseY); // cao ~57.7 (bảng tỉ lệ 40–60)
 
   // Khói bốc nhẹ từ hai tháp lửa cạnh đại sảnh
   for (const [dx, dy, dz] of [[-12, 26, -6], [12, 26, -6]]) {

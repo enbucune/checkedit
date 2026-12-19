@@ -1,5 +1,6 @@
 // Quy hoạch 8 vương quốc theo bản đồ tọa độ thế giới:
 // Mỗi vùng gồm [seat (hoàng thành/phủ), army (đại doanh), works (khu xưởng/cảng), farm (vành ruộng), ...routes].
+import { UNITS_PER_M } from './worldScale.js';
 export const plans = [
   null,
   [
@@ -422,15 +423,17 @@ export const ORC_RIVER = [
   [10, 175],
 ];
 function sculptOrcCapital(heights, mask0, mask1, W, H, cx, cz, sizeX, sizeZ, base) {
+  const S = UNITS_PER_M; // 0.2: đổi mét thiết kế ↔ đơn vị thế giới (1 đơn vị ≈ 5 m)
   const ss = (a, b, t) => {
     const k = Math.min(1, Math.max(0, (t - a) / (b - a)));
     return k * k * (3 - 2 * k);
   };
-  const r = 108;
+  const r = Math.ceil((320 * S) / (sizeX / W));
   for (let j = Math.max(0, Math.floor(cz) - r); j <= Math.min(H - 1, cz + r); j++) {
     for (let k = Math.max(0, Math.floor(cx) - r); k <= Math.min(W - 1, cx + r); k++) {
-      const x = ((k - cx) * sizeX) / W;
-      const z = ((j - cz) * sizeZ) / H;
+      // Đổi tọa độ ô thế giới sang tọa độ mét thiết kế để giữ nguyên toàn bộ công thức bố cục
+      const x = (((k - cx) * sizeX) / W) / S;
+      const z = (((j - cz) * sizeZ) / H) / S;
       const n = j * W + k;
       const m = n * 4;
       // mờ dần ở rìa vùng nắn để nối êm với địa hình chung
@@ -449,7 +452,7 @@ function sculptOrcCapital(heights, mask0, mask1, W, H, cx, cz, sizeX, sizeZ, bas
 
       // 1. Phần lõi thành (x -160…+115, z -140…+120): phẳng nhẹ, hơi dốc về nam
       const coreW = ss(175, 138, Math.abs(x + 22)) * ss(145, 118, Math.abs(z + 10));
-      const coreH = base + 1.8 - ((z + 10) / 130) * 1.8;
+      const coreH = base + (1.8 - ((z + 10) / 130) * 1.8) * S;
       if (coreW > 0) {
         heights[n] += (coreH - heights[n]) * coreW * edge;
       }
@@ -460,20 +463,19 @@ function sculptOrcCapital(heights, mask0, mask1, W, H, cx, cz, sizeX, sizeZ, bas
       const cliffRaw = ss(toe, toe - 9, z) * ss(265, 215, Math.abs(x));
       const cliff = cliffRaw;
       if (cliff > 0) {
-        // Bậc tầng đá ngang theo độ cao + nhiễu gờ đá nhô ra dọc sườn vách
         const strataStep = Math.sin(cliff * Math.PI * 5.0) * 0.45 * cliff * (1 - cliff) * 4;
         const cragNoise = (Math.sin(x * 0.42 + z * 0.19) * 1.4 + Math.cos(x * 0.93) * 0.9) * cliff * (1 - cliff) * 4;
-        target = base + ORC_CLIFF.rise * cliff + strataStep + cragNoise;
+        target = base + (ORC_CLIFF.rise * cliff + strataStep + cragNoise) * S;
       }
 
-      // 3. Gò đá đông bắc bên kia sông (x ≈ +155, z ≈ -112): cao ~26, đỉnh phẳng rộng ~64×52 cho pháo đài
+      // 3. Gò đá đông bắc bên kia sông (x ≈ +155, z ≈ -112): cao ~26m, đỉnh phẳng rộng ~64×52m
       const dCrag = Math.hypot((x - 155) / 32, (z + 112) / 26);
       const crag = ss(1.42, 0.98, dCrag);
-      if (crag > 0) target = Math.max(target, base + 26 * crag);
+      if (crag > 0) target = Math.max(target, base + 26 * crag * S);
 
-      // 4. Mỏm đá đông bên kia sông (x ≈ +150, z ≈ +15): cao ~12, đỉnh phẳng cỏ bán kính ~22 cho vòng đá dựng
+      // 4. Mỏm đá đông bên kia sông (x ≈ +150, z ≈ +15): cao ~12m, đỉnh phẳng bán kính ~22m
       const eastHill = ss(32, 22, Math.hypot(x - 150, z - 15));
-      if (eastHill > 0) target = Math.max(target, base + 12 * eastHill);
+      if (eastHill > 0) target = Math.max(target, base + 12 * eastHill * S);
 
       // 5. Sườn mỏ tây nam (x -225…-142, z -20…+145): 4 bậc đá xám dựng đứng rõ nét
       const mineZ = ss(-30, -14, z) * ss(155, 138, z);
@@ -483,19 +485,18 @@ function sculptOrcCapital(heights, mask0, mask1, W, H, cx, cz, sizeX, sizeZ, bas
         const b2 = ss(-166, -170, x) * 5.8;
         const b3 = ss(-186, -190, x) * 5.8;
         const b4 = ss(-206, -210, x) * 5.8;
-        target = Math.max(target, base + (b1 + b2 + b3 + b4) * mineZ);
+        target = Math.max(target, base + (b1 + b2 + b3 + b4) * mineZ * S);
       }
 
       if (target >= 0) {
         heights[n] = Math.max(heights[n], heights[n] + (target - heights[n]) * edge);
-        // đá trơ: xóa mask rừng và nền thành/ruộng trên mặt vách, sườn gò đá và bậc khai thác mỏ
         if ((cliff > 0.12 && cliff < 0.96) || (crag > 0.12 && crag < 0.94) || isMineSlope) {
-          mask0[m] = 0;     // bỏ rừng
-          mask0[m + 3] = 0; // bỏ nền cỏ/ruộng phẳng
+          mask0[m] = 0;
+          mask0[m + 3] = 0;
         }
       }
 
-      // 5b. Nền đất nện/lát trong thành (shader terrain tô theo mask0.a như nền phố): lõi cụm bông hoa, chợ tây, khu rèn tây nam
+      // 5b. Nền đất nện/lát trong thành (shader terrain tô theo mask0.a)
       {
         const core = ss(108, 96, Math.hypot(x + 2, z + 48));
         const market = ss(-158, -146, x) * ss(28, 16, x) * ss(-14, -4, z) * ss(92, 80, z);
@@ -503,7 +504,7 @@ function sculptOrcCapital(heights, mask0, mask1, W, H, cx, cz, sizeX, sizeZ, bas
         const pave = Math.max(core, market, forge) * edge;
         if (pave > 0.02 && !isMineSlope) {
           mask0[m + 3] = Math.max(mask0[m + 3], Math.round(235 * pave));
-          mask0[m] = Math.round(mask0[m] * (1 - pave)); // không mọc rừng trong thành
+          mask0[m] = Math.round(mask0[m] * (1 - pave));
         }
       }
 
@@ -512,11 +513,10 @@ function sculptOrcCapital(heights, mask0, mask1, W, H, cx, cz, sizeX, sizeZ, bas
       for (let q = 1; q < ORC_RIVER.length; q++) {
         rd = Math.min(rd, distance(x, z, ORC_RIVER[q - 1], ORC_RIVER[q]));
       }
-      const halfW = 5.0 + ss(-150, 150, z) * 2.5; // rộng ~10 ở thượng nguồn, ~15 ở hạ lưu
+      const halfW = 5.0 + ss(-150, 150, z) * 2.5;
       const rCarve = ss(halfW + 3.8, halfW - 1.2, rd);
       if (rCarve > 0 && z > -154) {
-        // giữ đáy > 0.25 để shader terrain (step(0.0, h)) vẫn vẽ mặt nước sông
-        const bed = Math.max(0.25, Math.min(heights[n], base + 0.6) - 2.4);
+        const bed = Math.max(0.25, Math.min(heights[n], base + 0.6 * S) - 2.4 * S);
         heights[n] += (bed - heights[n]) * rCarve * edge;
         const rMask = Math.round(255 * ss(halfW + 2.4, halfW - 1.8, rd) * edge);
         mask1[m + 2] = Math.max(mask1[m + 2], rMask);

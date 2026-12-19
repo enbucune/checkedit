@@ -113,11 +113,11 @@ export function place(ctx) {
   }
   zones.smallBridge = [[smX, smZ]];
 
-  // 6 kho tròn mái nón bên bờ đông cầu gỗ (x +55…+82, z +90…+115)
+  // 6 kho tròn mái nón bên bờ đông cầu gỗ (cao ~6.1, bảng tỉ lệ 5–8)
   for (const [x, z] of [[60, 94], [69, 92], [78, 96], [62, 106], [72, 108], [80, 110]]) {
     const p = ctx.spot(x, z, 3.1, 7) ?? [x, z];
     ctx.reserve(p[0], p[1], 3.3, 'granary');
-    ctx.put('granary', p[0], p[1], rnd() * TAU);
+    ctx.put('granary', p[0], p[1], rnd() * TAU, 1.18);
   }
   // Chòi nhỏ của người coi kho / chăn nuôi
   if (ctx.roadGap(92, 96) >= 2.0) ctx.put('tent', 92, 96, -Math.PI / 2, 1.05, 0x9a6a44);
@@ -134,17 +134,17 @@ export function place(ctx) {
     }
   }
 
-  // Đàn voi ma mút và tê giác lông gặm cỏ ở đồng cỏ đông nam (x +122…+216, z +64…+108)
+  // Đàn voi ma mút (cao 3.7–4.1) và tê giác lông (cao 1.9–2.1) gặm cỏ ở đồng cỏ đông nam
   for (let k = 0; k < 9; k++) {
     const p = ctx.spot(126 + rnd() * 86, 66 + rnd() * 40, 2.4, 12, true);
     if (!p) continue;
     ctx.reserve(p[0], p[1], 2.4, 'mammoth');
-    ctx.put('mammoth', p[0], p[1], rnd() * TAU, 0.9 + rnd() * 0.22);
+    ctx.put('mammoth', p[0], p[1], rnd() * TAU, 0.86 + rnd() * 0.10);
   }
   for (let k = 0; k < 6; k++) {
     const p = ctx.spot(126 + rnd() * 86, 66 + rnd() * 40, 2.0, 12, true);
     if (!p) continue;
     ctx.reserve(p[0], p[1], 2.0, 'rhino');
-    ctx.put('rhino', p[0], p[1], rnd() * TAU, 0.95 + rnd() * 0.2);
+    ctx.put('rhino', p[0], p[1], rnd() * TAU, 0.72 + rnd() * 0.10);
   }
 }

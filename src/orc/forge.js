@@ -143,16 +143,16 @@ export function models() {
 export function place(ctx) {
   const { cx, cz, smokes, zones, rnd, extras } = ctx;
 
-  // 6 lò luyện hình nón đá lớn (1.35x) đứng sát nhau miệng đỏ rực, khói đen dày
+  // 6 lò luyện hình nón đá (cao ~10.6, bảng tỉ lệ 9–12) đứng sát nhau miệng đỏ rực, khói đen dày
   for (const [x, z] of [[-136, 98], [-116, 108], [-98, 100], [-126, 124], [-86, 124], [-76, 92]]) {
     const p = ctx.spot(x, z, 3.8, 8) ?? [x, z];
     ctx.reserve(p[0], p[1], 4.2, 'forge');
     const y = ctx.foot(p[0], p[1], 2.8) - 0.1;
-    ctx.put('furnace', p[0], p[1], ctx.face(p[0], p[1], 0, 100), 1.35, 0xffffff, y);
-    smokes.push({ x: cx + p[0], z: cz + p[1], y: y + 13.8, c: 0x222020, thick: true });
+    ctx.put('furnace', p[0], p[1], ctx.face(p[0], p[1], 0, 100), 0.98, 0xffffff, y);
+    smokes.push({ x: cx + p[0], z: cz + p[1], y: y + 10.6, c: 0x222020, thick: true });
   }
 
-  // 14 lán rèn mái nâu đỏ nối liền sát nhau lấp kín góc tây nam kèm đống quặng đen
+  // 14 lán rèn mái nâu đỏ nối liền sát nhau (cao ~5.8, bảng tỉ lệ 5–8) kèm đống quặng đen
   for (const [x, z] of [
     [-124, 88], [-104, 86], [-84, 114], [-108, 128], [-70, 106], [-134, 114],
     [-146, 106], [-96, 126], [-64, 122], [-46, 92], [-36, 114], [-20, 104],
@@ -160,7 +160,7 @@ export function place(ctx) {
   ]) {
     const p = ctx.spot(x, z, 3.2, 8) ?? [x, z];
     ctx.reserve(p[0], p[1], 3.4, 'forge');
-    ctx.put('smithy', p[0], p[1], ctx.face(p[0], p[1], 0, 100), 1.18);
+    ctx.put('smithy', p[0], p[1], ctx.face(p[0], p[1], 0, 100), 1.35);
     ctx.put('oreHeap', p[0] + 4.2, p[1] - 1.8, rnd() * TAU, 1.3);
   }
 

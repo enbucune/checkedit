@@ -158,22 +158,21 @@ export function models() {
 }
 
 export function place(ctx) {
-  // Đấu trường trung tâm cụm vòng tròn (0, -40), cổng nam nối thẳng vào đại lộ chính
+  // Đấu trường phóng đúng chuẩn thế giới (~84×68, tường ~15, ngà vượt tường ~23), cổng nam nối đại lộ
   const ax = 0, az = -40;
-  ctx.reserve(ax, az, 28, 'arena');
-  ctx.put('arena', ax, az, 0, 2.05, 0xffffff, ctx.foot(ax, az, 18) - 0.15);
-  for (const s of [-1, 1]) ctx.put('banner', ax + s * 7.8, az + 25.5, 0, 1.35);
+  ctx.reserve(ax, az, 43, 'arena');
+  ctx.put('arena', ax, az, 0, 3.15, 0xffffff, ctx.foot(ax, az, 26) - 0.2);
+  for (const s of [-1, 1]) ctx.put('banner', ax + s * 11.5, az + 36.5, 0, 1.5);
 
-  // 5 khu đại sảnh nhà dài xếp hình bông hoa quanh đấu trường + 1 sảnh chợ lớn phía tây nam cụm
-  // Đại sảnh phóng to (~1.9x ≈ 40% đường kính vòng), bên trong lấp kín bằng 10 lều/sạp phụ + cờ đỏ dọc vòng
+  // 5 khu đại sảnh lều vua xếp hình bông hoa (đường kính 23–27, cao 18–21) + 1 sảnh chợ lớn
   const hideRoofs = [0x8e4a2c, 0x9a6a44, 0x7c3a24, 0xa8743f, 0x823622, 0xb06e3a];
   const compounds = [
-    [-10, -115, 23, 1.38], // bắc
-    [-75, -90, 23, 1.32],  // tây bắc-giữa
-    [70, -95, 23, 1.35],   // đông bắc
-    [-75, -25, 23, 1.30],  // tây
-    [70, -30, 23, 1.32],   // đông
-    [-40, 15, 19, 1.15],   // sảnh chợ lớn
+    [-10, -115, 23, 1.55], // bắc
+    [-75, -90, 23, 1.52],  // tây bắc-giữa
+    [70, -95, 23, 1.55],   // đông bắc
+    [-75, -25, 23, 1.50],  // tây
+    [70, -30, 23, 1.52],   // đông
+    [-40, 15, 19, 1.38],   // sảnh chợ lớn
   ];
   compounds.forEach(([x, z, rr, sc], idx) => {
     ctx.reserve(x, z, 11.5, 'longhouse');

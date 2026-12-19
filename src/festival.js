@@ -96,6 +96,8 @@ export function planFestival(sites = [], land = { heightAt, masksAt }) {
 
   sites.forEach((site, siteIndex) => {
     if (!site) return;
+    // kinh đô Orc 石州 có trang trí riêng (orcCapital.js): không giăng dây cờ, cột lễ hội chung qua cổng đấu trường
+    if (site.kind === 'capital' && site.region === 7) return;
     const wx = site.wx ?? site.x ?? 0;
     const wz = site.wz ?? site.z ?? 0;
     const R = Math.max(4, site.radius ?? site.r ?? 20);

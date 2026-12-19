@@ -443,6 +443,8 @@ export function tradeLayout(realm, ctx = {}, land = ctx.land ?? TRADE_LAND) {
   }
 
   for (const k of realm.kingdoms ?? []) {
+    // kinh đô Orc 石州 (vùng 7) có chợ, kho riêng do src/orcCapital.js dựng: không đặt chợ phiên chung chắn cổng đấu trường
+    if (k.region === 7) continue;
     const { bazaar: b, warehouses: w, fair: f } = k.trade ?? {}, a = k.axis ?? 0;
     const counts = regions[k.region] = { stalls: 0, halls: 0, warehouses: 0, fairs: 0, inns: 0, riverPorts: 0, coastalPorts: 0 };
     const roof = ROOFS[k.region] ?? ROOFS[0];

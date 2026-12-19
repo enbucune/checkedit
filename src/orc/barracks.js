@@ -180,10 +180,10 @@ export function place(ctx) {
   const y = ctx.foot(cxCamp, czCamp, 20) - 0.15;
   ctx.put('barracks', cxCamp, czCamp, 0, 1, 0xffffff, y);
 
-  // Cổng ngà khổng lồ đặt ở GÓC ĐÔNG NAM của đại doanh (-110, -52), mở ra đường vòng nối cụm trung tâm
+  // Cổng ngà khổng lồ đặt ở GÓC ĐÔNG NAM của đại doanh (-110, -52), cao ~15.7 (bảng tỉ lệ 14–20)
   const gx = -110, gz = -52;
   const gYaw = Math.PI * 0.25;
-  ctx.put('tuskGate', gx, gz, gYaw, 1.25, 0xffffff, ctx.H(gx, gz) - 0.1);
+  ctx.put('tuskGate', gx, gz, gYaw, 1.85, 0xffffff, ctx.H(gx, gz) - 0.1);
   for (const s of [-1, 1]) {
     ctx.put('brazier', gx + s * 4.2, gz - s * 4.2, 0, 1.25);
     ctx.put('banner', gx + s * 6.0, gz - s * 6.0, gYaw, 1.25);

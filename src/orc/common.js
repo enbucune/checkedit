@@ -8,6 +8,10 @@
 import * as THREE from 'three';
 import { part } from '../models.js';
 import { ORC_RIVER } from '../atlas.js';
+import { UNITS_PER_M } from '../worldScale.js';
+
+// Hệ số thu nhỏ chung cho toàn bộ kinh đô Orc để khớp cây chung của thế giới (1 đơn vị ≈ 5 m)
+export const ORC_SCALE = UNITS_PER_M;
 
 export const TAU = Math.PI * 2;
 export const VIEW_DIST = 1500;

@@ -149,7 +149,7 @@ export function place(ctx) {
     for (let k = 0; k < 5; k++) {
       const x = hx + (rnd() - 0.5) * 26;
       const z = orcCliffZ(x) + hz + (rnd() - 0.5) * 18;
-      ctx.put('mammoth', x, z, rnd() * TAU, 0.88 + rnd() * 0.24);
+      ctx.put('mammoth', x, z, rnd() * TAU, 0.86 + rnd() * 0.10); // cao 3.7–4.1 (bảng tỉ lệ 3.6–4.2)
     }
   }
 

@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { heightAt, masksAt, world, srcToWorld } from './world.js';
 import { layout, distance } from './atlas.js';
 import { instancedMaterial, merge, part } from './models.js';
-import { VIEW_DIST, ANIM_DIST, yawOf, orcRiverX } from './orc/common.js';
+import { VIEW_DIST, ANIM_DIST, ORC_SCALE, yawOf, orcRiverX } from './orc/common.js';
 import * as fortress from './orc/fortress.js';
 import * as barracks from './orc/barracks.js';
 import * as arena from './orc/arena.js';
@@ -54,7 +54,7 @@ function buildRoadGraph(riverMid) {
   const smHalf = Math.max(8, (rvSm.half ?? 5.5) + 3);
 
   const rings = [
-    { id: 'arena', cx: 0, cz: -40, r: 32, width: 3.6, kind: 'branch', segs: 16 },
+    { id: 'arena', cx: 0, cz: -40, r: 46, width: 3.8, kind: 'branch', segs: 20 },
     { id: 'ringN', cx: -10, cz: -115, r: 23, width: 2.8, kind: 'lane', segs: 12 },
     { id: 'ringNW', cx: -75, cz: -90, r: 23, width: 2.8, kind: 'lane', segs: 12 },
     { id: 'ringNE', cx: 70, cz: -95, r: 23, width: 2.8, kind: 'lane', segs: 12 },
@@ -65,9 +65,9 @@ function buildRoadGraph(riverMid) {
   ];
 
   const nodes = {
-    plaza: [0, 12],
-    avenueMid: [16, 48],
-    arenaGate: [0, -8],
+    plaza: [0, 18],
+    avenueMid: [16, 52],
+    arenaGate: [0, 6],
     bridgeWest: [brX - brHalf, 95],
     bridgeEast: [brX + brHalf, 95],
     farms: [72, 102],
@@ -114,11 +114,11 @@ function buildRoadGraph(riverMid) {
     { a: 'stones', b: 'springs', width: 3.4, kind: 'branch' },
     { a: 'springs', b: 'pasture', width: 3.2, kind: 'lane' },
 
-    // Các đoạn ngắn nối 5 vòng đại sảnh thành mạng bông hoa quanh đấu trường
-    { a: 'arena_12', b: 'ringN_3', width: 3.2, kind: 'branch' },
-    { a: 'arena_10', b: 'ringNW_2', width: 3.0, kind: 'branch' },
-    { a: 'arena_14', b: 'ringNE_5', width: 3.0, kind: 'branch' },
-    { a: 'arena_8', b: 'ringW_0', width: 3.0, kind: 'branch' },
+    // Các đoạn ngắn nối 5 vòng đại sảnh thành mạng bông hoa quanh đấu trường (20 cạnh)
+    { a: 'arena_15', b: 'ringN_3', width: 3.2, kind: 'branch' },
+    { a: 'arena_12', b: 'ringNW_2', width: 3.0, kind: 'branch' },
+    { a: 'arena_17', b: 'ringNE_5', width: 3.0, kind: 'branch' },
+    { a: 'arena_10', b: 'ringW_0', width: 3.0, kind: 'branch' },
     { a: 'arena_0', b: 'ringE_6', width: 3.0, kind: 'branch' },
     { a: 'ringW_9', b: 'ringNW_3', width: 2.6, kind: 'lane' },
     { a: 'ringNW_0', b: 'ringN_6', width: 2.6, kind: 'lane' },
@@ -150,7 +150,7 @@ function buildRoadGraph(riverMid) {
     }
   }
   // Nối cổng nam đấu trường vào vòng đấu trường
-  edges.push({ a: 'arenaGate', b: 'arena_4', width: 5.0, kind: 'main' });
+  edges.push({ a: 'arenaGate', b: 'arena_5', width: 5.0, kind: 'main' });
 
   const main = ['bridgeEast', 'bridgeWest', 'avenueMid', 'plaza', 'arenaGate'].map((id) => nodes[id]);
   const routes = [
@@ -185,9 +185,11 @@ export function layoutOrcCapital(realm) {
   const steams = [];
   const extras = {};
 
-  const H = (x, z) => heightAt(cx + x, cz + z);
-  const worldH = (wx, wz) => heightAt(wx, wz);
-  const dry = (x, z) => H(x, z) > 0.45 && masksAt(cx + x, cz + z).river < 0.12;
+  const S = ORC_SCALE; // 0.2 — mọi tọa độ trong src/orc/* là mét thiết kế, đổi sang thế giới bằng S
+  const base = heightAt(cx, cz);
+  const H = (x, z) => base + (heightAt(cx + x * S, cz + z * S) - base) / S;
+  const worldH = (wx, wz) => base + (heightAt(cx + (wx - cx) * S, cz + (wz - cz) * S) - base) / S;
+  const dry = (x, z) => heightAt(cx + x * S, cz + z * S) > 0.45 && masksAt(cx + x * S, cz + z * S).river < 0.12;
   // Tìm tâm x và nửa bề rộng nhánh sông tại độ sâu z (nếu mask sông trống trong test phẳng thì trả về ORC_RIVER)
   const riverMid = (z) => {
     const guess = orcRiverX(z);
@@ -254,6 +256,8 @@ export function layoutOrcCapital(realm) {
 
   return {
     center: [cx, cz],
+    base,
+    scale: S,
     statics,
     zones,
     smokes,
@@ -270,6 +274,9 @@ export function layoutOrcCapital(realm) {
 // Dựng dải đường đất nện bám địa hình (có viền sẫm hai bên) + quảng trường trung tâm trống
 function buildRoadMesh(plan) {
   const [cx, cz] = plan.center;
+  const S = plan.scale ?? ORC_SCALE;
+  const base = plan.base ?? heightAt(cx, cz);
+  const designH = (lx, lz) => base + (heightAt(cx + lx * S, cz + lz * S) - base) / S;
   const { nodes, edges, plaza } = plan.roadGraph;
   const parts = [];
   const makeStrip = (a, b, w, yOff, col) => {
@@ -285,8 +292,8 @@ function buildRoadMesh(plan) {
       const z = a[1] + (b[1] - a[1]) * t;
       const lx = x - nx * (w * 0.5), lz = z - nz * (w * 0.5);
       const rx = x + nx * (w * 0.5), rz = z + nz * (w * 0.5);
-      const ly = heightAt(cx + lx, cz + lz) + yOff;
-      const ry = heightAt(cx + rx, cz + rz) + yOff;
+      const ly = designH(lx, lz) + yOff;
+      const ry = designH(rx, rz) + yOff;
       verts.push(cx + lx, ly, cz + lz, cx + rx, ry, cz + rz);
       if (i > 0) {
         const k = i * 2;
@@ -325,7 +332,7 @@ function buildRoadMesh(plan) {
     for (let i = 0; i < pos.count; i++) {
       const lx = pos.getX(i) + cx0;
       const lz = pos.getZ(i) + cz0;
-      pos.setXYZ(i, cx + lx, heightAt(cx + lx, cz + lz) + yOff, cz + lz);
+      pos.setXYZ(i, cx + lx, designH(lx, lz) + yOff, cz + lz);
     }
     geo.computeVertexNormals();
     const colors = new Float32Array(pos.count * 3);
@@ -387,13 +394,24 @@ export function createOrcCapital(realm, _ctx = {}) {
   group.name = 'orcCapital';
   const plan = layoutOrcCapital(realm);
   if (!plan) return { group, places: [], plan: null, update() {} };
+  const S = plan.scale ?? ORC_SCALE;
+  const [rcx, rcz] = plan.center;
+  const rbase = plan.base ?? heightAt(rcx, rcz);
+  // Toàn bộ kinh đô nằm dưới group con có ma trận: T(cx, base, cz) · Scale(S) · T(-cx, -base, -cz)
+  // giúp giữ nguyên mọi công trình ở mét thiết kế mà thế giới hiển thị đúng tỉ lệ cây chung (1 đơn vị ≈ 5 m).
+  const root = new THREE.Group();
+  root.name = 'orcCapitalScaled';
+  root.position.set(rcx * (1 - S), rbase * (1 - S), rcz * (1 - S));
+  root.scale.setScalar(S);
+  group.add(root);
+
   const geos = orcModels();
   const mat = instancedMaterial({ build: true });
   const dummy = new THREE.Object3D();
   const color = new THREE.Color();
 
   // Dựng dải đường bám địa hình từ đồ thị đường
-  group.add(buildRoadMesh(plan));
+  root.add(buildRoadMesh(plan));
 
   // Dựng InstancedMesh theo loại vật tĩnh
   const byType = {};
@@ -409,7 +427,7 @@ export function createOrcCapital(realm, _ctx = {}) {
       mesh.setColorAt(i, color.set(it.color));
     });
     mesh.computeBoundingSphere();
-    group.add(mesh);
+    root.add(mesh);
   }
 
   // Phần động chung: khói lò, khói bếp, khói núi lửa và hơi suối nóng dùng billboard mềm bán trong suốt
@@ -466,7 +484,7 @@ export function createOrcCapital(realm, _ctx = {}) {
   const puffs = new THREE.InstancedMesh(puffGeo, puffMat, puffCount);
   puffs.frustumCulled = false;
   puffs.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-  group.add(puffs);
+  root.add(puffs);
 
   // Phần động do từng khu đăng ký (bánh xe nước, xe quặng, đoàn voi, người đi chợ nhiều màu áo…)
   const dynMeshes = plan.dynamics.map((d) => {
@@ -474,7 +492,7 @@ export function createOrcCapital(realm, _ctx = {}) {
     for (let i = 0; i < d.count; i++) mesh.setColorAt(i, color.set(d.colors ? d.colors[i % d.colors.length] : (d.color ?? 0xffffff)));
     mesh.frustumCulled = false;
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-    group.add(mesh);
+    root.add(mesh);
     return { d, mesh };
   });
 
@@ -523,7 +541,7 @@ export function createOrcCapital(realm, _ctx = {}) {
     for (let i = 0; i <= segs; i++) {
       const t = i / segs; // 0 = chân, 1 = đỉnh
       const z = zBot + (zTop - zBot) * t;
-      const y = heightAt(wfCx + wx, wfCz + z) + 0.55;
+      const y = rbase + (heightAt(wfCx + wx * S, wfCz + z * S) - rbase) / S + 0.55;
       const halfW = 1.6 + (1 - t) * 1.4; // loe dần xuống chân thác
       verts.push(wfCx + wx - halfW, y, wfCz + z, wfCx + wx + halfW, y, wfCz + z);
       uvs.push(0, t, 1, t);
@@ -542,12 +560,11 @@ export function createOrcCapital(realm, _ctx = {}) {
   if (wfParts.length) {
     const wfMesh = new THREE.Mesh(merge(wfParts), wfMat);
     wfMesh.name = 'orcWaterfalls';
-    group.add(wfMesh);
+    root.add(wfMesh);
   }
 
-  // Lớp mesh đá bazan/đá phiến ốp kín mặt vách bắc, gò pháo đài và vách bậc mỏ tây (1 InstancedMesh duy nhất)
+  // Lớp mesh đá bazan/đá phiến ốp kín mặt vách bắc, gò pháo đài và vách bậc mỏ tây (giữ cách nướng màu của Claude)
   if (plan.cliffRocks?.length) {
-    // shader instancedMaterial lấy màu từ thuộc tính màu của hình, không nhân màu instance: nướng màu vào hình, mỗi màu một InstancedMesh
     const byColor = {};
     for (const rk of plan.cliffRocks) (byColor[rk.color] ||= []).push(rk);
     for (const [col, list] of Object.entries(byColor)) {
@@ -562,17 +579,18 @@ export function createOrcCapital(realm, _ctx = {}) {
       });
       rockMesh.computeBoundingSphere();
       rockMesh.name = 'orcCliffRocks';
-      group.add(rockMesh);
+      root.add(rockMesh);
     }
   }
 
   let animated = false;
   function update(camera, time = 0) {
     const [cx, cz] = plan.center;
+    // Tính khoảng cách camera ở không gian thế giới (đã thu nhỏ theo S)
     const dist = Math.hypot(camera.position.x - cx, camera.position.z - cz);
-    group.visible = dist < VIEW_DIST;
+    group.visible = dist < VIEW_DIST * Math.max(S, 0.35);
     if (!group.visible) return;
-    const near = dist < ANIM_DIST + 200;
+    const near = dist < (ANIM_DIST + 200) * Math.max(S, 0.35);
     if (!near && animated) return;
     animated = true;
     wfUniforms.uTime.value = time;
