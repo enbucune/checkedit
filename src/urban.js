@@ -185,6 +185,8 @@ export function buildTowns({ add, sites, streets, chimneys, flags, styles, dry }
       });
     }
 
+    // kinh đô Orc 石州 có mạng đường riêng (orcCapital.js buildRoadGraph): không vẽ phố cũ theo atlas
+    if (orcCap) return;
     // Gắn nhãn phường cho từng đoạn phố để crowds.js phân tầng lớp cư dân
     const wardOf = (lx, lz) => {
       if (Math.hypot(lx - sx, lz - sz) < (cap ? 14 : 7)) return 'palace';

@@ -4,7 +4,7 @@ import path from 'node:path';
 import test from 'node:test';
 import { world, srcToWorld } from '../src/world.js';
 import { sculptCities, ORC_CLIFF, orcCliffZ, ORC_RIVER, distance } from '../src/atlas.js';
-import { layoutOrcCapital, orcModels } from '../src/orcCapital.js';
+import { layoutOrcCapital, orcModels, createOrcCapital } from '../src/orcCapital.js';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 
@@ -205,6 +205,26 @@ test('mạng đường Orc: liên thông, cầu khớp nút, lều/sạp không 
   const [pierX, pierZ] = plan.zones.orePier[0];
   assert.ok(mines.some(([mx, mz]) => Math.hypot(start[0] - mx, start[1] - mz) < 8), 'đầu ray không nối cửa hầm mỏ');
   assert.ok(Math.hypot(end[0] - pierX, end[1] - pierZ) < 1, 'cuối ray không kết thúc ở bến quặng bờ sông');
+});
+
+test('createOrcCapital dựng không có console.error và mọi mesh đều có geometry hợp lệ', (t) => {
+  fakeWorld(t);
+  const errors = [];
+  const origError = console.error;
+  console.error = (...args) => errors.push(args.join(' '));
+  t.after(() => { console.error = origError; });
+
+  const built = createOrcCapital({ kingdoms: [] });
+  assert.ok(built?.group, 'createOrcCapital phải trả về group');
+  assert.equal(errors.length, 0, `phát hiện lỗi console khi dựng mesh: ${errors.join(' | ')}`);
+  let meshCount = 0;
+  built.group.traverse((obj) => {
+    if (obj.isMesh) {
+      meshCount++;
+      assert.ok(obj.geometry?.attributes?.position?.count > 0, `mesh ${obj.name || obj.type} bị rỗng hoặc null geometry`);
+    }
+  });
+  assert.ok(meshCount >= 10, `quá ít mesh được dựng: ${meshCount}`);
 });
 
 test('nhà dân chung không mọc trong kinh đô Orc (urban.js nhường cho orcCapital.js)', () => {

@@ -142,8 +142,8 @@ export function models() {
 export function place(ctx) {
   const { cx, cz, smokes, zones, rnd, extras } = ctx;
 
-  // 4 lò luyện hình nón cụt bốc khói đen dày cuồn cuộn (x -150…-60, z +90…+140)
-  for (const [x, z] of [[-136, 98], [-114, 112], [-92, 102], [-124, 128]]) {
+  // 5 lò luyện hình nón cụt bốc khói đen dày cuồn cuộn lấp kín góc tây nam (x -150…-60, z +90…+140)
+  for (const [x, z] of [[-136, 98], [-114, 112], [-92, 102], [-124, 128], [-80, 128]]) {
     const p = ctx.spot(x, z, 3.4, 8) ?? [x, z];
     ctx.reserve(p[0], p[1], 3.8, 'forge');
     const y = ctx.foot(p[0], p[1], 2.5) - 0.1;
@@ -151,8 +151,8 @@ export function place(ctx) {
     smokes.push({ x: cx + p[0], z: cz + p[1], y: y + 10.6, c: 0x222020, thick: true });
   }
 
-  // 6 lán rèn dày đặc có đe, giá vũ khí, thợ rèn và đống quặng
-  for (const [x, z] of [[-120, 92], [-98, 90], [-82, 118], [-106, 130], [-72, 104], [-132, 116]]) {
+  // 8 lán rèn dày đặc có đe, giá vũ khí, thợ rèn và đống quặng
+  for (const [x, z] of [[-120, 92], [-98, 90], [-82, 118], [-106, 130], [-72, 104], [-132, 116], [-144, 108], [-94, 126]]) {
     const p = ctx.spot(x, z, 3.4, 8) ?? [x, z];
     ctx.reserve(p[0], p[1], 3.6, 'forge');
     ctx.put('smithy', p[0], p[1], ctx.face(p[0], p[1], 0, 100));

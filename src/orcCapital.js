@@ -82,9 +82,6 @@ function buildRoadGraph(riverMid) {
     marketWest: [-125, 32],
     marketSouth: [-58, 62],
     forgeYard: [-105, 108],
-    // Đầu nối phía tây/đông cho cầu và vòng
-    outerNW: [-118, -135],
-    outerNE: [72, -138],
   };
 
   const edges = [
@@ -132,9 +129,9 @@ function buildRoadGraph(riverMid) {
     { a: 'ringW_6', b: 'marketWest', width: 2.6, kind: 'lane' },
     { a: 'ringMarketHall_6', b: 'marketWest', width: 2.6, kind: 'lane' },
     { a: 'ringMarketHall_3', b: 'marketSouth', width: 2.6, kind: 'lane' },
-    // Đường vòng ngoài nối lên phía bắc
-    { a: 'outerNW', b: 'ringN_9', width: 2.6, kind: 'lane' },
-    { a: 'ringN_9', b: 'outerNE', width: 2.6, kind: 'lane' },
+    // Đường vòng bắc nối mượt qua đỉnh 3 vòng bắc (thay đường thẳng ngang mép trên)
+    { a: 'ringNW_9', b: 'ringN_9', width: 2.8, kind: 'lane' },
+    { a: 'ringN_9', b: 'ringNE_9', width: 2.8, kind: 'lane' },
   ];
 
   // Sinh các nút và cạnh cho 8 đường vòng tròn
@@ -313,20 +310,20 @@ function buildRoadMesh(plan) {
   for (const e of edges) {
     if (e.kind === 'bridge') continue;
     const a = nodes[e.a], b = nodes[e.b];
-    // Viền đá tối hai bên mép đường
-    parts.push(makeStrip(a, b, e.width + 0.9, 0.11, 0x5c4a38));
-    // Lòng đường đất nện sáng hơn ở giữa
-    const roadCol = e.kind === 'main' ? 0xc29e70 : e.kind === 'branch' ? 0xb49064 : 0xa58359;
-    parts.push(makeStrip(a, b, e.width, 0.16, roadCol));
+    // Viền đá thấp màu xám nâu nhạt hai bên mép đường
+    parts.push(makeStrip(a, b, e.width + 0.65, 0.13, 0x8e806f));
+    // Lòng đường đất nện / lát đá màu be sáng theo cấp (như anh-tren-cao.webp)
+    const roadCol = e.kind === 'main' ? 0xe6d4b5 : e.kind === 'branch' ? 0xdcc7a4 : 0xd2bc98;
+    parts.push(makeStrip(a, b, e.width, 0.22, roadCol));
   }
 
-  // Quảng trường chợ trung tâm hình tròn lát đất sáng + viền đá
-  const disc = (r, yOff, col) => {
-    const geo = new THREE.CircleGeometry(r, 24).rotateX(-Math.PI / 2);
+  // Quảng trường chợ trung tâm + nền sân lát đá nhạt bên trong 8 vòng tròn (xóa cảm giác cỏ trống trong vòng)
+  const disc = (cx0, cz0, r, yOff, col, segs = 24) => {
+    const geo = new THREE.CircleGeometry(r, segs).rotateX(-Math.PI / 2);
     const pos = geo.attributes.position;
     for (let i = 0; i < pos.count; i++) {
-      const lx = pos.getX(i) + plaza.center[0];
-      const lz = pos.getZ(i) + plaza.center[1];
+      const lx = pos.getX(i) + cx0;
+      const lz = pos.getZ(i) + cz0;
       pos.setXYZ(i, cx + lx, heightAt(cx + lx, cz + lz) + yOff, cz + lz);
     }
     geo.computeVertexNormals();
@@ -340,8 +337,12 @@ function buildRoadMesh(plan) {
     geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
     return geo;
   };
-  parts.push(disc(plaza.radius + 0.8, 0.12, 0x5c4a38));
-  parts.push(disc(plaza.radius, 0.17, 0xc8a678));
+  parts.push(disc(plaza.center[0], plaza.center[1], plaza.radius + 0.65, 0.14, 0x8e806f));
+  parts.push(disc(plaza.center[0], plaza.center[1], plaza.radius, 0.23, 0xe8d8bc));
+  for (const ring of plan.roadGraph.rings ?? []) {
+    if (ring.id === 'arena') continue; // đấu trường đã có sân cát riêng
+    parts.push(disc(ring.cx, ring.cz, ring.r - 1.2, 0.09, 0xbfa987, ring.segs));
+  }
 
   for (const g of parts) g.deleteAttribute('uv'); // dải đường không có uv, đĩa quảng trường có: bỏ hết để gộp được
   const mesh = new THREE.Mesh(

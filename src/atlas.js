@@ -368,7 +368,9 @@ export function sculptCities(meta, heights, mask0, mask1, W, H, sizeX, sizeZ) {
     const ri = Math.max(0, Math.min(H - 1, Math.round(cz))) * W + Math.max(0, Math.min(W - 1, Math.round(cx)));
     const base = Math.max(2, heights[ri]);
     const r = cap ? 40 : 24;
-    for (let j = Math.max(0, Math.floor(cz) - r); j <= Math.min(H - 1, cz + r); j++) {
+    // kinh đô Orc: bỏ nền phố/thềm/sông cũ theo atlas, địa hình và đường do sculptOrcCapital + orcCapital.js lo
+    const orcCap = cap && c.region === 7;
+    if (!orcCap) for (let j = Math.max(0, Math.floor(cz) - r); j <= Math.min(H - 1, cz + r); j++) {
       for (let k = Math.max(0, Math.floor(cx) - r); k <= Math.min(W - 1, cx + r); k++) {
         const x = ((k - cx) * sizeX) / W;
         const z = ((j - cz) * sizeZ) / H;

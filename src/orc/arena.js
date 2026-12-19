@@ -134,28 +134,31 @@ export function place(ctx) {
   for (const s of [-1, 1]) ctx.put('banner', ax + s * 7.8, az + 25.5, 0, 1.35);
 
   // 5 khu đại sảnh nhà dài xếp hình bông hoa quanh đấu trường + 1 sảnh chợ lớn phía tây nam cụm
-  // Mỗi đại sảnh nằm ở tâm khu đất tròn có đường vòng riêng bao quanh và cờ đỏ dọc vòng
+  // Đại sảnh phóng to (~1.9x ≈ 40% đường kính vòng), bên trong lấp kín bằng 10 lều/sạp phụ + cờ đỏ dọc vòng
   const hideRoofs = [0x8e4a2c, 0x9a6a44, 0x7c3a24, 0xa8743f, 0x823622, 0xb06e3a];
   const compounds = [
-    [-10, -115, 23, 1.55], // bắc
-    [-75, -90, 23, 1.55],  // tây bắc-giữa
-    [70, -95, 23, 1.55],   // đông bắc
-    [-75, -25, 23, 1.5],   // tây
-    [70, -30, 23, 1.5],    // đông
-    [-40, 15, 19, 1.4],    // sảnh chợ lớn
+    [-10, -115, 23, 1.9],  // bắc
+    [-75, -90, 23, 1.9],   // tây bắc-giữa
+    [70, -95, 23, 1.85],   // đông bắc
+    [-75, -25, 23, 1.85],  // tây
+    [70, -30, 23, 1.85],   // đông
+    [-40, 15, 19, 1.6],    // sảnh chợ lớn
   ];
   compounds.forEach(([x, z, rr, sc], idx) => {
     ctx.reserve(x, z, 11.5, 'longhouse');
-    const y = ctx.foot(x, z, 6.0) - 0.1;
+    const y = ctx.foot(x, z, 6.5) - 0.1;
     ctx.put('longhouse', x, z, ctx.face(x, z, ax, az), sc, hideRoofs[idx % hideRoofs.length], y);
     ctx.smokes.push({ x: ctx.cx + x, z: ctx.cz + z, y: y + 8.5 * sc, c: 0xd8dce0 });
-    // Nhà phụ / lều nhỏ quay mặt vào tâm vòng + cờ đỏ dọc đường vòng
-    for (let k = 0; k < 6; k++) {
-      const a = (k / 6) * TAU + idx * 0.4;
-      const tx = x + Math.cos(a) * (rr - 6.8), tz = z + Math.sin(a) * (rr - 6.8);
-      if (ctx.dry(tx, tz) && ctx.roadGap(tx, tz) >= 1.95 && ctx.free(tx, tz, 1.6)) {
-        ctx.reserve(tx, tz, 1.6, 'longhouseYard');
-        ctx.put('tent', tx, tz, ctx.face(tx, tz, x, z), 1.0, hideRoofs[(idx + k) % hideRoofs.length]);
+    // Vòng 10 nhà phụ / lều nhỏ kín quanh sân trong vòng tròn
+    const nHut = rr >= 22 ? 10 : 8;
+    for (let k = 0; k < nHut; k++) {
+      const a = (k / nHut) * TAU + idx * 0.35;
+      const distR = k % 2 === 0 ? rr - 6.2 : rr - 9.4;
+      const tx = x + Math.cos(a) * distR, tz = z + Math.sin(a) * distR;
+      if (ctx.dry(tx, tz) && ctx.roadGap(tx, tz) >= 1.95 && ctx.free(tx, tz, 1.55)) {
+        ctx.reserve(tx, tz, 1.55, 'longhouseYard');
+        const isStall = k % 3 === 0;
+        ctx.put(isStall ? 'stall' : 'tent', tx, tz, ctx.face(tx, tz, x, z), 1.05, hideRoofs[(idx + k) % hideRoofs.length]);
       }
       if (k % 2 === 0) {
         const bx = x + Math.cos(a + 0.25) * (rr - 2.6), bz = z + Math.sin(a + 0.25) * (rr - 2.6);

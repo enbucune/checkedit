@@ -132,14 +132,17 @@ export function place(ctx) {
     }
   }
 
-  // 4. Lấp gọn phần lõi khối chợ phía tây đại lộ (x -142…+16, z -4…+76), KHÔNG đè đường hay chồng nhau
-  for (let gx = -142; gx <= 16; gx += 4.6) {
-    for (let gz = -4; gz <= 76; gz += 4.6) {
-      const x = gx + (rnd() - 0.5) * 0.5;
-      const z = gz + (rnd() - 0.5) * 0.5;
+  // 4. Lấp gọn phần lõi khối chợ phía tây đại lộ (giữ trong đường vòng, hơi cong hữu cơ thay vì lưới cứng)
+  for (let gx = -124; gx <= 16; gx += 4.8) {
+    for (let gz = -4; gz <= 74; gz += 4.8) {
+      // Uốn nhẹ dãy ngõ như anh-tren-cao.webp và cắt gọn góc tây nam để không tràn ra ngoài đường vòng
+      const x = gx + Math.sin(gz * 0.085) * 3.0 + (rnd() - 0.5) * 0.9;
+      const z = gz + Math.cos(gx * 0.075) * 2.2 + (rnd() - 0.5) * 0.9;
+      if (x < -128 || x > 18 || z < -6 || z > 76) continue;
+      if (x + z * 0.8 < -118) continue; // cắt góc tây nam sát đường nối đại doanh
       if (Math.hypot(x - plaza.center[0], z - plaza.center[1]) < plaza.radius + 3.2) continue;
       const r = 1.5;
-      const isStall = rnd() < 0.34;
+      const isStall = rnd() < 0.38;
       let best = 1e9, tx = 0, tz = 0;
       for (const e of edges) {
         if (e.kind === 'bridge') continue;
@@ -154,7 +157,7 @@ export function place(ctx) {
         x,
         z,
         ctx.face(x, z, tx, tz),
-        0.92 + rnd() * 0.32,
+        0.92 + rnd() * 0.38,
         isStall ? awningsLane[Math.floor(rnd() * awningsLane.length)] : tentHides[Math.floor(rnd() * tentHides.length)],
         r,
       );
