@@ -269,26 +269,34 @@ def orc_royal_box():
 
     # 4. Mái vải đỏ rách mép võng giữa các cột (không phẳng), diềm buông + rèm hậu sau ngai
     def canopy_fn(u, v):
-        x = (u - 0.5) * 23.6
-        z = (v - 0.5) * 12.2 + 0.1
-        # Đỉnh ở giữa (x=0) cao 24.0 m, dốc hai phía và võng xuống nhẹ giữa các cột
-        ridge = 24.0 - abs(u - 0.5) * 14.2
-        sag = -0.85 * math.sin(v * math.pi) - 0.45 * math.sin(abs(u - 0.5) * 2.0 * math.pi)
+        x = (u - 0.5) * 24.4
+        z = (v - 0.5) * 12.6 + 0.1
+        # Đỉnh ở giữa (x=0) cao 23.6 m, dốc hai phía và võng sâu xuống giữa các cột
+        ridge = 23.6 - abs(u - 0.5) * 14.0
+        sag = -1.15 * math.sin(v * math.pi) - 0.65 * math.sin(abs(u - 0.5) * 2.0 * math.pi)
         return (x, ridge + sag, z)
-    A.surface(canopy_fn, 14, 8, RED, thick=0.22, smooth=False)
-    # Răng cưa vải rách buông dọc mép trước (z = +6.1) và mép bên
-    for k in range(11):
-        u = (k + 0.5) / 11
-        rx = (u - 0.5) * 22.8
-        ry = 23.6 - abs(u - 0.5) * 13.8
-        drop = 1.0 + (k % 3) * 0.55
-        A.box(1.35, drop, 0.14, RED if k % 2 == 0 else DARK_RED, T(rx, ry - drop * 0.5, 6.05))
-    # Bờ nóc gỗ giữa chóp (y = 24.0 m)
-    A.box(1.4, 0.8, 12.4, DARK_WOOD, T(0, 23.85, 0.1))
-    # Rèm vải đỏ sẫm treo sau lưng ngai (làm nổi bật bóng vua orc, che rối phía sau)
-    A.box(10.8, 6.8, 0.18, DARK_RED, T(0, 14.0, -3.7))
+    A.surface(canopy_fn, 16, 10, 0x8a2a22, thick=0.20, smooth=False)
+    # Răng cưa vải rách buông dọc mép trước (z = +6.3) và mép bên
+    for k in range(13):
+        u = (k + 0.5) / 13
+        rx = (u - 0.5) * 23.6
+        ry = 23.2 - abs(u - 0.5) * 13.6 - 0.35 * math.sin(abs(u - 0.5) * 2.0 * math.pi)
+        drop = 1.2 + (k % 3) * 0.65
+        A.box(1.25, drop, 0.14, 0x8a2a22 if k % 2 == 0 else DARK_RED, T(rx, ry - drop * 0.5, 6.22))
+        A.cyl(0.01, 0.62, 0.65, DARK_RED, T(rx, ry - drop - 0.30, 6.22) @ R(rx=math.pi), seg=4)
+    # Bờ nóc gỗ giữa chóp (y = 23.6 m)
+    A.box(1.4, 0.75, 12.8, DARK_WOOD, T(0, 23.45, 0.1))
+    # Rèm vải đỏ sẫm treo sau lưng ngai + da lông & cờ biểu tượng orc giữa mặt tiền ban công
+    A.box(11.0, 6.8, 0.18, DARK_RED, T(0, 14.0, -3.7))
     for sx in (-1, 1):
-        A.box(0.55, 6.8, 0.24, RED, T(sx * 4.8, 14.0, -3.6))
+        A.box(0.55, 6.8, 0.24, 0x8a2a22, T(sx * 4.9, 14.0, -3.6))
+    # Cờ biểu tượng orc rách giữa ban công rủ xuống trên cổng sắt
+    A.box(3.2, 3.6, 0.12, 0x8a2a22, T(0, 8.7, 5.42))
+    A.sphere(0.62, SKULL_DARK, T(0, 9.1, 5.52) @ S(1.0, 1.15, 0.22), seg=9, rings=6)
+    for tx, th in ((-1.05, 0.9), (0.0, 1.2), (1.05, 0.8)):
+        A.box(0.75, th, 0.10, DARK_RED, T(tx, 6.9 - th * 0.5, 5.42))
+    for sx in (-1, 1):
+        A.box(2.8, 1.65, 0.12, FUR, T(sx * 3.8, 9.25, 5.38))
 
     # 5. 4 ngà lớn ~9 m cong vào trong kẹp 2 bên lô vua
     for sx in (-1, 1):
@@ -481,38 +489,41 @@ def orc_gladiator():
     A.cyl(0.14, 0.11, 0.78, SKIN, T(0.24, 0.39, -0.10) @ R(rx=-0.14), seg=7)
     A.cyl(0.13, 0.13, 0.28, LEATHER, T(-0.24, 0.14, 0.14), seg=6)
     A.cyl(0.13, 0.13, 0.28, LEATHER, T(0.24, 0.14, -0.14), seg=6)
-    # Váy da chiến binh + thắt lưng sắt
+    # Váy da chiến binh + thắt lưng da đỏ
     A.cyl(0.29, 0.41, 0.42, FUR, T(0, 0.72, 0.0) @ S(1.08, 1.0, 0.78), seg=8)
-    A.cyl(0.30, 0.31, 0.12, DARK_IRON, T(0, 0.90, 0.0) @ S(1.08, 1.0, 0.78), seg=8)
-    # Thân cởi trần hình thang vai rộng eo hẹp (da xanh) + đai chéo da
+    A.cyl(0.31, 0.32, 0.16, 0x8a2a22, T(0, 0.90, 0.0) @ S(1.08, 1.0, 0.78), seg=8)
+    # Thân cởi trần hình thang vai rộng eo hẹp (da xanh) + đai chéo da đỏ
     A.cyl(0.44, 0.27, 0.80, SKIN, T(0, 1.24, 0.0) @ S(1.16, 1.0, 0.70), seg=8)
-    A.box(0.86, 0.12, 0.56, LEATHER, T(0, 1.26, 0.0) @ R(rz=0.72))
+    A.box(0.86, 0.13, 0.56, 0x8a2a22, T(0, 1.26, 0.0) @ R(rz=0.72))
     # Giáp vai trái bằng da lông
     A.sphere(0.24, FUR, T(-0.48, 1.54, 0.0) @ S(1.05, 0.75, 0.92), seg=7, rings=5)
-    # Đầu tròn hơi cúi + nanh dưới + búi tóc đuôi ngựa đen
+    # Đầu tròn hơi cúi + nanh dưới + búi tóc đuôi ngựa đen dày
     A.sphere(0.25, SKIN, T(0, 1.84, 0.08) @ S(0.96, 1.04, 0.98), seg=9, rings=6)
-    A.cyl(0.05, 0.09, 0.44, HAIR, T(0, 1.88, -0.22) @ R(rx=0.65), seg=6)
+    A.cyl(0.06, 0.11, 0.58, HAIR, T(0, 1.84, -0.26) @ R(rx=0.68), seg=6)
+    A.cyl(0.035, 0.06, 0.34, HAIR, T(0, 1.60, -0.44) @ R(rx=0.35), seg=5)
     for sx in (-1, 1):
         A.cyl(0.015, 0.032, 0.12, IVORY, T(sx * 0.10, 1.72, 0.30) @ R(rx=-0.35), seg=4)
-    # Tay trái bo tròn cầm khiên tròn Ø1.1 m gỗ đai sắt
+    # Tay trái bo tròn cầm khiên tròn Ø1.2 m gỗ đai sắt
     A.cyl(0.11, 0.10, 0.62, SKIN, T(-0.56, 1.32, 0.16) @ R(rx=-0.55), seg=7)
-    A.cyl(0.55, 0.55, 0.10, WOOD, T(-0.72, 1.26, 0.36) @ R(rz=math.pi / 2, ry=0.25), seg=12, smooth=False)
-    A.torus(0.54, 0.045, IRON, T(-0.72, 1.26, 0.36) @ R(ry=math.pi / 2 + 0.25), seg=12, rseg=5, smooth=False)
-    A.sphere(0.14, DARK_IRON, T(-0.78, 1.26, 0.38), seg=7, rings=5)
+    A.cyl(0.60, 0.60, 0.10, WOOD, T(-0.74, 1.26, 0.36) @ R(rz=math.pi / 2, ry=0.25), seg=12, smooth=False)
+    A.torus(0.59, 0.05, IRON, T(-0.74, 1.26, 0.36) @ R(ry=math.pi / 2 + 0.25), seg=12, rseg=5, smooth=False)
+    A.sphere(0.15, DARK_IRON, T(-0.80, 1.26, 0.38), seg=7, rings=5)
     return A
 
 
 def orc_gladiator_arm():
-    """Cánh tay phải bo tròn cầm rìu chiến 1.4 m của đấu sĩ (gốc tại khớp vai để code xoay 110°)."""
+    """Cánh tay phải bo tròn cầm rìu hai lưỡi to 1.65 m (gốc tại khớp vai để code xoay)."""
     A = Asset('orcGladiatorArm')
     SKIN = 0x5f7f34
     # Cánh tay trụ bo tròn + vòng tay sắt
     A.cyl(0.11, 0.095, 0.66, SKIN, T(0.0, -0.28, 0.10) @ R(rx=-0.35), seg=7)
-    A.cyl(0.105, 0.105, 0.16, DARK_IRON, T(0.0, -0.46, 0.18) @ R(rx=-0.35), seg=7)
-    # Cán rìu 1.4 m + lưỡi rìu chiến rộng
-    A.cyl(0.042, 0.045, 1.40, WOOD, T(0.0, -0.45, 0.42) @ R(rx=0.45), seg=6)
-    A.box(0.08, 0.44, 0.48, IRON, T(0.0, -0.02, 0.72) @ R(rx=0.45))
-    A.box(0.10, 0.32, 0.14, 0xb8bec6, T(0.0, 0.02, 0.94) @ R(rx=0.45))
+    A.cyl(0.11, 0.11, 0.18, DARK_IRON, T(0.0, -0.46, 0.18) @ R(rx=-0.35), seg=7)
+    # Cán rìu dài 1.65 m + 2 lưỡi rìu chiến cong lớn đối xứng
+    A.cyl(0.045, 0.048, 1.65, WOOD, T(0.0, -0.42, 0.46) @ R(rx=0.45), seg=6)
+    A.box(0.10, 0.26, 0.26, DARK_IRON, T(0.0, 0.04, 0.72) @ R(rx=0.45))
+    for sz in (-1, 1):
+        A.box(0.075, 0.56, 0.36, IRON, T(0.0, 0.04 + sz * 0.08, 0.72 + sz * 0.24) @ R(rx=0.45))
+        A.box(0.09, 0.46, 0.10, 0xc4cbd4, T(0.0, 0.04 + sz * 0.14, 0.72 + sz * 0.42) @ R(rx=0.45))
     return A
 
 
@@ -565,6 +576,93 @@ def orc_crane():
     return A
 
 
+def orc_arcade_bay():
+    """Vòm đá bazan mặt ngoài khán đài (vòng 34): rộng 5.0 m, cao 15.6 m, 2 tầng cửa vòm (2.4 × 3.2 m),
+    cột gỗ nặng có đai sắt hai bên, bậc đá chân tường, hàng cọc gỗ nhọn trên đỉnh."""
+    A = Asset('orcArcadeBay')
+    BASALT = 0x3b3532
+    BASALT_DARK = 0x2d2825
+    BASALT_LIGHT = 0x4b433f
+    CLOTH_DARK = 0x14100e
+
+    # 1. Chân bậc đá bazan dày
+    A.box(5.4, 0.65, 2.35, BASALT_DARK, T(0, 0.32, 0.25))
+    A.box(5.2, 0.55, 2.05, BASALT_LIGHT, T(0, 0.85, 0.15))
+
+    # 2. Tường chính chia 2 tầng hốc cửa vòm (lòng vòm rộng 2.4 m, cao 3.2 m)
+    # Hai trụ đá hai bên khe vòm (x: ±1.2..±2.6)
+    for sx in (-1, 1):
+        A.box(1.4, 14.5, 1.65, BASALT, T(sx * 1.9, 8.35, -0.15))
+    # Lòng hốc tối phía sau để không nhìn xuyên vào bên trong
+    A.box(2.7, 14.3, 0.8, CLOTH_DARK, T(0, 8.2, -0.72))
+    # Các dải tường ngang giữa và trên 2 tầng vòm:
+    # - Tầng 1 vòm: y = 1.1..4.3 (cao 3.2 m, rộng 2.4 m)
+    # - Dải đá ngăn tầng: y = 4.3..7.4
+    # - Tầng 2 vòm: y = 7.4..10.6 (cao 3.2 m, rộng 2.4 m)
+    # - Tầng đỉnh: y = 10.6..15.6
+    A.box(2.6, 3.1, 1.65, BASALT, T(0, 5.85, -0.15))
+    A.box(5.3, 0.48, 2.05, BASALT_LIGHT, T(0, 4.55, 0.05))
+    A.box(2.6, 5.0, 1.65, BASALT, T(0, 13.1, -0.15))
+    A.box(5.3, 0.52, 2.05, BASALT_LIGHT, T(0, 10.85, 0.05))
+    A.box(5.3, 0.60, 2.15, BASALT_DARK, T(0, 15.35, 0.08))
+
+    # Gờ vòm cong đá ở cả 2 tầng cửa (y = 3.1 và y = 9.4)
+    for arch_y in (3.05, 9.35):
+        pts = []
+        for i in range(9):
+            a = math.pi * (i / 8)
+            pts.append((math.cos(a) * 1.24, arch_y + math.sin(a) * 1.20, 0.62))
+        A.tube(pts, 0.24, BASALT_LIGHT, rseg=6, smooth=False, caps=True)
+
+    # 3. Hai cột gỗ nặng có đai sắt hai bên ô vòm + xà ngang
+    for sx in (-1, 1):
+        A.cyl(0.42, 0.48, 15.6, DARK_WOOD, T(sx * 2.45, 7.8, 0.62), seg=7)
+        for by in (2.2, 5.6, 9.0, 12.4, 14.8):
+            A.cyl(0.46, 0.47, 0.22, IRON, T(sx * 2.45, by, 0.62), seg=7)
+    for hy in (6.4, 12.2):
+        A.box(5.2, 0.34, 0.42, DARK_WOOD, T(0, hy, 0.72))
+
+    # 4. Hàng cọc gỗ nhọn trên đỉnh tường mặt ngoài
+    for k in range(5):
+        px = -2.0 + k * 1.0
+        A.cyl(0.14, 0.17, 1.35, WOOD, T(px, 16.25, 0.72), seg=5)
+        A.cyl(0.015, 0.15, 0.55, 0x735237, T(px, 17.20, 0.72), seg=5)
+    return A
+
+
+def orc_awning():
+    """Mái vải đỏ rách võng (vòng 34): rộng 10 m, sâu 4.2 m, đỉnh giữa võng thấp hơn cột ≥ 0.45 m,
+    mép trước răng cưa rách, 4 cọc gỗ chống."""
+    A = Asset('orcAwning')
+    CRIMSON = 0x8a2a22
+
+    # 4 cột gỗ chống ở 2 đầu (sau cao 3.4 m, trước cao 2.45 m)
+    for sx in (-1, 1):
+        A.cyl(0.13, 0.16, 3.4, DARK_WOOD, T(sx * 4.5, 1.7, -1.65), seg=6)
+        A.cyl(0.11, 0.13, 2.45, DARK_WOOD, T(sx * 4.5, 1.225, 1.75), seg=6)
+        # Xà dọc đỡ mép vải
+        A.tube([(sx * 4.5, 3.35, -1.75), (sx * 4.5, 2.42, 1.85)], 0.09, WOOD, rseg=5, smooth=False)
+
+    # Tấm vải võng rõ rệt giữa 2 cột (u=0.5 thấp hơn u=0,1 đúng 0.65 m)
+    def awning_fn(u, v):
+        x = (u - 0.5) * 10.2
+        z = (v - 0.5) * 4.2
+        slope_y = 3.38 * (1.0 - v) + 2.42 * v
+        sag = -0.68 * math.sin(u * math.pi) - 0.18 * math.sin(v * math.pi)
+        return (x, slope_y + sag, z)
+    A.surface(awning_fn, 12, 6, CRIMSON, thick=0.12, smooth=False)
+
+    # Mép rách răng cưa phía trước (z = +2.05)
+    for k in range(9):
+        u = (k + 0.5) / 9
+        tx = (u - 0.5) * 9.8
+        ty = 2.42 - 0.68 * math.sin(u * math.pi)
+        drop = 0.45 + (k % 3) * 0.25
+        A.box(0.82, drop, 0.08, CRIMSON if k % 2 == 0 else DARK_RED, T(tx, ty - drop * 0.5, 2.08))
+        A.cyl(0.01, 0.40, 0.34, DARK_RED, T(tx, ty - drop - 0.16, 2.08) @ R(rx=math.pi), seg=4)
+    return A
+
+
 BUILDERS = {
     'orcTusk': orc_tusk,
     'orcTunnelGate': orc_tunnel_gate,
@@ -583,4 +681,6 @@ BUILDERS = {
     'orcGladiatorArm': orc_gladiator_arm,
     'orcGuard': orc_guard,
     'orcCrane': orc_crane,
+    'orcArcadeBay': orc_arcade_bay,
+    'orcAwning': orc_awning,
 }

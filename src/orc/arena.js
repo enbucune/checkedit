@@ -17,13 +17,15 @@ export const ARENA_TIER_RISE = 1.3;
 export const ARENA_TIER_DEPTH = 1.6;
 export const ARENA_PIT = { rx: 23, rz: 18 };           // 46 × 36 m
 export const ARENA_WALL = { rx: 23.5, rz: 18.5 };      // 47 × 37 m
+export const ARENA_FENCE_H = 2.4;                      // tường sân gỗ cọc nhọn cao 2,4 m (vòng 34)
 export const ARENA_OUTER = { rx: 43, rz: 35 };         // 86 × 70 m
 export const ARENA_PIT_Y = -1.0;                       // mặt sân thấp hơn đất ngoài 1,0 m
 export const ARENA_WALL_H = ARENA_TIERS * ARENA_TIER_RISE; // 15,6 m trên mặt sân
 export const ARENA_GATE_ANGLES = [35, -35, 75, -75, 120, -120, 180]; // độ, đo từ +Z
 export const ARENA_WATCHTOWER_ANGLES = [60, -60, 150, -150]; // 4 tháp canh rìa ngoài
 
-export const ARENA_STAIR_DEGS = [-148, -118, -88, -58, -32, 32, 58, 88, 118, 148];
+// Lối cầu thang mỗi 30° quanh vòng khán đài (chừa cung lô vua ±20° và cổng vào 180° ±10°)
+export const ARENA_STAIR_DEGS = [-150, -120, -90, -60, -30, 30, 60, 90, 120, 150];
 export const ARENA_CAGE_DEGS = [100, -100];
 export const ARENA_GUARD_DEGS = [-150, -120, -90, -60, -30, 30, 60, 90, 120, 150];
 const DEG = Math.PI / 180;
@@ -131,44 +133,66 @@ export function models() {
     }
   }
 
-  // B. TƯỜNG SÂN bầu dục 47 × 37 m: chân đá 1,2 m (0x3b3631) + ván gỗ 2,8 m (0x5a3f2a), cọc Ø0,45 cách 1,8 m nhọn cao 4,6 m
+  // B. TƯỜNG SÂN bầu dục 47 × 37 m (vòng 34): chân đá bazan 0,7 m + ván gỗ 1,9 m + cọc nhọn cao 2,4 m
   const wallSegs = 96;
   for (let i = 0; i < wallSegs; i++) {
     const a0 = (i / wallSegs) * TAU;
     const a1 = ((i + 1) / wallSegs) * TAU;
     const midDeg = normDeg(((i + 0.5) / wallSegs) * 360);
     if (inWallGap(midDeg, ARENA_WALL.rx, ARENA_WALL.rz)) continue;
-    // Chân đá 1,2 m sẫm hơn (0x2c2824)
+    // Chân đá bazan 0,7 m
     arenaParts.push(
-      ellipseWallSeg(ARENA_WALL.rx, ARENA_WALL.rz, a0, a1, yPit, yPit + 1.2, 0x2c2824, false),
-      ellipseWallSeg(ARENA_WALL.rx + 0.52, ARENA_WALL.rz + 0.52, a0, a1, yPit, yPit + 1.2, 0x2c2824, true),
+      ellipseWallSeg(ARENA_WALL.rx, ARENA_WALL.rz, a0, a1, yPit, yPit + 0.7, 0x2c2824, false),
+      ellipseWallSeg(ARENA_WALL.rx + 0.52, ARENA_WALL.rz + 0.52, a0, a1, yPit, yPit + 0.7, 0x2c2824, true),
       ellipseQuad(
-        Math.sin(a0) * ARENA_WALL.rx, Math.cos(a0) * ARENA_WALL.rz, yPit + 1.2,
-        Math.sin(a0) * (ARENA_WALL.rx + 0.52), Math.cos(a0) * (ARENA_WALL.rz + 0.52), yPit + 1.2,
-        Math.sin(a1) * ARENA_WALL.rx, Math.cos(a1) * ARENA_WALL.rz, yPit + 1.2,
-        Math.sin(a1) * (ARENA_WALL.rx + 0.52), Math.cos(a1) * (ARENA_WALL.rz + 0.52), yPit + 1.2,
-        0x3b3631,
+        Math.sin(a0) * ARENA_WALL.rx, Math.cos(a0) * ARENA_WALL.rz, yPit + 0.7,
+        Math.sin(a0) * (ARENA_WALL.rx + 0.52), Math.cos(a0) * (ARENA_WALL.rz + 0.52), yPit + 0.7,
+        Math.sin(a1) * ARENA_WALL.rx, Math.cos(a1) * ARENA_WALL.rz, yPit + 0.7,
+        Math.sin(a1) * (ARENA_WALL.rx + 0.52), Math.cos(a1) * (ARENA_WALL.rz + 0.52), yPit + 0.7,
+        0x3b3532,
       ),
-      // Ván gỗ lùi 0,15 m sau cọc, cao 2,8 m trên mặt sân (để cọc 4,6 m nhô cao hơn ván đúng 1,8 m!)
-      ellipseWallSeg(ARENA_WALL.rx + 0.23, ARENA_WALL.rz + 0.23, a0, a1, yPit + 1.2, yPit + 2.8, 0x523925, false),
-      ellipseWallSeg(ARENA_WALL.rx + 0.45, ARENA_WALL.rz + 0.45, a0, a1, yPit + 1.2, yPit + 2.8, 0x45301f, true),
+      // Ván gỗ dày cao tới 1,9 m trên mặt sân (để cọc nhọn 2,4 m nhô rõ)
+      ellipseWallSeg(ARENA_WALL.rx + 0.18, ARENA_WALL.rz + 0.18, a0, a1, yPit + 0.7, yPit + 1.9, 0x523925, false),
+      ellipseWallSeg(ARENA_WALL.rx + 0.42, ARENA_WALL.rz + 0.42, a0, a1, yPit + 0.7, yPit + 1.9, 0x45301f, true),
       ellipseQuad(
-        Math.sin(a0) * (ARENA_WALL.rx + 0.23), Math.cos(a0) * (ARENA_WALL.rz + 0.23), yPit + 2.8,
-        Math.sin(a0) * (ARENA_WALL.rx + 0.45), Math.cos(a0) * (ARENA_WALL.rz + 0.45), yPit + 2.8,
-        Math.sin(a1) * (ARENA_WALL.rx + 0.23), Math.cos(a1) * (ARENA_WALL.rz + 0.23), yPit + 2.8,
-        Math.sin(a1) * (ARENA_WALL.rx + 0.45), Math.cos(a1) * (ARENA_WALL.rz + 0.45), yPit + 2.8,
+        Math.sin(a0) * (ARENA_WALL.rx + 0.18), Math.cos(a0) * (ARENA_WALL.rz + 0.18), yPit + 1.9,
+        Math.sin(a0) * (ARENA_WALL.rx + 0.42), Math.cos(a0) * (ARENA_WALL.rz + 0.42), yPit + 1.9,
+        Math.sin(a1) * (ARENA_WALL.rx + 0.18), Math.cos(a1) * (ARENA_WALL.rz + 0.18), yPit + 1.9,
+        Math.sin(a1) * (ARENA_WALL.rx + 0.42), Math.cos(a1) * (ARENA_WALL.rz + 0.42), yPit + 1.9,
         0x5e422b,
       ),
     );
   }
-  // Cọc gỗ Ø0,45 m cách nhau 1,8 m, lộ rõ phía trước ván, đầu vót nhọn cao 4,6 m (nhô 1,8 m trên ván)
-  for (const pt of ellipsePoints(ARENA_WALL.rx + 0.08, ARENA_WALL.rz + 0.08, 1.8)) {
+  // Cọc gỗ nhọn Ø0,32 m cách nhau 1,4 m, đỉnh đúng ARENA_FENCE_H = 2,4 m trên mặt sân cát
+  for (const pt of ellipsePoints(ARENA_WALL.rx + 0.08, ARENA_WALL.rz + 0.08, 1.4)) {
     const deg = normDeg((pt.a / TAU) * 360);
     if (inWallGap(deg, ARENA_WALL.rx, ARENA_WALL.rz)) continue;
     arenaParts.push(
-      part(cyl(0.225, 0.225, 4.1, 6), 0x5a3f2a, { x: pt.x, y: yPit + 2.05, z: pt.z }),
-      part(cone(0.225, 0.5, 6), 0x735237, { x: pt.x, y: yPit + 4.35, z: pt.z }),
+      part(cyl(0.16, 0.18, 1.95, 6), 0x5a3f2a, { x: pt.x, y: yPit + 0.975, z: pt.z }),
+      part(cone(0.17, 0.45, 6), 0x735237, { x: pt.x, y: yPit + ARENA_FENCE_H - 0.225, z: pt.z }),
     );
+  }
+  // Xích sắt võng treo dọc mặt trong tường sân giữa các cổng hầm
+  const chainOrder = [-120, -75, -35, 0, 35, 75, 120, 180];
+  for (let ci = 0; ci < chainOrder.length; ci++) {
+    const aStart = chainOrder[ci] * DEG;
+    const aEnd = (chainOrder[(ci + 1) % chainOrder.length] + (ci === chainOrder.length - 1 ? -360 : 0)) * DEG;
+    const cSegs = 12;
+    for (let k = 0; k < cSegs; k++) {
+      const t0 = k / cSegs, t1 = (k + 1) / cSegs;
+      const a0 = aStart + (aEnd - aStart) * t0;
+      const a1 = aStart + (aEnd - aStart) * t1;
+      const y0 = yPit + 2.15 - Math.sin(t0 * Math.PI) * 0.72;
+      const y1 = yPit + 2.15 - Math.sin(t1 * Math.PI) * 0.72;
+      const rxC = ARENA_WALL.rx - 0.18, rzC = ARENA_WALL.rz - 0.18;
+      arenaParts.push(ellipseQuad(
+        Math.sin(a0) * rxC, Math.cos(a0) * rzC, y0 - 0.08,
+        Math.sin(a0) * rxC, Math.cos(a0) * rzC, y0 + 0.08,
+        Math.sin(a1) * rxC, Math.cos(a1) * rzC, y1 - 0.08,
+        Math.sin(a1) * rxC, Math.cos(a1) * rzC, y1 + 0.08,
+        0x2b2b2e,
+      ));
+    }
   }
 
   // C. KHÁN ĐÀI 12 BẬC từ tường sân (23.5 × 18.5) ra bầu dục ngoài 86 × 70 m (43 × 35)
@@ -197,7 +221,7 @@ export function models() {
       const yBot = yPit + t * ARENA_TIER_RISE;
       const yTop = yBot + ARENA_TIER_RISE;
       const stair = isOnStair(midDeg);
-      const treadCol = stair ? 0x866d50 : 0x6b4a30;
+      const treadCol = stair ? 0x9c8264 : 0x6b4a30;
       const riserCol = (t % 2 === 0) ? 0x34302c : 0x3d3833;
 
       // Mặt đứng bậc đá đen 0x34302c (nhìn từ trong sân)
@@ -269,7 +293,7 @@ export function models() {
     );
   }
 
-  // Cột gỗ lớn mỗi ~6 m dọc mặt sau khán đài + cửa vòm tối 2,5 × 3,5 m ở chân
+  // Xóa ô cửa đen dán phẳng cũ: mặt ngoài khán đài vòng 34 dùng InstancedMesh orcArcadeBay (2 tầng vòm + cột gỗ đai sắt + cọc nhọn)
   const backPts = ellipsePoints(ARENA_OUTER.rx + 1.15, ARENA_OUTER.rz + 1.15, 6.0);
   for (let i = 0; i < backPts.length; i++) {
     const pt = backPts[i];
@@ -277,24 +301,10 @@ export function models() {
     if (inStandGap(deg)) continue;
     const tx = Math.sin(pt.a), tz = Math.cos(pt.a);
     const ry = Math.atan2(tx * ARENA_OUTER.rz, tz * ARENA_OUTER.rx);
-    // Cột gỗ chống nghiêng bám theo mặt đá
-    arenaParts.push(part(box(0.85, ARENA_WALL_H + 0.6, 1.1), 0x4a3424, {
-      x: pt.x, y: yPit + (ARENA_WALL_H + 0.2) / 2, z: pt.z, ry, rx: -0.12,
-    }));
-    // Dải gờ đá tầng ngang mặt sau khán đài tạo vân đá đen
     if (i % 3 === 0) {
       for (const bandY of [3.2, 6.8, 10.6]) {
         arenaParts.push(part(box(6.2, 0.35, 0.9), 0x2a2623, { x: pt.x, y: yPit + bandY, z: pt.z, ry }));
       }
-    }
-    // Cửa vòm tối 2,5 × 3,5 m xen kẽ chân tường giữa hai cột
-    if (i % 2 === 1) {
-      const mx = Math.sin(pt.a + 0.04) * (ARENA_OUTER.rx + 1.95);
-      const mz = Math.cos(pt.a + 0.04) * (ARENA_OUTER.rz + 1.95);
-      arenaParts.push(
-        part(box(2.5, 3.5, 0.8), 0x120e0c, { x: mx, y: yPit + 1.75, z: mz, ry }),
-        part(box(3.1, 0.5, 1.0), 0x4d3724, { x: mx, y: yPit + 3.6, z: mz, ry }),
-      );
     }
   }
   // 4 cầu thang gỗ ngoài trời leo từ đất lên đỉnh mặt sau khán đài (±45°, ±135°)
@@ -309,11 +319,12 @@ export function models() {
       arenaParts.push(part(box(2.2, 0.55, 1.2), 0x5c422c, { x: sx, y: st * 1.85 + 0.4, z: sz, ry }));
     }
   }
-  // Cổng vòm lớn vào từ đại lộ ở mặt sau 180° (-Z nội bộ, rộng 8 m × cao 10 m)
+  // Cổng vòm lớn vào từ đại lộ ở mặt sau 180° (-Z nội bộ, rộng 8 m × cao 10 m, có mái dốc gỗ)
   arenaParts.push(
     part(box(1.6, 10.2, 3.2), C.darkTimber, { x: -4.8, y: 5.1 + yPit, z: -ARENA_OUTER.rz - 0.8 }),
     part(box(1.6, 10.2, 3.2), C.darkTimber, { x: 4.8, y: 5.1 + yPit, z: -ARENA_OUTER.rz - 0.8 }),
     part(box(11.6, 1.6, 3.6), C.darkTimber, { y: 9.8 + yPit, z: -ARENA_OUTER.rz - 0.8 }),
+    part(box(12.6, 0.8, 4.6), 0x6a3a22, { y: 11.0 + yPit, z: -ARENA_OUTER.rz - 0.8 }),
     part(box(8.0, 9.2, 1.2), 0x120e0c, { y: 4.6 + yPit, z: -ARENA_OUTER.rz + 0.2 }),
   );
 
@@ -422,17 +433,44 @@ export function models() {
     part(box(0.16, 0.62, 0.16), 0x6f8f3a, { x: -0.38, y: 1.62, rz: 0.22 }),
     part(box(0.16, 0.62, 0.16), 0x6f8f3a, { x: 0.38, y: 1.62, rz: -0.22 }),
   ]);
-  // Mái vải đỏ 10 × 4 m (I) nghiêng 20° vào trong, 2 cột gỗ, mép ngoài rách
-  const orcAwning = merge([
-    part(box(10.0, 0.18, 4.0), 0x9c2a20, { y: 2.85, rx: 0.35 }),
-    part(box(10.0, 0.22, 0.45), 0x721c15, { y: 2.15, z: 1.85 }),
-    ...[-4.2, -2.5, -0.8, 0.9, 2.6, 4.2].map((x, k) =>
-      part(box(0.9, 0.55 + (k % 2) * 0.3, 0.12), 0x9c2a20, { x, y: 1.85, z: 1.92 }),
-    ),
-    part(cyl(0.12, 0.14, 3.2, 5), C.darkTimber, { x: -4.4, y: 1.6, z: -1.4 }),
-    part(cyl(0.12, 0.14, 3.2, 5), C.darkTimber, { x: 4.4, y: 1.6, z: -1.4 }),
-    part(cyl(0.10, 0.12, 2.3, 5), C.darkTimber, { x: -4.4, y: 1.15, z: 1.55 }),
-    part(cyl(0.10, 0.12, 2.3, 5), C.darkTimber, { x: 4.4, y: 1.15, z: 1.55 }),
+  // Mái vải đỏ rách võng 10 × 4,2 m (vòng 34: lưới cong võng, đỉnh giữa thấp hơn cột ≥ 0,45 m, mép rách răng cưa)
+  const awningParts = [
+    part(cyl(0.13, 0.16, 3.4, 6), C.darkTimber, { x: -4.5, y: 1.7, z: -1.65 }),
+    part(cyl(0.13, 0.16, 3.4, 6), C.darkTimber, { x: 4.5, y: 1.7, z: -1.65 }),
+    part(cyl(0.11, 0.13, 2.45, 6), C.darkTimber, { x: -4.5, y: 1.225, z: 1.75 }),
+    part(cyl(0.11, 0.13, 2.45, 6), C.darkTimber, { x: 4.5, y: 1.225, z: 1.75 }),
+  ];
+  // Lưới vải võng thật (đỉnh giữa thấp hơn hai cột bên 0.65 m)
+  const awCols = 10;
+  for (let i = 0; i < awCols; i++) {
+    const u0 = i / awCols, u1 = (i + 1) / awCols;
+    const x0 = (u0 - 0.5) * 10.2, x1 = (u1 - 0.5) * 10.2;
+    const s0 = -0.68 * Math.sin(u0 * Math.PI), s1 = -0.68 * Math.sin(u1 * Math.PI);
+    awningParts.push(ellipseQuad(x0, -2.0, 3.38 + s0, x0, 2.1, 2.42 + s0, x1, -2.0, 3.38 + s1, x1, 2.1, 2.42 + s1, 0x8a2a22));
+    awningParts.push(ellipseQuad(x1, 2.1, 2.42 + s1, x1, -2.0, 3.38 + s1, x0, 2.1, 2.42 + s0, x0, -2.0, 3.38 + s0, 0x6e1a14));
+  }
+  for (let k = 0; k < 9; k++) {
+    const u = (k + 0.5) / 9;
+    const tx = (u - 0.5) * 9.8;
+    const ty = 2.42 - 0.68 * Math.sin(u * Math.PI);
+    const drop = 0.45 + (k % 3) * 0.25;
+    awningParts.push(part(box(0.82, drop, 0.10), k % 2 === 0 ? 0x8a2a22 : 0x6e1a14, { x: tx, y: ty - drop * 0.5, z: 2.08 }));
+  }
+  const orcAwning = merge(awningParts);
+
+  // Mẫu code dự phòng cho vòm đá bazan mặt ngoài khán đài (orcArcadeBay, vòng 34)
+  const orcArcadeBay = merge([
+    part(box(5.4, 0.65, 2.35), 0x2d2825, { y: 0.32, z: 0.25 }),
+    part(box(1.4, 14.5, 1.65), 0x3b3532, { x: -1.9, y: 8.35, z: -0.15 }),
+    part(box(1.4, 14.5, 1.65), 0x3b3532, { x: 1.9, y: 8.35, z: -0.15 }),
+    part(box(2.7, 14.3, 0.8), 0x14100e, { y: 8.2, z: -0.72 }),
+    part(box(2.6, 3.1, 1.65), 0x3b3532, { y: 5.85, z: -0.15 }),
+    part(box(2.6, 5.0, 1.65), 0x3b3532, { y: 13.1, z: -0.15 }),
+    part(cyl(0.42, 0.48, 15.6, 6), C.darkTimber, { x: -2.45, y: 7.8, z: 0.62 }),
+    part(cyl(0.42, 0.48, 15.6, 6), C.darkTimber, { x: 2.45, y: 7.8, z: 0.62 }),
+    part(cyl(0.15, 0.17, 1.8, 5), C.timber, { x: -1.5, y: 16.5, z: 0.72 }),
+    part(cyl(0.15, 0.17, 1.8, 5), C.timber, { x: 0.0, y: 16.5, z: 0.72 }),
+    part(cyl(0.15, 0.17, 1.8, 5), C.timber, { x: 1.5, y: 16.5, z: 0.72 }),
   ]);
 
   // Vòng 29: Chuồng gỗ nhốt thú 8 × 5 m (rào cọc cao 2.2 m + cửa song) và mẫu code tạm cho thú/đấu sĩ/lính
@@ -488,7 +526,7 @@ export function models() {
     part(cyl(0.032, 0.038, 2.6, 5), C.timber, { x: 0.52, y: 1.3, z: 0.18 }),
   ]);
 
-  return { arena, longhouse, orcTusk, orcTunnelGate, orcBrazier, orcBanner, orcWatchtower, orcRoyalBox, orcBullSkull, orcKing, orcIronGate, orcSpectatorSit, orcSpectatorStand, orcAwning, orcCage, orcWarg, orcBoar, orcGladiator, orcGladiatorArm, orcGuard };
+  return { arena, longhouse, orcTusk, orcTunnelGate, orcBrazier, orcBanner, orcWatchtower, orcRoyalBox, orcBullSkull, orcKing, orcIronGate, orcSpectatorSit, orcSpectatorStand, orcAwning, orcArcadeBay, orcCage, orcWarg, orcBoar, orcGladiator, orcGladiatorArm, orcGuard };
 }
 
 export function place(ctx) {
@@ -564,27 +602,35 @@ export function place(ctx) {
     putLocal('orcWatchtower', wx, wz, Math.atan2(-wx, -wz), 1.0, 0xffffff, ay + ARENA_WALL_H + ARENA_PIT_Y - 8.2);
   }
 
-  // Vòng 27: Đặt Lô vua (K) + Đầu lâu bò + Vua orc + Cổng sắt lớn (L) + 4 đuốc + 2 cờ tại +Z nội bộ đấu trường (bắc thế giới)
+  // Vòng 27: Đặt Lô vua (K) + Đầu lâu bò (trên đỉnh mái vải) + Vua orc + 2 lính canh + Cổng sắt lớn (L) + 4 đuốc + 2 cờ tại +Z
   putLocal('orcRoyalBox', 0, 26.2, Math.PI, 1.0, 0xffffff, ay + ARENA_PIT_Y);
-  putLocal('orcBullSkull', 0, 26.2, Math.PI, 1.0, 0xffffff, ay + ARENA_PIT_Y + 18.8);
+  putLocal('orcBullSkull', 0, 25.4, Math.PI, 1.0, 0xffffff, ay + ARENA_PIT_Y + 19.6);
   putLocal('orcKing', 0, 25.4, Math.PI, 1.0, 0xffffff, ay + ARENA_PIT_Y + 11.45);
   putLocal('orcIronGate', 0, 21.0, Math.PI, 1.0, 0xffffff, ay + ARENA_PIT_Y);
   for (const sx of [-1, 1]) {
+    putLocal('orcGuard', sx * 3.8, 25.0, Math.PI, 1.0, 0xffffff, ay + ARENA_PIT_Y + 10.45);
     putLocal('orcBrazier', sx * 4.6, 20.6, Math.PI, 1.0, 0xffffff, ay + ARENA_PIT_Y);
     putLocal('orcBrazier', sx * 8.6, 21.8, Math.PI, 1.0, 0xffffff, ay + ARENA_PIT_Y + 10.45);
     putLocal('orcBanner', sx * 6.8, 21.2, Math.PI, 1.2, 0xffffff, ay + ARENA_PIT_Y + 5.2);
   }
 
-  // Vòng 30: Cờ đỏ dọc mỗi 3 cột mặt sau khán đài + 2 ngà lớn & 2 cờ đỏ kẹp cổng vào 180°
-  const backPtsPlace = ellipsePoints(ARENA_OUTER.rx + 1.15, ARENA_OUTER.rz + 1.15, 6.0);
-  for (let i = 0; i < backPtsPlace.length; i += 3) {
-    const pt = backPtsPlace[i];
+  // Vòng 34: Đặt ≥ 40 vòm đá bazan mặt ngoài khán đài (orcArcadeBay, bước 4.8 m) + cờ đỏ mỗi 3 vòm + 2 ngà lớn & 2 cờ ở cổng nam 180°
+  const arcadePts = ellipsePoints(ARENA_OUTER.rx + 1.45, ARENA_OUTER.rz + 1.45, 4.8);
+  let bayIdx = 0;
+  for (let i = 0; i < arcadePts.length; i++) {
+    const pt = arcadePts[i];
     const deg = normDeg((pt.a / TAU) * 360);
     if (inStandGap(deg)) continue;
-    putLocal('orcBanner', pt.x * 1.02, pt.z * 1.02, Math.atan2(pt.x, pt.z), 1.15, 0xffffff, ay + 6.5);
+    const tx = Math.sin(pt.a), tz = Math.cos(pt.a);
+    const outYaw = Math.atan2(tx * ARENA_OUTER.rz, tz * ARENA_OUTER.rx);
+    putLocal('orcArcadeBay', pt.x, pt.z, outYaw, 1.0, 0xffffff, ay + ARENA_PIT_Y);
+    if (bayIdx % 3 === 0) {
+      putLocal('orcBanner', pt.x * 1.035, pt.z * 1.035, outYaw, 1.2, 0xffffff, ay + 6.8);
+    }
+    bayIdx++;
   }
   for (const sx of [-1, 1]) {
-    putLocal('orcTusk', sx * 5.6, -ARENA_OUTER.rz - 1.5, 0, 1.35, 0xffffff, ay + ARENA_PIT_Y);
+    putLocal('orcTusk', sx * 5.6, -ARENA_OUTER.rz - 1.5, 0, 1.45, 0xffffff, ay + ARENA_PIT_Y);
     putLocal('orcBanner', sx * 4.8, -ARENA_OUTER.rz - 2.6, Math.PI, 1.25, 0xffffff, ay + 4.8);
   }
 
@@ -597,11 +643,12 @@ export function place(ctx) {
     putLocal('orcAwning', mx, mz, Math.atan2(-mx, -mz), 1.0, 0xffffff, ay + ARENA_WALL_H + ARENA_PIT_Y - 0.1);
   }
 
-  // Vòng 28 (H): ≥ 1 200 khán giả orc (1 người / 1.1 m dọc mỗi bậc, kín ~80%, chừa cầu thang, cung Lô vua và cổng vào)
+  // Vòng 34: Khán giả orc kín ≥ 85% chỗ ngồi (1 người / 0.98 m, lấp 94%, chừa lối cầu thang mỗi 30°, cung Lô vua và cổng vào)
   const tunicCols = [0x5a3a24, 0x8a2a1e, 0x3a2a20, 0x6b5030];
   const sitList = [];
   const standList = [];
   const allSpec = [];
+  let totalSeats = 0;
   for (let t = 0; t < ARENA_TIERS; t++) {
     const rxT = rxIn + (t + 0.52) * drx;
     const rzT = rzIn + (t + 0.52) * drz;
@@ -609,13 +656,14 @@ export function place(ctx) {
     // Chu vi gần đúng theo công thức Ramanujan
     const hR = ((rxT - rzT) ** 2) / ((rxT + rzT) ** 2);
     const perim = Math.PI * (rxT + rzT) * (1 + (3 * hR) / (10 + Math.sqrt(4 - 3 * hR)));
-    const count = Math.floor(perim / 1.1);
+    const count = Math.floor(perim / 0.98);
     for (let k = 0; k < count; k++) {
       const a = (k / count) * TAU;
       const deg = normDeg((a / TAU) * 360);
       if (inStandGap(deg)) continue;
-      if (ARENA_STAIR_DEGS.some((sd) => angDiff(deg, sd) < 2.6)) continue;
-      if (ctx.rnd() > 0.88) continue; // kín ~88% bậc (đạt ~1 280+ khán giả)
+      if (ARENA_STAIR_DEGS.some((sd) => angDiff(deg, sd) < 3.0)) continue;
+      totalSeats++;
+      if (ctx.rnd() > 0.94) continue; // kín ~94% số ghế hợp lệ (>= 85%)
       const lx = Math.sin(a) * rxT;
       const lz = Math.cos(a) * rzT;
       const standing = ctx.rnd() < 0.30; // 30% đứng giơ nắm đấm cổ vũ
@@ -625,6 +673,7 @@ export function place(ctx) {
         y: tierY,
         tier: t,
         deg,
+        rad: a,
         yaw: Math.atan2(-lx, -lz) + Math.PI,
         phase: ctx.rnd() * TAU,
         sc: 0.94 + ctx.rnd() * 0.12,
@@ -636,15 +685,20 @@ export function place(ctx) {
     }
   }
   ctx.extras.arenaSpectators = allSpec;
+  ctx.extras.arenaSeatStats = { filled: allSpec.length, total: totalSeats, ratio: totalSeats ? allSpec.length / totalSeats : 0 };
 
   const makeCrowdDyn = (type, list) => ({
     type,
     count: list.length,
     colors: list.map((it) => it.color),
     update(time, dummy, mesh) {
+      // Sóng cổ vũ chạy vòng khán đài đồng bộ theo nhịp chém của đấu sĩ
+      const waveAng = (time * 2.6) % TAU;
       for (let i = 0; i < list.length; i++) {
         const it = list[i];
-        const bob = Math.abs(Math.sin(time * 3.8 + it.phase)) * 0.05;
+        const dw = Math.abs(Math.atan2(Math.sin(it.rad - waveAng), Math.cos(it.rad - waveAng)));
+        const wave = Math.max(0, 1 - dw / 0.55) * 0.28;
+        const bob = Math.abs(Math.sin(time * 4.2 + it.phase)) * 0.08 + wave;
         dummy.position.set(it.x, it.y + bob, it.z);
         dummy.rotation.set(0, it.yaw, 0);
         dummy.scale.setScalar(it.sc);
@@ -704,15 +758,28 @@ export function place(ctx) {
     },
   });
 
-  // Vòng 29 (M): 2 đấu sĩ ở tâm sân cách nhau 4 m, lượn vòng chậm, mỗi ~2 s vung rìu 110° + lùi tới 0.8 m
+  // Vòng 34: 2 đấu sĩ ở tâm sân — chu kỳ 4 pha: áp sát → chém → đỡ → lùi, quay mặt theo nhau
   const gladPosAt = (idx, time) => {
-    const orbit = time * 0.28 + idx * Math.PI;
-    const lunge = Math.sin(time * 3.1 + idx * Math.PI) * 0.4; // biên độ lùi tới 0.8 m
-    const r = 2.0 + lunge;
+    const cycle = (time * 0.85) % 4; // 0..1 áp sát, 1..2 chém, 2..3 đỡ, 3..4 lùi
+    const orbit = time * 0.24 + idx * Math.PI;
+    let r = 2.6;
+    let swing = 0.2;
+    if (cycle < 1) {
+      r = 3.2 - cycle * 1.1; // áp sát
+      swing = 0.15 + cycle * 0.5;
+    } else if (cycle < 2) {
+      r = 2.1 - (cycle - 1) * 0.25; // chém
+      swing = Math.sin((cycle - 1) * Math.PI) * ((120 * Math.PI) / 180) * (idx === 0 ? 1 : 0.45);
+    } else if (cycle < 3) {
+      r = 2.0 + (cycle - 2) * 0.5; // đỡ phản công
+      swing = Math.sin((cycle - 2) * Math.PI) * ((120 * Math.PI) / 180) * (idx === 1 ? 1 : 0.35);
+    } else {
+      r = 2.5 + (cycle - 3) * 0.7; // lùi lấy đà
+      swing = 0.15;
+    }
     const lx = Math.cos(orbit) * r;
     const lz = Math.sin(orbit) * r;
     const yaw = Math.atan2(-lx, -lz);
-    const swing = Math.max(0, Math.sin(time * 3.1 + idx * 1.4)) * ((110 * Math.PI) / 180);
     return {
       lx, lz,
       wx: ctx.cx + ax - lx / ORC_COMPACT,
@@ -754,10 +821,10 @@ export function place(ctx) {
       mesh.instanceMatrix.needsUpdate = true;
     },
   };
-  // 6 nguồn bụi cát dưới chân đấu sĩ (0xc8a878)
+  // 6 nguồn bụi cát SÁNG MÀU (0xead7b6) tản rộng quanh chân đấu sĩ — xóa vệt nâu sẫm giữa sân (V5)
   for (let k = 0; k < 6; k++) {
     const a = (k / 6) * TAU;
-    ctx.steams.push({ x: ctx.cx + ax + Math.cos(a) * 2.2, z: ctx.cz + az + Math.sin(a) * 2.2, y: ay + ARENA_PIT_Y + 0.35, c: 0xc8a878 });
+    ctx.steams.push({ x: ctx.cx + ax + Math.cos(a) * 3.1, z: ctx.cz + az + Math.sin(a) * 3.1, y: ay + ARENA_PIT_Y + 0.25, c: 0xead7b6, dust: true });
   }
 
   // Vòng 29 (N): 10 lính canh orc cầm giáo 2.6 m mép sân cách tường 1.5 m, quay mặt vào tâm

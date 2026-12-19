@@ -279,7 +279,7 @@ export function layoutOrcCapital(realm) {
 
   // Xoá sạch mọi vật lọt vào bầu dục ngoài đấu trường 86×70 + vành 6 m (49×41) hoặc quảng trường trước cổng nam (bán kính 14)
   // (giữ lại các mẫu riêng của đấu trường vòng 26: cổng hầm, ngà, đuốc, cờ, tháp canh)
-  const arenaOwn = new Set(['arena', 'orcTunnelGate', 'orcTusk', 'orcBrazier', 'orcBanner', 'orcWatchtower', 'orcIronGate', 'orcRoyalBox', 'orcBullSkull', 'orcKing', 'orcAwning', 'orcCage', 'orcWarg', 'orcBoar', 'orcGladiator', 'orcGladiatorArm', 'orcGuard']);
+  const arenaOwn = new Set(['arena', 'orcTunnelGate', 'orcTusk', 'orcBrazier', 'orcBanner', 'orcWatchtower', 'orcIronGate', 'orcRoyalBox', 'orcBullSkull', 'orcKing', 'orcAwning', 'orcArcadeBay', 'orcCage', 'orcWarg', 'orcBoar', 'orcGladiator', 'orcGladiatorArm', 'orcGuard']);
   const arenaCx = cx;
   const arenaCz = cz + (-40) * C;
   const gateCz = arenaCz + 35; // cổng vào 180° ở mép nam đấu trường
@@ -313,6 +313,7 @@ export function layoutOrcCapital(realm) {
     caravanPath: extras.caravanPath ?? [],
     wheel: extras.wheel ?? null,
     arenaSpectators: extras.arenaSpectators ?? [],
+    arenaSeatStats: extras.arenaSeatStats ?? null,
     arenaLiving: extras.arenaLiving ?? null,
     dynamics,
   };
@@ -674,24 +675,25 @@ export function createOrcCapital(realm, _ctx = {}) {
       const dark = s.c === 0x2c2a2a || s.thick === true;
       const thick = s.thick === true;
       const steam = s.c === 0xf4f6f8;
+      const dust = s.dust === true;
       const volcano = s.volcano === true;
       for (let k = 0; k < puffsPer; k++) {
         const idx = i * puffsPer + k;
-        const speed = volcano ? 0.05 : steam ? 0.16 : thick ? 0.095 : 0.11;
+        const speed = volcano ? 0.05 : dust ? 0.24 : steam ? 0.16 : thick ? 0.095 : 0.11;
         const t = (time * speed + k / puffsPer + i * 0.37) % 1;
-        const driftX = Math.sin(time * 0.45 + k * 1.7 + i) * (volcano ? 14 : thick ? 4.2 : dark ? 2.5 : 1.1) + t * (volcano ? 36 : thick ? 14.0 : dark ? 7.5 : 1.8);
-        const driftZ = -t * (volcano ? 18 : thick ? 5.5 : dark ? 3.2 : 1.0);
-        const rise = t * (volcano ? 95 : thick ? 38 : dark ? 20 : steam ? 6.5 : 11);
-        const baseScale = volcano ? 16 : thick ? 3.6 : dark ? 2.0 : steam ? 1.5 : 1.2;
-        const expand = volcano ? 4.2 : thick ? 3.8 : dark ? 3.2 : steam ? 2.2 : 2.5;
+        const driftX = Math.sin(time * 0.45 + k * 1.7 + i) * (volcano ? 14 : dust ? 1.8 : thick ? 4.2 : dark ? 2.5 : 1.1) + t * (volcano ? 36 : dust ? 2.4 : thick ? 14.0 : dark ? 7.5 : 1.8);
+        const driftZ = dust ? Math.cos(time * 0.55 + k * 1.9 + i) * 1.8 : -t * (volcano ? 18 : thick ? 5.5 : dark ? 3.2 : 1.0);
+        const rise = t * (volcano ? 95 : dust ? 2.6 : thick ? 38 : dark ? 20 : steam ? 6.5 : 11);
+        const baseScale = volcano ? 16 : dust ? 1.4 : thick ? 3.6 : dark ? 2.0 : steam ? 1.5 : 1.2;
+        const expand = volcano ? 4.2 : dust ? 2.6 : thick ? 3.8 : dark ? 3.2 : steam ? 2.2 : 2.5;
         dummy.position.set(s.x + driftX, s.y + rise, s.z + driftZ);
         dummy.rotation.set(0, 0, 0);
         dummy.scale.setScalar(baseScale * (0.55 + t * expand));
         dummy.updateMatrix();
         puffs.setMatrixAt(idx, dummy.matrix);
         const fadeIn = Math.min(1, t / 0.12);
-        const fadeOut = Math.pow(Math.max(0, 1 - t), thick ? 1.25 : 1.45);
-        const peak = volcano ? 0.58 : thick ? 0.72 : dark ? 0.48 : steam ? 0.28 : 0.32;
+        const fadeOut = Math.pow(Math.max(0, 1 - t), thick ? 1.25 : dust ? 1.8 : 1.45);
+        const peak = volcano ? 0.58 : dust ? 0.18 : thick ? 0.72 : dark ? 0.48 : steam ? 0.28 : 0.32;
         puffAlpha[idx] = fadeIn * fadeOut * peak;
       }
     });
