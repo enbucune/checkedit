@@ -62,34 +62,35 @@ export function models() {
     part(cyl(0.32, 0.28, 0.75, 6), C.timber, { x: -1.3, y: 0.38, z: 0.8 }),
   ]);
 
-  // 3. Cửa hầm mỏ cắm VÀO vách đá xám nhiều bậc (thay khối cầu tròn kiểu đĩa bay):
-  //    khối vách đá dựng đứng phân bậc, hốc hầm tối, khung gỗ dày, đèn lồng sáng, cần cẩu treo thùng đá và thợ mỏ
+  // 3. Cửa hầm mỏ khung gỗ cắm SÁT VÀO mặt vách đá bậc thang: vách ốp đá xám liền khối,
+  //    giàn gỗ, cần cẩu treo thùng đá, đèn lồng sáng, đống đá vụn và thợ mỏ trên bậc
   const mine = merge([
-    // Vách đá xám nhiều bậc ôm sau và hai bên cửa hầm
-    part(box(12.5, 5.2, 6.5), 0x625e59, { y: 2.6, z: -2.2 }),
-    part(box(10.8, 3.8, 5.4), 0x726d67, { y: 7.0, z: -3.2 }),
-    part(box(8.8, 3.0, 4.4), 0x56524d, { y: 10.2, z: -4.2 }),
-    // Hai gờ đá nhô ra kẹp lấy cửa hầm
-    part(box(4.2, 4.6, 3.4), 0x6e6a64, { x: -4.1, y: 2.3, z: 1.4 }),
-    part(box(4.2, 4.6, 3.4), 0x5c5853, { x: 4.1, y: 2.3, z: 1.4 }),
-    part(box(3.4, 3.2, 2.8), 0x7a756f, { x: -4.6, y: 5.8, z: 0.4 }),
-    part(box(3.4, 3.2, 2.8), 0x6a655f, { x: 4.6, y: 5.8, z: 0.4 }),
-    // Hốc hầm tối sâu cắm vào vách đá + khung gỗ chống hầm
-    part(box(3.8, 3.6, 2.6), 0x0e0704, { y: 1.8, z: 0.4 }),
-    ...[-1.95, 1.95].map((x) => part(box(0.55, 4.2, 0.55), C.timber, { x, y: 2.1, z: 1.8 })),
-    part(box(4.8, 0.65, 0.68), C.timber, { y: 4.2, z: 1.8 }),
+    // Khối đá ốp ôm sát vách bậc phía sau (ăn sâu vào sườn -z để không hở chân)
+    part(box(14.0, 7.6, 5.5), 0x625e59, { y: 3.4, z: -2.4 }),
+    part(box(12.2, 4.4, 4.2), 0x524e4a, { y: 7.4, z: -3.4 }),
+    // Hai bên gờ đá thô và đống đá vụn dưới chân vách
+    part(ball(2.2, 1.3, 0.85, 1.1), 0x5c5854, { x: -4.8, y: 0.4, z: 2.2 }),
+    part(ball(1.9, 1.2, 0.7, 1.0), 0x4c4844, { x: 4.8, y: 0.35, z: 2.5 }),
+    part(ball(1.2, 1.1, 0.6, 1.0), 0x383430, { x: -2.8, y: 0.3, z: 3.8 }),
+    // Hốc hầm tối sâu cắm vào mặt vách + khung gỗ dày chống hầm
+    part(box(3.8, 3.8, 3.0), 0x0e0704, { y: 1.9, z: -0.2 }),
+    ...[-1.95, 1.95].map((x) => part(box(0.58, 4.4, 0.58), C.timber, { x, y: 2.2, z: 1.3 })),
+    part(box(5.0, 0.68, 0.72), C.timber, { y: 4.4, z: 1.3 }),
+    // Giàn gỗ bảo trì phía trên cửa hầm
+    part(box(7.6, 0.32, 2.2), C.timber, { y: 5.5, z: 1.1 }),
+    ...[-3.4, 3.4].map((x) => part(box(0.32, 5.5, 0.32), C.darkTimber, { x, y: 2.75, z: 1.8 })),
     // Đèn lồng sáng hai bên cửa hầm
-    part(box(0.6, 0.72, 0.28), C.fire, { x: -1.95, y: 2.8, z: 2.15, glow: 1 }),
-    part(box(0.6, 0.72, 0.28), C.fire, { x: 1.95, y: 2.8, z: 2.15, glow: 1 }),
+    part(box(0.6, 0.72, 0.28), C.fire, { x: -1.95, y: 2.9, z: 1.65, glow: 1 }),
+    part(box(0.6, 0.72, 0.28), C.fire, { x: 1.95, y: 2.9, z: 1.65, glow: 1 }),
     // Cần cẩu gỗ có ròng rọc treo thùng đá
-    part(box(0.45, 6.8, 0.45), C.darkTimber, { x: 4.0, y: 3.4, z: 3.4 }),
-    part(box(0.34, 0.38, 4.6), C.timber, { x: 4.0, y: 6.4, z: 5.0, rx: 0.25 }),
-    part(cyl(0.05, 0.05, 3.0, 4), 0x26221e, { x: 4.0, y: 4.3, z: 6.6 }),
-    part(box(1.2, 0.85, 1.2), C.timber, { x: 4.0, y: 2.5, z: 6.6 }),
-    part(ball(0.48, 1, 0.52, 1), 0x2f2c2a, { x: 4.0, y: 3.0, z: 6.6 }),
-    // Thợ mỏ bên cửa hầm và trên bậc đá
-    ...worker(-3.2, 0, 3.6, 0x526e36, 0x3f2c1c),
-    ...worker(-4.2, 4.6, 1.2, 0x4a6830, 0x4e3220),
+    part(box(0.45, 7.2, 0.45), C.darkTimber, { x: 4.2, y: 3.6, z: 2.8 }),
+    part(box(0.34, 0.38, 4.8), C.timber, { x: 4.2, y: 6.8, z: 4.5, rx: 0.25 }),
+    part(cyl(0.05, 0.05, 3.0, 4), 0x26221e, { x: 4.2, y: 4.6, z: 6.2 }),
+    part(box(1.25, 0.85, 1.25), C.timber, { x: 4.2, y: 2.7, z: 6.2 }),
+    part(ball(0.48, 1, 0.52, 1), 0x2f2c2a, { x: 4.2, y: 3.2, z: 6.2 }),
+    // Thợ mỏ bên cửa hầm và trên giàn gỗ bậc đá
+    ...worker(-3.2, 0, 3.2, 0x526e36, 0x3f2c1c),
+    ...worker(-1.8, 5.65, 1.2, 0x4a6830, 0x4e3220),
   ]);
 
   // 4. Bể nước xanh lục tròn lớn bằng đá
@@ -147,7 +148,7 @@ export function place(ctx) {
     ctx.reserve(p[0], p[1], 3.8, 'forge');
     const y = ctx.foot(p[0], p[1], 2.5) - 0.1;
     ctx.put('furnace', p[0], p[1], ctx.face(p[0], p[1], 0, 0), 1, 0xffffff, y);
-    smokes.push({ x: cx + p[0], z: cz + p[1], y: y + 10.6, c: 0x2c2a2a });
+    smokes.push({ x: cx + p[0], z: cz + p[1], y: y + 10.6, c: 0x222020, thick: true });
   }
 
   // 6 lán rèn dày đặc có đe, giá vũ khí, thợ rèn và đống quặng
@@ -158,15 +159,15 @@ export function place(ctx) {
     ctx.put('oreHeap', p[0] + 3.4, p[1] - 1.6, rnd() * TAU);
   }
 
-  // 4 cửa hầm mỏ trên sườn đá bậc thang tây nam (x -180…-110, z -20…+80)
-  const mines = [[-132, 8], [-128, 38], [-142, 54], [-124, 68]];
+  // 4 cửa hầm mỏ cắm sát vào mặt vách các bậc đá xám tây nam (x ≈ -112 và x ≈ -132)
+  const mines = [[-112, 8], [-112, 36], [-132, 22], [-132, 58]];
   for (const [mx, mz] of mines) {
     ctx.reserve(mx, mz, 4.8, 'mine');
-    ctx.put('mine', mx, mz, Math.PI / 2, 1, 0xffffff, ctx.H(mx + 3, mz) - 0.35);
+    ctx.put('mine', mx, mz, Math.PI / 2, 1, 0xffffff, ctx.H(mx + 4, mz) - 0.45);
   }
 
-  // 2 bể nước xanh lục tròn lớn bằng đá gần x ≈ -60, z ≈ +20
-  for (const [tx, tz] of [[-62, 18], [-51, 24]]) {
+  // 2 bể nước xanh lục tròn lớn đặt ngay trong khu mỏ – luyện (tây nam) như ảnh tham khảo
+  for (const [tx, tz] of [[-98, 34], [-88, 38]]) {
     ctx.reserve(tx, tz, 5.2, 'waterTank');
     ctx.put('waterTank', tx, tz, 0, 1.35, 0xffffff, ctx.foot(tx, tz, 4.2) - 0.15);
   }

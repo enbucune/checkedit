@@ -432,6 +432,11 @@ function sculptOrcCapital(heights, mask0, mask1, W, H, cx, cz, sizeX, sizeZ, bas
       const edge = ss(268, 212, Math.hypot(x * 0.88, z * 0.92));
       if (edge <= 0) continue;
 
+      // Chặn ruộng ô cờ trong shader terrain (mask1 kênh alpha = 0) trên toàn bộ vùng kinh đô Orc
+      // (ruộng của thành chỉ là ruộng rào 3D ở đông nam bên kia sông)
+      const clearFarm = ss(240, 195, Math.hypot(x * 0.86, z * 0.90));
+      if (clearFarm > 0.35) mask1[m + 3] = 0;
+
       // Xóa mask sông cũ (bank(x) ở z ≈ 37) trên toàn khu vực kinh đô Orc để không cắt ngang chợ, gò đông hay suối nóng
       if (z < 125) {
         const clearRiver = ss(235, 185, Math.hypot(x * 0.86, z * 0.92));
@@ -462,14 +467,16 @@ function sculptOrcCapital(heights, mask0, mask1, W, H, cx, cz, sizeX, sizeZ, bas
       const eastHill = ss(32, 22, Math.hypot(x - 140, z + 30));
       if (eastHill > 0) target = Math.max(target, base + 12 * eastHill);
 
-      // 5. Sườn mỏ tây nam (x -185…-108, z -22…+82): 4 bậc đá xám trơ rõ rệt (không cỏ/rừng)
-      const mineZ = ss(-32, -16, z) * ss(95, 76, z);
-      const mineRaw = ss(-106, -182, x);
-      const isMineSlope = mineZ > 0.05 && mineRaw > 0.05;
-      if (mineZ > 0 && mineRaw > 0) {
-        const s4 = mineRaw * 4;
-        const terraced = Math.min(1, (Math.floor(s4) + ss(0.12, 0.88, s4 - Math.floor(s4))) / 4);
-        target = Math.max(target, base + 18 * terraced * mineZ);
+      // 5. Sườn mỏ tây nam (x -185…-106, z -22…+82): 4 bậc đá xám dựng đứng rõ nét
+      //    (mỗi bậc phẳng rộng ~15–18 đơn vị, mép đứng sắc cao ~5.5 để shader vẽ mặt đá xám trơ)
+      const mineZ = ss(-30, -18, z) * ss(90, 78, z);
+      const isMineSlope = mineZ > 0.05 && x < -102 && x > -190;
+      if (mineZ > 0 && x < -102) {
+        const b1 = ss(-108, -112, x) * 5.8;
+        const b2 = ss(-128, -132, x) * 5.8;
+        const b3 = ss(-148, -152, x) * 5.8;
+        const b4 = ss(-168, -172, x) * 5.8;
+        target = Math.max(target, base + (b1 + b2 + b3 + b4) * mineZ);
       }
 
       if (target >= 0) {

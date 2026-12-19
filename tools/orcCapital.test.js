@@ -60,7 +60,10 @@ test('kinh đô Orc 石州: đủ các khu theo quy hoạch vòng 1, đúng phí
   assert.ok(one('pool').every(([x, z]) => x > 105 && z > 5), 'suối nóng ở đông nam');
   // Khu mỏ – lò rèn tây nam
   assert.ok(one('furnace').every(([x, z]) => x < -55 && z > 35), 'lò luyện ở tây nam');
-  assert.ok(one('mine').every(([x]) => x < -110), 'cửa mỏ ở sườn tây nam');
+  // Bể nước xanh lục đặt ở khu mỏ – luyện (tây nam), không nằm giữa chợ
+  assert.ok(one('waterTank').every(([x, z]) => x < -80 && z > 25), 'bể nước xanh lục phải ở khu mỏ tây nam');
+  // Cửa mỏ ở sát mặt vách bậc đá xám tây nam (x ≈ -112 / -132)
+  assert.ok(one('mine').every(([x]) => x < -108), 'cửa mỏ ở sườn tây nam');
   // Cầu gỗ có mái qua sông ở x ≈ +55, z ≈ +55
   assert.ok(one('coveredSpan').every(([x, z]) => x > 35 && x < 80 && Math.abs(z - 55) < 5), 'cầu gỗ có mái sai vị trí');
   // Kho tròn bên kia sông (đông nam)
@@ -127,6 +130,17 @@ test('địa hình Orc: vách bắc, gò đông bắc, gò đông, sườn mỏ 
   assert.ok(sample(0, 37).river < 0.1, 'giữa chợ không được dính mask sông cũ');
   assert.ok(sample(140, -30).river < 0.1, 'gò đông không được dính mask sông cũ');
   assert.ok(sample(130, 20).river < 0.1, 'suối nóng không được dính mask sông cũ');
+  // Mask ruộng ô cờ trong shader (mask1 alpha) bị xóa phía nam chợ và khu mỏ
+  const alphaAt = (dx, dz) => {
+    const k = Math.max(0, Math.min(W - 1, Math.round(cx + (dx * W) / sizeX)));
+    const j = Math.max(0, Math.min(H - 1, Math.round(cz + (dz * H) / sizeZ)));
+    return world.mask1[(j * W + k) * 4 + 3];
+  };
+  world.mask1.fill(255, 0, world.mask1.length);
+  for (let i = 0; i < W * H; i++) world.mask1[i * 4 + 2] = 0;
+  sculptCities(metaOnly, world.heights, world.mask0, world.mask1, W, H, sizeX, sizeZ);
+  assert.equal(alphaAt(0, 75), 0, 'ruộng ô cờ shader phải bị tắt ở phía nam chợ');
+  assert.equal(alphaAt(-80, 60), 0, 'ruộng ô cờ shader phải bị tắt ở khu mỏ – luyện');
 });
 
 test('kinh đô Orc nằm trong ngân sách và mọi mẫu đều có hình', (t) => {
