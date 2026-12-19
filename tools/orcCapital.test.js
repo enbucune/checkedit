@@ -65,8 +65,11 @@ test('kinh đô Orc 石州: đủ các khu theo quy hoạch vòng 1, đúng phí
   assert.ok(one('coveredSpan').every(([x, z]) => x > 35 && x < 80 && Math.abs(z - 55) < 5), 'cầu gỗ có mái sai vị trí');
   // Kho tròn bên kia sông (đông nam)
   assert.ok(one('granary').every(([x, z]) => x > 75 && z > 45), 'kho tròn ở đông nam');
-  // Chợ lều dày đặc
-  assert.ok(one('stall').length + one('tent').length >= 350, 'chợ lều dày đặc (350+)');
+  // Chợ lều dày đặc lấp kín thành
+  assert.ok(one('stall').length + one('tent').length >= 600, 'chợ lều dày đặc (600+)');
+  // Núi lửa đẩy ra xa đông bắc (cách tâm >= 450)
+  const [[vx, vz]] = one('volcano');
+  assert.ok(Math.hypot(vx, vz) >= 450 && vx > 200 && vz < -300, `núi lửa phải xa đông bắc: ${vx}, ${vz}`);
   // Đại doanh có cổng ngà, chậu lửa và tường thành
   assert.ok(one('tuskGate').every(([x, z]) => x < -40 && z < -40), 'cổng ngà đại doanh ở tây bắc');
   assert.equal(one('standingStone').length, 12, '12 cột đá dựng');
@@ -120,8 +123,10 @@ test('địa hình Orc: vách bắc, gò đông bắc, gò đông, sườn mỏ 
     assert.ok(p.river > 0.6, `thiếu mask sông tại (${rx}, ${rz}): ${p.river}`);
     assert.ok(p.h < base, `chưa đào lòng sông tại (${rx}, ${rz}): ${p.h} >= ${base}`);
   }
-  // Lõi chợ không bị ngập bởi sông cũ
+  // Lõi chợ, gò đông và suối nóng không bị ngập bởi sông cũ
   assert.ok(sample(0, 37).river < 0.1, 'giữa chợ không được dính mask sông cũ');
+  assert.ok(sample(140, -30).river < 0.1, 'gò đông không được dính mask sông cũ');
+  assert.ok(sample(130, 20).river < 0.1, 'suối nóng không được dính mask sông cũ');
 });
 
 test('kinh đô Orc nằm trong ngân sách và mọi mẫu đều có hình', (t) => {

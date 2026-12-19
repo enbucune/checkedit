@@ -90,19 +90,19 @@ export function models() {
 export function place(ctx) {
   const { rnd, zones } = ctx;
 
-  // Cầu gỗ có mái dáng vòm qua nhánh sông đông ở z ≈ +55, nối chợ với bờ đông
+  // Cầu gỗ có mái dáng vòm nổi rõ qua nhánh sông đông ở z ≈ +55, nối chợ với bờ đông
   const brZ = 55;
   const rv = ctx.riverMid(brZ);
   const brX = rv.mid ?? ctx.riverX(brZ);
-  const brHalf = Math.max(8, Math.ceil(((rv.half ?? 6) + 3) / 4) * 4);
-  const brY = Math.max(ctx.H(brX - brHalf - 1, brZ), ctx.H(brX + brHalf + 1, brZ)) + 0.3;
+  const brHalf = Math.max(10, Math.ceil(((rv.half ?? 7) + 4) / 4) * 4);
+  const brY = Math.max(ctx.H(brX - brHalf - 2, brZ), ctx.H(brX + brHalf + 2, brZ)) + 2.2;
   for (let t = -brHalf + 2; t <= brHalf - 2; t += 4) {
-    const arch = Math.cos((t / brHalf) * Math.PI * 0.45) * 1.4;
+    const arch = Math.cos((t / brHalf) * Math.PI * 0.45) * 2.2;
     ctx.put('coveredSpan', brX + t, brZ, Math.PI / 2, 1, 0xffffff, brY + arch);
   }
   for (const s of [-1, 1]) {
     for (const e of [-brHalf - 1, brHalf + 1]) {
-      ctx.put('banner', brX + e, brZ + s * 3.1, Math.PI / 2, 1.15);
+      ctx.put('banner', brX + e, brZ + s * 3.1, Math.PI / 2, 1.3);
     }
   }
   zones.bridge = [[brX, brZ]];

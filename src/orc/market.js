@@ -63,11 +63,11 @@ export function place(ctx) {
     [[-90, 18], [-48, 22], [-12, 14], [25, 22], [50, 18]],
   ];
 
-  // Rải 420 lều/sạp dày đặc hai bên đường chính và các ngõ (x -110…+60, z -40…+40)
-  for (let k = 0, n = 0; k < 14000 && n < 420; k++) {
-    const x = -108 + rnd() * 165;
-    const z = -39 + rnd() * 78;
-    const r = 1.25;
+  // Rải 780 lều/sạp dày đặc lấp kín khoảng trống giữa đại doanh – đấu trường – chợ – sảnh yến – chân gò pháo đài
+  for (let k = 0, n = 0; k < 26000 && n < 780; k++) {
+    const x = -120 + rnd() * 204;
+    const z = -98 + rnd() * 150;
+    const r = 1.65;
     if (!ctx.ok(x, z, r)) continue;
     ctx.reserve(x, z, r, 'market');
     n++;
@@ -82,13 +82,14 @@ export function place(ctx) {
         if (dd < best) (best = dd), (tx = qx), (tz = qz);
       }
     }
-    const near = best < 5.5;
+    // Xen kẽ đa dạng giữa sạp mái ngang và lều da chóp nón lớn nhỏ
+    const near = best < 8.5 || rnd() < 0.42;
     ctx.put(
       near ? 'stall' : 'tent',
       x,
       z,
       ctx.face(x, z, tx, tz),
-      0.88 + rnd() * 0.34,
+      1.05 + rnd() * 0.55,
       near ? awnings[Math.floor(rnd() * awnings.length)] : tentHides[Math.floor(rnd() * tentHides.length)],
     );
   }

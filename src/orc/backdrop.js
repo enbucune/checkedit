@@ -1,8 +1,9 @@
 // Khu 11 — Phông nền: cao nguyên cỏ bắc có đàn voi ma mút + cột lửa/khói,
-// 4 thác nước đổ từ vách bắc và hai bên gò pháo đài, và núi lửa phía đông bắc xa có dung nham + khói tro.
+// 4 thác nước đổ từ vách bắc và hai bên gò pháo đài, núi lửa khổng lồ xa đông bắc
+// (cách tâm ≥ 450) có sườn đá đen sần, dung nham uốn lượn và khói tro mềm, cùng dãy núi tuyết xa phía bắc.
 import { orcCliffZ } from '../atlas.js';
 import { part, merge } from '../models.js';
-import { box, cyl, cone, ball, C, TAU } from './common.js';
+import { box, cyl, ball, TAU } from './common.js';
 
 export function models() {
   // Thác nước nhiều lớp dải trắng xanh phát sáng nhẹ + bọt tung chân thác
@@ -16,32 +17,65 @@ export function models() {
     part(ball(2.2, 1.6, 0.65, 1.2), 0xf2fbff, { y: 0.25 }),
     part(ball(1.5, 1.3, 0.55, 1.1), 0xffffff, { x: 1.4, y: 0.2, z: 0.7 }),
     part(ball(1.4, 1.2, 0.5, 1.0), 0xe6f6fc, { x: -1.3, y: 0.2, z: 0.6 }),
-    part(ball(0.9, 1.1, 0.6, 1.0), 0x56504a, { x: 2.2, y: 0.25, z: 0.2 }), // đá tảng chân thác
+    part(ball(0.9, 1.1, 0.6, 1.0), 0x56504a, { x: 2.2, y: 0.25, z: 0.2 }),
     part(ball(0.8, 1.0, 0.55, 0.9), 0x4c4640, { x: -2.1, y: 0.2, z: 0.3 }),
   ]);
 
   const puff = part(ball(1, 1, 1, 1, 1), 0xffffff, { tint: 1 });
 
-  // Núi lửa phía đông bắc xa: nón núi đá đen nhiều tầng, miệng rực dung nham, 3 dòng dung nham đỏ cam chảy xuống sườn nam
+  // Núi lửa phía đông bắc xa + dãy núi tuyết chân trời bắc (gộp cùng loại 'volcano' giữ ngân sách <= 30 loại mesh)
   const volcanoParts = [
-    part(cyl(20, 62, 58, 12), 0x2c2827, { y: 26 }),
-    part(cyl(13, 30, 26, 11), 0x221f1f, { y: 54 }),
-    part(ball(26, 1.4, 0.75, 1.2), 0x342f2d, { x: -34, y: 16, z: 10 }), // sườn phụ tây
-    part(ball(24, 1.3, 0.7, 1.1), 0x2a2625, { x: 32, y: 14, z: -6 }), // sườn phụ đông
-    // Miệng núi lửa rực dung nham
-    part(cyl(12.2, 10.5, 2.2, 12), 0xff4a10, { y: 66.8, glow: 1 }),
-    part(cyl(7.5, 6.5, 2.4, 10), 0xffaa28, { y: 67.2, glow: 1 }),
+    // Thân núi lửa lớn gồ ghề đá đen sần (nhiều khối chồng lệch, tránh kiểu nón hoạt hình)
+    part(ball(118, 1.35, 0.85, 1.15, 1), 0x2c2827, { y: 12 }),
+    part(ball(96, 1.25, 0.9, 1.1, 1), 0x252222, { x: -32, y: 22, z: 18 }),
+    part(ball(92, 1.2, 0.88, 1.1, 1), 0x312c2b, { x: 38, y: 18, z: -14 }),
+    part(cyl(34, 92, 92, 11), 0x242020, { y: 74 }),
+    part(cyl(24, 46, 36, 10), 0x1e1b1b, { y: 122 }),
+    // Miệng núi lửa rực dung nham đỏ cam
+    part(cyl(22, 18, 4.5, 12), 0xff4a10, { y: 139.5, glow: 1 }),
+    part(cyl(13, 11, 5.2, 10), 0xffaa28, { y: 140.2, glow: 1 }),
   ];
-  // 3 dòng dung nham đỏ cam chảy dọc sườn nam hướng về thành phố
-  for (const [ang, len, wid] of [[-0.25, 42, 2.6], [0.18, 48, 3.2], [0.65, 36, 2.2]]) {
-    for (let s = 0; s < 6; s++) {
-      const k = (s + 0.5) / 6;
-      const r = 12 + k * len;
-      const y = 65 - k * 48;
+
+  // 3 dòng dung nham uốn lượn mềm tự nhiên trên sườn nam
+  const streams = [
+    { baseAng: -0.22, wave: 0.16, len: 86, wid: 4.0 },
+    { baseAng: 0.14, wave: -0.18, len: 96, wid: 4.8 },
+    { baseAng: 0.48, wave: 0.12, len: 74, wid: 3.4 },
+  ];
+  for (const st of streams) {
+    for (let s = 0; s < 10; s++) {
+      const k = (s + 0.5) / 10;
+      const ang = st.baseAng + Math.sin(k * Math.PI * 2.2) * st.wave;
+      const r = 20 + k * st.len;
+      const y = 136 - k * 96;
       const x = Math.sin(ang) * r;
       const z = Math.cos(ang) * r;
-      volcanoParts.push(part(box(wid * (1 + k * 0.4), 2.4, 8.2), s < 2 ? 0xff9a24 : 0xff4410, { x, y, z, ry: ang, rx: 0.72, glow: 1 }));
+      const col = s < 3 ? 0xff9a24 : s < 7 ? 0xff4e12 : 0xd02e0c;
+      volcanoParts.push(part(ball(st.wid * (0.95 - k * 0.25), 0.9, 0.55, 2.2, 0), col, {
+        x,
+        y,
+        z,
+        ry: ang,
+        rx: 0.78,
+        glow: 1,
+      }));
     }
+  }
+
+  // Dãy núi tuyết xa chạy ngang chân trời phía bắc (tương đối so với tâm núi lửa ở [360, -470])
+  const snowPeaks = [
+    [-760, -40, 125, 115],
+    [-610, -70, 115, 145],
+    [-460, -50, 130, 135],
+    [-310, -80, 120, 155],
+    [-160, -60, 105, 125],
+    [180, -30, 110, 118],
+  ];
+  for (const [px, pz, rad, h] of snowPeaks) {
+    volcanoParts.push(
+      part(cyl(rad * 0.16, rad, h, 9), 0x4b535e, { x: px, y: h * 0.42, z: pz }),
+      part(cyl(rad * 0.08, rad * 0.46, h * 0.42, 9), 0xdfe7ef, { x: px, y: h * 0.76, z: pz }),
+    );
   }
   const volcano = merge(volcanoParts);
 
@@ -75,13 +109,13 @@ export function place(ctx) {
     smokes.push({ x: cx + bx, z: cz + bz, y: by + 5.2, c: 0xb8bec4 });
   }
 
-  // 4. Núi lửa phía đông bắc xa với dòng dung nham đỏ cam và cột khói tro
-  const vx = 175, vz = -245;
-  const vy = ctx.H(vx, vz) - 6;
+  // 4. Núi lửa khổng lồ xa phía đông bắc (cách tâm ≈ 592 đơn vị, sau cao nguyên)
+  const vx = 360, vz = -470;
+  const vy = ctx.H(vx, vz) - 12;
   ctx.put('volcano', vx, vz, 0, 1, 0xffffff, vy);
   zones.volcano = [[vx, vz]];
   smokes.push(
-    { x: cx + vx, z: cz + vz, y: vy + 68, c: 0x2c2a2a },
-    { x: cx + vx + 4, z: cz + vz - 3, y: vy + 72, c: 0x2c2a2a },
+    { x: cx + vx, z: cz + vz, y: vy + 142, c: 0x3b3838, volcano: true },
+    { x: cx + vx + 12, z: cz + vz - 8, y: vy + 150, c: 0x4b4746, volcano: true },
   );
 }

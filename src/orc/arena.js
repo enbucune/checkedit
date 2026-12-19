@@ -127,20 +127,22 @@ export function models() {
 }
 
 export function place(ctx) {
-  // Đấu trường ở giữa phía bắc, cổng hướng nam về đường chính và chợ
-  const ar = ctx.spot(0, -75, 18, 12, true) ?? [0, -75];
-  ctx.reserve(ar[0], ar[1], 23, 'arena');
-  ctx.put('arena', ar[0], ar[1], 0, 1.45, 0xffffff, ctx.foot(ar[0], ar[1], 14) - 0.1);
-  for (const s of [-1, 1]) ctx.put('banner', ar[0] + s * 5.6, ar[1] + 17.5, 0, 1.2);
+  // Đấu trường phóng to (~2.05x) làm tâm điểm giữa phía bắc, cổng hướng nam về chợ
+  const ar = ctx.spot(0, -74, 24, 10, true) ?? [0, -74];
+  ctx.reserve(ar[0], ar[1], 29, 'arena');
+  ctx.put('arena', ar[0], ar[1], 0, 2.05, 0xffffff, ctx.foot(ar[0], ar[1], 18) - 0.15);
+  for (const s of [-1, 1]) ctx.put('banner', ar[0] + s * 7.8, ar[1] + 24.5, 0, 1.35);
 
-  // Bốn đại sảnh nhà dài quanh đấu trường kèm khói trắng bốc từ lỗ mái
-  const hideRoofs = [0x8e4a2c, 0x9a6a44, 0x7c3a24, 0xa8743f];
-  const halls = [[-45, -85], [35, -100], [55, -60], [-40, -55]];
+  // Sáu đại sảnh nhà dài phóng to (~1.55x) vây quanh đấu trường, mái cong cao rõ khung ngà
+  const hideRoofs = [0x8e4a2c, 0x9a6a44, 0x7c3a24, 0xa8743f, 0x823622, 0xb06e3a];
+  const halls = [
+    [-46, -86], [42, -96], [58, -58], [-42, -48], [-12, -104], [76, -82],
+  ];
   halls.forEach(([x, z], idx) => {
-    const p = ctx.spot(x, z, 6.2, 10) ?? [x, z];
-    ctx.reserve(p[0], p[1], 7.0, 'longhouse');
-    const y = ctx.foot(p[0], p[1], 4.5) - 0.1;
-    ctx.put('longhouse', p[0], p[1], ctx.face(p[0], p[1], ar[0], ar[1]), 1.15, hideRoofs[idx % hideRoofs.length], y);
-    ctx.smokes.push({ x: ctx.cx + p[0], z: ctx.cz + p[1], y: y + 9.8, c: 0xd8dce0 });
+    const p = ctx.spot(x, z, 7.5, 10) ?? [x, z];
+    ctx.reserve(p[0], p[1], 9.0, 'longhouse');
+    const y = ctx.foot(p[0], p[1], 5.5) - 0.1;
+    ctx.put('longhouse', p[0], p[1], ctx.face(p[0], p[1], ar[0], ar[1]), 1.55, hideRoofs[idx % hideRoofs.length], y);
+    ctx.smokes.push({ x: ctx.cx + p[0], z: ctx.cz + p[1], y: y + 13.0, c: 0xd8dce0 });
   });
 }

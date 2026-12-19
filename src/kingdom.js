@@ -192,7 +192,8 @@ export function planKingdoms(sites) {
 // Giữ chỗ cho kinh đô, đại doanh, biên ải, trạm, tháp: rừng, ruộng, công trình làng không mọc đè lên
 export function reserveRealm(realm, clearings) {
   for (const k of realm.kingdoms) {
-    clearings.push({ x: k.x, z: k.z, r: 95, kind: 'capital', noFarm: true });
+    // Vùng 7 (kinh đô Orc 石州) cần bán kính giữ chỗ lớn (~230) để ruộng ô cờ của làng không lấn vào thành
+    clearings.push({ x: k.x, z: k.z, r: k.region === 7 ? 230 : 95, kind: 'capital', noFarm: true });
     if (k.camp) clearings.push({ x: k.camp.x, z: k.camp.z, r: 22, kind: 'camp', noFarm: true });
     if (k.harbor) clearings.push({ x: k.harbor.x, z: k.harbor.z, r: 16, kind: 'harbor', noFarm: true });
   }

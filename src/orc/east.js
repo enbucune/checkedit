@@ -14,86 +14,104 @@ function figure(x, y, z, col = 0x526e36, sit = false) {
 }
 
 export function models() {
-  // 1. Sảnh yến đỏ: đại sảnh 2 tầng + 2 sảnh phụ nối hai bên + mặt tiền rực lửa + bàn dài & khách
+  // 1. Cụm sảnh yến đỏ lớn nhiều mái: sảnh chính 2 tầng + 2 sảnh cánh + 1 sảnh hậu nối nhau, rực đỏ đèn lồng & cửa sổ
   const feastParts = [
-    // Nền đá rộng cho sảnh và sân trước
-    part(box(24, 0.6, 15), C.stone, { y: 0.3, z: 1.5 }),
+    // Nền đá rộng cho cụm sảnh và sân trước
+    part(box(28, 0.7, 20), C.stone, { y: 0.35, z: 0.8 }),
     // Sảnh chính 2 tầng
-    part(box(13, 4.2, 7.6), C.darkTimber, { y: 2.7, z: -1 }),
-    part(hipRoof(15.2, 2.8, 9.8), C.red, { y: 6.1, z: -1 }),
-    part(box(7.8, 2.1, 4.6), C.darkTimber, { y: 8.2, z: -1 }),
-    part(hipRoof(9.6, 2.2, 6.2), 0x7c1f15, { y: 10.2, z: -1 }),
+    part(box(14, 4.5, 8.2), C.darkTimber, { y: 2.9, z: -0.8 }),
+    part(hipRoof(16.6, 3.2, 10.6), C.red, { y: 6.5, z: -0.8 }),
+    part(box(8.6, 2.3, 5.0), C.darkTimber, { y: 8.8, z: -0.8 }),
+    part(hipRoof(10.8, 2.5, 6.8), 0x7c1f15, { y: 11.0, z: -0.8 }),
+    // Sảnh hậu nối phía sau tăng chiều sâu cụm kiến trúc
+    part(box(11, 3.8, 6.0), C.darkTimber, { y: 2.5, z: -7.2 }),
+    part(hipRoof(13.2, 2.8, 7.6), 0x8a261b, { y: 5.5, z: -7.2 }),
     // Hai sảnh phụ nối cánh trái/phải
-    ...[-9.2, 9.2].flatMap((sx) => [
-      part(box(5.6, 3.1, 5.4), C.darkTimber, { x: sx, y: 2.15, z: -0.6 }),
-      part(hipRoof(6.8, 2.0, 6.6), 0x8e2b1d, { x: sx, y: 4.6, z: -0.6 }),
-      part(box(1.5, 1.7, 0.16), 0xff5a18, { x: sx, y: 1.65, z: 2.15, glow: 1 }),
-      part(box(0.95, 2.6, 0.12), C.red, { x: sx + (sx > 0 ? 1.8 : -1.8), y: 2.4, z: 2.2 }),
+    ...[-10.2, 10.2].flatMap((sx) => [
+      part(box(6.4, 3.5, 6.2), C.darkTimber, { x: sx, y: 2.4, z: -0.4 }),
+      part(hipRoof(7.8, 2.4, 7.6), 0x8e2b1d, { x: sx, y: 5.2, z: -0.4 }),
+      part(box(2.0, 2.0, 0.18), 0xff5a18, { x: sx, y: 1.85, z: 2.75, glow: 1 }),
+      part(box(1.1, 2.9, 0.14), C.red, { x: sx + (sx > 0 ? 2.1 : -2.1), y: 2.6, z: 2.8 }),
+      part(ball(0.32, 1, 1.35, 1), 0xff4218, { x: sx, y: 4.1, z: 3.3, glow: 1 }),
     ]),
     // Cửa lớn và ô cửa sổ rực đỏ lửa trên mặt tiền
-    ...[-3.8, 0, 3.8].map((x) => part(box(2.0, 2.5, 0.2), 0xff6218, { x, y: 1.85, z: 2.85, glow: 1 })),
-    ...[-2.1, 2.1].map((x) => part(box(1.2, 1.2, 0.18), 0xff7a22, { x, y: 8.2, z: 1.35, glow: 1 })),
-    // Cặp ngà nhỏ ôm cửa chính + cờ đỏ + đèn lồng đỏ dọc mái hiên
-    ...tusk(-1.8, 0.5, 3.5, 3.8, 0.26, Math.PI / 2, 1.5),
-    ...tusk(1.8, 0.5, 3.5, 3.8, 0.26, -Math.PI / 2, 1.5),
-    ...[-5.8, 5.8].map((x) => part(box(1.3, 3.5, 0.12), C.red, { x, y: 3.1, z: 2.9 })),
-    ...[-8, -5.2, -2.6, 0, 2.6, 5.2, 8].map((x) => part(ball(0.28, 1, 1.3, 1), 0xff4218, { x, y: 4.5, z: 3.8, glow: 1 })),
+    ...[-4.2, 0, 4.2].map((x) => part(box(2.3, 2.8, 0.22), 0xff6218, { x, y: 2.0, z: 3.35, glow: 1 })),
+    ...[-2.4, 0, 2.4].map((x) => part(box(1.3, 1.3, 0.18), 0xff7a22, { x, y: 8.8, z: 1.75, glow: 1 })),
+    // Cặp ngà nhỏ ôm cửa chính + cờ đỏ + hàng đèn lồng đỏ dọc mái hiên
+    ...tusk(-2.0, 0.6, 4.1, 4.2, 0.28, Math.PI / 2, 1.5),
+    ...tusk(2.0, 0.6, 4.1, 4.2, 0.28, -Math.PI / 2, 1.5),
+    ...[-6.2, 6.2].map((x) => part(box(1.4, 3.8, 0.14), C.red, { x, y: 3.3, z: 3.4 })),
+    ...[-11, -8, -5, -2.5, 0, 2.5, 5, 8, 11].map((x) => part(ball(0.3, 1, 1.35, 1), 0xff3d14, { x, y: 4.7, z: 4.3, glow: 1 })),
     // Chậu lửa hai bên cổng sân trước
-    ...[-6.8, 6.8].flatMap((x) => [
-      part(cyl(0.45, 0.28, 1.1, 6), 0x3a3430, { x, y: 1.15, z: 7.2 }),
-      part(cone(0.42, 0.95, 6), C.fire, { x, y: 2.05, z: 7.2, glow: 1 }),
+    ...[-7.6, 7.6].flatMap((x) => [
+      part(cyl(0.5, 0.3, 1.2, 6), 0x3a3430, { x, y: 1.2, z: 8.4 }),
+      part(cone(0.46, 1.05, 6), C.fire, { x, y: 2.2, z: 8.4, glow: 1 }),
     ]),
     // Hai bàn gỗ dài yến tiệc và khách ở sân trước
-    ...[-3.4, 3.4].flatMap((tx) => [
-      part(box(4.2, 0.18, 1.1), C.timber, { x: tx, y: 1.3, z: 6.2 }),
-      part(box(0.2, 0.7, 0.9), C.darkTimber, { x: tx - 1.6, y: 0.95, z: 6.2 }),
-      part(box(0.2, 0.7, 0.9), C.darkTimber, { x: tx + 1.6, y: 0.95, z: 6.2 }),
-      ...figure(tx - 1.1, 0.6, 5.2, 0xa8281c),
-      ...figure(tx + 0.9, 0.6, 7.1, 0x7c5634),
+    ...[-3.8, 3.8].flatMap((tx) => [
+      part(box(4.6, 0.2, 1.2), C.timber, { x: tx, y: 1.35, z: 7.2 }),
+      part(box(0.22, 0.72, 0.95), C.darkTimber, { x: tx - 1.8, y: 1.0, z: 7.2 }),
+      part(box(0.22, 0.72, 0.95), C.darkTimber, { x: tx + 1.8, y: 1.0, z: 7.2 }),
+      ...figure(tx - 1.2, 0.7, 6.0, 0xa8281c),
+      ...figure(tx + 1.0, 0.7, 8.2, 0x7c5634),
     ]),
   ];
   const feastHall = merge(feastParts);
 
-  // 2. Cột đá dựng cao có khắc hoa văn xoắn ốc / vạch đỏ sẫm
+  // 2. Cột đá dựng to cao có khắc hoa văn xoắn ốc / vạch đỏ sẫm
   const standingStone = merge([
-    part(cyl(0.5, 0.85, 7.8, 6).scale(1.3, 1, 0.8), 0x8f8a84, { y: 3.8 }),
-    part(box(0.95, 0.14, 0.08), 0x6a2818, { y: 5.6, z: 0.66 }),
-    part(box(0.65, 0.14, 0.08), 0x6a2818, { y: 5.0, z: 0.66 }),
-    part(box(1.1, 0.14, 0.08), 0x6a2818, { y: 4.3, z: 0.66 }),
-    part(box(0.75, 0.14, 0.08), 0x6a2818, { y: 3.6, z: 0.66 }),
-    part(box(1.0, 0.14, 0.08), 0x6a2818, { y: 2.9, z: 0.66 }),
-    part(box(0.14, 0.75, 0.08), 0x6a2818, { x: 0.35, y: 4.65, z: 0.66 }),
-    part(box(0.14, 0.75, 0.08), 0x6a2818, { x: -0.35, y: 3.25, z: 0.66 }),
-    // Dây cờ đỏ treo bên hông cột
-    part(box(0.75, 2.2, 0.08), C.red, { x: 0.9, y: 5.1, z: 0.2 }),
+    part(cyl(0.75, 1.2, 9.6, 6).scale(1.3, 1, 0.85), 0x908b84, { y: 4.6 }),
+    part(box(1.3, 0.18, 0.1), 0x6a2818, { y: 7.0, z: 0.9 }),
+    part(box(0.9, 0.18, 0.1), 0x6a2818, { y: 6.2, z: 0.9 }),
+    part(box(1.5, 0.18, 0.1), 0x6a2818, { y: 5.3, z: 0.9 }),
+    part(box(1.0, 0.18, 0.1), 0x6a2818, { y: 4.4, z: 0.9 }),
+    part(box(1.4, 0.18, 0.1), 0x6a2818, { y: 3.5, z: 0.9 }),
+    part(box(0.18, 1.0, 0.1), 0x6a2818, { x: 0.45, y: 5.75, z: 0.9 }),
+    part(box(0.18, 1.0, 0.1), 0x6a2818, { x: -0.45, y: 3.95, z: 0.9 }),
   ]);
 
-  // Đống lửa nghi lễ giữa vòng đá + 4 người tụ tập quanh lửa
-  const bonfire = merge([
-    part(cyl(1.4, 1.65, 0.45, 10), 0x3a3430, { y: 0.22 }),
-    part(box(1.8, 0.25, 0.25), C.darkTimber, { y: 0.55, ry: 0.4 }),
-    part(box(1.8, 0.25, 0.25), C.darkTimber, { y: 0.55, ry: -0.8 }),
-    part(cone(1.0, 2.6, 7), C.fire, { y: 1.65, glow: 1 }),
-    part(cone(0.55, 1.6, 6), 0xffcc44, { y: 1.45, glow: 1 }),
-    ...figure(2.8, 0, 0.6, 0x8a281c),
-    ...figure(-2.7, 0, 0.8, 0x5c3e26),
-    ...figure(0.4, 0, 2.9, 0x455a30),
-    ...figure(-0.5, 0, -2.8, 0x9c6c3c),
-  ]);
+  // Đống lửa nghi lễ giữa vòng đá + dây cờ đỏ chùng nối các cột đá + 4 người tụ tập quanh lửa
+  const bonfireParts = [
+    part(cyl(1.6, 1.9, 0.5, 10), 0x3a3430, { y: 0.25 }),
+    part(box(2.1, 0.28, 0.28), C.darkTimber, { y: 0.6, ry: 0.4 }),
+    part(box(2.1, 0.28, 0.28), C.darkTimber, { y: 0.6, ry: -0.8 }),
+    part(cone(1.2, 3.0, 7), C.fire, { y: 1.85, glow: 1 }),
+    part(cone(0.65, 1.9, 6), 0xffcc44, { y: 1.6, glow: 1 }),
+    ...figure(3.2, 0, 0.6, 0x8a281c),
+    ...figure(-3.1, 0, 0.8, 0x5c3e26),
+    ...figure(0.4, 0, 3.3, 0x455a30),
+    ...figure(-0.5, 0, -3.2, 0x9c6c3c),
+  ];
+  for (let k = 0; k < 12; k++) {
+    const a0 = (k / 12) * TAU, a1 = ((k + 1) / 12) * TAU;
+    for (let s = 1; s <= 4; s++) {
+      const f = s / 5;
+      const a = a0 + (a1 - a0) * f;
+      const sag = Math.sin(f * Math.PI) * 1.1;
+      bonfireParts.push(part(box(0.85, 1.25, 0.08), C.red, {
+        x: Math.cos(a) * 11,
+        y: 6.2 - sag,
+        z: Math.sin(a) * 11,
+        ry: -a,
+      }));
+    }
+  }
+  const bonfire = merge(bonfireParts);
 
-  // 3. Hồ suối nóng bậc thang: bờ đá tự nhiên + nước xanh ngọc + người tắm + chòi mái da nhỏ
+  // 3. Hồ suối nóng bậc thang: bờ đá trắng xám nổi bật + nước xanh ngọc sáng to + người tắm
   const pool = merge([
-    part(cyl(4.4, 4.7, 1.0, 12), 0x8a8278, { y: 0.1 }),
-    part(cyl(3.8, 3.8, 1.05, 12), C.water, { y: 0.18, glow: 0.2 }),
+    part(cyl(5.2, 5.6, 1.2, 14), 0xc8c4bc, { y: 0.15 }),
+    part(cyl(4.5, 4.5, 1.28, 14), 0x48cfc6, { y: 0.22, glow: 0.28 }),
     // Đá tảng quanh bờ
-    part(ball(0.85, 1.2, 0.6, 1), 0x767068, { x: 4.1, y: 0.45, z: 1.0 }),
-    part(ball(0.7, 1.1, 0.55, 0.9), 0x6a645d, { x: -3.9, y: 0.4, z: -1.6 }),
-    part(ball(0.65, 1.0, 0.5, 1), 0x827b73, { x: 1.5, y: 0.42, z: -4.0 }),
-    // 2 người đang ngâm mình trong suối nóng
-    ...figure(-1.2, -0.05, 0.5, 0x4f6d34, true),
-    ...figure(1.4, -0.05, -0.8, 0x587238, true),
-    // Ghế/chòi nhỏ bên bờ
-    part(box(1.8, 0.18, 0.7), C.timber, { x: 0.4, y: 0.55, z: 4.5 }),
+    part(ball(0.95, 1.25, 0.65, 1), 0x9c9890, { x: 4.9, y: 0.55, z: 1.2 }),
+    part(ball(0.8, 1.15, 0.6, 0.9), 0x8e8a82, { x: -4.7, y: 0.5, z: -1.8 }),
+    part(ball(0.75, 1.05, 0.55, 1), 0xaaa69e, { x: 1.8, y: 0.5, z: -4.8 }),
+    // 3 người đang ngâm mình trong suối nóng
+    ...figure(-1.4, -0.05, 0.6, 0x4f6d34, true),
+    ...figure(1.5, -0.05, -0.9, 0x587238, true),
+    ...figure(0.2, -0.05, 2.1, 0x455a30, true),
+    // Băng ghế gỗ bên bờ
+    part(box(2.0, 0.2, 0.75), C.timber, { x: 0.4, y: 0.65, z: 5.4 }),
   ]);
 
   return { feastHall, standingStone, bonfire, pool };
@@ -124,14 +142,14 @@ export function place(ctx) {
     if (ctx.dry(tx, tz)) ctx.put('tent', tx, tz, ctx.face(tx, tz, ...ring), 0.95, 0x7c5234);
   }
 
-  // 6 hồ suối nóng bậc thang đông nam (x +110…+170, z +10…+50) kèm hơi nước trắng bốc lên
-  const pools = [[116, 14], [128, 19], [140, 24], [124, 31], [138, 36], [152, 42]];
+  // 6 hồ suối nóng bậc thang to rõ đông nam (x +110…+170, z +10…+50) kèm hơi nước mờ bốc lên
+  const pools = [[116, 14], [130, 18], [144, 24], [122, 30], [138, 36], [154, 42]];
   pools.forEach(([x, z], k) => {
-    const p = ctx.spot(x, z, 4.6, 8, false) ?? [x, z];
-    ctx.reserve(p[0], p[1], 5.0, 'springs');
-    const y = ctx.foot(p[0], p[1], 4.2) - 0.15 - k * 0.22;
-    ctx.put('pool', p[0], p[1], 0, 1, 0xffffff, y);
-    steams.push({ x: cx + p[0], z: cz + p[1], y: y + 0.7, c: 0xf4f6f8 });
+    const p = ctx.spot(x, z, 5.4, 8, false) ?? [x, z];
+    ctx.reserve(p[0], p[1], 5.8, 'springs');
+    const y = ctx.foot(p[0], p[1], 4.8) - 0.15 - k * 0.22;
+    ctx.put('pool', p[0], p[1], 0, 1.25, 0xffffff, y);
+    steams.push({ x: cx + p[0], z: cz + p[1], y: y + 0.9, c: 0xf4f6f8 });
   });
   // Chòi thay đồ mái da cạnh khu suối nóng
   ctx.put('tent', 112, 28, Math.PI / 2, 1.05, 0xa87c4c);

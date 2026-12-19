@@ -6,27 +6,27 @@
 import { part, merge } from '../models.js';
 import { box, cyl, cone, ball, hipRoof, tusk, C } from './common.js';
 
-// Dựng sọ bò rừng khổng lồ kèm hốc mắt rực lửa và cặp sừng cong vươn rộng
+// Dựng sọ bò rừng khổng lồ (phóng to ~2.4 lần làm điểm nhấn lớn nhất trên đỉnh đại sảnh) kèm cặp sừng cong vươn rộng
 function bullSkull(y, z) {
   return [
     // Hộp sọ và mõm
-    part(ball(2.7, 1.08, 0.9, 1.15), C.bone, { y, z }),
-    part(box(2.5, 1.5, 3.0), C.bone, { y: y - 1.1, z: z + 2.1, rx: 0.25 }),
-    part(box(1.7, 0.85, 1.2), 0xd8cbb0, { y: y - 1.6, z: z + 3.4, rx: 0.35 }),
+    part(ball(5.8, 1.1, 0.92, 1.12), C.bone, { y, z }),
+    part(box(5.4, 3.3, 6.2), C.bone, { y: y - 2.3, z: z + 4.4, rx: 0.25 }),
+    part(box(3.8, 1.9, 2.6), 0xd8cbb0, { y: y - 3.4, z: z + 7.1, rx: 0.35 }),
     // Gờ mày và xương má
-    ...[-1, 1].map((s) => part(box(1.4, 0.5, 1.8), 0xd8cbb0, { x: s * 2.1, y: y + 0.3, z: z + 0.8, rz: s * -0.2 })),
-    ...[-1, 1].map((s) => part(box(0.55, 0.9, 0.9), 0xcfc0a0, { x: s * 1.9, y: y - 0.8, z: z + 1.5 })),
+    ...[-1, 1].map((s) => part(box(3.0, 1.0, 3.6), 0xd8cbb0, { x: s * 4.5, y: y + 0.6, z: z + 1.6, rz: s * -0.2 })),
+    ...[-1, 1].map((s) => part(box(1.2, 2.0, 1.8), 0xcfc0a0, { x: s * 4.2, y: y - 1.6, z: z + 3.0 })),
     // Hốc mắt sâu rực lửa cam đỏ
-    ...[-1, 1].map((s) => part(box(0.9, 0.8, 0.35), 0x1e0904, { x: s * 1.15, y: y + 0.15, z: z + 2.75 })),
-    ...[-1, 1].map((s) => part(box(0.45, 0.4, 0.2), C.fire, { x: s * 1.15, y: y + 0.15, z: z + 2.9, glow: 1 })),
+    ...[-1, 1].map((s) => part(box(2.0, 1.8, 0.7), 0x1e0904, { x: s * 2.5, y: y + 0.35, z: z + 5.7 })),
+    ...[-1, 1].map((s) => part(box(1.05, 0.95, 0.4), C.fire, { x: s * 2.5, y: y + 0.35, z: z + 6.0, glow: 1 })),
     // Lỗ mũi
-    ...[-1, 1].map((s) => part(box(0.32, 0.45, 0.25), 0x24140d, { x: s * 0.42, y: y - 1.55, z: z + 3.9 })),
+    ...[-1, 1].map((s) => part(box(0.7, 0.95, 0.5), 0x24140d, { x: s * 0.92, y: y - 3.3, z: z + 8.2 })),
     // Cặp sừng bò khổng lồ uốn cong vươn rộng hai bên
-    ...tusk(-2.4, y + 0.5, z + 0.2, 10.5, 0.92, -Math.PI / 2, 2.35),
-    ...tusk(2.4, y + 0.5, z + 0.2, 10.5, 0.92, Math.PI / 2, 2.35),
-    // Cặp sừng phụ nhỏ hơn phía trên
-    ...tusk(-1.3, y + 1.9, z - 0.3, 4.2, 0.38, -Math.PI / 2 + 0.4, 1.5),
-    ...tusk(1.3, y + 1.9, z - 0.3, 4.2, 0.38, Math.PI / 2 - 0.4, 1.5),
+    ...tusk(-5.0, y + 1.2, z + 0.4, 21.0, 1.75, -Math.PI / 2, 2.3),
+    ...tusk(5.0, y + 1.2, z + 0.4, 21.0, 1.75, Math.PI / 2, 2.3),
+    // Cặp sừng phụ phía trên
+    ...tusk(-2.8, y + 3.8, z - 0.5, 8.8, 0.72, -Math.PI / 2 + 0.4, 1.5),
+    ...tusk(2.8, y + 3.8, z - 0.5, 8.8, 0.72, Math.PI / 2 - 0.4, 1.5),
   ];
 }
 
@@ -88,7 +88,8 @@ function sideHall(x, y, z, w, h, d, ry = 0) {
 export function models() {
   const parts = [];
 
-  // 1. Nền đá nhiều bậc bám mép gò đá đông bắc (~45×35)
+  // 1. Nền đá nhiều bậc kèm chân đế cắm sâu xuống gò đá đông bắc (không bao giờ lơ lửng mép vách)
+  parts.push(part(box(46, 14, 36), 0x3f3b37, { y: -5.5 }));
   parts.push(part(box(44, 5.5, 34), C.rock, { y: 0.75 }));
   parts.push(part(box(38, 3.5, 28), 0x5c5650, { y: 4.5, z: -1 }));
   parts.push(part(box(28, 3.8, 20), C.stone, { y: 7.8, z: -3 }));
@@ -152,8 +153,8 @@ export function models() {
     ...[-4.2, 4.2].map((x) => part(box(1.4, 4.2, 0.16), C.red, { x, y: 20.0, z: 0.55 })),
   );
 
-  // Sọ bò rừng khổng lồ trên mặt tiền tầng 2
-  parts.push(...bullSkull(20.6, 1.6));
+  // Sọ bò rừng khổng lồ đặt nổi bật trên đỉnh mặt tiền đại sảnh
+  parts.push(...bullSkull(24.0, 2.2));
 
   // 5. Hai cặp ngà cong khổng lồ trước sảnh + ngà nhỏ dọc lan can
   parts.push(
@@ -191,25 +192,27 @@ export function models() {
     );
   }
 
-  // 8. Cầu thang đá lớn chạy từ cổng nam xuống chân gò (theo hướng mặt trước +z)
-  for (let k = 0; k < 14; k++) {
-    const sy = 3.2 - k * 1.15;
-    const sz = 17.5 + k * 1.85;
-    parts.push(part(box(9.2, 1.4, 2.0), k % 2 ? 0x8a8278 : 0x7c746c, { y: sy, z: sz }));
+  // 8. Cầu thang đá lớn chạy từ cổng nam xuống chạm mặt đất chân gò (kèm bệ đá đặc đỡ bên dưới)
+  for (let k = 0; k < 20; k++) {
+    const sy = 3.0 - k * 1.35;
+    const sz = 17.5 + k * 1.95;
+    const supportH = Math.max(2, sy + 28); // bệ đá cắm sâu xuống nền chân gò để không lơ lửng
+    parts.push(part(box(10.0, supportH, 2.15), 0x4b4642, { y: sy - supportH / 2 + 0.5, z: sz }));
+    parts.push(part(box(9.6, 1.4, 2.15), k % 2 ? 0x8a8278 : 0x7c746c, { y: sy, z: sz }));
     // Lan can đá hai bên bậc thang
     for (const sx of [-1, 1]) {
-      parts.push(part(box(0.85, 2.1, 2.0), C.stone, { x: sx * 4.8, y: sy + 0.85, z: sz }));
+      parts.push(part(box(0.85, 2.1, 2.1), C.stone, { x: sx * 4.9, y: sy + 0.85, z: sz }));
     }
     // Chậu lửa và lính gác xen kẽ dọc bậc thang
-    if (k === 2 || k === 7 || k === 12) {
+    if (k === 2 || k === 8 || k === 14 || k === 18) {
       for (const sx of [-1, 1]) {
         parts.push(
-          part(cyl(0.42, 0.3, 0.85, 6), 0x3a3430, { x: sx * 4.8, y: sy + 2.2, z: sz }),
-          part(cone(0.38, 0.95, 6), C.fire, { x: sx * 4.8, y: sy + 3.0, z: sz, glow: 1 }),
+          part(cyl(0.42, 0.3, 0.85, 6), 0x3a3430, { x: sx * 4.9, y: sy + 2.2, z: sz }),
+          part(cone(0.38, 0.95, 6), C.fire, { x: sx * 4.9, y: sy + 3.0, z: sz, glow: 1 }),
         );
       }
     }
-    if (k === 4 || k === 9) {
+    if (k === 4 || k === 10 || k === 16) {
       parts.push(...guard(-3.6, sy + 0.7, sz), ...guard(3.6, sy + 0.7, sz));
     }
   }

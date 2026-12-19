@@ -62,23 +62,34 @@ export function models() {
     part(cyl(0.32, 0.28, 0.75, 6), C.timber, { x: -1.3, y: 0.38, z: 0.8 }),
   ]);
 
-  // 3. Cửa hầm mỏ: vách đá, khung gỗ dày, đèn lồng sáng, cần cẩu gỗ treo thùng đá và thợ mỏ
+  // 3. Cửa hầm mỏ cắm VÀO vách đá xám nhiều bậc (thay khối cầu tròn kiểu đĩa bay):
+  //    khối vách đá dựng đứng phân bậc, hốc hầm tối, khung gỗ dày, đèn lồng sáng, cần cẩu treo thùng đá và thợ mỏ
   const mine = merge([
-    part(ball(5.4, 1.25, 0.85, 1), C.rock, { y: 1.6, z: -2.8 }),
-    part(box(3.4, 3.2, 1.8), 0x100805, { y: 1.6, z: 1.5 }),
-    ...[-1.85, 1.85].map((x) => part(box(0.48, 4.0, 0.48), C.timber, { x, y: 2.0, z: 2.4 })),
-    part(box(4.6, 0.6, 0.6), C.timber, { y: 4.1, z: 2.4 }),
+    // Vách đá xám nhiều bậc ôm sau và hai bên cửa hầm
+    part(box(12.5, 5.2, 6.5), 0x625e59, { y: 2.6, z: -2.2 }),
+    part(box(10.8, 3.8, 5.4), 0x726d67, { y: 7.0, z: -3.2 }),
+    part(box(8.8, 3.0, 4.4), 0x56524d, { y: 10.2, z: -4.2 }),
+    // Hai gờ đá nhô ra kẹp lấy cửa hầm
+    part(box(4.2, 4.6, 3.4), 0x6e6a64, { x: -4.1, y: 2.3, z: 1.4 }),
+    part(box(4.2, 4.6, 3.4), 0x5c5853, { x: 4.1, y: 2.3, z: 1.4 }),
+    part(box(3.4, 3.2, 2.8), 0x7a756f, { x: -4.6, y: 5.8, z: 0.4 }),
+    part(box(3.4, 3.2, 2.8), 0x6a655f, { x: 4.6, y: 5.8, z: 0.4 }),
+    // Hốc hầm tối sâu cắm vào vách đá + khung gỗ chống hầm
+    part(box(3.8, 3.6, 2.6), 0x0e0704, { y: 1.8, z: 0.4 }),
+    ...[-1.95, 1.95].map((x) => part(box(0.55, 4.2, 0.55), C.timber, { x, y: 2.1, z: 1.8 })),
+    part(box(4.8, 0.65, 0.68), C.timber, { y: 4.2, z: 1.8 }),
     // Đèn lồng sáng hai bên cửa hầm
-    part(box(0.55, 0.65, 0.24), C.fire, { x: -1.85, y: 2.8, z: 2.7, glow: 1 }),
-    part(box(0.55, 0.65, 0.24), C.fire, { x: 1.85, y: 2.8, z: 2.7, glow: 1 }),
+    part(box(0.6, 0.72, 0.28), C.fire, { x: -1.95, y: 2.8, z: 2.15, glow: 1 }),
+    part(box(0.6, 0.72, 0.28), C.fire, { x: 1.95, y: 2.8, z: 2.15, glow: 1 }),
     // Cần cẩu gỗ có ròng rọc treo thùng đá
-    part(box(0.4, 6.2, 0.4), C.darkTimber, { x: 3.4, y: 3.1, z: 3.0 }),
-    part(box(0.3, 0.35, 4.2), C.timber, { x: 3.4, y: 5.9, z: 4.6, rx: 0.25 }),
-    part(cyl(0.04, 0.04, 2.8, 4), 0x26221e, { x: 3.4, y: 4.0, z: 6.2 }),
-    part(box(1.1, 0.75, 1.1), C.timber, { x: 3.4, y: 2.3, z: 6.2 }),
-    part(ball(0.45, 1, 0.5, 1), 0x2f2c2a, { x: 3.4, y: 2.75, z: 6.2 }),
-    // Thợ mỏ bên cửa hầm
-    ...worker(-2.8, 0, 3.6, 0x526e36, 0x3f2c1c),
+    part(box(0.45, 6.8, 0.45), C.darkTimber, { x: 4.0, y: 3.4, z: 3.4 }),
+    part(box(0.34, 0.38, 4.6), C.timber, { x: 4.0, y: 6.4, z: 5.0, rx: 0.25 }),
+    part(cyl(0.05, 0.05, 3.0, 4), 0x26221e, { x: 4.0, y: 4.3, z: 6.6 }),
+    part(box(1.2, 0.85, 1.2), C.timber, { x: 4.0, y: 2.5, z: 6.6 }),
+    part(ball(0.48, 1, 0.52, 1), 0x2f2c2a, { x: 4.0, y: 3.0, z: 6.6 }),
+    // Thợ mỏ bên cửa hầm và trên bậc đá
+    ...worker(-3.2, 0, 3.6, 0x526e36, 0x3f2c1c),
+    ...worker(-4.2, 4.6, 1.2, 0x4a6830, 0x4e3220),
   ]);
 
   // 4. Bể nước xanh lục tròn lớn bằng đá
@@ -139,8 +150,8 @@ export function place(ctx) {
     smokes.push({ x: cx + p[0], z: cz + p[1], y: y + 10.6, c: 0x2c2a2a });
   }
 
-  // 4 lán rèn có đe, giá vũ khí, thợ rèn và đống quặng
-  for (const [x, z] of [[-82, 46], [-66, 48], [-74, 70], [-58, 64]]) {
+  // 6 lán rèn dày đặc có đe, giá vũ khí, thợ rèn và đống quặng
+  for (const [x, z] of [[-82, 46], [-66, 48], [-74, 70], [-58, 64], [-96, 44], [-52, 52]]) {
     const p = ctx.spot(x, z, 3.4, 8) ?? [x, z];
     ctx.reserve(p[0], p[1], 3.6, 'forge');
     ctx.put('smithy', p[0], p[1], ctx.face(p[0], p[1], 0, 0));
@@ -151,13 +162,13 @@ export function place(ctx) {
   const mines = [[-132, 8], [-128, 38], [-142, 54], [-124, 68]];
   for (const [mx, mz] of mines) {
     ctx.reserve(mx, mz, 4.8, 'mine');
-    ctx.put('mine', mx, mz, Math.PI / 2, 1, 0xffffff, ctx.H(mx + 3, mz) - 0.2);
+    ctx.put('mine', mx, mz, Math.PI / 2, 1, 0xffffff, ctx.H(mx + 3, mz) - 0.35);
   }
 
   // 2 bể nước xanh lục tròn lớn bằng đá gần x ≈ -60, z ≈ +20
-  for (const [tx, tz] of [[-62, 18], [-53, 24]]) {
-    ctx.reserve(tx, tz, 4.5, 'waterTank');
-    ctx.put('waterTank', tx, tz, 0, 1, 0xffffff, ctx.foot(tx, tz, 3.8) - 0.15);
+  for (const [tx, tz] of [[-62, 18], [-51, 24]]) {
+    ctx.reserve(tx, tz, 5.2, 'waterTank');
+    ctx.put('waterTank', tx, tz, 0, 1.35, 0xffffff, ctx.foot(tx, tz, 4.2) - 0.15);
   }
 
   // Bánh xe nước lớn quay ở x ≈ -30, z ≈ +60
@@ -176,10 +187,9 @@ export function place(ctx) {
     [mines[1][0] + 4, mines[1][1]],
     [-100, 66],
     [-65, rz],
-    [riverX - rh - 4, rz],
+    [-10, rz],
     [riverX - rh, rz],
     [riverX + rh, rz],
-    [riverX + rh + 6, rz],
   ];
   const railPts = [];
   let bridgeY = null;
@@ -187,8 +197,8 @@ export function place(ctx) {
     const [ax, az] = railPath[q - 1], [bx2, bz2] = railPath[q];
     const len = Math.hypot(bx2 - ax, bz2 - az);
     const yaw = yawOf(bx2 - ax, bz2 - az);
-    const bridge = q === 5;
-    if (bridge) bridgeY = Math.max(ctx.H(ax, az), ctx.H(bx2, bz2)) + 0.5;
+    const bridge = q >= 4; // cầu cạn đá nhiều vòm từ x=-10 kéo dài qua sông
+    if (bridge && bridgeY === null) bridgeY = Math.max(ctx.H(ax, az), ctx.H(bx2, bz2)) + 1.8;
     const step = bridge ? 6 : 2;
     for (let t = step / 2; t < len; t += step) {
       const x = ax + ((bx2 - ax) * t) / len, z = az + ((bz2 - az) * t) / len;

@@ -178,13 +178,59 @@ export function createOrcCapital(realm, _ctx = {}) {
     group.add(mesh);
   }
 
-  // Phần động chung: khói lò, hơi suối nóng
-  const puffsPer = 7;
+  // Phần động chung: khói lò, khói bếp, khói núi lửa và hơi suối nóng dùng billboard mềm bán trong suốt
+  // (thay khối cầu đặc hình ky bowling ở bản cũ)
+  const puffsPer = 10;
   const sources = [...plan.smokes, ...plan.steams];
-  const puffs = new THREE.InstancedMesh(geos.puff, mat, Math.max(1, sources.length * puffsPer));
+  const puffCount = Math.max(1, sources.length * puffsPer);
+  const puffGeo = new THREE.PlaneGeometry(2.2, 2.2);
+  const puffAlpha = new Float32Array(puffCount);
+  const puffColor = new Float32Array(puffCount * 3);
+  puffGeo.setAttribute('aAlpha', new THREE.InstancedBufferAttribute(puffAlpha, 1));
+  puffGeo.setAttribute('aColor', new THREE.InstancedBufferAttribute(puffColor, 3));
   sources.forEach((s, i) => {
-    for (let k = 0; k < puffsPer; k++) puffs.setColorAt(i * puffsPer + k, color.set(s.c));
+    color.set(s.c);
+    for (let k = 0; k < puffsPer; k++) {
+      const idx = (i * puffsPer + k) * 3;
+      puffColor[idx] = color.r;
+      puffColor[idx + 1] = color.g;
+      puffColor[idx + 2] = color.b;
+    }
   });
+  const puffMat = new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    uniforms: {},
+    vertexShader: `
+      attribute float aAlpha;
+      attribute vec3 aColor;
+      varying vec2 vUv;
+      varying float vAlpha;
+      varying vec3 vColor;
+      void main() {
+        vUv = uv;
+        vAlpha = aAlpha;
+        vColor = aColor;
+        vec4 mvPos = modelViewMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);
+        float sc = length(instanceMatrix[0].xyz);
+        mvPos.xy += position.xy * sc;
+        gl_Position = projectionMatrix * mvPos;
+      }
+    `,
+    fragmentShader: `
+      varying vec2 vUv;
+      varying float vAlpha;
+      varying vec3 vColor;
+      void main() {
+        float d = length(vUv - 0.5) * 2.0;
+        float soft = smoothstep(1.0, 0.15, d);
+        float a = soft * soft * vAlpha;
+        if (a < 0.01) discard;
+        gl_FragColor = vec4(vColor, a);
+      }
+    `,
+  });
+  const puffs = new THREE.InstancedMesh(puffGeo, puffMat, puffCount);
   puffs.frustumCulled = false;
   puffs.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   group.add(puffs);
@@ -210,16 +256,31 @@ export function createOrcCapital(realm, _ctx = {}) {
     animated = true;
 
     sources.forEach((s, i) => {
+      const dark = s.c === 0x2c2a2a;
+      const steam = s.c === 0xf4f6f8;
+      const volcano = s.volcano === true;
       for (let k = 0; k < puffsPer; k++) {
-        const t = (time * 0.12 + k / puffsPer + i * 0.37) % 1;
-        const big = s.c === 0x2c2a2a ? 1 : 0.4;
-        dummy.position.set(s.x + t * 3 * big, s.y + t * 12 * big, s.z - t * 1.5);
+        const idx = i * puffsPer + k;
+        const speed = volcano ? 0.05 : steam ? 0.16 : 0.11;
+        const t = (time * speed + k / puffsPer + i * 0.37) % 1;
+        const driftX = Math.sin(time * 0.4 + k * 1.7 + i) * (volcano ? 14 : dark ? 2.5 : 1.1) + t * (volcano ? 36 : dark ? 7.5 : 1.8);
+        const driftZ = -t * (volcano ? 18 : dark ? 3.2 : 1.0);
+        const rise = t * (volcano ? 95 : dark ? 20 : steam ? 6.5 : 11);
+        const baseScale = volcano ? 16 : dark ? 2.0 : steam ? 1.5 : 1.2;
+        const expand = volcano ? 4.2 : dark ? 3.2 : steam ? 2.2 : 2.5;
+        dummy.position.set(s.x + driftX, s.y + rise, s.z + driftZ);
         dummy.rotation.set(0, 0, 0);
-        dummy.scale.setScalar((0.7 + t * 2.2) * big * (t > 0.92 ? (1 - t) / 0.08 : 1));
+        dummy.scale.setScalar(baseScale * (0.55 + t * expand));
         dummy.updateMatrix();
-        puffs.setMatrixAt(i * puffsPer + k, dummy.matrix);
+        puffs.setMatrixAt(idx, dummy.matrix);
+        // Mờ dần vào lúc sinh và tan dần khi bay cao
+        const fadeIn = Math.min(1, t / 0.16);
+        const fadeOut = Math.pow(Math.max(0, 1 - t), 1.45);
+        const peak = volcano ? 0.58 : dark ? 0.48 : steam ? 0.28 : 0.32;
+        puffAlpha[idx] = fadeIn * fadeOut * peak;
       }
     });
+    puffGeo.attributes.aAlpha.needsUpdate = true;
     puffs.instanceMatrix.needsUpdate = true;
 
     for (const { d, mesh } of dynMeshes) d.update(time, dummy, mesh, camera);
