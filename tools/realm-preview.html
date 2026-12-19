@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <title>Xem thử quy hoạch vương quốc 2D — src/realm</title>
+  <style>
+    body { margin: 0; font-family: system-ui, sans-serif; background: #1e1d1b; color: #ece6dc; display: flex; height: 100vh; }
+    aside { width: 320px; padding: 14px; background: #272522; overflow-y: auto; border-right: 1px solid #3c3832; font-size: 13px; }
+    main { flex: 1; display: flex; align-items: center; justify-content: center; }
+    canvas { border: 1px solid #4c463e; background: #151412; max-width: 96%; max-height: 96%; }
+    label { display: block; margin: 10px 0 4px; color: #c8beae; font-size: 12px; }
+    select, input, button { width: 100%; padding: 6px 8px; background: #33302c; color: #f2ece2; border: 1px solid #524b42; border-radius: 4px; }
+    button { margin-top: 10px; cursor: pointer; background: #8e3b24; border-color: #a8482c; font-weight: 600; }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 12px; }
+    td { padding: 3px 4px; border-bottom: 1px solid #38342e; }
+    td:last-child { text-align: right; color: #e2cfa8; }
+    ul { padding-left: 16px; color: #c8beae; line-height: 1.45; }
+    .ok { color: #7ed080; } .err { color: #ff7868; }
+  </style>
+</head>
+<body>
+  <aside>
+    <h3 style="margin:0 0 8px">Quy hoạch vương quốc (2D)</h3>
+    <label>Địa hình</label>
+    <select id="terrain">
+      <option value="plainRiver">Đồng bằng có sông</option>
+      <option value="coast">Bờ biển</option>
+      <option value="mountainSlope">Sườn núi</option>
+      <option value="forest">Rừng rậm</option>
+    </select>
+    <label>Tộc</label>
+    <select id="race">
+      <option value="human">Con người (human)</option>
+      <option value="elf">Tộc tiên (elf)</option>
+      <option value="orc">Tộc Orc (orc)</option>
+      <option value="dwarf">Người lùn (dwarf)</option>
+      <option value="undead">Undead</option>
+    </select>
+    <label>Seed</label>
+    <input id="seed" type="number" value="42" />
+    <button id="gen">Sinh kế hoạch</button>
+    <div id="info"></div>
+  </aside>
+  <main><canvas id="cv" width="760" height="760"></canvas></main>
+  <script type="module">
+    import { planRealm, syntheticTerrain, DISTRICT_COLORS } from '../src/realm/index.js';
+    const cv = document.getElementById('cv');
+    const ctx = cv.getContext('2d');
+    const info = document.getElementById('info');
+
+    function draw() {
+      const kind = document.getElementById('terrain').value;
+      const race = document.getElementById('race').value;
+      const seed = parseInt(document.getElementById('seed').value, 10) || 1;
+      const t0 = performance.now();
+      const plan = planRealm({ terrain: syntheticTerrain(kind, seed), race, seed });
+      const ms = (performance.now() - t0).toFixed(1);
+
+      const { grid, roads, blocks, lots, seat } = plan;
+      const W = cv.width, H = cv.height;
+      const toX = (x) => ((x - grid.x0) / grid.size) * W;
+      const toZ = (z) => ((z - grid.z0) / grid.size) * H;
+      const cSize = W / grid.n;
+
+      // 1. Nền địa hình tô theo độ cao & nước
+      for (let j = 0; j < grid.n; j++) {
+        for (let i = 0; i < grid.n; i++) {
+          const idx = j * grid.n + i;
+          if (grid.isWater[idx]) {
+            ctx.fillStyle = '#2d5c78';
+          } else {
+            const v = Math.max(0, Math.min(1, (grid.h[idx] - grid.stats.minH) / (grid.stats.relief || 1)));
+            const r = Math.round(52 + v * 92), g = Math.round(68 + v * 72), b = Math.round(44 + v * 52);
+            ctx.fillStyle = `rgb(${r},${g},${b})`;
+          }
+          ctx.fillRect(i * cSize, j * cSize, Math.ceil(cSize), Math.ceil(cSize));
+        }
+      }
+
+      // 2. Đường theo cấp (vẽ CẦU màu cam gỗ có nét viền để phân biệt rõ)
+      for (const e of roads.edges) {
+        const a = roads.nodes[e.a], b = roads.nodes[e.b];
+        const isBridge = e.kind === 'bridge' || e.rank === 'bridge';
+        if (isBridge) {
+          ctx.strokeStyle = '#3b2412';
+          ctx.lineWidth = Math.max(4, (e.width / grid.size) * W * 1.15);
+          ctx.beginPath(); ctx.moveTo(toX(a.x), toZ(a.z)); ctx.lineTo(toX(b.x), toZ(b.z)); ctx.stroke();
+          ctx.strokeStyle = '#e09a42';
+          ctx.lineWidth = Math.max(2, (e.width / grid.size) * W * 0.72);
+          ctx.setLineDash([6, 4]);
+          ctx.beginPath(); ctx.moveTo(toX(a.x), toZ(a.z)); ctx.lineTo(toX(b.x), toZ(b.z)); ctx.stroke();
+          ctx.setLineDash([]);
+        } else {
+          ctx.strokeStyle = e.rank === 'main' ? '#e8d4ad' : e.rank === 'street' ? '#c8b088' : '#9c8a6c';
+          ctx.lineWidth = Math.max(1.5, (e.width / grid.size) * W * 0.9);
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(toX(a.x), toZ(a.z));
+          ctx.lineTo(toX(b.x), toZ(b.z));
+          ctx.stroke();
+        }
+      }
+
+      // 3. Lô đất tô theo màu khu & viền
+      for (const lot of lots) {
+        ctx.fillStyle = lot.empty ? 'rgba(90,90,80,0.45)' : (DISTRICT_COLORS[lot.district] || '#b89468');
+        ctx.strokeStyle = 'rgba(20,18,16,0.75)';
+        ctx.lineWidth = 0.8;
+        ctx.beginPath();
+        lot.polygon.forEach(([x, z], i) => (i ? ctx.lineTo(toX(x), toZ(z)) : ctx.moveTo(toX(x), toZ(z))));
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      // 4. Trung tâm quyền lực
+      ctx.fillStyle = '#ff6a30';
+      ctx.beginPath();
+      ctx.arc(toX(seat.x), toZ(seat.z), 7, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // Bảng thông tin
+      const q = plan.economy.quotas;
+      info.innerHTML = `
+        <table>
+          <tr><td>Cấu trúc đường</td><td><b>${plan.structure}</b></td></tr>
+          <tr><td>Mục đích</td><td><b>${plan.purpose}</b></td></tr>
+          <tr><td>Dân số</td><td>${plan.economy.population}</td></tr>
+          <tr><td>Số hộ</td><td>${plan.economy.households}</td></tr>
+          <tr><td>Bán kính đô thị</td><td>${plan.economy.urbanRadius} m</td></tr>
+          <tr><td>Số ô phố (khu)</td><td>${blocks.length}</td></tr>
+          <tr><td>Số lô đất</td><td>${lots.length}</td></tr>
+          <tr><td>Hạn ngạch nhà / xưởng / chợ</td><td>${q.house} / ${q.workshop} / ${q.market}</td></tr>
+          <tr><td>Thời gian sinh</td><td>${ms} ms</td></tr>
+          <tr><td>Validate</td><td class="${plan.errors.length ? 'err' : 'ok'}">${plan.errors.length ? plan.errors.length + ' lỗi' : '0 lỗi'}</td></tr>
+        </table>
+        <label>Lý do quyết định</label>
+        <ul>${plan.reasons.map((r) => `<li>${r}</li>`).join('')}</ul>
+      `;
+    }
+    document.getElementById('gen').onclick = draw;
+    ['terrain', 'race', 'seed'].forEach((id) => document.getElementById(id).onchange = draw);
+    draw();
+  </script>
+</body>
+</html>
