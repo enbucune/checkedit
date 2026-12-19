@@ -406,7 +406,8 @@ export function layoutArmy(realm, _ctx = {}) {
     }
 
     // ---- 3. Đại doanh tại k.camp (vị trí quân sự trong atlas ngay cạnh kinh đô)
-    if (k.camp) {
+    // Bỏ qua vùng 7 vì đại doanh kinh đô Orc đã do src/orc/barracks.js dựng trọn
+    if (k.camp && k.region !== 7) {
       const { x: cmx, z: cmz, yaw = 0 } = k.camp;
       const fx = Math.cos(yaw);
       const fz = Math.sin(yaw);
