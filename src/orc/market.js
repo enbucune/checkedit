@@ -74,6 +74,8 @@ export function place(ctx) {
   const tentHides = [0x9a6a44, 0x7c5a3a, 0xa87c4c, 0x8e4a2c, 0xb88c58];
 
   const tryPlace = (type, x, z, yaw, s, color, r) => {
+    // Giữ trống quảng trường trước cổng nam đấu trường (0, 6), bán kính 14
+    if (Math.hypot(x, z - 6) < 14) return false;
     if (!ctx.dry(x, z)) return false;
     if (roadGap(x, z) < r + 0.35) return false;
     if (!ctx.free(x, z, r)) return false;

@@ -10,8 +10,11 @@ import { part } from '../models.js';
 import { ORC_RIVER } from '../atlas.js';
 import { UNITS_PER_M } from '../worldScale.js';
 
-// Hệ số thu nhỏ chung cho toàn bộ kinh đô Orc để khớp cây chung của thế giới (1 đơn vị ≈ 5 m)
+// Hệ số thu nhỏ chung cho CỠ VẬT kinh đô Orc để khớp cây chung của thế giới (1 đơn vị ≈ 5 m)
 export const ORC_SCALE = UNITS_PER_M;
+// Hệ số đổi tọa độ BỐ CỤC thiết kế → thế giới (nới rộng kinh đô ~215 đơn vị thế giới, nằm gọn trong 160–230)
+export const ORC_LAYOUT = 0.54;
+export const ORC_K = ORC_LAYOUT / ORC_SCALE; // = 2.7 (nhân tọa độ trong không gian thiết kế, cỡ vật giữ nguyên)
 
 export const TAU = Math.PI * 2;
 export const VIEW_DIST = 1500;

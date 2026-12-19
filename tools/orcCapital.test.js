@@ -5,7 +5,7 @@ import test from 'node:test';
 import { world, srcToWorld } from '../src/world.js';
 import { sculptCities, ORC_CLIFF, orcCliffZ, ORC_RIVER, distance } from '../src/atlas.js';
 import { layoutOrcCapital, orcModels, createOrcCapital } from '../src/orcCapital.js';
-import { ORC_SCALE } from '../src/orc/common.js';
+import { ORC_SCALE, ORC_LAYOUT } from '../src/orc/common.js';
 import { UNITS_PER_M } from '../src/worldScale.js';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
@@ -39,7 +39,8 @@ test('kinh đô Orc 石州: đủ các khu theo quy hoạch vòng 1, đúng phí
   const plan = layoutOrcCapital({ kingdoms: [] });
   assert.ok(plan, 'phải tìm thấy kinh đô vùng 7');
   const [cx, cz] = plan.center;
-  const at = (type) => plan.statics.filter((s) => s.type === type).map((s) => [s.x - cx, s.z - cz]);
+  const K = plan.k;
+  const at = (type) => plan.statics.filter((s) => s.type === type).map((s) => [(s.x - cx) / K, (s.z - cz) / K]);
   const one = (type) => {
     const list = at(type);
     assert.ok(list.length > 0, `thiếu ${type}`);
@@ -97,47 +98,59 @@ test('địa hình Orc: vách bắc, gò đông bắc, gò đông, sườn mỏ 
   sculptCities(metaOnly, world.heights, world.mask0, world.mask1, W, H, sizeX, sizeZ);
   const cx = ((cap.x + pad) / meta.srcWidth) * W - 0.5;
   const cz = (cap.y / meta.srcHeight) * H - 0.5;
-  const S = ORC_SCALE;
+  const L = ORC_LAYOUT;
   const sample = (dx, dz) => {
-    const k = Math.max(0, Math.min(W - 1, Math.round(cx + (dx * S * W) / sizeX)));
-    const j = Math.max(0, Math.min(H - 1, Math.round(cz + (dz * S * H) / sizeZ)));
+    const k = Math.max(0, Math.min(W - 1, Math.round(cx + (dx * L * W) / sizeX)));
+    const j = Math.max(0, Math.min(H - 1, Math.round(cz + (dz * L * H) / sizeZ)));
     const idx = j * W + k;
     return { h: world.heights[idx], river: world.mask1[idx * 4 + 2] / 255 };
   };
 
-  // Vách bắc: chân vách thiết kế z ≈ -150, cao nguyên cao hơn nền ~(20–24) × S
+  // Vách bắc: chân vách thiết kế z ≈ -150, dốc gần đứng (chênh cao >= 15 đơn vị thế giới trong <= 8 đơn vị ngang)
   assert.ok(Math.abs(ORC_CLIFF.toe + 150) <= 2, 'chân vách ở z ≈ -150');
   const toe = orcCliffZ(0);
+  const foot = sample(0, toe + 2);
+  const top = sample(0, toe - 12);
+  assert.ok(14 * L <= 8, 'khoảng ngang kiểm tra dốc phải <= 8 đơn vị');
+  assert.ok(top.h - foot.h >= 15, `vách bắc phải chênh cao >= 15 đơn vị trong <= 8 đơn vị ngang: ${(top.h - foot.h).toFixed(2)}`);
   const plat = sample(0, toe - 22);
-  const platM = (plat.h - base) / S;
-  assert.ok(platM >= 19 && platM <= 26, `cao nguyên sai độ cao thiết kế: ${platM.toFixed(2)}`);
+  const platDelta = plat.h - base;
+  assert.ok(platDelta >= 19 && platDelta <= 26, `cao nguyên sai độ cao thế giới: ${platDelta.toFixed(2)}`);
 
-  // Gò đá đông bắc bên kia sông (x ≈ +155, z ≈ -112) cao ~26m × S
-  const cragM = (sample(155, -112).h - base) / S;
-  assert.ok(cragM >= 23, `gò đá đông bắc chưa đủ cao: ${cragM.toFixed(2)}`);
+  // Gò đá đông bắc bên kia sông (x ≈ +155, z ≈ -112)
+  const cragDelta = sample(155, -112).h - base;
+  assert.ok(cragDelta >= 20, `gò đá đông bắc chưa đủ cao: ${cragDelta.toFixed(2)}`);
 
-  // Mỏm đá đông bên kia sông (x ≈ +150, z ≈ +15) cao ~12m × S
-  const eastM = (sample(150, 15).h - base) / S;
-  assert.ok(eastM >= 10 && eastM <= 15, `gò đông sai độ cao: ${eastM.toFixed(2)}`);
+  // Mỏm đá đông bên kia sông (x ≈ +150, z ≈ +15)
+  const eastDelta = sample(150, 15).h - base;
+  assert.ok(eastDelta >= 10 && eastDelta <= 15, `gò đông sai độ cao: ${eastDelta.toFixed(2)}`);
 
   // Sườn mỏ tây nam (x -220…-145) nâng bậc sắc về phía tây
-  assert.ok((sample(-212, 40).h - sample(-160, 40).h) / S > 4, 'sườn mỏ tây nam phải nâng bậc về tây');
+  assert.ok(sample(-212, 40).h - sample(-160, 40).h > 4, 'sườn mỏ tây nam phải nâng bậc về tây');
 
-  // Nhánh sông: đào lòng xuống dưới nền và có mask sông > 0.5 dọc đường ORC_RIVER
+  // Nhánh sông: đào lòng xuống dưới nền, mask sông > 0.6, rộng >= 6 đơn vị thế giới
   assert.ok(ORC_RIVER.length >= 4);
   for (const [rx, rz] of [[105, -60], [95, 30], [50, 100]]) {
     const p = sample(rx, rz);
     assert.ok(p.river > 0.6, `thiếu mask sông tại (${rx}, ${rz}): ${p.river}`);
     assert.ok(p.h < base, `chưa đào lòng sông tại (${rx}, ${rz}): ${p.h} >= ${base}`);
   }
+  let riverMin = 0, riverMax = 0;
+  for (let dx = -30; dx <= 30; dx++) {
+    if (sample(105 + dx, -60).river > 0.5) {
+      if (riverMin === 0) riverMin = dx;
+      riverMax = dx;
+    }
+  }
+  assert.ok((riverMax - riverMin) * L >= 6, `sông phải rộng >= 6 đơn vị thế giới: ${((riverMax - riverMin) * L).toFixed(2)}`);
   // Lõi chợ, mỏm đá đông và suối nóng không bị ngập bởi sông cũ
   assert.ok(sample(0, 37).river < 0.1, 'giữa chợ không được dính mask sông cũ');
   assert.ok(sample(150, 15).river < 0.1, 'mỏm đá đông không được dính mask sông cũ');
   assert.ok(sample(155, 50).river < 0.1, 'suối nóng không được dính mask sông cũ');
   // Mask ruộng ô cờ trong shader (mask1 alpha) bị xóa phía nam chợ và khu mỏ
   const alphaAt = (dx, dz) => {
-    const k = Math.max(0, Math.min(W - 1, Math.round(cx + (dx * S * W) / sizeX)));
-    const j = Math.max(0, Math.min(H - 1, Math.round(cz + (dz * S * H) / sizeZ)));
+    const k = Math.max(0, Math.min(W - 1, Math.round(cx + (dx * L * W) / sizeX)));
+    const j = Math.max(0, Math.min(H - 1, Math.round(cz + (dz * L * H) / sizeZ)));
     return world.mask1[(j * W + k) * 4 + 3];
   };
   world.mask1.fill(255, 0, world.mask1.length);
@@ -150,7 +163,7 @@ test('địa hình Orc: vách bắc, gò đông bắc, gò đông, sườn mỏ 
 test('kinh đô Orc nằm trong ngân sách và mọi mẫu đều có hình', (t) => {
   fakeWorld(t);
   const plan = layoutOrcCapital({ kingdoms: [] });
-  assert.ok(plan.statics.length < 2000, `quá nhiều vật: ${plan.statics.length}`);
+  assert.ok(plan.statics.length >= 8652 && plan.statics.length < 15000, `số công trình vòng 23 phải >= 6× vòng 22 (~8652) và < 15000: ${plan.statics.length}`);
   const geos = orcModels();
   const types = new Set(plan.statics.map((s) => s.type));
   assert.ok(types.size <= 30, 'tối đa 30 loại mesh');
@@ -162,6 +175,7 @@ test('mạng đường Orc: liên thông, cầu khớp nút, lều/sạp không 
   fakeWorld(t);
   const plan = layoutOrcCapital({ kingdoms: [] });
   const [cx, cz] = plan.center;
+  const K = plan.k;
   const { nodes, edges, plaza } = plan.roadGraph;
 
   // 1. Đồ thị liên thông từ quảng trường tới mọi khu trọng điểm
@@ -196,10 +210,13 @@ test('mạng đường Orc: liên thông, cầu khớp nút, lều/sạp không 
   };
   for (const s of plan.statics) {
     if (s.type !== 'tent' && s.type !== 'stall') continue;
-    const lx = s.x - cx, lz = s.z - cz;
+    const lx = (s.x - cx) / K, lz = (s.z - cz) / K;
     const gap = roadGap(lx, lz);
     assert.ok(gap >= 0.4, `${s.type} tại (${lx.toFixed(1)}, ${lz.toFixed(1)}) đè lên đường (gap=${gap.toFixed(2)})`);
   }
+  // Quảng trường trống trước cổng nam đấu trường [0, 6] bán kính 14
+  const inPlaza = plan.statics.filter((s) => Math.hypot((s.x - cx) / K, (s.z - cz) / K - 6) < 14);
+  assert.equal(inPlaza.length, 0, `quảng trường trước cổng đấu trường phải trống: còn ${inPlaza.length} vật`);
 
   // 4. Đường ray bắt đầu cạnh cửa hầm mỏ và kết thúc đúng tại bến quặng bờ sông (không cụt ra đồng)
   const rail = plan.zones.rail;
@@ -271,6 +288,31 @@ test('tỉ lệ kinh đô Orc sau khi thu nhỏ theo ORC_SCALE khớp cây chung
   geos.walker.computeBoundingBox();
   const walkerH = (geos.walker.boundingBox.max.y - geos.walker.boundingBox.min.y) * 1.18 * ORC_SCALE;
   assert.ok(walkerH >= 0.3 && walkerH <= 0.45, `người thế giới sai cỡ: ${walkerH.toFixed(3)}`);
+
+  // Bề rộng kinh đô thế giới (bounding box statics) 160–230 đơn vị
+  const [cx, cz] = plan.center;
+  let minX = Infinity, maxX = -Infinity;
+  for (const s of plan.statics) {
+    const wx = (s.x - cx) * ORC_SCALE;
+    if (wx < minX) minX = wx;
+    if (wx > maxX) maxX = wx;
+  }
+  const worldW = maxX - minX;
+  assert.ok(worldW >= 160 && worldW <= 230, `bề rộng kinh đô thế giới phải trong 160–230: ${worldW.toFixed(1)}`);
+
+  // Không có ô trống > 25×25 đơn vị thế giới bên trong tường ngoài
+  const cell = 25;
+  for (let wx = -80; wx <= 80; wx += cell) {
+    for (let wz = -60; wz <= 60; wz += cell) {
+      const dx = (wx + cell / 2) / ORC_LAYOUT, dz = (wz + cell / 2) / ORC_LAYOUT;
+      if ((dx / 165) ** 2 + (dz / 120) ** 2 > 1 || dz < -118) continue;
+      const count = plan.statics.filter((s) => {
+        const sx = (s.x - cx) * ORC_SCALE, sz = (s.z - cz) * ORC_SCALE;
+        return sx >= wx && sx < wx + cell && sz >= wz && sz < wz + cell;
+      }).length;
+      assert.ok(count > 0, `phát hiện ô trống 25×25 trong tường tại world (${wx}, ${wz})`);
+    }
+  }
 
   // Thứ tự tỉ lệ bên trong thành giữ nguyên
   const lh = designDim('longhouse');

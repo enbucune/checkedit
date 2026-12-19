@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { heightAt, masksAt, world, srcToWorld } from './world.js';
 import { layout, distance } from './atlas.js';
 import { instancedMaterial, merge, part } from './models.js';
-import { VIEW_DIST, ANIM_DIST, ORC_SCALE, yawOf, orcRiverX } from './orc/common.js';
+import { VIEW_DIST, ANIM_DIST, ORC_SCALE, ORC_LAYOUT, ORC_K, yawOf, orcRiverX } from './orc/common.js';
 import * as fortress from './orc/fortress.js';
 import * as barracks from './orc/barracks.js';
 import * as arena from './orc/arena.js';
@@ -15,8 +15,9 @@ import * as east from './orc/east.js';
 import * as forge from './orc/forge.js';
 import * as farms from './orc/farms.js';
 import * as backdrop from './orc/backdrop.js';
+import * as outerWards from './orc/outerWards.js';
 
-const ZONES = [fortress, barracks, arena, market, east, forge, farms, backdrop];
+const ZONES = [fortress, barracks, arena, market, east, forge, farms, backdrop, outerWards];
 
 // Gộp toàn bộ mẫu hình học từ các khu trong src/orc/
 export function orcModels() {
@@ -185,11 +186,13 @@ export function layoutOrcCapital(realm) {
   const steams = [];
   const extras = {};
 
-  const S = ORC_SCALE; // 0.2 — mọi tọa độ trong src/orc/* là mét thiết kế, đổi sang thế giới bằng S
+  const S = ORC_SCALE;   // 0.2 — cỡ VẬT (giữ nguyên)
+  const L = ORC_LAYOUT;  // 0.6 — đổi tọa độ BỐ CỤC → thế giới (rộng gấp 3× vòng 22)
+  const K = ORC_K;       // 3.0 = L / S (nhân vị trí trong không gian root.scale = S)
   const base = heightAt(cx, cz);
-  const H = (x, z) => base + (heightAt(cx + x * S, cz + z * S) - base) / S;
-  const worldH = (wx, wz) => base + (heightAt(cx + (wx - cx) * S, cz + (wz - cz) * S) - base) / S;
-  const dry = (x, z) => heightAt(cx + x * S, cz + z * S) > 0.45 && masksAt(cx + x * S, cz + z * S).river < 0.12;
+  const H = (x, z) => base + (heightAt(cx + x * L, cz + z * L) - base) / S;
+  const worldH = (wx, wz) => base + (heightAt(cx + (wx - cx) * L, cz + (wz - cz) * L) - base) / S;
+  const dry = (x, z) => heightAt(cx + x * L, cz + z * L) > 0.45 && masksAt(cx + x * L, cz + z * L).river < 0.12;
   // Tìm tâm x và nửa bề rộng nhánh sông tại độ sâu z (nếu mask sông trống trong test phẳng thì trả về ORC_RIVER)
   const riverMid = (z) => {
     const guess = orcRiverX(z);
@@ -228,7 +231,7 @@ export function layoutOrcCapital(realm) {
   const foot = (x, z, r) => Math.min(H(x, z), H(x + r * 0.7, z), H(x - r * 0.7, z), H(x, z + r * 0.7), H(x, z - r * 0.7));
   const put = (type, x, z, yaw = 0, s = 1, color = 0xffffff, y = null) => {
     const sc = Array.isArray(s) ? s : [s, s, s];
-    statics.push({ type, x: cx + x, z: cz + z, y: y ?? foot(x, z, 1.2 * sc[0]) - 0.08, yaw, s: sc, color });
+    statics.push({ type, x: cx + x * K, z: cz + z * K, y: y ?? foot(x, z, 1.2 * sc[0]) - 0.08, yaw, s: sc, color });
   };
   const reserve = (x, z, r, zone) => {
     blocked.push({ x, z, r });
@@ -254,16 +257,21 @@ export function layoutOrcCapital(realm) {
     else dynamics.push(res);
   }
 
+  // Đẩy tọa độ smokes / steams / cliffRocks theo K (đồng bộ với put) để mọi thứ nằm đúng vị trí × L trong thế giới
+  const scaleList = (arr) => arr.map((p) => ({ ...p, x: cx + (p.x - cx) * K, z: cz + (p.z - cz) * K }));
+
   return {
     center: [cx, cz],
     base,
     scale: S,
+    layoutScale: L,
+    k: K,
     statics,
     zones,
-    smokes,
-    steams,
+    smokes: scaleList(smokes),
+    steams: scaleList(steams),
     roadGraph,
-    cliffRocks: extras.cliffRocks ?? [],
+    cliffRocks: scaleList(extras.cliffRocks ?? []),
     railPts: extras.railPts ?? [],
     caravanPath: extras.caravanPath ?? [],
     wheel: extras.wheel ?? null,
@@ -275,8 +283,10 @@ export function layoutOrcCapital(realm) {
 function buildRoadMesh(plan) {
   const [cx, cz] = plan.center;
   const S = plan.scale ?? ORC_SCALE;
+  const L = plan.layoutScale ?? ORC_LAYOUT;
+  const K = plan.k ?? ORC_K;
   const base = plan.base ?? heightAt(cx, cz);
-  const designH = (lx, lz) => base + (heightAt(cx + lx * S, cz + lz * S) - base) / S;
+  const designH = (lx, lz) => base + (heightAt(cx + lx * L, cz + lz * L) - base) / S;
   const { nodes, edges, plaza } = plan.roadGraph;
   const parts = [];
   const makeStrip = (a, b, w, yOff, col) => {
@@ -290,11 +300,11 @@ function buildRoadMesh(plan) {
       const t = i / steps;
       const x = a[0] + (b[0] - a[0]) * t;
       const z = a[1] + (b[1] - a[1]) * t;
-      const lx = x - nx * (w * 0.5), lz = z - nz * (w * 0.5);
-      const rx = x + nx * (w * 0.5), rz = z + nz * (w * 0.5);
+      const lx = x - nx * (w * 0.5) / K, lz = z - nz * (w * 0.5) / K;
+      const rx = x + nx * (w * 0.5) / K, rz = z + nz * (w * 0.5) / K;
       const ly = designH(lx, lz) + yOff;
       const ry = designH(rx, rz) + yOff;
-      verts.push(cx + lx, ly, cz + lz, cx + rx, ry, cz + rz);
+      verts.push(cx + x * K - nx * (w * 0.5), ly, cz + z * K - nz * (w * 0.5), cx + x * K + nx * (w * 0.5), ry, cz + z * K + nz * (w * 0.5));
       if (i > 0) {
         const k = i * 2;
         indices.push(k - 2, k, k - 1, k - 1, k, k + 1);
@@ -330,9 +340,8 @@ function buildRoadMesh(plan) {
     const geo = new THREE.CircleGeometry(r, segs).rotateX(-Math.PI / 2);
     const pos = geo.attributes.position;
     for (let i = 0; i < pos.count; i++) {
-      const lx = pos.getX(i) + cx0;
-      const lz = pos.getZ(i) + cz0;
-      pos.setXYZ(i, cx + lx, designH(lx, lz) + yOff, cz + lz);
+      const dx = pos.getX(i), dz = pos.getZ(i);
+      pos.setXYZ(i, cx + cx0 * K + dx, designH(cx0 + dx / K, cz0 + dz / K) + yOff, cz + cz0 * K + dz);
     }
     geo.computeVertexNormals();
     const colors = new Float32Array(pos.count * 3);
@@ -531,6 +540,8 @@ export function createOrcCapital(realm, _ctx = {}) {
   });
   const wfParts = [];
   const [wfCx, wfCz] = plan.center;
+  const L = plan.layoutScale ?? ORC_LAYOUT;
+  const K = plan.k ?? ORC_K;
   for (const [wx, toe] of plan.zones.waterfall ?? []) {
     const segs = 12;
     const verts = [];
@@ -541,9 +552,9 @@ export function createOrcCapital(realm, _ctx = {}) {
     for (let i = 0; i <= segs; i++) {
       const t = i / segs; // 0 = chân, 1 = đỉnh
       const z = zBot + (zTop - zBot) * t;
-      const y = rbase + (heightAt(wfCx + wx * S, wfCz + z * S) - rbase) / S + 0.55;
-      const halfW = 1.6 + (1 - t) * 1.4; // loe dần xuống chân thác
-      verts.push(wfCx + wx - halfW, y, wfCz + z, wfCx + wx + halfW, y, wfCz + z);
+      const y = rbase + (heightAt(wfCx + wx * L, wfCz + z * L) - rbase) / S + 0.55;
+      const halfW = (1.6 + (1 - t) * 1.4) * 2.2; // loe rộng theo mặt vách mới
+      verts.push(wfCx + wx * K - halfW, y, wfCz + z * K, wfCx + wx * K + halfW, y, wfCz + z * K);
       uvs.push(0, t, 1, t);
       if (i > 0) {
         const k = i * 2;
@@ -586,11 +597,11 @@ export function createOrcCapital(realm, _ctx = {}) {
   let animated = false;
   function update(camera, time = 0) {
     const [cx, cz] = plan.center;
-    // Tính khoảng cách camera ở không gian thế giới (đã thu nhỏ theo S)
+    // Tính khoảng cách camera ở không gian thế giới (đã mở rộng bố cục theo L = 0.6)
     const dist = Math.hypot(camera.position.x - cx, camera.position.z - cz);
-    group.visible = dist < VIEW_DIST * Math.max(S, 0.35);
+    group.visible = dist < VIEW_DIST * Math.max(L, 0.8);
     if (!group.visible) return;
-    const near = dist < (ANIM_DIST + 200) * Math.max(S, 0.35);
+    const near = dist < (ANIM_DIST + 200) * Math.max(L, 0.8);
     if (!near && animated) return;
     animated = true;
     wfUniforms.uTime.value = time;
@@ -623,7 +634,19 @@ export function createOrcCapital(realm, _ctx = {}) {
     puffGeo.attributes.aAlpha.needsUpdate = true;
     puffs.instanceMatrix.needsUpdate = true;
 
-    for (const { d, mesh } of dynMeshes) d.update(time, dummy, mesh, camera);
+    for (const { d, mesh } of dynMeshes) {
+      d.update(time, dummy, mesh, camera);
+      // Dịch chuyển tọa độ ngang các thực thể động (người đi chợ, voi, xe quặng, bánh xe nước) theo K
+      if (K !== 1) {
+        const arr = mesh.instanceMatrix.array;
+        for (let i = 0; i < d.count; i++) {
+          const o = i * 16;
+          arr[o + 12] = cx + (arr[o + 12] - cx) * K;
+          arr[o + 14] = cz + (arr[o + 14] - cz) * K;
+        }
+        mesh.instanceMatrix.needsUpdate = true;
+      }
+    }
   }
 
   return { group, plan, places: [], update };
