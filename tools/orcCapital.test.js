@@ -3,25 +3,25 @@ import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
 import { world, srcToWorld } from '../src/world.js';
+import { sculptCities, ORC_CLIFF, orcCliffZ, ORC_RIVER } from '../src/atlas.js';
 import { layoutOrcCapital, orcModels } from '../src/orcCapital.js';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 
 // Thế giới giả phẳng (cao 6, không sông) nhưng dùng đúng danh sách thành phố thật
-function fakeWorld(t) {
+function fakeWorld(t, { W = 64, sizeX = 2400, sizeZ = 2400 } = {}) {
   const meta = JSON.parse(fs.readFileSync(path.join(ROOT, 'public/data/world.json'), 'utf8'));
   const saved = { ...world };
   t.after(() => {
     for (const k in world) if (!(k in saved)) delete world[k];
     Object.assign(world, saved);
   });
-  const W = 64;
   Object.assign(world, {
     W,
     H: W,
-    sizeX: 2400,
-    sizeZ: 2400,
-    unitsPerSrcPx: 2400 / meta.srcWidth,
+    sizeX,
+    sizeZ,
+    unitsPerSrcPx: sizeX / meta.srcWidth,
     heights: new Float32Array(W * W).fill(6),
     mask0: new Uint8Array(W * W * 4),
     mask1: new Uint8Array(W * W * 4),
@@ -32,7 +32,7 @@ function fakeWorld(t) {
   return meta;
 }
 
-test('kinh đô Orc 石州: đủ các khu theo ảnh tham khảo, đúng phía so với tâm', (t) => {
+test('kinh đô Orc 石州: đủ các khu theo quy hoạch vòng 1, đúng phía so với tâm', (t) => {
   fakeWorld(t);
   const plan = layoutOrcCapital({ kingdoms: [] });
   assert.ok(plan, 'phải tìm thấy kinh đô vùng 7');
@@ -43,16 +43,80 @@ test('kinh đô Orc 石州: đủ các khu theo ảnh tham khảo, đúng phía 
     assert.ok(list.length > 0, `thiếu ${type}`);
     return list;
   };
+  // Pháo đài chúa trên gò đá đông bắc (x ≈ +120, z ≈ -95)
   const [[fx, fz]] = one('fortress');
-  assert.ok(fx > 20 && fz < -25, 'pháo đài ở đông bắc');
+  assert.ok(fx > 95 && fx < 145 && fz < -75 && fz > -115, `pháo đài sai vị trí: ${fx}, ${fz}`);
+  // Đấu trường giữa phía bắc (x ≈ 0, z ≈ -75)
   const [[ax, az]] = one('arena');
-  assert.ok(Math.abs(ax) < 20 && az < -25, 'đấu trường giữa phía bắc');
-  assert.ok(one('furnace').every(([x]) => x < -40), 'lò rèn ở phía tây');
-  assert.ok(one('granary').every(([x]) => x > 30), 'kho tròn ở phía đông nam');
-  assert.ok(one('standingStone').every(([x]) => x > 60), 'vòng đá dựng ở phía đông');
+  assert.ok(Math.abs(ax) < 20 && az < -55 && az > -95, `đấu trường sai vị trí: ${ax}, ${az}`);
+  // 4 đại sảnh nhà dài quanh đấu trường
   assert.ok(one('longhouse').length >= 4, 'ít nhất 4 nhà dài quanh đấu trường');
-  assert.ok(one('stall').length + one('tent').length >= 80, 'chợ lều dày đặc');
-  for (const type of ['feastHall', 'pool', 'mine', 'rail', 'archSpan', 'coveredSpan', 'field', 'mammoth', 'waterfall', 'banner', 'smithy']) one(type);
+  // Sảnh yến đỏ phía đông trung tâm (x ≈ +58, z ≈ -5)
+  const [[fhx, fhz]] = one('feastHall');
+  assert.ok(fhx > 40 && Math.abs(fhz) < 25, `sảnh yến sai vị trí: ${fhx}, ${fhz}`);
+  // Vòng đá dựng trên gò đông (x ≈ +140, z ≈ -30)
+  assert.ok(one('standingStone').every(([x, z]) => x > 120 && z < -10), 'vòng đá dựng ở gò đông');
+  // Suối nóng bậc thang đông nam
+  assert.ok(one('pool').every(([x, z]) => x > 105 && z > 5), 'suối nóng ở đông nam');
+  // Khu mỏ – lò rèn tây nam
+  assert.ok(one('furnace').every(([x, z]) => x < -55 && z > 35), 'lò luyện ở tây nam');
+  assert.ok(one('mine').every(([x]) => x < -110), 'cửa mỏ ở sườn tây nam');
+  // Cầu gỗ có mái qua sông ở x ≈ +55, z ≈ +55
+  assert.ok(one('coveredSpan').every(([x, z]) => x > 35 && x < 80 && Math.abs(z - 55) < 5), 'cầu gỗ có mái sai vị trí');
+  // Kho tròn bên kia sông (đông nam)
+  assert.ok(one('granary').every(([x, z]) => x > 75 && z > 45), 'kho tròn ở đông nam');
+  // Chợ lều dày đặc
+  assert.ok(one('stall').length + one('tent').length >= 120, 'chợ lều dày đặc');
+  // Đại doanh có cổng ngà và chậu lửa
+  assert.ok(one('tuskGate').every(([x, z]) => x < -40 && z < -40), 'cổng ngà đại doanh ở tây bắc');
+  for (const type of ['rail', 'archSpan', 'field', 'mammoth', 'waterfall', 'banner', 'smithy', 'wheelFrame']) one(type);
+});
+
+test('địa hình Orc: vách bắc, gò đông bắc, gò đông, sườn mỏ tây nam và nhánh sông có mask', (t) => {
+  const W = 800, H = 800, sizeX = 2400, sizeZ = 2400; // cell ≈ 3 đơn vị, gần thế giới thật
+  const meta = fakeWorld(t, { W, sizeX, sizeZ });
+  const pad = meta.srcPad ?? 0;
+  const cap = meta.cities.find((c) => c.kind === 'capital' && c.region === 7);
+  assert.ok(cap);
+  const metaOnly = { ...meta, cities: [cap] };
+  const base = 9;
+  world.heights.fill(base);
+  sculptCities(metaOnly, world.heights, world.mask0, world.mask1, W, H, sizeX, sizeZ);
+  const cx = ((cap.x + pad) / meta.srcWidth) * W - 0.5;
+  const cz = (cap.y / meta.srcHeight) * H - 0.5;
+  const sample = (dx, dz) => {
+    const k = Math.max(0, Math.min(W - 1, Math.round(cx + (dx * W) / sizeX)));
+    const j = Math.max(0, Math.min(H - 1, Math.round(cz + (dz * H) / sizeZ)));
+    const idx = j * W + k;
+    return { h: world.heights[idx], river: world.mask1[idx * 4 + 2] / 255 };
+  };
+
+  // Vách bắc: chân vách z ≈ -110, cao nguyên cao hơn nền ~18–22
+  assert.ok(Math.abs(ORC_CLIFF.toe + 110) <= 2, 'chân vách ở z ≈ -110');
+  const toe = orcCliffZ(0);
+  const plat = sample(0, toe - 20);
+  assert.ok(plat.h - base >= 17 && plat.h - base <= 24, `cao nguyên sai độ cao: ${plat.h - base}`);
+
+  // Gò đá đông bắc (x ≈ +120, z ≈ -95) cao ~25, đỉnh phẳng
+  const crag = sample(120, -95);
+  assert.ok(crag.h - base >= 22, `gò đá đông bắc chưa đủ cao: ${crag.h - base}`);
+
+  // Gò đông (x ≈ +140, z ≈ -30) cao ~12
+  const eastHill = sample(140, -30);
+  assert.ok(eastHill.h - base >= 10 && eastHill.h - base <= 15, `gò đông sai độ cao: ${eastHill.h - base}`);
+
+  // Sườn mỏ tây nam (x -180…-110, z -20…+80) tăng dần về phía tây
+  assert.ok(sample(-170, 30).h > sample(-135, 30).h + 2, 'sườn mỏ tây nam phải nâng bậc về tây');
+
+  // Nhánh sông: đào lòng xuống dưới nền và có mask sông > 0.5 dọc đường ORC_RIVER
+  assert.ok(ORC_RIVER.length >= 4);
+  for (const [rx, rz] of [[90, -40], [70, 30], [45, 80]]) {
+    const p = sample(rx, rz);
+    assert.ok(p.river > 0.6, `thiếu mask sông tại (${rx}, ${rz}): ${p.river}`);
+    assert.ok(p.h < base, `chưa đào lòng sông tại (${rx}, ${rz}): ${p.h} >= ${base}`);
+  }
+  // Lõi chợ không bị ngập bởi sông cũ
+  assert.ok(sample(0, 37).river < 0.1, 'giữa chợ không được dính mask sông cũ');
 });
 
 test('kinh đô Orc nằm trong ngân sách và mọi mẫu đều có hình', (t) => {
