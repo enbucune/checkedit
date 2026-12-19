@@ -27,11 +27,12 @@ export function models() {
 }
 
 export function place(ctx) {
-  const { cx, cz, rnd, zones, smokes, steams } = ctx;
+  const { cx, cz, rnd, zones, smokes, steams, extras } = ctx;
 
   // 1. Bốn thác nước đổ từ khe vách đá bắc (z ≈ -150): hồ nhỏ chân thác + đá tảng + sương mù mờ
   //    (dải nước chảy cuộn UV theo thời gian do createOrcCapital dựng từ zones.waterfall)
-  for (const x of [-95, -15, 75, 188]) {
+  const wfXs = [-95, -15, 75, 188];
+  for (const x of wfXs) {
     const toe = orcCliffZ(x);
     const bot = ctx.H(x, toe + 2.5);
     ctx.put('waterfall', x, toe + 2.2, 0, 1.2, 0xffffff, bot - 0.12);
@@ -43,9 +44,97 @@ export function place(ctx) {
     (zones.waterfall ||= []).push([x, toe]);
   }
 
-  // 2. Đá tảng lởm chởm rải dọc chân vách bắc (che dải đất trơn và tạo cảm giác vách đá đổ)
+  // 2. Lớp MESH ĐÁ bazan/đá phiến ốp kín mặt vách bắc, vách gò pháo đài và vách bậc mỏ tây
+  //    (giữ ngoài plan.statics để không vượt ngân sách 30 loại mesh tĩnh, dựng thành 1 InstancedMesh riêng)
+  const rockCols = [0x3d3833, 0x46403a, 0x4f4841, 0x5a5148, 0x423d37];
+  const cliffRocks = [];
+  const pushRock = (x, y, z, sx, sy, sz, yaw) => {
+    cliffRocks.push({
+      x: cx + x,
+      y,
+      z: cz + z,
+      sx,
+      sy,
+      sz,
+      yaw,
+      color: rockCols[Math.floor(rnd() * rockCols.length)],
+    });
+  };
+
+  // 2a. Vách đá bắc (x -200…+210): 2–3 tầng đá bazan xếp dọc mặt dốc, chừa khe cho 4 thác nước
+  for (let x = -196; x <= 208; x += 8.5) {
+    if (wfXs.some((wx) => Math.abs(x - wx) < 5.5)) continue;
+    const toe = orcCliffZ(x);
+    const yBot = ctx.H(x, toe + 1);
+    const yTop = ctx.H(x, toe - 11);
+    const h = Math.max(10, yTop - yBot);
+    // Tầng dưới gần chân vách
+    pushRock(
+      x + (rnd() - 0.5) * 2.5,
+      yBot + h * 0.22,
+      toe - 1.5 - rnd() * 2.2,
+      5.5 + rnd() * 4.5,
+      h * 0.38 + rnd() * 2.0,
+      3.5 + rnd() * 2.8,
+      (rnd() - 0.5) * 0.5,
+    );
+    // Tầng giữa lồi ra tạo gờ đá ngang
+    pushRock(
+      x + (rnd() - 0.5) * 3.0,
+      yBot + h * 0.56,
+      toe - 4.2 - rnd() * 2.2,
+      6.0 + rnd() * 4.8,
+      h * 0.32 + rnd() * 2.2,
+      3.2 + rnd() * 2.6,
+      (rnd() - 0.5) * 0.6,
+    );
+    // Mỏm đá nhô ở mép trên vách
+    if (rnd() < 0.72) {
+      pushRock(
+        x + (rnd() - 0.5) * 2.8,
+        yTop - 1.8 - rnd() * 2.0,
+        toe - 7.8 - rnd() * 2.0,
+        4.5 + rnd() * 4.2,
+        4.2 + rnd() * 3.2,
+        3.0 + rnd() * 2.4,
+        rnd() * TAU,
+      );
+    }
+  }
+
+  // 2b. Vách gò pháo đài đông bắc (155, -112, rx=32, rz=26)
+  for (let i = 0; i < 32; i++) {
+    const a = (i / 32) * TAU;
+    const rx = 155 + Math.cos(a) * 33;
+    const rz = -112 + Math.sin(a) * 27;
+    const yBot = ctx.H(rx + Math.cos(a) * 5, rz + Math.sin(a) * 5);
+    const yTop = ctx.H(155, -112);
+    const h = Math.max(10, yTop - yBot);
+    pushRock(
+      rx,
+      yBot + h * 0.35 + (rnd() - 0.5) * 3,
+      rz,
+      5.2 + rnd() * 3.8,
+      h * 0.55 + rnd() * 3.5,
+      4.0 + rnd() * 2.8,
+      a + (rnd() - 0.5) * 0.4,
+    );
+  }
+
+  // 2c. Vách bậc đá xám khu mỏ phía tây (x ≈ -148, -168, -188)
+  for (const mx of [-148, -168, -188]) {
+    for (let z = -10; z <= 130; z += 12) {
+      if (mx === -148 && (Math.abs(z - 15) < 7 || Math.abs(z - 42) < 7)) continue;
+      if (mx === -168 && (Math.abs(z - 28) < 7 || Math.abs(z - 72) < 7)) continue;
+      const y = ctx.H(mx, z);
+      pushRock(mx - 1.5, y - 0.6, z + (rnd() - 0.5) * 2, 4.2 + rnd() * 2.4, 4.8 + rnd() * 2.2, 6.2 + rnd() * 3.4, (rnd() - 0.5) * 0.25);
+    }
+  }
+  extras.cliffRocks = cliffRocks;
+
+  // 3. Đá tảng lởm chởm rải dọc chân vách bắc (che dải đất trơn và tạo cảm giác vách đá đổ)
   for (let x = -175; x <= 195; x += 18) {
-    if ([ -95, -15, 75, 188 ].some((wx) => Math.abs(x - wx) < 8)) continue;
+    if (wfXs.some((wx) => Math.abs(x - wx) < 8)) continue;
     const toe = orcCliffZ(x);
     const bx = x + (rnd() - 0.5) * 6;
     const bz = toe + 1.2 + rnd() * 4.5;
@@ -54,7 +143,7 @@ export function place(ctx) {
     ctx.put('foam', bx, bz, rnd() * TAU, [sc, sc * (0.8 + rnd() * 0.7), sc], 0xffffff, ctx.H(bx, bz) - 0.35);
   }
 
-  // 3. Đàn voi ma mút chia 4 nhóm trên cao nguyên phía bắc vách đá (z < orcCliffZ)
+  // 4. Đàn voi ma mút chia 4 nhóm trên cao nguyên phía bắc vách đá (z < orcCliffZ)
   const herds = [[-135, -36], [-55, -42], [25, -38], [95, -46]];
   for (const [hx, hz] of herds) {
     for (let k = 0; k < 5; k++) {
@@ -64,7 +153,7 @@ export function place(ctx) {
     }
   }
 
-  // 4. Chòi lửa canh trên cao nguyên (tái dùng brazier để giữ ngân sách <= 30 loại mesh) kèm khói
+  // 5. Chòi lửa canh trên cao nguyên (tái dùng brazier để giữ ngân sách <= 30 loại mesh) kèm khói
   for (const bx of [-145, -20, 60]) {
     const bz = orcCliffZ(bx) - 18;
     const by = ctx.H(bx, bz);

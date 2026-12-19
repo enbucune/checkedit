@@ -35,14 +35,21 @@ export function models() {
 
     if (isGate) continue;
 
-    // 4 bậc khán đài đi dần lên cao
+    // 4 bậc khán đài đi dần lên cao (tường liền khối màu gỗ nâu & đá ấm thay khối đen rời)
     for (const [rx, rz, h, w, col] of [
-      [8.8, 6.8, 1.1, 2.0, 0x7a624a],
-      [9.7, 7.6, 2.0, 2.2, 0x6b5440],
-      [10.6, 8.4, 2.9, 2.4, 0x5a4532],
-      [11.6, 9.3, 4.4, 2.6, C.darkTimber],
+      [8.8, 6.8, 1.2, 2.8, 0x9b8262],
+      [9.7, 7.6, 2.1, 3.0, 0x826347],
+      [10.6, 8.4, 3.1, 3.2, 0x6b4e36],
+      [11.6, 9.3, 4.6, 3.4, 0x5c422c],
     ]) {
-      arenaParts.push(part(box(w, h, 1.05), col, { x: sinA * rx, y: h / 2, z: cosA * rz, ry: -ry }));
+      arenaParts.push(part(box(w, h, 1.25), col, { x: sinA * rx, y: h / 2, z: cosA * rz, ry: -ry }));
+    }
+    // Bệ chân tường đá xám liền mạch + lan can gỗ trên đỉnh
+    arenaParts.push(part(box(3.5, 1.25, 1.4), 0x887f74, { x: sinA * 12.0, y: 0.62, z: cosA * 9.7, ry: -ry }));
+    arenaParts.push(part(box(3.6, 0.45, 0.8), 0x9c8266, { x: sinA * 11.7, y: 4.82, z: cosA * 9.4, ry: -ry }));
+    // Hốc vòm tối tầng 1 trên tường ngoài
+    if (i % 2 === 1) {
+      arenaParts.push(part(box(1.1, 1.65, 0.3), 0x261a12, { x: sinA * 12.3, y: 1.9, z: cosA * 10.0, ry: -ry }));
     }
 
     // Khán giả ngồi dày trên các bậc khán đài

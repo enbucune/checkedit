@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { heightAt, masksAt, world, srcToWorld } from './world.js';
 import { layout, distance } from './atlas.js';
-import { instancedMaterial, merge } from './models.js';
+import { instancedMaterial, merge, part } from './models.js';
 import { VIEW_DIST, ANIM_DIST, yawOf, orcRiverX } from './orc/common.js';
 import * as fortress from './orc/fortress.js';
 import * as barracks from './orc/barracks.js';
@@ -259,6 +259,7 @@ export function layoutOrcCapital(realm) {
     smokes,
     steams,
     roadGraph,
+    cliffRocks: extras.cliffRocks ?? [],
     railPts: extras.railPts ?? [],
     caravanPath: extras.caravanPath ?? [],
     wheel: extras.wheel ?? null,
@@ -542,6 +543,27 @@ export function createOrcCapital(realm, _ctx = {}) {
     const wfMesh = new THREE.Mesh(merge(wfParts), wfMat);
     wfMesh.name = 'orcWaterfalls';
     group.add(wfMesh);
+  }
+
+  // Lớp mesh đá bazan/đá phiến ốp kín mặt vách bắc, gò pháo đài và vách bậc mỏ tây (1 InstancedMesh duy nhất)
+  if (plan.cliffRocks?.length) {
+    // shader instancedMaterial lấy màu từ thuộc tính màu của hình, không nhân màu instance: nướng màu vào hình, mỗi màu một InstancedMesh
+    const byColor = {};
+    for (const rk of plan.cliffRocks) (byColor[rk.color] ||= []).push(rk);
+    for (const [col, list] of Object.entries(byColor)) {
+      const rockGeo = part(new THREE.IcosahedronGeometry(0.55, 0).scale(1, 0.9, 0.8), Number(col));
+      const rockMesh = new THREE.InstancedMesh(rockGeo, mat, list.length);
+      list.forEach((rk, i) => {
+        dummy.position.set(rk.x, rk.y, rk.z);
+        dummy.rotation.set(0, rk.yaw, 0);
+        dummy.scale.set(rk.sx, rk.sy, rk.sz);
+        dummy.updateMatrix();
+        rockMesh.setMatrixAt(i, dummy.matrix);
+      });
+      rockMesh.computeBoundingSphere();
+      rockMesh.name = 'orcCliffRocks';
+      group.add(rockMesh);
+    }
   }
 
   let animated = false;
