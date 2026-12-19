@@ -9,6 +9,7 @@ import * as THREE from 'three';
 import { part } from '../models.js';
 import { ORC_RIVER } from '../atlas.js';
 import { UNITS_PER_M, RACE_SCALE } from '../worldScale.js';
+import { ORC_COMPACT as ORC_COMPACT_SHARED } from './constants.js';
 
 // Hệ số tỉ lệ chung kinh đô Orc theo anh chốt (20/12/2026):
 // - Người = 1/3 cây (~0.9), orc tối đa bằng cây (~2.7).
@@ -17,8 +18,8 @@ export const ORC_SCALE = UNITS_PER_M * RACE_SCALE.orc;
 // K = 1: KHÔNG giãn bố cục nữa (vật và bố cục dùng chung hệ số ORC_SCALE).
 export const ORC_LAYOUT = ORC_SCALE;
 export const ORC_K = 1;
-// Hệ số thu gọn vị trí các khu quanh đấu trường để toàn kinh đô trong tường ~155–175 đơn vị thế giới (≤ 180).
-export const ORC_COMPACT = 0.56;
+// Hệ số bố cục từ nguồn chung src/orc/constants.js (vòng 31 = 1.0, không nén chen chúc nữa).
+export const ORC_COMPACT = ORC_COMPACT_SHARED;
 
 export const TAU = Math.PI * 2;
 export const VIEW_DIST = 1500;

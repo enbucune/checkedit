@@ -124,13 +124,16 @@ Không dựng đại: vật nào đặt vào thế giới cũng phải lấy c�
 1. **Có lý do đứng ở đó**: lò rèn, cối xay nước, ruộng lúa gần nước; pháo đài, tháp canh, đền ở chỗ cao; chợ ở ngã đường lớn; kho cạnh ruộng.
 2. **Nối đường**: mọi công trình có lối ra đường gần nhất, cửa quay ra đường; đường không cụt trừ cổng, cửa hầm, bến.
 3. **Đứng trên đất**: chân vật không lơ lửng quá 0,15, không chìm quá 0,3; không đè đường (chừa 0,35), không cắm xuống sông, không chồng lên nhau.
-4. **Mật độ giảm dần từ lõi ra**: lõi công trình lớn → nhà, chợ, xưởng → kho, ruộng → đồng cỏ → hoang dã.
-5. **Luồng hàng**: mỏ → lò → xưởng → chợ; ruộng → kho → chợ; đoàn chở hàng đi đường chính.
-6. **Thú đúng nơi ở**: voi ma mút, tê giác lông ở thảo nguyên lạnh; lạc đà ở sa mạc; gấu trắng, chim cánh cụt ở vùng tuyết; cá sấu, hồng hạc ở đầm nước ấm. Đi theo đàn cỡ hợp lý.
-7. **Cây đúng vùng**: thông ở núi lạnh, cọ ở biển nóng, tre ở đồng bằng ẩm; cây cách nhau ≥ 0,45 lần chiều cao; rừng thưa dần ra mép.
-8. **Tộc đúng phong cách**: mỗi tộc một vật liệu, màu, kiểu nhà riêng (xem docs của từng vùng như `docs/thanh-pho-orc.md`).
+4. **Khoảng hở**: giữa 2 công trình ≥ 2 m (mép bbox), nhà cách mép đường ≥ 1 m; giữa 2 khu có dải đệm ≥ 8 m (đường, sân, cỏ, cây); các vòng đường quanh khu tròn cách nhau ≥ 6 m; quanh công trình chính chừa sân ≥ 8 m. Không nén vị trí khi giữ nguyên cỡ vật (vị trí và cỡ dùng cùng một hệ số).
+5. **Mật độ giảm dần từ lõi ra**: lõi công trình lớn → nhà, chợ, xưởng → kho, ruộng → đồng cỏ → hoang dã.
+6. **Luồng hàng**: mỏ → lò → xưởng → chợ; ruộng → kho → chợ; đoàn chở hàng đi đường chính.
+7. **Thú đúng nơi ở**: voi ma mút, tê giác lông ở thảo nguyên lạnh; lạc đà ở sa mạc; gấu trắng, chim cánh cụt ở vùng tuyết; cá sấu, hồng hạc ở đầm nước ấm. Đi theo đàn cỡ hợp lý.
+8. **Cây đúng vùng**: thông ở núi lạnh, cọ ở biển nóng, tre ở đồng bằng ẩm; cây cách nhau ≥ 0,45 lần chiều cao; rừng thưa dần ra mép.
+9. **Tộc đúng phong cách**: mỗi tộc một vật liệu, màu, kiểu nhà riêng (xem docs của từng vùng như `docs/thanh-pho-orc.md`).
 
 ## 5. Luật kỹ thuật
+- Nắn địa hình quanh một kinh đô: mọi thay đổi độ cao và mask phải mờ dần về 0 TRƯỚC mép khung vòng lặp (khung vuông), nếu không sẽ thành khối đất vuông có vách; có test so mép khung với ô ngay ngoài.
+- Hằng số bố cục của một kinh đô chỉ khai báo một nơi (vd. `src/orc/constants.js`), không viết cứng ở file khác.
 - **Mỗi vương quốc mới** phải: (1) đăng ký tên → tộc trong `KINGDOMS` (`src/worldScale.js`); (2) lấy mọi cỡ qua `toUnits(m, tộc)`, không gõ số scale tay;
   (3) có `tools/<tên>.test.js` gọi `auditScale()` trên chiều cao thế giới của mọi mẫu × scale. Test chung `tools/worldScale.test.js` báo đỏ nếu thiếu.
 - Mẫu mới dùng `part()` để có thuộc tính màu; không MeshLambertMaterial (cảnh ra đen); không tấm phủ nền, nền tô qua mask.

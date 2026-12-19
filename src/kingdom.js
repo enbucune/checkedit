@@ -1,6 +1,7 @@
 // Quy hoạch vương quốc dựa trên atlas.js: đọc vị trí hoàng thành, đại doanh, chợ, xưởng và đồng ruộng cho 8 vùng.
 import { world, heightAt, masksAt, regionAt, srcToWorld } from './world.js';
 import { layout } from './atlas.js';
+import { ORC_REALM_RADIUS } from './orc/constants.js';
 
 export const BEACON_GAP = 170;
 export const HARBOR_REACH = 420; // kinh đô cách biển dưới mức này thì có thủy trại
@@ -192,8 +193,8 @@ export function planKingdoms(sites) {
 // Giữ chỗ cho kinh đô, đại doanh, biên ải, trạm, tháp: rừng, ruộng, công trình làng không mọc đè lên
 export function reserveRealm(realm, clearings) {
   for (const k of realm.kingdoms) {
-    // Vùng 7 (kinh đô Orc 石州) thu gọn theo vòng 24 (tỉ lệ mới ~155–175 đơn vị thế giới → bán kính giữ chỗ ~92)
-    clearings.push({ x: k.x, z: k.z, r: k.region === 7 ? 92 : 95, kind: 'capital', noFarm: true });
+    // Vùng 7 (kinh đô Orc 石州) mở rộng 1:1 vòng 31 từ nguồn chung ORC_REALM_RADIUS
+    clearings.push({ x: k.x, z: k.z, r: k.region === 7 ? ORC_REALM_RADIUS : 95, kind: 'capital', noFarm: true });
     if (k.camp) clearings.push({ x: k.camp.x, z: k.camp.z, r: 22, kind: 'camp', noFarm: true });
     if (k.harbor) clearings.push({ x: k.harbor.x, z: k.harbor.z, r: 16, kind: 'harbor', noFarm: true });
   }

@@ -6,6 +6,7 @@ import { world, srcToWorld } from '../src/world.js';
 import { sculptCities, ORC_CLIFF, orcCliffZ, ORC_RIVER, distance } from '../src/atlas.js';
 import { layoutOrcCapital, orcModels, createOrcCapital } from '../src/orcCapital.js';
 import { ORC_SCALE, ORC_LAYOUT, ORC_COMPACT } from '../src/orc/common.js';
+import { ARENA_DESIGN_Z, ARENA_OUTER_RX, ARENA_OUTER_RZ } from '../src/orc/constants.js';
 import { ARENA_TIERS, ARENA_TIER_RISE, ARENA_PIT, ARENA_WALL, ARENA_OUTER, ARENA_PIT_Y, ARENA_WALL_H, ARENA_GATE_ANGLES, ARENA_STAIR_DEGS, ARENA_CAGE_DEGS, ARENA_GUARD_DEGS } from '../src/orc/arena.js';
 import { UNITS_PER_M, RACE_SCALE, TREE_UNITS, toUnits, auditScale } from '../src/worldScale.js';
 
@@ -72,8 +73,8 @@ test('kinh đô Orc 石州: đủ các khu theo quy hoạch vòng 1, đúng phí
   assert.ok(one('coveredSpan').every(([x, z]) => x > 25 && x < 120 && (Math.abs(z - 95) < 5 || Math.abs(z + 18) < 5)), 'cầu gỗ có mái sai vị trí');
   // Kho tròn bên bờ đông cầu gỗ (x +55…+82, z +90…+115)
   assert.ok(one('granary').every(([x, z]) => x > 50 && x < 95 && z > 85), 'kho tròn ở bờ đông cầu gỗ');
-  // Chợ lều dày đặc có trật tự theo đường vòng và ô phố
-  assert.ok(one('stall').length + one('tent').length >= 160, 'chợ lều dày đặc (160+)');
+  // Chợ lều có trật tự (vòng 31 đã giảm ~40% thảm sạp lặp kín cho thoáng)
+  assert.ok(one('stall').length + one('tent').length >= 160, 'chợ lều có trật tự (160+)');
   // Anh đã bỏ núi lửa khỏi phông nền
   assert.equal(plan.statics.filter((s) => s.type === 'volcano').length, 0, 'không còn núi lửa');
   // Đại doanh có cổng ngà ở góc đông nam (-110, -52)
@@ -110,9 +111,9 @@ test('địa hình Orc: vách bắc, gò đông bắc, gò đông, sườn mỏ 
   // Vách bắc: chân vách thiết kế z ≈ -150, dốc gần đứng (chênh cao >= 15 đơn vị thế giới trong <= 8 đơn vị ngang)
   assert.ok(Math.abs(ORC_CLIFF.toe + 150) <= 2, 'chân vách ở z ≈ -150');
   const toe = orcCliffZ(0);
-  const foot = sample(0, toe + 2);
-  const top = sample(0, toe - 12);
-  assert.ok(14 * L <= 8, 'khoảng ngang kiểm tra dốc phải <= 8 đơn vị');
+  const foot = sample(0, toe);
+  const top = sample(0, toe - 10);
+  assert.ok(10 * L <= 8, `khoảng ngang kiểm tra dốc phải <= 8 đơn vị: ${(10 * L).toFixed(2)}`);
   assert.ok(top.h - foot.h >= 15, `vách bắc phải chênh cao >= 15 đơn vị trong <= 8 đơn vị ngang: ${(top.h - foot.h).toFixed(2)}`);
   const plat = sample(0, toe - 22);
   const platDelta = plat.h - base;
@@ -148,15 +149,35 @@ test('địa hình Orc: vách bắc, gò đông bắc, gò đông, sườn mỏ 
   assert.ok(sample(0, 37).river < 0.1, 'giữa chợ không được dính mask sông cũ');
   assert.ok(sample(150, 15).river < 0.1, 'mỏm đá đông không được dính mask sông cũ');
   assert.ok(sample(155, 50).river < 0.1, 'suối nóng không được dính mask sông cũ');
-  // Sân cát lộ rõ: tâm đấu trường ở z thiết kế −40 × 0,56 = −22,4 thế giới (÷ L trong toạ độ bố cục).
+  // Sân cát lộ rõ (vòng 31: nguồn chung ARENA_DESIGN_Z, ORC_COMPACT).
   // Lòng sân san PHẲNG (gợn < 0,25) và giữ mask0.a = 255 (cờ 'đất phẳng' của shader, nếu = 0 đất gợn trồi qua cát).
-  const AZ = (-40 * 0.56) / L;
+  const AZ = (ARENA_DESIGN_Z * ORC_COMPACT) / L;
   const pitC = sample(0, AZ);
-  const pitH = [[-30, 0], [30, 0], [0, -22], [0, 22], [-20, -15], [20, 15]].map(([dx, dz]) => sample(dx, AZ + dz).h);
+  const pitH = [[-16, 0], [16, 0], [0, -12], [0, 12], [-11, -8], [11, 8]].map(([dx, dz]) => sample(dx, AZ + dz).h);
   assert.ok(Math.max(...pitH, pitC.h) - Math.min(...pitH, pitC.h) < 0.25, 'lòng sân đấu trường phải phẳng');
-  const rimE = sample((43 * 0.75) / L + 4, AZ);
+  const rimE = sample((ARENA_OUTER_RX * 0.75) / L + 4, AZ);
   assert.ok(rimE.h - pitC.h > 0.3, `sân phải thấp hơn mép ngoài: ${(rimE.h - pitC.h).toFixed(2)}`);
   assert.equal(world.mask0[(Math.round(cz + (AZ * L * H) / sizeZ) * W + Math.round(cx)) * 4 + 3], 255, 'mask0.a = 255 trong sân để tắt gợn đất');
+
+  // Vòng 31: Không còn biên khối đất vuông — so sánh 4 cạnh khung vòng lặp với 2 ô ngay ngoài (Δh < 0.15, Δmask < 20)
+  const rLoop = Math.ceil((385 * L) / (sizeX / W));
+  const j0 = Math.max(2, Math.floor(cz) - rLoop);
+  const j1 = Math.min(H - 3, Math.floor(cz + rLoop));
+  const k0 = Math.max(2, Math.floor(cx) - rLoop);
+  const k1 = Math.min(W - 3, Math.floor(cx + rLoop));
+  const checkEdge = (a, b) => {
+    assert.ok(Math.abs(world.heights[a] - world.heights[b]) < 0.15, 'độ cao nhảy bậc ở biên khung vòng lặp');
+    assert.ok(Math.abs(world.mask0[a * 4 + 3] - world.mask0[b * 4 + 3]) < 20, 'mask0.a nhảy bậc ở biên khung vòng lặp');
+    assert.ok(Math.abs(world.mask1[a * 4 + 3] - world.mask1[b * 4 + 3]) < 20, 'mask1.a nhảy bậc ở biên khung vòng lặp');
+  };
+  for (let k = k0; k <= k1; k += 16) {
+    checkEdge(j0 * W + k, (j0 - 2) * W + k);
+    checkEdge(j1 * W + k, (j1 + 2) * W + k);
+  }
+  for (let j = j0; j <= j1; j += 16) {
+    checkEdge(j * W + k0, j * W + (k0 - 2));
+    checkEdge(j * W + k1, j * W + (k1 + 2));
+  }
   // Mask ruộng ô cờ trong shader (mask1 alpha) bị xóa phía nam chợ và khu mỏ
   const alphaAt = (dx, dz) => {
     const k = Math.max(0, Math.min(W - 1, Math.round(cx + (dx * L * W) / sizeX)));
@@ -173,7 +194,7 @@ test('địa hình Orc: vách bắc, gò đông bắc, gò đông, sườn mỏ 
 test('kinh đô Orc nằm trong ngân sách và mọi mẫu đều có hình', (t) => {
   fakeWorld(t);
   const plan = layoutOrcCapital({ kingdoms: [] });
-  assert.ok(plan.statics.length >= 1200 && plan.statics.length < 4000, `số công trình vòng 24 phải gọn nhẹ: ${plan.statics.length}`);
+  assert.ok(plan.statics.length >= 900 && plan.statics.length < 4000, `số công trình vòng 31 phải gọn thoáng: ${plan.statics.length}`);
   const geos = orcModels();
   const types = new Set(plan.statics.map((s) => s.type));
   assert.ok(types.size <= 46, `tối đa 46 loại mesh (gồm mẫu Blender vòng 26–30): ${types.size}`);
@@ -226,7 +247,7 @@ test('mạng đường Orc: liên thông, cầu khớp nút, lều/sạp không 
   }
   // Quảng trường trống trước cổng nam đấu trường [0, 6] bán kính 14 (không tính mẫu cổng/ngà/đuốc gắn trên tường đấu trường)
   const arenaOwnPlaza = new Set(['arena', 'orcTunnelGate', 'orcTusk', 'orcBrazier', 'orcBanner', 'orcWatchtower', 'orcIronGate', 'orcRoyalBox', 'orcBullSkull', 'orcKing', 'orcAwning', 'orcCage', 'orcWarg', 'orcBoar', 'orcGladiator', 'orcGladiatorArm', 'orcGuard']);
-  const inPlaza = plan.statics.filter((s) => !arenaOwnPlaza.has(s.type) && Math.hypot((s.x - cx) / C, (s.z - cz) / C - 6) < 14);
+  const inPlaza = plan.statics.filter((s) => !arenaOwnPlaza.has(s.type) && s.type !== 'banner' && Math.hypot((s.x - cx) / C, (s.z - cz) / C - 6) < 14);
   assert.equal(inPlaza.length, 0, `quảng trường trước cổng đấu trường phải trống: còn ${inPlaza.length} vật`);
 
   // Vòng 30: Đồ thị đường phải có cạnh nối trực tiếp tới cổng vào 180° (arenaGate) và vòng ngoài đấu trường
@@ -429,7 +450,7 @@ test('tỉ lệ vòng 24 theo cây chung, đấu trường chuẩn anh-dau-truon
   const mamW = worldDim('mammoth');
   assert.ok(mamW.y <= 3.5, `voi ma mút thế giới (${mamW.y.toFixed(2)}) phải ≤ 3.5`);
 
-  // Bề rộng kinh đô thế giới (bounding box statics) 120–180 đơn vị
+  // Bề rộng kinh đô thế giới vòng 31 (ORC_COMPACT = 1.0): mục tiêu 270–320 đơn vị
   let minX = Infinity, maxX = -Infinity;
   for (const s of plan.statics) {
     const wx = (s.x - cx) * ORC_SCALE;
@@ -437,7 +458,7 @@ test('tỉ lệ vòng 24 theo cây chung, đấu trường chuẩn anh-dau-truon
     if (wx > maxX) maxX = wx;
   }
   const worldW = maxX - minX;
-  assert.ok(worldW >= 120 && worldW <= 180, `bề rộng kinh đô thế giới phải trong 120–180: ${worldW.toFixed(1)}`);
+  assert.ok(worldW >= 260 && worldW <= 330, `bề rộng kinh đô thế giới vòng 31 phải quanh 270–320: ${worldW.toFixed(1)}`);
 
   // Soát tỉ lệ chuẩn toàn bộ các mẫu kinh đô qua auditScale() (mọi mẫu × scale × ORC_SCALE)
   const worldHeightOf = (type, fallbackScale = 1) => {

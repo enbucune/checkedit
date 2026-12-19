@@ -77,35 +77,40 @@ export function place(ctx) {
     // Giữ trống quảng trường trước cổng nam đấu trường (0, 6), bán kính 14
     if (Math.hypot(x, z - 6) < 14) return false;
     if (!ctx.dry(x, z)) return false;
-    if (roadGap(x, z) < r + 0.35) return false;
-    if (!ctx.free(x, z, r)) return false;
+    // Vòng 31 luật khoảng hở: cách mép đường >= 1.0 m, cách công trình khác >= 2.0 m
+    if (roadGap(x, z) < r + 1.0) return false;
+    if (!ctx.free(x, z, r + 1.0)) return false;
     ctx.reserve(x, z, r, 'market');
     ctx.put(type, x, z, yaw, s, color);
     return true;
   };
 
-  // 1. Sạp hàng xếp đều quanh mép quảng trường trung tâm (r = 12 + 2.2), quay mặt vào trong
-  const plazaRingR = plaza.radius + 2.4;
-  for (let i = 0; i < 24; i++) {
-    const a = (i / 24) * TAU;
+  // 1. Sạp hàng xếp thưa quanh mép quảng trường trung tâm (giảm ~40%, chừa lối rộng vào giữa)
+  const plazaRingR = plaza.radius + 2.8;
+  for (let i = 0; i < 16; i++) {
+    if (i % 4 === 0) continue; // lối đi rộng 4 hướng
+    const a = (i / 16) * TAU;
     const x = plaza.center[0] + Math.cos(a) * plazaRingR;
     const z = plaza.center[1] + Math.sin(a) * plazaRingR;
     tryPlace('stall', x, z, ctx.face(x, z, ...plaza.center), 1.15, awningsMain[i % awningsMain.length], 1.75);
   }
 
-  // 2. Xếp dãy sạp/nhà lớn dọc hai bên đường chính (main) và đường nhánh (branch), mặt quay thẳng ra đường
+  // 2. Xếp dãy sạp thành cụm có lối đi >= 3 m giữa các dãy dọc đường chính & nhánh (giảm ~40% sạp đỏ trắng)
   for (const e of edges) {
     if (e.kind === 'bridge' || e.kind === 'lane') continue;
     const a = nodes[e.a], b = nodes[e.b];
     const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
-    if (len < 6) continue;
+    if (len < 8) continue;
     const ux = (b[0] - a[0]) / len, uz = (b[1] - a[1]) / len;
     const nx = -uz, nz = ux;
     const isMain = e.kind === 'main';
     const r = isMain ? 1.8 : 1.65;
-    const step = isMain ? 5.2 : 4.8;
-    const off = e.width * 0.5 + r + 0.7;
-    for (let t = 3.2; t <= len - 3.2; t += step) {
+    const step = isMain ? 8.2 : 7.6; // lối đi 3 m thoáng giữa các cụm sạp
+    const off = e.width * 0.5 + r + 1.2;
+    let slot = 0;
+    for (let t = 4.0; t <= len - 4.0; t += step) {
+      slot++;
+      if (!isMain && slot % 3 === 0) continue; // giảm ~40% mật độ sạp lặp lại
       const px = a[0] + ux * t, pz = a[1] + uz * t;
       for (const s of [-1, 1]) {
         const x = px + nx * off * s, z = pz + nz * off * s;

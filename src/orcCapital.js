@@ -70,7 +70,7 @@ function buildRoadGraph(riverMid) {
   const nodes = {
     plaza: [0, 38],
     avenueMid: [16, 62],
-    // Cổng vào 180° nằm ngay mép nam bầu dục đấu trường (z = -40 + 35 / 0.56 = +22.5)
+    // Cổng vào 180° nằm ngay mép nam bầu dục đấu trường (dùng ORC_COMPACT từ constants.js)
     arenaGate: [0, -40 + 35 / ORC_COMPACT],
     bridgeWest: [brX - brHalf, 95],
     bridgeEast: [brX + brHalf, 95],
@@ -207,7 +207,7 @@ export function layoutOrcCapital(realm) {
 
   const S = ORC_SCALE;   // 0.75 — tỉ lệ vật & bố cục (orc ≈ 0.6 cây, người = 1/3 cây)
   const L = ORC_LAYOUT;  // 0.75 = ORC_SCALE (K = 1, không giãn bố cục)
-  const C = ORC_COMPACT; // 0.56 — thu gọn vị trí các khu để kinh đô nằm gọn ~155–175 đơn vị thế giới
+  const C = ORC_COMPACT; // nguồn chung src/orc/constants.js (= 1.0 ở vòng 31, không nén chen chúc nữa)
   const K = ORC_K;       // 1
   const base = heightAt(cx, cz);
   const H = (x, z) => base + (heightAt(cx + x * L * C, cz + z * L * C) - base) / S;

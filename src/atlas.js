@@ -1,6 +1,7 @@
 // Quy hoạch 8 vương quốc theo bản đồ tọa độ thế giới:
 // Mỗi vùng gồm [seat (hoàng thành/phủ), army (đại doanh), works (khu xưởng/cảng), farm (vành ruộng), ...routes].
-const ORC_LAYOUT = 0.75 * 0.56; // đồng bộ ORC_LAYOUT * ORC_COMPACT trong src/orc/common.js (= 0.42, không tạo vòng import)
+import { ORC_COMPACT, ORC_WORLD_SCALE, ARENA_DESIGN_Z, ARENA_PIT_RX, ARENA_PIT_RZ, ARENA_OUTER_RX, ARENA_OUTER_RZ } from './orc/constants.js';
+const ORC_LAYOUT = ORC_WORLD_SCALE * ORC_COMPACT; // đồng bộ từ nguồn chung src/orc/constants.js (= 0.75)
 export const plans = [
   null,
   [
@@ -423,12 +424,13 @@ export const ORC_RIVER = [
   [10, 175],
 ];
 function sculptOrcCapital(heights, mask0, mask1, W, H, cx, cz, sizeX, sizeZ, base) {
-  const L = ORC_LAYOUT; // 0.42 = 0.75 * 0.56: khớp đúng tọa độ thu gọn của kinh đô Orc trong không gian thế giới
+  const L = ORC_LAYOUT; // = ORC_WORLD_SCALE * ORC_COMPACT từ src/orc/constants.js
   const ss = (a, b, t) => {
     const k = Math.min(1, Math.max(0, (t - a) / (b - a)));
     return k * k * (3 - 2 * k);
   };
-  const r = Math.ceil((320 * L) / (sizeX / W));
+  // R = 385 bảo đảm trên cả 4 cạnh khung vuông (|x|=385 → 385*0.85=327 > 315) edge luôn = 0 (sửa lỗi khối đất vuông!)
+  const r = Math.ceil((385 * L) / (sizeX / W));
   for (let j = Math.max(0, Math.floor(cz) - r); j <= Math.min(H - 1, cz + r); j++) {
     for (let k = Math.max(0, Math.floor(cx) - r); k <= Math.min(W - 1, cx + r); k++) {
       // Đổi tọa độ ô thế giới sang tọa độ bố cục thiết kế
@@ -436,17 +438,17 @@ function sculptOrcCapital(heights, mask0, mask1, W, H, cx, cz, sizeX, sizeZ, bas
       const z = (((j - cz) * sizeZ) / H) / L;
       const n = j * W + k;
       const m = n * 4;
-      // mờ dần ở rìa vùng nắn để nối êm với địa hình chung
+      // mờ dần ở rìa vùng nắn để nối êm với địa hình chung (edge === 0 tại biên khung vuông)
       const edge = ss(315, 250, Math.hypot(x * 0.85, z * 0.90));
       if (edge <= 0) continue;
 
-      // Chặn ruộng ô cờ trong shader terrain (mask1.a = 0) trên toàn vùng kinh đô Orc
-      const clearFarm = ss(285, 230, Math.hypot(x * 0.84, z * 0.88));
-      if (clearFarm > 0.35) mask1[m + 3] = 0;
+      // Chặn ruộng ô cờ trong shader terrain (mask1.a = 0) mờ dần theo edge
+      const clearFarm = ss(285, 230, Math.hypot(x * 0.84, z * 0.88)) * edge;
+      if (clearFarm > 0) mask1[m + 3] = Math.round(mask1[m + 3] * (1 - clearFarm));
 
       // Xóa mask sông cũ (bank(x) ở z ≈ 37) trên toàn khu vực kinh đô Orc
       if (z < 165) {
-        const clearRiver = ss(280, 225, Math.hypot(x * 0.85, z * 0.90));
+        const clearRiver = ss(280, 225, Math.hypot(x * 0.85, z * 0.90)) * edge;
         mask1[m + 2] = Math.round(mask1[m + 2] * (1 - clearRiver));
       }
 
@@ -507,23 +509,20 @@ function sculptOrcCapital(heights, mask0, mask1, W, H, cx, cz, sizeX, sizeZ, bas
         }
       }
 
-      // 5c. Sân đấu trường vòng 26: hạ địa hình trong bầu dục sân 46×36 m (×0.75/0.42 → rx=41.07, rz=32.14 tại z=-40)
-      //     xuống 1,0 m thiết kế × ORC_SCALE (0.75) để mesh cát y=-1.0 lộ rõ, và xóa mask0.a trong toàn đấu trường 86×70 m.
+      // 5c. Sân đấu trường (nguồn chung constants.js): hạ phẳng lòng sân và giữ mask0.a = 255 làm cờ đất phẳng của shader
       {
-        // Tâm đấu trường: arena.js đặt ở z = −40 thiết kế, thu gọn ×ORC_COMPACT → thế giới −22,4 → toạ độ bố cục (÷ L) = −22,4 / L
-        const AZ = (-40 * 0.56) / L; // = −53,3
-        const dArenaOuter = Math.hypot(x / (43 * 0.75 / L), (z - AZ) / (35 * 0.75 / L));
-        // mask0.a còn là cờ 'đất phẳng' của shader terrain (tắt gợn đất ngẫu nhiên): giữ 255 trong đấu trường để đất không trồi qua sân cát/khán đài
+        const AZ = (ARENA_DESIGN_Z * ORC_COMPACT) / L;
+        const dArenaOuter = Math.hypot(x / (ARENA_OUTER_RX * ORC_WORLD_SCALE / L), (z - AZ) / (ARENA_OUTER_RZ * ORC_WORLD_SCALE / L));
         if (dArenaOuter < 1.04) {
-          mask0[m + 3] = 255;
+          mask0[m + 3] = Math.max(mask0[m + 3], Math.round(255 * edge));
         }
-        const dPit = Math.hypot(x / (23 * 0.75 / L), (z - AZ) / (18 * 0.75 / L));
-        const pitBlend = ss(1.06, 0.90, dPit);
+        const dPit = Math.hypot(x / (ARENA_PIT_RX * ORC_WORLD_SCALE / L), (z - AZ) / (ARENA_PIT_RZ * ORC_WORLD_SCALE / L));
+        const pitBlend = ss(1.06, 0.90, dPit) * edge;
         if (pitBlend > 0) {
           // san PHẲNG lòng sân ở một độ cao (mặt nền tại tâm đấu trường − 0,78), không bám dốc chung
           const pitTarget = base + 1.8 - ((AZ + 10) / 130) * 1.8 - 0.78;
           heights[n] += (pitTarget - heights[n]) * pitBlend;
-          mask0[m + 3] = 255;
+          mask0[m + 3] = Math.max(mask0[m + 3], Math.round(255 * edge));
         }
       }
 

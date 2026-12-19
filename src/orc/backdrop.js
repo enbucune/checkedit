@@ -4,7 +4,7 @@
 // Đã bỏ hẳn núi lửa theo yêu cầu của anh.
 import { orcCliffZ } from '../atlas.js';
 import { part, merge } from '../models.js';
-import { box, cyl, ball, TAU } from './common.js';
+import { box, cyl, ball, TAU, ORC_COMPACT } from './common.js';
 
 export function models() {
   // Đá tảng/hồ nhỏ chân thác (thay tấm chữ nhật trắng và cục bọt trắng đặc cũ)
@@ -49,9 +49,9 @@ export function place(ctx) {
   const rockCols = [0x3d3833, 0x46403a, 0x4f4841, 0x5a5148, 0x423d37];
   const cliffRocks = [];
   const pushRock = (x, y, z, sx, sy, sz, yaw) => {
-    // Vòng 29: loại bỏ đá lọt vào bầu dục ngoài đấu trường 86×70 + 10 m (rx=53, rz=45)
-    const adx = x * 0.56;
-    const adz = (z + 40) * 0.56;
+    // Vòng 31: loại bỏ đá lọt vào bầu dục ngoài đấu trường 86×70 + 10 m (rx=53, rz=45) từ ORC_COMPACT chung
+    const adx = x * ORC_COMPACT;
+    const adz = (z + 40) * ORC_COMPACT;
     if ((adx / 53) ** 2 + (adz / 45) ** 2 < 1) return;
     cliffRocks.push({
       x: cx + x,
