@@ -6,7 +6,7 @@ import { world, srcToWorld } from '../src/world.js';
 import { sculptCities, ORC_CLIFF, orcCliffZ, ORC_RIVER, distance } from '../src/atlas.js';
 import { layoutOrcCapital, orcModels, createOrcCapital } from '../src/orcCapital.js';
 import { ORC_SCALE, ORC_LAYOUT, ORC_COMPACT } from '../src/orc/common.js';
-import { ARENA_DESIGN_Z, ARENA_OUTER_RX, ARENA_OUTER_RZ } from '../src/orc/constants.js';
+import { ARENA_DESIGN_Z, ARENA_OUTER_RX, ARENA_OUTER_RZ, ORC_WORLD_SCALE } from '../src/orc/constants.js';
 import { ARENA_TIERS, ARENA_TIER_RISE, ARENA_PIT, ARENA_WALL, ARENA_FENCE_H, ARENA_OUTER, ARENA_PIT_Y, ARENA_WALL_H, ARENA_GATE_ANGLES, ARENA_STAIR_DEGS, ARENA_CAGE_DEGS, ARENA_GUARD_DEGS } from '../src/orc/arena.js';
 import { UNITS_PER_M, RACE_SCALE, TREE_UNITS, toUnits, auditScale } from '../src/worldScale.js';
 
@@ -151,7 +151,8 @@ test('địa hình Orc: vách bắc, gò đông bắc, gò đông, sườn mỏ 
   assert.ok(sample(155, 50).river < 0.1, 'suối nóng không được dính mask sông cũ');
   // Sân cát lộ rõ (vòng 31: nguồn chung ARENA_DESIGN_Z, ORC_COMPACT).
   // Lòng sân san PHẲNG (gợn < 0,25) và giữ mask0.a = 255 (cờ 'đất phẳng' của shader, nếu = 0 đất gợn trồi qua cát).
-  const AZ = (ARENA_DESIGN_Z * ORC_COMPACT) / L;
+  // tâm sân theo vị trí VẼ (thiết kế × ORC_WORLD_SCALE), khớp đấu trường thật
+  const AZ = (ARENA_DESIGN_Z * ORC_COMPACT * ORC_WORLD_SCALE) / L;
   const pitC = sample(0, AZ);
   const pitH = [[-16, 0], [16, 0], [0, -12], [0, 12], [-11, -8], [11, 8]].map(([dx, dz]) => sample(dx, AZ + dz).h);
   assert.ok(Math.max(...pitH, pitC.h) - Math.min(...pitH, pitC.h) < 0.25, 'lòng sân đấu trường phải phẳng');
@@ -246,7 +247,7 @@ test('mạng đường Orc: liên thông, cầu khớp nút, lều/sạp không 
     assert.ok(gap >= 0.4, `${s.type} tại (${lx.toFixed(1)}, ${lz.toFixed(1)}) đè lên đường (gap=${gap.toFixed(2)})`);
   }
   // Quảng trường trống trước cổng nam đấu trường [0, 6] bán kính 14 (không tính mẫu cổng/ngà/đuốc gắn trên tường đấu trường)
-  const arenaOwnPlaza = new Set(['arena', 'orcTunnelGate', 'orcTusk', 'orcBrazier', 'orcBanner', 'orcWatchtower', 'orcIronGate', 'orcRoyalBox', 'orcBullSkull', 'orcKing', 'orcAwning', 'orcArcadeBay', 'orcCage', 'orcWarg', 'orcBoar', 'orcGladiator', 'orcGladiatorArm', 'orcGuard']);
+  const arenaOwnPlaza = new Set(['arena', 'orcTunnelGate', 'orcTusk', 'orcBrazier', 'orcBanner', 'orcWatchtower', 'orcIronGate', 'orcRoyalBox', 'orcBullSkull', 'orcKing', 'orcAwning', 'orcArcadeBay', 'orcMainGate', 'orcCage', 'orcWarg', 'orcBoar', 'orcGladiator', 'orcGladiatorArm', 'orcGuard']);
   const inPlaza = plan.statics.filter((s) => !arenaOwnPlaza.has(s.type) && s.type !== 'banner' && Math.hypot((s.x - cx) / C, (s.z - cz) / C - 6) < 14);
   assert.equal(inPlaza.length, 0, `quảng trường trước cổng đấu trường phải trống: còn ${inPlaza.length} vật`);
 
@@ -338,17 +339,25 @@ test('tỉ lệ vòng 24 theo cây chung, đấu trường chuẩn anh-dau-truon
   assert.ok(outerW >= 80 && outerW <= 90 && outerD >= 64 && outerD <= 72, `vành trên khán đài sai cỡ: ${outerW}×${outerD}`);
   const [cx, cz] = plan.center;
   const C = plan.compact;
-  // Vòng 34: Khán giả >= 1 200 VÀ >= 85% chỗ ngồi, không lọt cầu thang / cung Lô vua / cổng / sân; mái che võng >= 0.3 m; tường sân 2.4 ± 0.3 m; vòm ngoài >= 40
+  // Vòng 35: Khán giả >= 1 200 VÀ >= 85% chỗ ngồi, không lọt cầu thang / cung Lô vua / sân; khán đài chạy liền qua 180° (hầm nam kín!)
   const specs = plan.arenaSpectators;
   assert.ok(specs.length >= 1200, `khán giả phải >= 1 200: ${specs.length}`);
   assert.ok(plan.arenaSeatStats && plan.arenaSeatStats.ratio >= 0.85, `tỉ lệ lấp chỗ phải >= 85%: ${(plan.arenaSeatStats?.ratio * 100 ?? 0).toFixed(1)}%`);
-  assert.ok(Math.abs(ARENA_FENCE_H - 2.4) <= 0.3, `tường sân phải cao 2.4 ± 0.3 m: ${ARENA_FENCE_H}`);
+  // Mục 2: tỉ lệ rào sân / chiều cao đấu sĩ (đo bằng bbox thế giới) ∈ [1.9, 2.1]
+  geos.orcGladiator.computeBoundingBox();
+  const gladWorldH = (geos.orcGladiator.boundingBox.max.y - geos.orcGladiator.boundingBox.min.y) * ORC_SCALE;
+  const fenceWorldH = ARENA_FENCE_H * ORC_SCALE;
+  const fenceRatio = fenceWorldH / gladWorldH;
+  assert.ok(fenceRatio >= 1.9 && fenceRatio <= 2.1, `tỉ lệ rào sân / đấu sĩ phải ∈ [1.9, 2.1]: ${fenceRatio.toFixed(2)} (rào=${fenceWorldH.toFixed(2)}, đấu sĩ=${gladWorldH.toFixed(2)})`);
   const arcadeBays = plan.statics.filter((s) => s.type === 'orcArcadeBay');
   assert.ok(arcadeBays.length >= 40, `số vòm ngoài orcArcadeBay phải >= 40: ${arcadeBays.length}`);
+  const mainGates = plan.statics.filter((s) => s.type === 'orcMainGate');
+  assert.equal(mainGates.length, 1, 'phải có đúng 1 cổng chính nam orcMainGate');
+  // Mục 5: Lối vào nam 180° là hầm dưới khán đài — có khán giả ngồi liền mạch phía trên 180°
+  assert.ok(specs.some((it) => Math.abs(Math.abs(it.deg) - 180) < 10), 'khán đài phía trên hầm nam 180° phải chạy liền mạch có khán giả');
   const arenaY = plan.statics.find((s) => s.type === 'arena').y;
   for (const it of specs) {
     assert.ok(Math.abs(it.deg) >= 20, `khán giả lọt cung Lô vua: deg=${it.deg.toFixed(1)}`);
-    assert.ok(Math.abs(Math.abs(it.deg) - 180) >= 10, `khán giả lọt cung cổng vào: deg=${it.deg.toFixed(1)}`);
     for (const sd of ARENA_STAIR_DEGS) {
       const diff = Math.abs((((it.deg - sd) % 360) + 540) % 360 - 180);
       assert.ok(diff >= 2.2, `khán giả đứng trên cầu thang: deg=${it.deg.toFixed(1)}`);
@@ -358,17 +367,25 @@ test('tỉ lệ vòng 24 theo cây chung, đấu trường chuẩn anh-dau-truon
   }
   const awnings = plan.statics.filter((s) => s.type === 'orcAwning');
   assert.ok(awnings.length >= 10, `phải có >= 10 đoạn mái vải đỏ: ${awnings.length}`);
-  // Kiểm tra mái vải orcAwning thực sự võng (đỉnh giữa thấp hơn cột bên >= 0.3 m)
+  // Mục 3: Mái vải orcAwning võng sâu 18–25% nhịp 9.0 m (1.62..2.25 m)
   const awPos = geos.orcAwning.attributes.position;
   let poleEdgeY = -Infinity, centerY = Infinity;
   for (let i = 0; i < awPos.count; i++) {
     const px = awPos.getX(i), py = awPos.getY(i), pz = awPos.getZ(i);
-    if (pz > 1.8 && pz < 2.2 && Math.abs(px) > 4.4 && py > poleEdgeY) poleEdgeY = py;
-    if (pz > 1.8 && pz < 2.2 && Math.abs(px) < 0.8 && py > 1.4 && py < centerY) centerY = py;
+    if (pz > 1.8 && pz < 2.2 && Math.abs(px) > 4.4 && py > 2.2 && py < 3.0 && py > poleEdgeY) poleEdgeY = py;
+    if (pz > 1.8 && pz < 2.2 && Math.abs(px) < 0.8 && py > 0.4 && py < 2.4 && py < centerY) centerY = py;
   }
-  assert.ok(poleEdgeY - centerY >= 0.3, `mái che orcAwning phải võng >= 0.3 m ở giữa: edge=${poleEdgeY.toFixed(2)}, center=${centerY.toFixed(2)}`);
+  const sagPct = ((poleEdgeY - centerY) / 9.0) * 100;
+  assert.ok(sagPct >= 18 && sagPct <= 25, `độ võng mái che phải ∈ [18%, 25%] nhịp: ${sagPct.toFixed(1)}% (edge=${poleEdgeY.toFixed(2)}, center=${centerY.toFixed(2)})`);
+  // Mục 4: Không điểm nào của caravanPath nằm trong bán kính 12 m quanh arenaGate hay trong vòng đường đấu trường
+  const ag = plan.roadGraph.nodes.arenaGate;
+  for (const [wx, wz] of plan.caravanPath) {
+    const lx = (wx - cx) / C, lz = (wz - cz) / C;
+    assert.ok(Math.hypot(lx - ag[0], lz - ag[1]) >= 12, `caravanPath lọt gần arenaGate: (${lx.toFixed(1)}, ${lz.toFixed(1)})`);
+    assert.ok(((lx / 45) ** 2 + ((lz + 40) / 37) ** 2) >= 1, `caravanPath lọt vòng đấu trường: (${lx.toFixed(1)}, ${lz.toFixed(1)})`);
+  }
 
-  const arenaOwn = new Set(['arena', 'orcTunnelGate', 'orcTusk', 'orcBrazier', 'orcBanner', 'orcWatchtower', 'orcIronGate', 'orcRoyalBox', 'orcBullSkull', 'orcKing', 'orcAwning', 'orcArcadeBay', 'orcCage', 'orcWarg', 'orcBoar', 'orcGladiator', 'orcGladiatorArm', 'orcGuard']);
+  const arenaOwn = new Set(['arena', 'orcTunnelGate', 'orcTusk', 'orcBrazier', 'orcBanner', 'orcWatchtower', 'orcIronGate', 'orcRoyalBox', 'orcBullSkull', 'orcKing', 'orcAwning', 'orcArcadeBay', 'orcMainGate', 'orcCage', 'orcWarg', 'orcBoar', 'orcGladiator', 'orcGladiatorArm', 'orcGuard']);
   const inRing = plan.statics.filter((s) => {
     if (arenaOwn.has(s.type)) return false;
     const dx = s.x - cx, dz = (s.z - cz) - (-40 * C);
@@ -386,7 +403,7 @@ test('tỉ lệ vòng 24 theo cây chung, đấu trường chuẩn anh-dau-truon
   const [king] = plan.statics.filter((s) => s.type === 'orcKing');
   const [ironGate] = plan.statics.filter((s) => s.type === 'orcIronGate');
   assert.equal(gates.length, 7, 'phải có đúng 7 orcTunnelGate');
-  assert.equal(tusks.length, 16, 'phải có đúng 16 orcTusk (14 trong 7 cổng hầm + 2 ở cổng vòm ngoài 180°)');
+  assert.equal(tusks.length, 14, 'phải có đúng 14 orcTusk (7 cổng hầm × 2; cổng chính nam orcMainGate đã tích hợp sẵn 2 ngà 7 m)');
   assert.equal(braziers.length, 18, 'phải có đúng 18 orcBrazier (14 cổng + 4 lô vua)');
   assert.equal(towers.length, 4, 'phải có đúng 4 orcWatchtower');
   assert.ok(royal && skull && king && ironGate, 'phải có đủ orcRoyalBox, orcBullSkull, orcKing, orcIronGate');
@@ -420,7 +437,7 @@ test('tỉ lệ vòng 24 theo cây chung, đấu trường chuẩn anh-dau-truon
     assert.ok(living.cages.some((cg) => Math.abs(cg.deg - ang) <= 3), `thiếu chuồng góc ${ang}°`);
   }
   assert.equal(living.guards.length, 10, 'phải có đúng 10 lính canh quanh sân');
-  assert.equal(plan.statics.filter((s) => s.type === 'orcGuard').length, 12, 'phải đặt đủ 12 orcGuard (10 quanh sân + 2 trên lô vua)');
+  assert.equal(plan.statics.filter((s) => s.type === 'orcGuard').length, 14, 'phải đặt đủ 14 orcGuard (10 quanh sân + 2 trên lô vua + 2 gác cổng chính nam)');
   for (let t = 0; t <= 60; t += 0.5) {
     for (const type of ['warg', 'boar']) {
       for (const b of living.beastState[type]) {

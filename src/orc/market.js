@@ -207,8 +207,9 @@ export function place(ctx) {
     smokes.push({ x: cx + kx, z: cz + kz, y: ctx.H(kx, kz) + 3.8, c: 0xd0d4d8 });
   }
 
-  // 6. 3 đoàn voi ma mút chở hàng đi tới lui dọc ĐƯỜNG CHÍNH (đi sát lề phải)
-  const caravanPath = main.map(([x, z]) => [cx + x, cz + z]);
+  // 6. 3 đoàn voi ma mút chở hàng đi tới lui từ cầu → đại lộ → chợ nam (KHÔNG đi vào cổng đấu trường arenaGate!)
+  const caravanNodes = ['bridgeEast', 'bridgeWest', 'avenueMid', 'plaza', 'marketSouth'].map((id) => nodes[id]).filter(Boolean);
+  const caravanPath = caravanNodes.map(([x, z]) => [cx + x, cz + z]);
   const caravanLine = [...caravanPath, ...caravanPath.slice(0, -1).reverse()];
   ctx.extras.caravanPath = caravanPath;
   const convoys = [

@@ -511,7 +511,8 @@ function sculptOrcCapital(heights, mask0, mask1, W, H, cx, cz, sizeX, sizeZ, bas
 
       // 5c. Sân đấu trường (nguồn chung constants.js): hạ phẳng lòng sân và giữ mask0.a = 255 làm cờ đất phẳng của shader
       {
-        const AZ = (ARENA_DESIGN_Z * ORC_COMPACT) / L;
+        // vị trí VẼ của đấu trường = thiết kế × ORC_WORLD_SCALE (group thu nhỏ quanh tâm); thiếu hệ số này sân lệch 10 đơn vị về bắc
+        const AZ = (ARENA_DESIGN_Z * ORC_COMPACT * ORC_WORLD_SCALE) / L;
         const dArenaOuter = Math.hypot(x / (ARENA_OUTER_RX * ORC_WORLD_SCALE / L), (z - AZ) / (ARENA_OUTER_RZ * ORC_WORLD_SCALE / L));
         if (dArenaOuter < 1.04) {
           mask0[m + 3] = Math.max(mask0[m + 3], Math.round(255 * edge));
@@ -520,7 +521,8 @@ function sculptOrcCapital(heights, mask0, mask1, W, H, cx, cz, sizeX, sizeZ, bas
         const pitBlend = ss(1.06, 0.90, dPit) * edge;
         if (pitBlend > 0) {
           // san PHẲNG lòng sân ở một độ cao (mặt nền tại tâm đấu trường − 0,78), không bám dốc chung
-          const pitTarget = base + 1.8 - ((AZ + 10) / 130) * 1.8 - 0.78;
+          // −1,05: đất nằm dưới mặt cát ≥ 0,25 để không giành điểm ảnh với cát (lỗi nền lát lộ nửa sân khi nhìn xa)
+          const pitTarget = base + 1.8 - ((AZ + 10) / 130) * 1.8 - 1.05;
           heights[n] += (pitTarget - heights[n]) * pitBlend;
           mask0[m + 3] = Math.max(mask0[m + 3], Math.round(255 * edge));
         }

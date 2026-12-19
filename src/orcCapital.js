@@ -279,7 +279,7 @@ export function layoutOrcCapital(realm) {
 
   // Xoá sạch mọi vật lọt vào bầu dục ngoài đấu trường 86×70 + vành 6 m (49×41) hoặc quảng trường trước cổng nam (bán kính 14)
   // (giữ lại các mẫu riêng của đấu trường vòng 26: cổng hầm, ngà, đuốc, cờ, tháp canh)
-  const arenaOwn = new Set(['arena', 'orcTunnelGate', 'orcTusk', 'orcBrazier', 'orcBanner', 'orcWatchtower', 'orcIronGate', 'orcRoyalBox', 'orcBullSkull', 'orcKing', 'orcAwning', 'orcArcadeBay', 'orcCage', 'orcWarg', 'orcBoar', 'orcGladiator', 'orcGladiatorArm', 'orcGuard']);
+  const arenaOwn = new Set(['arena', 'orcTunnelGate', 'orcTusk', 'orcBrazier', 'orcBanner', 'orcWatchtower', 'orcIronGate', 'orcRoyalBox', 'orcBullSkull', 'orcKing', 'orcAwning', 'orcArcadeBay', 'orcMainGate', 'orcCage', 'orcWarg', 'orcBoar', 'orcGladiator', 'orcGladiatorArm', 'orcGuard']);
   const arenaCx = cx;
   const arenaCz = cz + (-40) * C;
   const gateCz = arenaCz + 35; // cổng vào 180° ở mép nam đấu trường
@@ -447,7 +447,8 @@ export function createOrcCapital(realm, _ctx = {}) {
   const [rcx, rcz] = plan.center;
   // Cấm bướm, ong của thế giới bay vào đấu trường (toạ độ thế giới, bán kính ≈ bầu dục ngoài 43 m × 0,75 + lề)
   const arenaSpot = plan.statics.find((s) => s.type === 'arena');
-  if (arenaSpot) critterAvoid.push({ x: arenaSpot.x, z: arenaSpot.z, r: 34 });
+  // statics là toạ độ trước khi thu nhỏ: vị trí vẽ = tâm + (statics − tâm) × S
+  if (arenaSpot) critterAvoid.push({ x: rcx + (arenaSpot.x - rcx) * S, z: rcz + (arenaSpot.z - rcz) * S, r: 34 });
   const rbase = plan.base ?? heightAt(rcx, rcz);
   // Toàn bộ kinh đô nằm dưới group con có ma trận: T(cx, base, cz) · Scale(S) · T(-cx, -base, -cz)
   // giúp giữ nguyên mọi công trình ở mét thiết kế mà thế giới hiển thị đúng tỉ lệ cây chung (1 đơn vị ≈ 5 m).
