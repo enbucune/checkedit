@@ -37,9 +37,10 @@ test('scaleFor và fits', () => {
   assert.throws(() => heightOf('khong-co'));
 });
 
-test('cây chung của thế giới khớp hệ số đổi đơn vị', async () => {
-  const { toUnits } = await import('../src/worldScale.js');
-  // cây thông chung cao 1,5–3,6 đơn vị (mẫu 1,99 × scale 0,75–1,8)
-  assert.ok(toUnits(SPECIES.pine[0]) >= 1.5 && toUnits(SPECIES.pine[0]) <= 3.6);
-  assert.ok(toUnits(heightOf('mammoth')) * 3 <= 3.6, 'voi ma mút phải thấp hơn 1/3 cây thông lớn');
+test('thước đo theo cây chung: người = 1/3 cây, orc ≤ cây', async () => {
+  const { toUnits, TREE_UNITS } = await import('../src/worldScale.js');
+  const human = toUnits(heightOf('person'));
+  assert.ok(Math.abs(human - TREE_UNITS / 3) < 0.15, 'người ≈ 1/3 cây');
+  const orc = toUnits(SPECIES.orc[1], 'orc');
+  assert.ok(orc <= TREE_UNITS && orc > human * 1.5, 'orc cao tối đa bằng cây, to hơn người rõ rệt');
 });

@@ -4,12 +4,16 @@
 
 export const HUMAN = 1.8;
 
-// Thế giới hiện có (cây chung, địa hình) đang dựng ở 1 đơn vị ≈ 5 m: cây thông chung cao ~1,5–3,6 đơn vị.
-// Anh chốt GIỮ NGUYÊN cây; mọi vật mới đổi mét → đơn vị bằng hệ số này (người ≈ 0,36, voi ma mút ≈ 0,76).
-export const UNITS_PER_M = 0.2;
+// Thước đo của thế giới lấy theo CÂY CHUNG (anh chốt 20/12/2026): cây thông chung cao ~2,7 đơn vị (đo 2,3–3,8).
+//  - Người cao bằng 1/3 cây → 1,8 m ≈ 0,9 đơn vị → UNITS_PER_M = 0,5.
+//  - Orc cao tối đa bằng cây: các tộc to có hệ số riêng RACE_SCALE (orc 1,5 → orc 2,1 m ≈ 1,6 đơn vị ≈ 0,6 cây).
+// Cây chung giữ nguyên, không phóng to cây.
+export const TREE_UNITS = 2.7;
+export const UNITS_PER_M = 0.5;
+export const RACE_SCALE = { human: 1, elf: 1, dwarf: 1, lizard: 1, mermaid: 1, fairy: 1, orc: 1.5, giant: 1 };
 
 /** Đổi mét thật sang đơn vị thế giới. */
-export const toUnits = (m) => m * UNITS_PER_M;
+export const toUnits = (m, race = 'human') => m * UNITS_PER_M * (RACE_SCALE[race] ?? 1);
 
 // [cao tối thiểu, cao tối đa] (m) — chiều cao khi đứng / tới đỉnh vai với thú bốn chân, tới ngọn với cây
 export const SPECIES = {

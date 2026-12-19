@@ -5,7 +5,8 @@ Không dựng đại: vật nào đặt vào thế giới cũng phải lấy c�
 
 ## 1. Thước đo
 - Bảng tính bằng mét thật, người cao 1,8 m là thước đo.
-- **Thế giới dựng ở 1 đơn vị ≈ 5 m** (`UNITS_PER_M = 0.2`), theo cây chung hiện có (thông cao 1,5–3,6 đơn vị). Cây chung giữ nguyên, không phóng to; mọi vật mới đổi mét → đơn vị bằng `toUnits()`: người ≈ 0,36, voi ma mút ≈ 0,76, nhà 7 m ≈ 1,4, pháo đài 50 m ≈ 10.
+- **Thước đo thế giới là CÂY CHUNG** (cao ~2,7 đơn vị, giữ nguyên, không phóng to). **Người cao 1/3 cây** (≈ 0,9 đơn vị, `UNITS_PER_M = 0.5`). **Orc cao tối đa bằng cây**: tộc orc có `RACE_SCALE.orc = 1.5` (orc ≈ 1,6 đơn vị), nhà cửa, đồ đạc orc to theo cùng hệ số. Đổi mét → đơn vị bằng `toUnits(m, tộc)`.
+- Diện tích một kinh đô không được lớn quá so với thế giới quanh nó: không giãn bố cục, chỉ dựng đủ khu cần thiết.
 - Thú bốn chân đo tới vai; cây đo tới ngọn; công trình đo tới đỉnh mái (cửa ≥ 2,2).
 - Không phóng to vật nào cho dễ thấy. Muốn nổi bật thì dùng màu, nhãn, ánh sáng, vị trí cao, không dùng cỡ.
 
