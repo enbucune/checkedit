@@ -137,7 +137,16 @@ export function models() {
     part(box(3.8, 0.55, 0.45), 0x6b645c, { y: 0.62, z: -2.9 }),
   ]);
 
-  return { furnace, smithy, oreHeap, mine, waterTank, rail, cart, waterwheel, wheelFrame, archSpan };
+  // Cần cẩu gỗ khu rèn (mẫu dự phòng; thay bằng GLB orcCrane khi tải xong)
+  const orcCrane = merge([
+    part(box(5.0, 0.9, 4.4), 0x3b3631, { y: 0.45 }),
+    part(cyl(0.18, 0.24, 9.6, 5), C.darkTimber, { x: -1.1, y: 4.8, rz: -0.15 }),
+    part(cyl(0.18, 0.24, 9.6, 5), C.darkTimber, { x: 1.1, y: 4.8, rz: 0.15 }),
+    part(box(0.35, 11.5, 0.35), C.timber, { y: 7.4, z: 2.6, rx: 0.56 }),
+    part(cyl(0.85, 0.65, 1.1, 7), 0x4a4a4a, { y: 6.4, z: 6.5 }),
+  ]);
+
+  return { furnace, smithy, oreHeap, mine, waterTank, rail, cart, waterwheel, wheelFrame, archSpan, orcCrane };
 }
 
 export function place(ctx) {
@@ -176,6 +185,9 @@ export function place(ctx) {
     ctx.reserve(tx, tz, 5.2, 'waterTank');
     ctx.put('waterTank', tx, tz, 0, 1.35, 0xffffff, ctx.foot(tx, tz, 4.2) - 0.15);
   }
+  // Vòng 30: Cần cẩu gỗ ở khu rèn tây nam (nhìn rõ từ khán đài V1 như nền anh-dau-truong.webp)
+  ctx.reserve(-128, 76, 4.5, 'crane');
+  ctx.put('orcCrane', -128, 76, 0.72, 1.15, 0xffffff, ctx.foot(-128, 76, 3.0) - 0.1);
 
   // Bánh xe nước lớn quay ở x ≈ -55, z ≈ +105 bên kênh dẫn
   const ww = [-55, 105];

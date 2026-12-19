@@ -281,6 +281,12 @@ export function models() {
     arenaParts.push(part(box(0.85, ARENA_WALL_H + 0.6, 1.1), 0x4a3424, {
       x: pt.x, y: yPit + (ARENA_WALL_H + 0.2) / 2, z: pt.z, ry, rx: -0.12,
     }));
+    // Dải gờ đá tầng ngang mặt sau khán đài tạo vân đá đen
+    if (i % 3 === 0) {
+      for (const bandY of [3.2, 6.8, 10.6]) {
+        arenaParts.push(part(box(6.2, 0.35, 0.9), 0x2a2623, { x: pt.x, y: yPit + bandY, z: pt.z, ry }));
+      }
+    }
     // Cửa vòm tối 2,5 × 3,5 m xen kẽ chân tường giữa hai cột
     if (i % 2 === 1) {
       const mx = Math.sin(pt.a + 0.04) * (ARENA_OUTER.rx + 1.95);
@@ -291,6 +297,25 @@ export function models() {
       );
     }
   }
+  // 4 cầu thang gỗ ngoài trời leo từ đất lên đỉnh mặt sau khán đài (±45°, ±135°)
+  for (const sDeg of [45, -45, 135, -135]) {
+    const a = sDeg * DEG;
+    const tx = Math.sin(a), tz = Math.cos(a);
+    const ry = Math.atan2(tx * ARENA_OUTER.rz, tz * ARENA_OUTER.rx);
+    for (let st = 0; st < 8; st++) {
+      const f = st / 7;
+      const sx = Math.sin(a) * (ARENA_OUTER.rx + 2.4 - f * 1.4);
+      const sz = Math.cos(a) * (ARENA_OUTER.rz + 2.4 - f * 1.4);
+      arenaParts.push(part(box(2.2, 0.55, 1.2), 0x5c422c, { x: sx, y: st * 1.85 + 0.4, z: sz, ry }));
+    }
+  }
+  // Cổng vòm lớn vào từ đại lộ ở mặt sau 180° (-Z nội bộ, rộng 8 m × cao 10 m)
+  arenaParts.push(
+    part(box(1.6, 10.2, 3.2), C.darkTimber, { x: -4.8, y: 5.1 + yPit, z: -ARENA_OUTER.rz - 0.8 }),
+    part(box(1.6, 10.2, 3.2), C.darkTimber, { x: 4.8, y: 5.1 + yPit, z: -ARENA_OUTER.rz - 0.8 }),
+    part(box(11.6, 1.6, 3.6), C.darkTimber, { y: 9.8 + yPit, z: -ARENA_OUTER.rz - 0.8 }),
+    part(box(8.0, 9.2, 1.2), 0x120e0c, { y: 4.6 + yPit, z: -ARENA_OUTER.rz + 0.2 }),
+  );
 
   const arena = merge(arenaParts);
 
@@ -548,6 +573,19 @@ export function place(ctx) {
     putLocal('orcBrazier', sx * 4.6, 20.6, Math.PI, 1.0, 0xffffff, ay + ARENA_PIT_Y);
     putLocal('orcBrazier', sx * 8.6, 21.8, Math.PI, 1.0, 0xffffff, ay + ARENA_PIT_Y + 10.45);
     putLocal('orcBanner', sx * 6.8, 21.2, Math.PI, 1.2, 0xffffff, ay + ARENA_PIT_Y + 5.2);
+  }
+
+  // Vòng 30: Cờ đỏ dọc mỗi 3 cột mặt sau khán đài + 2 ngà lớn & 2 cờ đỏ kẹp cổng vào 180°
+  const backPtsPlace = ellipsePoints(ARENA_OUTER.rx + 1.15, ARENA_OUTER.rz + 1.15, 6.0);
+  for (let i = 0; i < backPtsPlace.length; i += 3) {
+    const pt = backPtsPlace[i];
+    const deg = normDeg((pt.a / TAU) * 360);
+    if (inStandGap(deg)) continue;
+    putLocal('orcBanner', pt.x * 1.02, pt.z * 1.02, Math.atan2(pt.x, pt.z), 1.15, 0xffffff, ay + 6.5);
+  }
+  for (const sx of [-1, 1]) {
+    putLocal('orcTusk', sx * 5.6, -ARENA_OUTER.rz - 1.5, 0, 1.35, 0xffffff, ay + ARENA_PIT_Y);
+    putLocal('orcBanner', sx * 4.8, -ARENA_OUTER.rz - 2.6, Math.PI, 1.25, 0xffffff, ay + 4.8);
   }
 
   // Vòng 28 (I): ~12 đoạn mái vải đỏ 0x9c2a20 trên đỉnh khán đài mỗi 25° (chừa cung Lô vua +Z 40°)

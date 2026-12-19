@@ -176,7 +176,7 @@ test('kinh đô Orc nằm trong ngân sách và mọi mẫu đều có hình', (
   assert.ok(plan.statics.length >= 1200 && plan.statics.length < 4000, `số công trình vòng 24 phải gọn nhẹ: ${plan.statics.length}`);
   const geos = orcModels();
   const types = new Set(plan.statics.map((s) => s.type));
-  assert.ok(types.size <= 45, `tối đa 45 loại mesh (gồm mẫu Blender vòng 26–29): ${types.size}`);
+  assert.ok(types.size <= 46, `tối đa 46 loại mesh (gồm mẫu Blender vòng 26–30): ${types.size}`);
   for (const type of types) assert.ok(geos[type]?.attributes.position.count > 0, `mẫu ${type} rỗng`);
   for (const s of plan.statics) assert.ok(Number.isFinite(s.x + s.y + s.z + s.yaw), `${s.type} có tọa độ hỏng`);
 });
@@ -228,6 +228,10 @@ test('mạng đường Orc: liên thông, cầu khớp nút, lều/sạp không 
   const arenaOwnPlaza = new Set(['arena', 'orcTunnelGate', 'orcTusk', 'orcBrazier', 'orcBanner', 'orcWatchtower', 'orcIronGate', 'orcRoyalBox', 'orcBullSkull', 'orcKing', 'orcAwning', 'orcCage', 'orcWarg', 'orcBoar', 'orcGladiator', 'orcGladiatorArm', 'orcGuard']);
   const inPlaza = plan.statics.filter((s) => !arenaOwnPlaza.has(s.type) && Math.hypot((s.x - cx) / C, (s.z - cz) / C - 6) < 14);
   assert.equal(inPlaza.length, 0, `quảng trường trước cổng đấu trường phải trống: còn ${inPlaza.length} vật`);
+
+  // Vòng 30: Đồ thị đường phải có cạnh nối trực tiếp tới cổng vào 180° (arenaGate) và vòng ngoài đấu trường
+  assert.ok(edges.some((e) => (e.a === 'arenaGate' && e.b === 'arena_6') || (e.a === 'arena_6' && e.b === 'arenaGate')),
+    'phải có cạnh đường nối cổng 180° (arenaGate) vào vòng đấu trường');
 
   // Vòng 27: Không cạnh đường nào cắt vào bầu dục ngoài đấu trường 86×70 (+2m), trừ đúng đường nối cổng 180°
   for (const e of edges) {
@@ -344,11 +348,11 @@ test('tỉ lệ vòng 24 theo cây chung, đấu trường chuẩn anh-dau-truon
   const braziers = plan.statics.filter((s) => s.type === 'orcBrazier');
   const towers = plan.statics.filter((s) => s.type === 'orcWatchtower');
   const [royal] = plan.statics.filter((s) => s.type === 'orcRoyalBox');
-  const [skull] = plan.statics.filter((s) => s.type === 'orcBullSkull');
+  const [skull] = plan.statics.filter((s) => s.type === 'orcBullSkull' && Math.hypot(s.x - cx, (s.z - cz) - (-40 * C)) < 40);
   const [king] = plan.statics.filter((s) => s.type === 'orcKing');
   const [ironGate] = plan.statics.filter((s) => s.type === 'orcIronGate');
   assert.equal(gates.length, 7, 'phải có đúng 7 orcTunnelGate');
-  assert.equal(tusks.length, 14, 'phải có đúng 14 orcTusk');
+  assert.equal(tusks.length, 16, 'phải có đúng 16 orcTusk (14 trong 7 cổng hầm + 2 ở cổng vòm ngoài 180°)');
   assert.equal(braziers.length, 18, 'phải có đúng 18 orcBrazier (14 cổng + 4 lô vua)');
   assert.equal(towers.length, 4, 'phải có đúng 4 orcWatchtower');
   assert.ok(royal && skull && king && ironGate, 'phải có đủ orcRoyalBox, orcBullSkull, orcKing, orcIronGate');
@@ -404,6 +408,10 @@ test('tỉ lệ vòng 24 theo cây chung, đấu trường chuẩn anh-dau-truon
   // Kiểm tra bệ cát phủ kín tới chân tường sân (không hụt phía nam)
   geos.arena.computeBoundingBox();
   assert.ok(ARENA_WALL.rx >= ARENA_PIT.rx + 0.5 && ARENA_WALL.rz >= ARENA_PIT.rz + 0.5);
+
+  // Vòng 30: Cần cẩu khu rèn + Đầu lâu bò trên cổng pháo đài
+  assert.ok(plan.statics.filter((s) => s.type === 'orcCrane').length >= 1, 'phải có cần cẩu orcCrane ở khu rèn');
+  assert.ok(plan.statics.filter((s) => s.type === 'orcBullSkull').length >= 2, 'phải có >= 2 orcBullSkull (Lô vua + Pháo đài)');
 
   // Dải đá vách cliffRocks dày (xếp liền 5 tầng) và mỗi phiến cao thế giới 1–4 đơn vị
   assert.ok(plan.cliffRocks.length >= 500, `dải tầng đá vách phải >= 500 phiến: ${plan.cliffRocks.length}`);
