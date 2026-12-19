@@ -4,7 +4,8 @@ Luật chung cho MỌI vùng, mọi thành, mọi vòng giao việc. Nguồn s�
 Không dựng đại: vật nào đặt vào thế giới cũng phải lấy cỡ từ bảng này qua `scaleFor(khoá, caoMẫu)` và đứng đúng chỗ theo luật bố trí.
 
 ## 1. Thước đo
-- 1 đơn vị ≈ 1 m. Người cao 1,8 là thước đo.
+- Bảng tính bằng mét thật, người cao 1,8 m là thước đo.
+- **Thế giới dựng ở 1 đơn vị ≈ 5 m** (`UNITS_PER_M = 0.2`), theo cây chung hiện có (thông cao 1,5–3,6 đơn vị). Cây chung giữ nguyên, không phóng to; mọi vật mới đổi mét → đơn vị bằng `toUnits()`: người ≈ 0,36, voi ma mút ≈ 0,76, nhà 7 m ≈ 1,4, pháo đài 50 m ≈ 10.
 - Thú bốn chân đo tới vai; cây đo tới ngọn; công trình đo tới đỉnh mái (cửa ≥ 2,2).
 - Không phóng to vật nào cho dễ thấy. Muốn nổi bật thì dùng màu, nhãn, ánh sáng, vị trí cao, không dùng cỡ.
 

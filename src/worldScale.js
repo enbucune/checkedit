@@ -1,8 +1,15 @@
 // Quy tắc tỉ lệ chung cho CẢ THẾ GIỚI (docs/quy-tac-the-gioi.md).
-// 1 đơn vị ≈ 1 m. Người cao 1,8 là thước đo; mọi loài, cây, công trình lấy cỡ từ bảng này,
+// Bảng tính bằng MÉT thật; đổi sang đơn vị thế giới bằng toUnits(). Người cao 1,8 là thước đo; mọi loài, cây, công trình lấy cỡ từ bảng này,
 // không phóng to "cho dễ thấy". Kiểm tra bằng tools/worldScale.test.js.
 
 export const HUMAN = 1.8;
+
+// Thế giới hiện có (cây chung, địa hình) đang dựng ở 1 đơn vị ≈ 5 m: cây thông chung cao ~1,5–3,6 đơn vị.
+// Anh chốt GIỮ NGUYÊN cây; mọi vật mới đổi mét → đơn vị bằng hệ số này (người ≈ 0,36, voi ma mút ≈ 0,76).
+export const UNITS_PER_M = 0.2;
+
+/** Đổi mét thật sang đơn vị thế giới. */
+export const toUnits = (m) => m * UNITS_PER_M;
 
 // [cao tối thiểu, cao tối đa] (m) — chiều cao khi đứng / tới đỉnh vai với thú bốn chân, tới ngọn với cây
 export const SPECIES = {

@@ -36,3 +36,10 @@ test('scaleFor và fits', () => {
   assert.ok(!fits('pine', 3), 'cây thông cao 3 là sai tỉ lệ');
   assert.throws(() => heightOf('khong-co'));
 });
+
+test('cây chung của thế giới khớp hệ số đổi đơn vị', async () => {
+  const { toUnits } = await import('../src/worldScale.js');
+  // cây thông chung cao 1,5–3,6 đơn vị (mẫu 1,99 × scale 0,75–1,8)
+  assert.ok(toUnits(SPECIES.pine[0]) >= 1.5 && toUnits(SPECIES.pine[0]) <= 3.6);
+  assert.ok(toUnits(heightOf('mammoth')) * 3 <= 3.6, 'voi ma mút phải thấp hơn 1/3 cây thông lớn');
+});
