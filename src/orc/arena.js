@@ -24,6 +24,8 @@ export const ARENA_GATE_ANGLES = [35, -35, 75, -75, 120, -120, 180]; // độ, �
 export const ARENA_WATCHTOWER_ANGLES = [60, -60, 150, -150]; // 4 tháp canh rìa ngoài
 
 export const ARENA_STAIR_DEGS = [-148, -118, -88, -58, -32, 32, 58, 88, 118, 148];
+export const ARENA_CAGE_DEGS = [100, -100];
+export const ARENA_GUARD_DEGS = [-150, -120, -90, -60, -30, 30, 60, 90, 120, 150];
 const DEG = Math.PI / 180;
 const normDeg = (deg) => ((deg % 360) + 540) % 360 - 180; // [-180, 180]
 const angDiff = (a, b) => Math.abs(normDeg(a - b));
@@ -102,12 +104,11 @@ function inStandGap(angDeg) {
 export function models() {
   const arenaParts = [];
 
-  // A. SÂN CÁT BẦU DỤC 46 × 36 m, mặt sân tại y = -1.0 (thấp hơn đất ngoài 1,0 m)
+  // A. SÂN CÁT BẦU DỤC phủ kín tới tận chân tường sân (lấn dưới chân tường 0.5 m mọi phía — sửa lỗi hụt cát phía nam)
   const yPit = ARENA_PIT_Y;
   arenaParts.push(
-    // Bệ nền cát dày từ -1.6 lên -1.0 để không hở đáy
-    part(cyl(1, 1, 0.6, 64).scale(ARENA_PIT.rx + 0.8, 1, ARENA_PIT.rz + 0.8), 0x8f6b40, { y: yPit - 0.3 }),
-    part(cyl(1, 1, 0.08, 64).scale(ARENA_PIT.rx, 1, ARENA_PIT.rz), 0xb48a58, { y: yPit - 0.02 }),
+    part(cyl(1, 1, 0.6, 64).scale(ARENA_WALL.rx + 1.1, 1, ARENA_WALL.rz + 1.1), 0x8f6b40, { y: yPit - 0.3 }),
+    part(cyl(1, 1, 0.08, 64).scale(ARENA_WALL.rx + 0.55, 1, ARENA_WALL.rz + 0.55), 0xb48a58, { y: yPit - 0.02 }),
   );
   // 3 vệt vòng sẫm 0x9c7448 ở bán kính 0.3 / 0.55 / 0.8 sân
   for (const frac of [0.3, 0.55, 0.8]) {
@@ -409,7 +410,60 @@ export function models() {
     part(cyl(0.10, 0.12, 2.3, 5), C.darkTimber, { x: 4.4, y: 1.15, z: 1.55 }),
   ]);
 
-  return { arena, longhouse, orcTusk, orcTunnelGate, orcBrazier, orcBanner, orcWatchtower, orcRoyalBox, orcBullSkull, orcKing, orcIronGate, orcSpectatorSit, orcSpectatorStand, orcAwning };
+  // Vòng 29: Chuồng gỗ nhốt thú 8 × 5 m (rào cọc cao 2.2 m + cửa song) và mẫu code tạm cho thú/đấu sĩ/lính
+  const cageParts = [
+    part(box(8.0, 0.14, 5.0), 0x4b3522, { y: 0.07 }),
+    part(box(8.0, 0.18, 0.18), C.darkTimber, { y: 2.0, z: -2.45 }),
+    part(box(8.0, 0.18, 0.18), C.darkTimber, { y: 1.0, z: -2.45 }),
+    part(box(8.0, 0.18, 0.18), C.darkTimber, { y: 2.0, z: 2.45 }),
+    part(box(8.0, 0.18, 0.18), C.darkTimber, { y: 1.0, z: 2.45 }),
+  ];
+  for (let x = -3.8; x <= 3.81; x += 0.95) {
+    cageParts.push(
+      part(cyl(0.09, 0.10, 2.2, 5), C.timber, { x, y: 1.1, z: -2.45 }),
+      part(cyl(0.07, 0.08, 2.2, 5), 0x2b2b2e, { x, y: 1.1, z: 2.45 }),
+    );
+  }
+  for (let z = -2.0; z <= 2.01; z += 1.0) {
+    cageParts.push(
+      part(cyl(0.09, 0.10, 2.2, 5), C.timber, { x: -3.95, y: 1.1, z }),
+      part(cyl(0.09, 0.10, 2.2, 5), C.timber, { x: 3.95, y: 1.1, z }),
+    );
+  }
+  const orcCage = merge(cageParts);
+  const orcWarg = merge([
+    part(box(0.68, 0.62, 1.52), 0x6a6a66, { y: 0.9 }),
+    part(box(0.44, 0.40, 0.56), 0x484844, { y: 1.02, z: 0.96 }),
+    part(box(0.18, 0.72, 0.20), 0x484844, { x: -0.26, y: 0.36, z: 0.54 }),
+    part(box(0.18, 0.72, 0.20), 0x484844, { x: 0.26, y: 0.36, z: 0.54 }),
+    part(box(0.18, 0.72, 0.20), 0x484844, { x: -0.26, y: 0.36, z: -0.54 }),
+    part(box(0.18, 0.72, 0.20), 0x484844, { x: 0.26, y: 0.36, z: -0.54 }),
+  ]);
+  const orcBoar = merge([
+    part(box(0.76, 0.62, 1.24), 0x5a4030, { y: 0.68 }),
+    part(box(0.46, 0.44, 0.46), 0x3e2a1e, { y: 0.66, z: 0.76 }),
+    part(box(0.18, 0.46, 0.18), 0x3e2a1e, { x: -0.24, y: 0.23, z: 0.4 }),
+    part(box(0.18, 0.46, 0.18), 0x3e2a1e, { x: 0.24, y: 0.23, z: 0.4 }),
+  ]);
+  const orcGladiator = merge([
+    part(box(0.75, 0.85, 0.48), 0x5a3a24, { y: 1.18 }),
+    part(box(0.48, 0.78, 0.28), 0x5a3a24, { y: 0.39 }),
+    part(box(0.46, 0.48, 0.46), 0x5f7f34, { y: 1.84 }),
+    part(cyl(0.55, 0.55, 0.1, 10).rotateZ(Math.PI / 2), C.timber, { x: -0.72, y: 1.26, z: 0.36 }),
+  ]);
+  const orcGladiatorArm = merge([
+    part(box(0.22, 0.68, 0.22), 0x5f7f34, { y: -0.28, z: 0.1 }),
+    part(cyl(0.04, 0.045, 1.4, 5), C.timber, { y: -0.45, z: 0.42, rx: 0.45 }),
+    part(box(0.08, 0.44, 0.48), 0x4a4a4a, { y: -0.02, z: 0.72, rx: 0.45 }),
+  ]);
+  const orcGuard = merge([
+    part(box(0.66, 0.84, 0.44), 0x4e3522, { y: 1.18 }),
+    part(box(0.44, 0.78, 0.24), 0x4e3522, { y: 0.39 }),
+    part(box(0.42, 0.44, 0.42), 0x5f7f34, { y: 1.84 }),
+    part(cyl(0.032, 0.038, 2.6, 5), C.timber, { x: 0.52, y: 1.3, z: 0.18 }),
+  ]);
+
+  return { arena, longhouse, orcTusk, orcTunnelGate, orcBrazier, orcBanner, orcWatchtower, orcRoyalBox, orcBullSkull, orcKing, orcIronGate, orcSpectatorSit, orcSpectatorStand, orcAwning, orcCage, orcWarg, orcBoar, orcGladiator, orcGladiatorArm, orcGuard };
 }
 
 export function place(ctx) {
@@ -563,6 +617,128 @@ export function place(ctx) {
     },
   });
 
+  // Vòng 29 (F): 2 chuồng gỗ 8 × 5 m ở ±100° sát trong tường sân, mỗi chuồng 2 warg + 2 lợn lòi đi qua lại
+  const cageMeta = [];
+  const beastState = { warg: [], boar: [] };
+  for (const deg of ARENA_CAGE_DEGS) {
+    const a = deg * DEG;
+    const cxL = Math.sin(a) * (ARENA_WALL.rx - 3.0);
+    const czL = Math.cos(a) * (ARENA_WALL.rz - 3.0);
+    const inYaw = Math.atan2(-cxL, -czL);
+    putLocal('orcCage', cxL, czL, inYaw, 1.0, 0xffffff, ay + ARENA_PIT_Y);
+    const cosY = Math.cos(inYaw), sinY = Math.sin(inYaw);
+    const toWorld = (lx, lz) => [
+      ctx.cx + ax - (cxL + lx * cosY + lz * sinY) / ORC_COMPACT,
+      ctx.cz + az - (czL - lx * sinY + lz * cosY) / ORC_COMPACT,
+    ];
+    cageMeta.push({ deg, cxL, czL, inYaw, w: 8, d: 5 });
+    for (const [type, lx0, lz0, ph] of [
+      ['warg', -1.8, -0.7, 0.0],
+      ['warg', 1.6, 0.8, 1.9],
+      ['boar', -1.5, 0.9, 3.1],
+      ['boar', 1.8, -0.8, 4.4],
+    ]) {
+      beastState[type].push({ lx0, lz0, ph, cxL, czL, inYaw, cosY, sinY, toWorld, y: ay + ARENA_PIT_Y });
+    }
+  }
+  const beastPosAt = (b, time) => {
+    const dx = Math.sin(time * 0.9 + b.ph) * 1.45; // giữ gọn bên trong chuồng 8×5 m
+    const dz = Math.cos(time * 0.65 + b.ph) * 0.65;
+    const lx = b.lx0 + dx, lz = b.lz0 + dz;
+    const [wx, wz] = b.toWorld(lx, lz);
+    const vx = Math.cos(time * 0.9 + b.ph) * 1.45 * 0.9;
+    return { lx, lz, wx, wz, yaw: b.inYaw + Math.PI + (vx >= 0 ? Math.PI / 2 : -Math.PI / 2) };
+  };
+  const makeBeastDyn = (type, list) => ({
+    type,
+    count: list.length,
+    update(time, dummy, mesh) {
+      for (let i = 0; i < list.length; i++) {
+        const b = list[i];
+        const p = beastPosAt(b, time);
+        dummy.position.set(p.wx, b.y, p.wz);
+        dummy.rotation.set(0, p.yaw, 0);
+        dummy.scale.setScalar(1.0);
+        dummy.updateMatrix();
+        mesh.setMatrixAt(i, dummy.matrix);
+      }
+      mesh.instanceMatrix.needsUpdate = true;
+    },
+  });
+
+  // Vòng 29 (M): 2 đấu sĩ ở tâm sân cách nhau 4 m, lượn vòng chậm, mỗi ~2 s vung rìu 110° + lùi tới 0.8 m
+  const gladPosAt = (idx, time) => {
+    const orbit = time * 0.28 + idx * Math.PI;
+    const lunge = Math.sin(time * 3.1 + idx * Math.PI) * 0.4; // biên độ lùi tới 0.8 m
+    const r = 2.0 + lunge;
+    const lx = Math.cos(orbit) * r;
+    const lz = Math.sin(orbit) * r;
+    const yaw = Math.atan2(-lx, -lz);
+    const swing = Math.max(0, Math.sin(time * 3.1 + idx * 1.4)) * ((110 * Math.PI) / 180);
+    return {
+      lx, lz,
+      wx: ctx.cx + ax - lx / ORC_COMPACT,
+      wz: ctx.cz + az - lz / ORC_COMPACT,
+      yaw: yaw + Math.PI,
+      swing,
+    };
+  };
+  const gladBodyDyn = {
+    type: 'orcGladiator',
+    count: 2,
+    update(time, dummy, mesh) {
+      for (let i = 0; i < 2; i++) {
+        const p = gladPosAt(i, time);
+        dummy.position.set(p.wx, ay + ARENA_PIT_Y, p.wz);
+        dummy.rotation.set(0, p.yaw, 0);
+        dummy.scale.setScalar(1.0);
+        dummy.updateMatrix();
+        mesh.setMatrixAt(i, dummy.matrix);
+      }
+      mesh.instanceMatrix.needsUpdate = true;
+    },
+  };
+  const gladArmDyn = {
+    type: 'orcGladiatorArm',
+    count: 2,
+    update(time, dummy, mesh) {
+      for (let i = 0; i < 2; i++) {
+        const p = gladPosAt(i, time);
+        const side = 0.56;
+        const ox = Math.cos(p.yaw) * side / ORC_COMPACT;
+        const oz = -Math.sin(p.yaw) * side / ORC_COMPACT;
+        dummy.position.set(p.wx + ox, ay + ARENA_PIT_Y + 1.56, p.wz + oz);
+        dummy.rotation.set(-p.swing, p.yaw, 0);
+        dummy.scale.setScalar(1.0);
+        dummy.updateMatrix();
+        mesh.setMatrixAt(i, dummy.matrix);
+      }
+      mesh.instanceMatrix.needsUpdate = true;
+    },
+  };
+  // 6 nguồn bụi cát dưới chân đấu sĩ (0xc8a878)
+  for (let k = 0; k < 6; k++) {
+    const a = (k / 6) * TAU;
+    ctx.steams.push({ x: ctx.cx + ax + Math.cos(a) * 2.2, z: ctx.cz + az + Math.sin(a) * 2.2, y: ay + ARENA_PIT_Y + 0.35, c: 0xc8a878 });
+  }
+
+  // Vòng 29 (N): 10 lính canh orc cầm giáo 2.6 m mép sân cách tường 1.5 m, quay mặt vào tâm
+  const guardPositions = [];
+  for (const deg of ARENA_GUARD_DEGS) {
+    const a = deg * DEG;
+    const gx = Math.sin(a) * (ARENA_WALL.rx - 1.5);
+    const gz = Math.cos(a) * (ARENA_WALL.rz - 1.5);
+    putLocal('orcGuard', gx, gz, Math.atan2(-gx, -gz), 1.0, 0xffffff, ay + ARENA_PIT_Y);
+    guardPositions.push({ deg, gx, gz });
+  }
+  ctx.extras.arenaLiving = {
+    cages: cageMeta,
+    guards: guardPositions,
+    beastState,
+    beastPosAt,
+    gladPosAt,
+  };
+
   // 5 khu đại sảnh lều vua xếp hình bông hoa + 1 sảnh chợ lớn (dời đại sảnh bắc lệch sang tây tránh trục Lô vua)
   const hideRoofs = [0x8e4a2c, 0x9a6a44, 0x7c3a24, 0xa8743f, 0x823622, 0xb06e3a];
   const compounds = [
@@ -597,5 +773,9 @@ export function place(ctx) {
   return [
     makeCrowdDyn('orcSpectatorSit', sitList),
     makeCrowdDyn('orcSpectatorStand', standList),
+    makeBeastDyn('orcWarg', beastState.warg),
+    makeBeastDyn('orcBoar', beastState.boar),
+    gladBodyDyn,
+    gladArmDyn,
   ];
 }

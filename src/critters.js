@@ -123,6 +123,9 @@ function nearWaterShore(x, z, land) {
   return false;
 }
 
+// Vùng cấm côn trùng {x, z, r} (toạ độ thế giới): module khác đăng ký trước khi ô được dựng
+export const critterAvoid = [];
+
 // ---------------------------------------------------------------- Quy hoạch thuần túy theo ô 24 đơn vị (tất định với mulberry)
 
 export function planCritters(cx, cz, land = defaultLand) {
@@ -350,7 +353,8 @@ export function planCritters(cx, cz, land = defaultLand) {
     items.push(duck);
   }
 
-  return items;
+  // bỏ côn trùng trong vùng cấm (vd. sân đấu trường kinh đô Orc)
+  return critterAvoid.length ? items.filter((it) => !critterAvoid.some((a) => Math.hypot(it.x - a.x, it.z - a.z) < a.r)) : items;
 }
 
 // ---------------------------------------------------------------- Quỹ đạo chuyển động tất định

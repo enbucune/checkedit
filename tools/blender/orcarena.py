@@ -422,6 +422,106 @@ def orc_spectator_stand():
     return A
 
 
+def orc_warg():
+    """Sói khổng lồ warg (≤ 400 tris): cao vai 1.3 m, lông xám 0x6a6a66, gù vai, nanh trắng."""
+    A = Asset('orcWarg')
+    FUR = 0x6a6a66
+    FUR_DARK = 0x484844
+    FANG = 0xe8dcc0
+    # 4 chân
+    for sx in (-0.28, 0.28):
+        for sz in (-0.58, 0.56):
+            A.box(0.18, 0.72, 0.20, FUR_DARK, T(sx, 0.36, sz))
+    # Thân dài + gù vai đặc trưng
+    A.box(0.68, 0.62, 1.52, FUR, T(0, 0.90, -0.02), bevel=0.10)
+    A.sphere(0.46, FUR_DARK, T(0, 1.08, 0.45) @ S(0.95, 0.85, 1.05), seg=8, rings=6)
+    # Đầu sói hướng +Z + mõm + tai nhọn + nanh
+    A.box(0.44, 0.40, 0.56, FUR, T(0, 1.02, 0.96), bevel=0.06)
+    A.box(0.24, 0.22, 0.42, FUR_DARK, T(0, 0.94, 1.36), bevel=0.04)
+    for sx in (-1, 1):
+        A.cyl(0.02, 0.08, 0.24, FUR_DARK, T(sx * 0.16, 1.28, 0.86) @ R(rz=-sx * 0.15), seg=4)
+        A.cyl(0.01, 0.03, 0.12, FANG, T(sx * 0.08, 0.82, 1.46) @ R(rx=math.pi), seg=4)
+    # Đuôi
+    A.tube([(0, 0.94, -0.78), (0, 0.78, -1.28), (0, 0.66, -1.52)], [0.10, 0.07, 0.03], FUR_DARK, rseg=5, smooth=False)
+    return A
+
+
+def orc_boar():
+    """Lợn lòi (≤ 400 tris): cao vai 1.0 m, nâu 0x5a4030, thân mập, nanh cong trắng."""
+    A = Asset('orcBoar')
+    HIDE = 0x5a4030
+    HIDE_DARK = 0x3e2a1e
+    TUSK = 0xe8dcc0
+    for sx in (-0.26, 0.26):
+        for sz in (-0.42, 0.42):
+            A.box(0.18, 0.46, 0.18, HIDE_DARK, T(sx, 0.23, sz))
+    A.box(0.76, 0.62, 1.24, HIDE, T(0, 0.68, 0.0), bevel=0.14)
+    # Đầu + mõm ngắn + bờm gai lưng
+    A.box(0.46, 0.44, 0.46, HIDE_DARK, T(0, 0.66, 0.76), bevel=0.08)
+    A.box(0.28, 0.22, 0.24, 0x352218, T(0, 0.58, 1.04), bevel=0.04)
+    A.box(0.14, 0.18, 0.96, HIDE_DARK, T(0, 1.02, 0.05))
+    # Đôi nanh cong lên hai bên mõm
+    for sx in (-1, 1):
+        A.tube([(sx * 0.16, 0.54, 0.96), (sx * 0.28, 0.64, 1.06), (sx * 0.24, 0.80, 1.02)],
+               [0.045, 0.032, 0.012], TUSK, rseg=5, smooth=False)
+    return A
+
+
+def orc_gladiator():
+    """Đấu sĩ orc (cao 2.1 m thiết kế): thân vạm vỡ da xanh, giáp da, khiên tròn Ø1.1 gỗ đai sắt ở tay trái."""
+    A = Asset('orcGladiator')
+    SKIN = 0x5f7f34
+    ARMOR = 0x5a3a24
+    # 2 chân đứng tấn chắc chắn
+    A.box(0.26, 0.78, 0.28, ARMOR, T(-0.24, 0.39, 0.08) @ R(rx=0.12))
+    A.box(0.26, 0.78, 0.28, ARMOR, T(0.24, 0.39, -0.08) @ R(rx=-0.12))
+    # Thân vạm vỡ + đai giáp ngực
+    A.cyl(0.42, 0.28, 0.86, ARMOR, T(0, 1.18, 0.0) @ S(1.15, 1.0, 0.72), seg=8)
+    A.box(0.92, 0.22, 0.56, DARK_WOOD, T(0, 0.82, 0.0))
+    # Đầu da xanh + nanh
+    A.sphere(0.26, SKIN, T(0, 1.84, 0.02) @ S(0.96, 1.06, 0.96), seg=9, rings=6)
+    for sx in (-1, 1):
+        A.cyl(0.015, 0.032, 0.12, IVORY, T(sx * 0.10, 1.72, 0.24) @ R(rx=-0.35), seg=4)
+    # Tay trái cầm khiên tròn Ø1.1 m gỗ đai sắt
+    A.box(0.22, 0.62, 0.22, SKIN, T(-0.56, 1.30, 0.16) @ R(rx=-0.55))
+    A.cyl(0.55, 0.55, 0.10, WOOD, T(-0.72, 1.26, 0.36) @ R(rz=math.pi / 2, ry=0.25), seg=12, smooth=False)
+    A.torus(0.54, 0.045, IRON, T(-0.72, 1.26, 0.36) @ R(ry=math.pi / 2 + 0.25), seg=12, rseg=5, smooth=False)
+    A.sphere(0.14, DARK_IRON, T(-0.78, 1.26, 0.38), seg=7, rings=5)
+    return A
+
+
+def orc_gladiator_arm():
+    """Cánh tay phải cầm rìu chiến 1.4 m của đấu sĩ (gốc tọa độ tại khớp vai để code xoay 110° khi vung)."""
+    A = Asset('orcGladiatorArm')
+    SKIN = 0x5f7f34
+    # Cánh tay duỗi ra từ khớp vai (0,0,0) hướng +Z/-Y
+    A.box(0.22, 0.68, 0.22, SKIN, T(0.0, -0.28, 0.10) @ R(rx=-0.35))
+    # Cán rìu 1.4 m + lưỡi rìu chiến rộng
+    A.cyl(0.042, 0.045, 1.40, WOOD, T(0.0, -0.45, 0.42) @ R(rx=0.45), seg=6)
+    A.box(0.08, 0.44, 0.48, IRON, T(0.0, -0.02, 0.72) @ R(rx=0.45))
+    A.box(0.10, 0.32, 0.14, 0xb8bec6, T(0.0, 0.02, 0.94) @ R(rx=0.45))
+    return A
+
+
+def orc_guard():
+    """Lính canh orc (cao 2.1 m thiết kế), giáp nâu, cầm giáo dài 2.6 m dựng thẳng."""
+    A = Asset('orcGuard')
+    SKIN = 0x5f7f34
+    ARMOR = 0x4e3522
+    for sx in (-0.16, 0.16):
+        A.box(0.22, 0.78, 0.24, ARMOR, T(sx, 0.39, 0.0))
+    A.cyl(0.36, 0.28, 0.84, ARMOR, T(0, 1.18, 0.0) @ S(1.12, 1.0, 0.72), seg=8)
+    A.sphere(0.24, SKIN, T(0, 1.84, 0.0), seg=9, rings=6)
+    # Mũ sắt chỏm đầu
+    A.cyl(0.12, 0.26, 0.20, DARK_IRON, T(0, 1.98, 0.0), seg=8)
+    for sx in (-1, 1):
+        A.box(0.18, 0.56, 0.18, SKIN, T(sx * 0.44, 1.24, 0.08) @ R(rx=-0.25))
+    # Giáo dài 2.6 m bên phải
+    A.cyl(0.032, 0.038, 2.35, WOOD, T(0.52, 1.18, 0.18), seg=6)
+    A.cyl(0.008, 0.075, 0.38, 0xb8bec6, T(0.52, 2.48, 0.18), seg=4)
+    return A
+
+
 BUILDERS = {
     'orcTusk': orc_tusk,
     'orcTunnelGate': orc_tunnel_gate,
@@ -434,4 +534,9 @@ BUILDERS = {
     'orcKing': orc_king,
     'orcSpectatorSit': orc_spectator_sit,
     'orcSpectatorStand': orc_spectator_stand,
+    'orcWarg': orc_warg,
+    'orcBoar': orc_boar,
+    'orcGladiator': orc_gladiator,
+    'orcGladiatorArm': orc_gladiator_arm,
+    'orcGuard': orc_guard,
 }
