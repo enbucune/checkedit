@@ -467,10 +467,10 @@ export function createOrcCapital(realm, _ctx = {}) {
   puffs.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   group.add(puffs);
 
-  // Phần động do từng khu đăng ký (bánh xe nước, xe quặng, đoàn voi, người đi chợ…)
+  // Phần động do từng khu đăng ký (bánh xe nước, xe quặng, đoàn voi, người đi chợ nhiều màu áo…)
   const dynMeshes = plan.dynamics.map((d) => {
     const mesh = new THREE.InstancedMesh(geos[d.type], mat, d.count);
-    for (let i = 0; i < d.count; i++) mesh.setColorAt(i, color.set(d.color ?? 0xffffff));
+    for (let i = 0; i < d.count; i++) mesh.setColorAt(i, color.set(d.colors ? d.colors[i % d.colors.length] : (d.color ?? 0xffffff)));
     mesh.frustumCulled = false;
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     group.add(mesh);

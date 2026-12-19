@@ -8,28 +8,41 @@ import { part, merge } from '../models.js';
 import { box, cyl, cone, ball, C, TAU, yawOf, alongPath } from './common.js';
 
 export function models() {
-  // Lều da chóp nón có vạt cửa, cột đỉnh, cờ nhỏ và bao/thùng bên cửa
+  // Lều da chóp tròn có mái hiên trước chống gậy gỗ, cột đỉnh ló ra có cờ đỏ, thùng/bao và đèn cửa
   const tent = merge([
-    part(cone(1.85, 3.0, 7), 0xffffff, { y: 1.5, tint: 1 }),
-    part(cyl(1.45, 1.9, 0.55, 7), C.hideDark, { y: 0.28 }),
-    part(cyl(0.06, 0.06, 1.2, 4), C.darkTimber, { y: 3.3 }),
-    part(box(0.55, 0.28, 0.05), C.red, { x: 0.3, y: 3.65 }),
-    part(box(0.75, 1.0, 0.14), 0x24140a, { y: 0.5, z: 1.35 }),
-    part(box(0.5, 0.45, 0.5), C.timber, { x: 1.15, y: 0.22, z: 1.2 }),
-    part(ball(0.32, 0.9, 0.7, 0.9), 0xc8a468, { x: -1.1, y: 0.22, z: 1.1 }),
+    part(cone(1.9, 3.1, 8), 0xffffff, { y: 1.55, tint: 1 }),
+    part(cyl(1.48, 1.96, 0.6, 8), C.hideDark, { y: 0.3 }),
+    part(cyl(0.06, 0.07, 1.5, 4), C.darkTimber, { y: 3.45 }),
+    part(box(0.7, 0.32, 0.06), C.red, { x: 0.38, y: 3.9 }),
+    // Mái hiên cửa trước chống bằng 2 cọc gỗ
+    part(box(1.5, 0.09, 1.1), 0xd8c090, { y: 1.35, z: 1.8, rx: 0.25 }),
+    part(cyl(0.05, 0.05, 1.3, 4), C.timber, { x: -0.68, y: 0.65, z: 2.2 }),
+    part(cyl(0.05, 0.05, 1.3, 4), C.timber, { x: 0.68, y: 0.65, z: 2.2 }),
+    part(box(0.8, 1.05, 0.14), 0x24140a, { y: 0.52, z: 1.38 }),
+    part(ball(0.15, 1, 1.2, 1), 0xff822c, { x: 0.62, y: 1.15, z: 1.9, glow: 1 }),
+    part(box(0.55, 0.48, 0.55), C.timber, { x: 1.25, y: 0.24, z: 1.15 }),
+    part(ball(0.34, 0.9, 0.72, 0.9), 0xc8a468, { x: -1.18, y: 0.24, z: 1.08 }),
   ]);
 
-  // Sạp chợ có 4 cột gỗ, mái che nghiêng, quầy hàng, thùng/chum/bao và đèn lồng
+  // Sạp chợ mái vải sọc đỏ/kem căng trên 4 cột, bày thùng, giỏ, chum, vải cuộn, thịt treo và đèn lồng
   const stall = merge([
-    ...[-1, 1].flatMap((x) => [-1, 1].map((z) => part(cyl(0.07, 0.07, 2.0, 4), C.timber, { x: x * 1.25, y: 1.0, z: z * 0.8 }))),
-    part(box(2.5, 0.65, 0.9), C.timber, { y: 0.4, z: 0.5 }),
-    part(box(2.9, 0.14, 2.2), 0xffffff, { y: 2.1, rx: 0.22, tint: 1 }),
-    part(ball(0.32, 1.4, 0.6, 1), 0xb0783c, { x: -0.6, y: 0.9, z: 0.5 }),
-    part(ball(0.28, 1.2, 0.6, 1), 0x6f8a3a, { x: 0.55, y: 0.88, z: 0.5 }),
-    part(cyl(0.26, 0.22, 0.55, 7), 0x8a5836, { x: 0, y: 0.98, z: 0.45 }),
-    part(cyl(0.24, 0.2, 0.55, 6), 0x5c3c22, { x: 1.45, y: 0.28, z: 0.8 }),
-    part(box(0.55, 0.5, 0.55), 0x7c5634, { x: -1.45, y: 0.25, z: 0.75 }),
-    part(ball(0.18, 1, 1.2, 1), 0xff7a2a, { x: 1.15, y: 1.72, z: 1.25, glow: 1 }),
+    ...[-1, 1].flatMap((x) => [-1, 1].map((z) => part(cyl(0.07, 0.08, 2.2, 4), C.timber, { x: x * 1.35, y: 1.1, z: z * 0.85 }))),
+    part(box(2.7, 0.68, 0.95), C.timber, { y: 0.42, z: 0.52 }),
+    // Mái che vải sọc (nền tint + sọc kem nổi phía trên)
+    part(box(3.15, 0.13, 2.4), 0xffffff, { y: 2.25, rx: 0.22, tint: 1 }),
+    part(box(0.45, 0.15, 2.44), 0xefe3c8, { x: -0.9, y: 2.26, rx: 0.22 }),
+    part(box(0.45, 0.15, 2.44), 0xefe3c8, { x: 0.0, y: 2.26, rx: 0.22 }),
+    part(box(0.45, 0.15, 2.44), 0xefe3c8, { x: 0.9, y: 2.26, rx: 0.22 }),
+    // Hàng hóa bày dày trên quầy và hai bên
+    part(ball(0.34, 1.4, 0.62, 1), 0xb0783c, { x: -0.7, y: 0.92, z: 0.52 }),
+    part(ball(0.3, 1.2, 0.62, 1), 0x6f8a3a, { x: 0.6, y: 0.9, z: 0.52 }),
+    part(cyl(0.27, 0.23, 0.58, 7), 0x8a5836, { x: 0, y: 1.0, z: 0.48 }),
+    part(cyl(0.25, 0.21, 0.58, 6), 0x5c3c22, { x: 1.55, y: 0.29, z: 0.85 }),
+    part(box(0.58, 0.52, 0.58), 0x7c5634, { x: -1.55, y: 0.26, z: 0.8 }),
+    // Cuộn vải/thịt treo dưới xà trước
+    part(box(0.18, 0.52, 0.18), 0xb43424, { x: -0.5, y: 1.75, z: 1.25 }),
+    part(box(0.2, 0.48, 0.18), 0xd8a862, { x: 0.4, y: 1.78, z: 1.25 }),
+    part(ball(0.19, 1, 1.25, 1), 0xff7a2a, { x: 1.22, y: 1.82, z: 1.32, glow: 1 }),
   ]);
 
   // Cờ đỏ + đèn lồng dọc đường chính
@@ -208,6 +221,7 @@ export function place(ctx) {
     phase: rnd() * TAU,
   }));
 
+  const walkerPalette = [0xa8281c, 0xc89a5c, 0x547238, 0x8e4a2c, 0xd8c090, 0x6e4a30];
   return [
     {
       type: 'packMammoth',
@@ -235,6 +249,7 @@ export function place(ctx) {
       type: 'walker',
       count: walkers.length,
       color: 0x8a5838,
+      colors: walkers.map((_, i) => walkerPalette[i % walkerPalette.length]),
       update(time, dummy, mesh) {
         walkers.forEach((w, i) => {
           const [wx, wz, wy] = alongPath(walkerRoutes[w.pi], w.off + time * w.spd);

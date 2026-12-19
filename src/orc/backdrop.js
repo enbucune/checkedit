@@ -1,5 +1,5 @@
 // Khu 11 — Phông nền: cao nguyên cỏ bắc có đàn voi ma mút + cột lửa/khói,
-// 4 thác nước đổ từ vách bắc và hai bên gò pháo đài, và núi lửa đông bắc xa
+// 4 thác nước đổ từ vách bắc và hai bên gò pháo đài
 // (>=28 cạnh, sườn gồ ghề bằng nhiễu đỉnh, chân cắm sâu nối liền mặt đất, dung nham uốn lượn).
 // Đã bỏ các núi nón xám giả ở chân trời vì địa hình thật đã có núi tuyết.
 import * as THREE from 'three';
@@ -120,13 +120,5 @@ export function place(ctx) {
     smokes.push({ x: cx + bx, z: cz + bz, y: by + 5.2, c: 0xb8bec4 });
   }
 
-  // 4. Núi lửa khổng lồ xa phía đông bắc (cách tâm ≈ 642 đơn vị), cắm sâu xuống nền đất
-  const vx = 390, vz = -510;
-  const vy = ctx.H(vx, vz) - 18;
-  ctx.put('volcano', vx, vz, 0, 1, 0xffffff, vy);
-  zones.volcano = [[vx, vz]];
-  smokes.push(
-    { x: cx + vx, z: cz + vz, y: vy + 132, c: 0x3b3838, volcano: true },
-    { x: cx + vx + 12, z: cz + vz - 8, y: vy + 140, c: 0x4b4746, volcano: true },
-  );
+  // (anh bỏ núi lửa khỏi phông nền)
 }

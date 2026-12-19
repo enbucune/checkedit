@@ -90,38 +90,61 @@ export function models() {
   arenaParts.push(part(box(9.4, 0.9, 1.5), C.timber, { y: 5.3, z: 9.6 }));
   const arena = merge(arenaParts);
 
-  // Đại sảnh nhà dài: mái da cong vồng cao, sống mái cong, sừng đỉnh mái, khung ngà ôm cửa, lỗ khói
-  const longRoof = new THREE.CylinderGeometry(3.2, 3.2, 11.2, 12, 1, false, 0, Math.PI)
-    .rotateZ(Math.PI / 2)
-    .rotateX(Math.PI / 2)
-    .rotateY(Math.PI / 2)
-    .scale(1, 1.72, 1);
-  const longhouse = merge([
-    part(box(10.2, 0.6, 6.0), C.stone, { y: 0.3 }),
-    part(box(9.4, 2.3, 5.0), C.hideDark, { y: 1.65 }),
-    part(longRoof, 0xffffff, { y: 2.4, tint: 1 }),
-    // Sống mái gỗ đậm và sườn kèo dọc mái
-    part(box(0.55, 0.45, 11.4), C.darkTimber, { y: 7.95 }),
-    ...[-3.8, -1.8, 1.8, 3.8].map((z) => part(box(6.4, 0.28, 0.28), C.darkTimber, { y: 5.2, z })),
-    // Cặp sừng nhỏ trên đỉnh mái phía mặt tiền
-    ...tusk(-0.6, 7.6, 4.6, 3.6, 0.28, -Math.PI / 2 + 0.35, 1.6),
-    ...tusk(0.6, 7.6, 4.6, 3.6, 0.28, Math.PI / 2 - 0.35, 1.6),
-    // Lỗ khói trên đỉnh mái
-    part(box(1.3, 0.85, 1.3), C.darkTimber, { y: 8.15, z: -0.6 }),
-    part(box(0.95, 0.25, 0.95), 0x201812, { y: 8.55, z: -0.6 }),
-    // Cửa lớn rực lửa mặt tiền
-    part(box(2.0, 2.1, 0.22), 0x2a1008, { y: 1.45, z: 2.55 }),
-    part(box(1.5, 1.65, 0.16), 0xff6a20, { y: 1.35, z: 2.66, glow: 1 }),
-    // Khung ngà cong lớn ôm hai bên cửa
-    ...tusk(-2.2, 0, 3.6, 5.8, 0.38, Math.PI / 2, 1.65),
-    ...tusk(2.2, 0, 3.6, 5.8, 0.38, -Math.PI / 2, 1.65),
-    // Băng cờ đỏ và chậu lửa cửa
-    ...[-3.4, 3.4].map((x) => part(box(0.95, 2.6, 0.12), C.red, { x, y: 2.4, z: 2.62 })),
-    ...[-1.9, 1.9].flatMap((x) => [
-      part(cyl(0.32, 0.22, 0.7, 5), 0x3a3430, { x, y: 0.65, z: 4.1 }),
-      part(cone(0.3, 0.7, 5), C.fire, { x, y: 1.25, z: 4.1, glow: 1 }),
+  // Đại sảnh nhà tròn/bầu dục kiểu lều vua (đúng anh-tren-cao.webp, thay khối hộp mái ngang cũ):
+  // - Nền đá thấp + tường gỗ tối có hàng cột xung quanh
+  // - Mái da cong vồng hình nón rủ 2 tầng có gân gỗ tỏa tia, chóp nhọn có cột/cờ đỏ
+  // - Cặp ngà cong khổng lồ ôm cửa lớn rực lửa, ngà nhỏ quanh mép mái và sừng trên đỉnh
+  const lhParts = [
+    // Nền đá tròn rộng
+    part(cyl(6.8, 7.2, 0.7, 14), C.stone, { y: 0.35 }),
+    // Tường thấp gỗ tối
+    part(cyl(5.8, 6.2, 2.5, 14), C.darkTimber, { y: 1.85 }),
+    // Mái da hình nón rủ tầng dưới (tint theo từng khu đại sảnh)
+    part(cyl(2.2, 8.2, 4.6, 14), 0xffffff, { y: 4.8, tint: 1 }),
+    // Diềm mái nâu tối và 10 gân kèo gỗ chạy dọc sườn mái
+    part(cyl(8.25, 8.45, 0.42, 14), C.darkTimber, { y: 2.7 }),
+    // Tầng mái nón thứ 2 dốc cao ở chóp
+    part(cyl(0.55, 4.4, 3.8, 12), 0xffffff, { y: 8.2, tint: 1 }),
+    // Chóp nhọn có cột gỗ và cờ đuôi nheo đỏ
+    part(cyl(0.14, 0.18, 3.6, 6), C.darkTimber, { y: 11.4 }),
+    part(box(2.4, 1.15, 0.12), C.red, { x: 1.25, y: 12.2 }),
+    // Lỗ khói nhỏ cạnh chóp
+    part(cyl(0.75, 0.95, 0.7, 8), C.darkTimber, { y: 9.8, z: -0.9 }),
+    // Cửa lớn mặt tiền rực lửa
+    part(box(2.8, 2.5, 0.45), 0x260f06, { y: 1.8, z: 6.0 }),
+    part(box(2.1, 2.0, 0.3), 0xff6218, { y: 1.65, z: 6.18, glow: 1 }),
+    // Khung ngà cong khổng lồ ôm hai bên cửa chính
+    ...tusk(-2.6, 0.2, 7.0, 8.4, 0.52, Math.PI / 2, 1.75),
+    ...tusk(2.6, 0.2, 7.0, 8.4, 0.52, -Math.PI / 2, 1.75),
+    // Cặp sừng nhỏ trên đỉnh mái mặt tiền
+    ...tusk(-1.1, 9.2, 1.4, 4.6, 0.36, -Math.PI / 2 + 0.35, 1.6),
+    ...tusk(1.1, 9.2, 1.4, 4.6, 0.36, Math.PI / 2 - 0.35, 1.6),
+    // Băng cờ đỏ và 2 chậu lửa trước cửa
+    ...[-3.8, 3.8].map((x) => part(box(1.1, 2.9, 0.14), C.red, { x, y: 2.5, z: 6.15 })),
+    ...[-2.4, 2.4].flatMap((x) => [
+      part(cyl(0.38, 0.26, 0.85, 6), 0x3a3430, { x, y: 0.75, z: 7.4 }),
+      part(cone(0.34, 0.8, 6), C.fire, { x, y: 1.5, z: 7.4, glow: 1 }),
     ]),
-  ]);
+  ];
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * TAU;
+    const rx = Math.sin(a), rz = Math.cos(a);
+    // Cột gỗ vòng ngoài
+    lhParts.push(part(cyl(0.22, 0.26, 2.8, 5), 0x2a1b12, { x: rx * 6.25, y: 1.9, z: rz * 6.25 }));
+    // Gân kèo da/gỗ tỏa tia dọc sườn mái nón
+    lhParts.push(part(box(0.26, 6.9, 0.28), C.darkTimber, {
+      x: rx * 5.1,
+      y: 4.9,
+      z: rz * 5.1,
+      rx: -rz * 0.88,
+      rz: rx * 0.88,
+    }));
+    // Ngà nhỏ nhô ra dọc mép mái
+    if (i % 2 === 0 && i !== 0) {
+      lhParts.push(...tusk(rx * 7.6, 2.4, rz * 7.6, 3.2, 0.22, a, 1.35));
+    }
+  }
+  const longhouse = merge(lhParts);
 
   return { arena, longhouse };
 }
@@ -137,12 +160,12 @@ export function place(ctx) {
   // Đại sảnh phóng to (~1.9x ≈ 40% đường kính vòng), bên trong lấp kín bằng 10 lều/sạp phụ + cờ đỏ dọc vòng
   const hideRoofs = [0x8e4a2c, 0x9a6a44, 0x7c3a24, 0xa8743f, 0x823622, 0xb06e3a];
   const compounds = [
-    [-10, -115, 23, 1.9],  // bắc
-    [-75, -90, 23, 1.9],   // tây bắc-giữa
-    [70, -95, 23, 1.85],   // đông bắc
-    [-75, -25, 23, 1.85],  // tây
-    [70, -30, 23, 1.85],   // đông
-    [-40, 15, 19, 1.6],    // sảnh chợ lớn
+    [-10, -115, 23, 1.38], // bắc
+    [-75, -90, 23, 1.32],  // tây bắc-giữa
+    [70, -95, 23, 1.35],   // đông bắc
+    [-75, -25, 23, 1.30],  // tây
+    [70, -30, 23, 1.32],   // đông
+    [-40, 15, 19, 1.15],   // sảnh chợ lớn
   ];
   compounds.forEach(([x, z, rr, sc], idx) => {
     ctx.reserve(x, z, 11.5, 'longhouse');

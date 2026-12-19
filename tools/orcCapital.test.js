@@ -70,9 +70,8 @@ test('kinh đô Orc 石州: đủ các khu theo quy hoạch vòng 1, đúng phí
   assert.ok(one('granary').every(([x, z]) => x > 50 && x < 95 && z > 85), 'kho tròn ở bờ đông cầu gỗ');
   // Chợ lều dày đặc có trật tự theo đường vòng và ô phố
   assert.ok(one('stall').length + one('tent').length >= 160, 'chợ lều dày đặc (160+)');
-  // Núi lửa đẩy ra xa đông bắc (cách tâm >= 450)
-  const [[vx, vz]] = one('volcano');
-  assert.ok(Math.hypot(vx, vz) >= 450 && vx > 200 && vz < -300, `núi lửa phải xa đông bắc: ${vx}, ${vz}`);
+  // Anh đã bỏ núi lửa khỏi phông nền
+  assert.equal(plan.statics.filter((s) => s.type === 'volcano').length, 0, 'không còn núi lửa');
   // Đại doanh có cổng ngà ở góc đông nam (-110, -52)
   assert.ok(one('tuskGate').every(([x, z]) => x < -95 && z < -40), 'cổng ngà đại doanh ở góc đông nam');
   assert.equal(one('standingStone').length, 12, '12 cột đá dựng');
@@ -80,7 +79,7 @@ test('kinh đô Orc 石州: đủ các khu theo quy hoạch vòng 1, đúng phí
   assert.ok(one('mine').length >= 4, 'ít nhất 4 cửa hầm mỏ');
   assert.ok(one('granary').length >= 5, 'ít nhất 5 kho tròn');
   assert.ok(one('waterfall').length >= 4, 'ít nhất 4 thác nước');
-  for (const type of ['barracks', 'waterTank', 'rhino', 'volcano', 'rail', 'archSpan', 'field', 'mammoth', 'waterfall', 'banner', 'smithy', 'wheelFrame']) one(type);
+  for (const type of ['barracks', 'waterTank', 'rhino', 'rail', 'archSpan', 'field', 'mammoth', 'waterfall', 'banner', 'smithy', 'wheelFrame']) one(type);
 });
 
 test('địa hình Orc: vách bắc, gò đông bắc, gò đông, sườn mỏ tây nam và nhánh sông có mask', (t) => {

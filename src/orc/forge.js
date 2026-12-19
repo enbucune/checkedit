@@ -34,26 +34,27 @@ export function models() {
     part(cyl(0.32, 0.28, 0.7, 6), C.timber, { x: 2.3, y: 0.35, z: 1.6 }),
   ]);
 
-  // 2. Lán rèn: cột gỗ, mái nghiêng, lò lửa, đe, giá vũ khí, thùng, thợ rèn Orc lớn
+  // 2. Lán rèn mái tôn nâu đỏ rộng kiểu xưởng công nghiệp, lửa đỏ bên trong, đe, giá vũ khí, thợ rèn Orc
   const smithy = merge([
-    part(box(6.0, 0.3, 4.6), C.rock, { y: 0.15 }),
-    ...[-1, 1].flatMap((x) => [-1, 1].map((z) => part(cyl(0.14, 0.16, 3.2, 5), C.timber, { x: x * 2.5, y: 1.6, z: z * 1.8 }))),
-    part(box(6.0, 0.28, 4.6), 0x6b4a32, { y: 3.3, rx: 0.12 }),
-    part(box(5.8, 0.18, 0.35), 0x3a322e, { y: 3.45, z: 2.1 }),
+    part(box(8.8, 0.35, 6.2), C.rock, { y: 0.18 }),
+    ...[-1, 1].flatMap((x) => [-1, 1].map((z) => part(cyl(0.16, 0.18, 3.6, 5), C.timber, { x: x * 3.8, y: 1.8, z: z * 2.5 }))),
+    part(box(9.2, 0.32, 6.6), 0x823c26, { y: 3.7, rx: 0.12 }),
+    part(box(8.8, 0.22, 0.4), 0x3a322e, { y: 3.88, z: 3.0 }),
     // Lò rèn rực lửa
-    part(box(1.9, 1.15, 1.4), 0x5d5650, { x: -1.2, y: 0.72 }),
-    part(box(1.3, 0.35, 0.95), 0xff6210, { x: -1.2, y: 1.32, glow: 1 }),
+    part(box(2.3, 1.25, 1.6), 0x5d5650, { x: -1.8, y: 0.78 }),
+    part(box(1.7, 0.42, 1.1), 0xff6210, { x: -1.8, y: 1.42, glow: 1 }),
     // Đe sắt
-    part(box(0.85, 0.65, 0.45), 0x2e2e32, { x: 0.9, y: 0.6, z: 0.3 }),
-    part(box(1.1, 0.25, 0.3), 0x484b52, { x: 0.9, y: 0.95, z: 0.3 }),
+    part(box(0.95, 0.7, 0.5), 0x2e2e32, { x: 1.1, y: 0.62, z: 0.4 }),
+    part(box(1.2, 0.28, 0.35), 0x484b52, { x: 1.1, y: 1.0, z: 0.4 }),
     // Giá vũ khí (kiếm, rìu)
-    part(box(1.8, 0.9, 0.75), C.timber, { x: 1.7, y: 0.6, z: -1.35 }),
-    part(box(0.12, 1.6, 0.08), 0xb8bcc2, { x: 1.2, y: 1.5, z: -1.35 }),
-    part(box(0.12, 1.8, 0.08), 0xb8bcc2, { x: 1.7, y: 1.6, z: -1.35 }),
-    part(box(0.38, 0.32, 0.08), 0x9aa0a6, { x: 2.2, y: 1.9, z: -1.35 }),
-    part(cyl(0.05, 0.05, 1.5, 4), C.darkTimber, { x: 2.2, y: 1.25, z: -1.35 }),
+    part(box(2.2, 1.0, 0.85), C.timber, { x: 2.3, y: 0.65, z: -1.65 }),
+    part(box(0.14, 1.8, 0.08), 0xb8bcc2, { x: 1.7, y: 1.65, z: -1.65 }),
+    part(box(0.14, 2.0, 0.08), 0xb8bcc2, { x: 2.3, y: 1.75, z: -1.65 }),
+    part(box(0.42, 0.34, 0.08), 0x9aa0a6, { x: 2.9, y: 2.05, z: -1.65 }),
+    part(cyl(0.05, 0.05, 1.6, 4), C.darkTimber, { x: 2.9, y: 1.35, z: -1.65 }),
     // Thợ rèn Orc đứng cạnh đe
-    ...worker(0.1, 0.25, 1.15, 0x4a6830, 0x523422),
+    ...worker(0.2, 0.28, 1.4, 0x4a6830, 0x523422),
+    ...worker(-3.0, 0.28, 1.6, 0x547438, 0x3e2a1a),
   ]);
 
   const oreHeap = merge([
@@ -142,24 +143,25 @@ export function models() {
 export function place(ctx) {
   const { cx, cz, smokes, zones, rnd, extras } = ctx;
 
-  // 6 lò luyện hình nón cụt bốc khói đen dày cuồn cuộn lấp kín góc tây nam (x -150…-70, z +85…+136)
-  for (const [x, z] of [[-136, 98], [-114, 112], [-92, 102], [-124, 128], [-80, 128], [-74, 92]]) {
-    const p = ctx.spot(x, z, 3.4, 8) ?? [x, z];
-    ctx.reserve(p[0], p[1], 3.8, 'forge');
-    const y = ctx.foot(p[0], p[1], 2.5) - 0.1;
-    ctx.put('furnace', p[0], p[1], ctx.face(p[0], p[1], 0, 100), 1.15, 0xffffff, y);
-    smokes.push({ x: cx + p[0], z: cz + p[1], y: y + 11.8, c: 0x222020, thick: true });
+  // 6 lò luyện hình nón đá lớn (1.35x) đứng sát nhau miệng đỏ rực, khói đen dày
+  for (const [x, z] of [[-136, 98], [-116, 108], [-98, 100], [-126, 124], [-86, 124], [-76, 92]]) {
+    const p = ctx.spot(x, z, 3.8, 8) ?? [x, z];
+    ctx.reserve(p[0], p[1], 4.2, 'forge');
+    const y = ctx.foot(p[0], p[1], 2.8) - 0.1;
+    ctx.put('furnace', p[0], p[1], ctx.face(p[0], p[1], 0, 100), 1.35, 0xffffff, y);
+    smokes.push({ x: cx + p[0], z: cz + p[1], y: y + 13.8, c: 0x222020, thick: true });
   }
 
-  // 12 lán rèn dày đặc mái nâu đỏ liền nhau sát chợ tới mép nam kèm đống quặng
+  // 14 lán rèn mái nâu đỏ nối liền sát nhau lấp kín góc tây nam kèm đống quặng đen
   for (const [x, z] of [
-    [-120, 92], [-98, 90], [-82, 118], [-106, 130], [-72, 104], [-132, 116],
-    [-144, 108], [-94, 126], [-64, 118], [-44, 92], [-36, 116], [-20, 104],
+    [-124, 88], [-104, 86], [-84, 114], [-108, 128], [-70, 106], [-134, 114],
+    [-146, 106], [-96, 126], [-64, 122], [-46, 92], [-36, 114], [-20, 104],
+    [-58, 86], [-32, 92],
   ]) {
     const p = ctx.spot(x, z, 3.2, 8) ?? [x, z];
     ctx.reserve(p[0], p[1], 3.4, 'forge');
-    ctx.put('smithy', p[0], p[1], ctx.face(p[0], p[1], 0, 100), 1.15);
-    ctx.put('oreHeap', p[0] + 3.4, p[1] - 1.6, rnd() * TAU, 1.15);
+    ctx.put('smithy', p[0], p[1], ctx.face(p[0], p[1], 0, 100), 1.18);
+    ctx.put('oreHeap', p[0] + 4.2, p[1] - 1.8, rnd() * TAU, 1.3);
   }
 
   // 4 cửa hầm mỏ cắm sát vào mặt vách các bậc đá xám tây (x ≈ -150 / -170)
