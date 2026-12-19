@@ -86,3 +86,33 @@ vách đá ở khoảng z ≈ -110. Kích thước gợi ý, chỉnh theo địa
 
 Mỗi vòng: dựng khu, thêm kiểm thử vị trí vào `tools/orcCapital.test.js`, `node --test tools/*.test.js` phải xanh,
 xem trong trình duyệt từ góc giống ảnh rồi mới sang vòng sau.
+
+## Quy tắc dựng thế giới (bắt buộc cho mọi vòng)
+
+### Tỉ lệ — 1 đơn vị ≈ 1 m, người là thước đo
+| Vật | Kích thước chuẩn | Ghi chú |
+|---|---|---|
+| Người / orc | cao 1,8–2,2 | lính, thợ, khán giả cùng cỡ |
+| Voi ma mút | cao 3,6–4,2, dài 6–7 | ≈ 2× người; voi chở hàng cao hơn nhờ bành |
+| Tê giác lông | cao 1,8–2,2 | |
+| Cây thông quanh thành và cao nguyên | cao 12–20 | **cao gấp 3–5 lần voi**; cây lá rộng 8–14 |
+| Lều nhỏ / sạp chợ | cao 3–5, rộng 3–5 | cửa cao ≥ 2,2 cho người chui vào |
+| Nhà gỗ thường | cao 5–8 | |
+| Đại sảnh lều vua | đường kính 22–32, cao 16–24 | khu tròn bao quanh đường kính 55–70 |
+| Đấu trường | **ngoài 80–90 × 64–72, tường cao 14–18** | sân cát ~45 × 32, khán đài ≥ 10 bậc, hàng trăm khán giả; là công trình lớn nhất trong lõi thành |
+| Lò luyện | cao 9–12 | |
+| Cổng ngà, ngà quanh đấu trường | cao 14–20 | ngà cao vượt tường |
+| Pháo đài chúa | cao 40–60 | lớn nhất cả thành |
+| Vách đá bắc | cao 25–40 | thác rộng 4–8 |
+
+Quan hệ phải giữ: người < voi < lều chợ ≈ nhà < cây thông < đại sảnh < đấu trường < pháo đài. Không vật nào được phóng to "cho dễ thấy" làm lệch quan hệ này.
+
+### Logic bố trí
+1. Mỗi công trình có lý do đứng ở đó: gần nguồn nước (lò rèn, suối nóng, bánh xe nước), gần đường (chợ, kho), nơi cao (pháo đài, vòng đá, tháp canh).
+2. Mọi công trình nối với mạng đường; cửa quay ra đường gần nhất. Không đường cụt trừ cổng, cửa hầm, bến.
+3. Không vật nào lơ lửng, chìm, đè lên đường, cắm xuống sông, chồng lên nhau.
+4. Mật độ giảm dần từ lõi ra ngoài: lõi (đấu trường, đại sảnh) → chợ, xưởng → kho, ruộng → đồng cỏ → cao nguyên hoang.
+5. Luồng hàng hợp lý: mỏ → lò → lán rèn → chợ; ruộng → kho tròn → chợ; đoàn voi chở hàng đi đại lộ từ cầu vào chợ.
+6. Màu và vật liệu theo ảnh: gỗ nâu tối, da thú nâu cam, vải đỏ thẫm, ngà kem, đá xám đen; không dùng vật liệu tự phát sáng sai chỗ.
+7. Mesh mới phải có thuộc tính màu (dùng `part()`); không MeshLambertMaterial (cảnh ra đen); không tấm phủ nền (nền tô qua mask0.a).
+8. Mỗi quy tắc tỉ lệ có test trong `tools/orcCapital.test.js` đo bounding box mẫu × scale.
