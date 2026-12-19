@@ -256,7 +256,8 @@ export function buildTowns({ add, sites, streets, chimneys, flags, styles, dry }
             if (start === null) start = l * step;
           } else if (start !== null) {
             const end = l * step;
-            if (end - start > 2) {
+            // kinh đô Orc không có dân người đi phố (trước đây họ lạc vào đấu trường)
+            if (end - start > 2 && !orc) {
               const mid = (start + end) * 0.5;
               streets.push({
                 site: i,

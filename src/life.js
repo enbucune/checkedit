@@ -4,6 +4,10 @@ import * as THREE from 'three';
 import { world, heightAt, masksAt, regionAt, srcToWorld, mulberry } from './world.js';
 import { part, merge, instancedMaterial } from './models.js';
 import { clearings } from './settlements.js';
+import { critterAvoid } from './critters.js';
+
+// vùng cấm người đi đường, bướm (vd. sân đấu trường Orc)
+const avoided = (x, z) => critterAvoid.some((a) => Math.hypot(x - a.x, z - a.z) < a.r);
 
 const box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 const ball = (r, sx = 1, sy = 1, sz = 1, detail = 1) => new THREE.IcosahedronGeometry(r, detail).scale(sx, sy, sz);
@@ -269,6 +273,7 @@ export class Life {
       const u = (s - road.acc[lo]) / Math.max(1e-3, road.acc[hi] - road.acc[lo]);
       let x = a[0] + (b[0] - a[0]) * u, z = a[1] + (b[1] - a[1]) * u;
       if (Math.abs(x - cam.x) > 220 || Math.abs(z - cam.z) > 220) continue;
+      if (avoided(x, z)) continue;
       const dx = (b[0] - a[0]) * t.dir, dz = (b[1] - a[1]) * t.dir;
       const len = Math.hypot(dx, dz) || 1;
       x += (-dz / len) * 0.35; // đi bên phải đường
@@ -408,7 +413,7 @@ export class Life {
           f.z = cam.z + Math.sin(a) * d;
           const m = masksAt(f.x, f.z);
           f.set = true;
-          f.ok = m.desert < 0.5 && m.cold < 0.5 && heightAt(f.x, f.z) > 0.4;
+          f.ok = m.desert < 0.5 && m.cold < 0.5 && heightAt(f.x, f.z) > 0.4 && !avoided(f.x, f.z);
           f.y = heightAt(f.x, f.z);
         }
         if (!f.ok) continue;
