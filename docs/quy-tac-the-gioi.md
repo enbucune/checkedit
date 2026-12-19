@@ -131,6 +131,8 @@ Không dựng đại: vật nào đặt vào thế giới cũng phải lấy c�
 8. **Tộc đúng phong cách**: mỗi tộc một vật liệu, màu, kiểu nhà riêng (xem docs của từng vùng như `docs/thanh-pho-orc.md`).
 
 ## 5. Luật kỹ thuật
+- **Mỗi vương quốc mới** phải: (1) đăng ký tên → tộc trong `KINGDOMS` (`src/worldScale.js`); (2) lấy mọi cỡ qua `toUnits(m, tộc)`, không gõ số scale tay;
+  (3) có `tools/<tên>.test.js` gọi `auditScale()` trên chiều cao thế giới của mọi mẫu × scale. Test chung `tools/worldScale.test.js` báo đỏ nếu thiếu.
 - Mẫu mới dùng `part()` để có thuộc tính màu; không MeshLambertMaterial (cảnh ra đen); không tấm phủ nền, nền tô qua mask.
 - Mỗi loại vật mới phải có khoá trong `worldScale.js` và test đo bounding box × scale nằm trong khoảng (`fits()`).
 - Chữ trên bảng, tên nơi trong thế giới viết tiếng Nhật; giao diện tiếng Việt.

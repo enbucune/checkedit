@@ -143,3 +143,23 @@ export const RULES = {
   floatMax: 0.15, // chân vật được hở khỏi đất tối đa
   treeSpacing: (h) => h * 0.45, // cây cao h cần cách cây khác ≥ 0,45h
 };
+
+/**
+ * Soát tỉ lệ một vương quốc: items = [{ kind, height, race? }] với height là chiều cao THẾ GIỚI (đơn vị).
+ * Trả danh sách lỗi (rỗng = đạt). Mọi vương quốc mới phải đi qua hàm này trong test của nó.
+ * Luật cứng ngoài bảng: người ≈ 1/3 cây; mọi sinh vật của tộc không cao quá cây trừ khi bảng cho phép (giant, mammoth...).
+ */
+export function auditScale(items, tol = 0.12) {
+  const errors = [];
+  for (const { kind, height, race = 'human', name = kind } of items) {
+    const r = SPECIES[kind] ?? STRUCTURES[kind];
+    if (!r) { errors.push(`${name}: "${kind}" chưa có trong bảng worldScale`); continue; }
+    const k = UNITS_PER_M * (RACE_SCALE[race] ?? 1);
+    const lo = r[0] * k * (1 - tol), hi = r[1] * k * (1 + tol);
+    if (height < lo || height > hi) errors.push(`${name}: cao ${height.toFixed(2)} ngoài khoảng ${lo.toFixed(2)}–${hi.toFixed(2)} (${kind}, tộc ${race})`);
+  }
+  return errors;
+}
+
+// Mỗi vương quốc / kinh đô đăng ký ở đây: tên → tộc. Test tools/worldScale.test.js đòi mỗi mục có test auditScale riêng.
+export const KINGDOMS = { orcCapital: 'orc' };
