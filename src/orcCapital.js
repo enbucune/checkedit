@@ -477,6 +477,73 @@ export function createOrcCapital(realm, _ctx = {}) {
     return { d, mesh };
   });
 
+  // Thác nước động cuộn UV bám đúng sườn vách đá bắc (thay tấm chữ nhật trắng cứng)
+  const wfUniforms = { uTime: { value: 0 } };
+  const wfMat = new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    uniforms: wfUniforms,
+    vertexShader: `
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: `
+      uniform float uTime;
+      varying vec2 vUv;
+      void main() {
+        // Vân dòng nước chảy thẳng xuống theo thời gian
+        float s1 = sin(vUv.x * 26.0 + sin(vUv.y * 8.0 + uTime * 3.0) * 0.8);
+        float s2 = sin(vUv.x * 48.0 - sin(vUv.y * 12.0 + uTime * 4.5) * 0.6);
+        float streak = smoothstep(-0.2, 0.9, s1 * 0.6 + s2 * 0.4 + sin(vUv.y * 18.0 + uTime * 6.0) * 0.35);
+        // Nhạt dần ở hai mép bên và loe bọt trắng phía chân thác
+        float edge = smoothstep(0.0, 0.22, vUv.x) * smoothstep(1.0, 0.78, vUv.x);
+        float bottom = smoothstep(0.0, 0.22, vUv.y);
+        float foam = mix(0.65, 1.0, streak) * mix(1.0, 0.72, vUv.y);
+        vec3 col = mix(vec3(0.45, 0.78, 0.90), vec3(0.95, 0.98, 1.0), foam * (1.0 - vUv.y * 0.25));
+        float alpha = edge * mix(0.55, 0.88, streak) * mix(0.35, 1.0, bottom);
+        if (alpha < 0.02) discard;
+        gl_FragColor = vec4(col, alpha);
+      }
+    `,
+  });
+  const wfParts = [];
+  const [wfCx, wfCz] = plan.center;
+  for (const [wx, toe] of plan.zones.waterfall ?? []) {
+    const segs = 12;
+    const verts = [];
+    const uvs = [];
+    const indices = [];
+    const zTop = toe - 11.5;
+    const zBot = toe + 2.4;
+    for (let i = 0; i <= segs; i++) {
+      const t = i / segs; // 0 = chân, 1 = đỉnh
+      const z = zBot + (zTop - zBot) * t;
+      const y = heightAt(wfCx + wx, wfCz + z) + 0.55;
+      const halfW = 1.6 + (1 - t) * 1.4; // loe dần xuống chân thác
+      verts.push(wfCx + wx - halfW, y, wfCz + z, wfCx + wx + halfW, y, wfCz + z);
+      uvs.push(0, t, 1, t);
+      if (i > 0) {
+        const k = i * 2;
+        indices.push(k - 2, k, k - 1, k - 1, k, k + 1);
+      }
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+    g.setIndex(indices);
+    g.computeVertexNormals();
+    wfParts.push(g);
+  }
+  if (wfParts.length) {
+    const wfMesh = new THREE.Mesh(merge(wfParts), wfMat);
+    wfMesh.name = 'orcWaterfalls';
+    group.add(wfMesh);
+  }
+
   let animated = false;
   function update(camera, time = 0) {
     const [cx, cz] = plan.center;
@@ -486,6 +553,7 @@ export function createOrcCapital(realm, _ctx = {}) {
     const near = dist < ANIM_DIST + 200;
     if (!near && animated) return;
     animated = true;
+    wfUniforms.uTime.value = time;
 
     sources.forEach((s, i) => {
       const dark = s.c === 0x2c2a2a || s.thick === true;

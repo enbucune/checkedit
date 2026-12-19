@@ -8,20 +8,23 @@ import { part, merge } from '../models.js';
 import { box, cyl, cone, ball, C, TAU, yawOf, alongPath } from './common.js';
 
 export function models() {
-  // Lều da chóp tròn có mái hiên trước chống gậy gỗ, cột đỉnh ló ra có cờ đỏ, thùng/bao và đèn cửa
+  // Lều da hai dốc mái có hiên trước chống cọc gỗ, sống mái nhọn, vạt cửa tối, đèn lồng và thùng/bao
   const tent = merge([
-    part(cone(1.9, 3.1, 8), 0xffffff, { y: 1.55, tint: 1 }),
-    part(cyl(1.48, 1.96, 0.6, 8), C.hideDark, { y: 0.3 }),
-    part(cyl(0.06, 0.07, 1.5, 4), C.darkTimber, { y: 3.45 }),
-    part(box(0.7, 0.32, 0.06), C.red, { x: 0.38, y: 3.9 }),
+    part(box(2.5, 1.3, 2.2), C.hideDark, { y: 0.65 }),
+    // Mái hai dốc nghiêng (thay chóp nón lặp lại)
+    part(box(1.9, 0.16, 2.75), 0xffffff, { x: -0.78, y: 1.72, rz: 0.56, tint: 1 }),
+    part(box(1.9, 0.16, 2.75), 0xffffff, { x: 0.78, y: 1.72, rz: -0.56, tint: 1 }),
+    part(box(0.2, 0.2, 2.9), C.darkTimber, { y: 2.28 }), // sống mái gỗ
+    part(cyl(0.06, 0.06, 0.9, 4), C.darkTimber, { y: 2.7, z: 1.3 }),
+    part(box(0.65, 0.3, 0.06), C.red, { x: 0.35, y: 2.95, z: 1.3 }),
     // Mái hiên cửa trước chống bằng 2 cọc gỗ
-    part(box(1.5, 0.09, 1.1), 0xd8c090, { y: 1.35, z: 1.8, rx: 0.25 }),
-    part(cyl(0.05, 0.05, 1.3, 4), C.timber, { x: -0.68, y: 0.65, z: 2.2 }),
-    part(cyl(0.05, 0.05, 1.3, 4), C.timber, { x: 0.68, y: 0.65, z: 2.2 }),
-    part(box(0.8, 1.05, 0.14), 0x24140a, { y: 0.52, z: 1.38 }),
-    part(ball(0.15, 1, 1.2, 1), 0xff822c, { x: 0.62, y: 1.15, z: 1.9, glow: 1 }),
-    part(box(0.55, 0.48, 0.55), C.timber, { x: 1.25, y: 0.24, z: 1.15 }),
-    part(ball(0.34, 0.9, 0.72, 0.9), 0xc8a468, { x: -1.18, y: 0.24, z: 1.08 }),
+    part(box(1.7, 0.09, 1.15), 0xd8c090, { y: 1.35, z: 1.75, rx: 0.22 }),
+    part(cyl(0.05, 0.05, 1.3, 4), C.timber, { x: -0.72, y: 0.65, z: 2.15 }),
+    part(cyl(0.05, 0.05, 1.3, 4), C.timber, { x: 0.72, y: 0.65, z: 2.15 }),
+    part(box(0.9, 1.1, 0.14), 0x24140a, { y: 0.55, z: 1.12 }),
+    part(ball(0.15, 1, 1.2, 1), 0xff822c, { x: 0.65, y: 1.12, z: 1.85, glow: 1 }),
+    part(box(0.55, 0.48, 0.55), C.timber, { x: 1.3, y: 0.24, z: 0.95 }),
+    part(ball(0.34, 0.9, 0.72, 0.9), 0xc8a468, { x: -1.25, y: 0.24, z: 0.9 }),
   ]);
 
   // Sạp chợ mái vải sọc đỏ/kem căng trên 4 cột, bày thùng, giỏ, chum, vải cuộn, thịt treo và đèn lồng
@@ -131,7 +134,7 @@ export function place(ctx) {
       const px = a[0] + ux * t, pz = a[1] + uz * t;
       for (const s of [-1, 1]) {
         const x = px + nx * off * s, z = pz + nz * off * s;
-        const isStall = rnd() < 0.35;
+        const isStall = rnd() < 0.62;
         tryPlace(
           isStall ? 'stall' : 'tent',
           x,
@@ -154,7 +157,7 @@ export function place(ctx) {
       if (x + z * 0.8 < -118) continue; // cắt góc tây nam sát đường nối đại doanh
       if (Math.hypot(x - plaza.center[0], z - plaza.center[1]) < plaza.radius + 3.2) continue;
       const r = 1.5;
-      const isStall = rnd() < 0.38;
+      const isStall = rnd() < 0.65;
       let best = 1e9, tx = 0, tz = 0;
       for (const e of edges) {
         if (e.kind === 'bridge') continue;

@@ -59,11 +59,12 @@ export function models() {
       );
     }
 
-    // Cột gỗ chịu lực & xà ngang tầng 2 mặt ngoài
+    // Cột gỗ chịu lực 2 tầng, vòm ngang mặt ngoài & gờ mái
     if (i % 2 === 0) {
       arenaParts.push(
-        part(box(0.55, 5.4, 0.7), 0x2a1c12, { x: sinA * 12.2, y: 2.7, z: cosA * 9.9, ry: -ry }),
-        part(box(2.8, 0.4, 0.55), C.timber, { x: sinA * 12.1, y: 4.5, z: cosA * 9.8, ry: -ry }),
+        part(box(0.65, 5.8, 0.8), 0x261810, { x: sinA * 12.2, y: 2.9, z: cosA * 9.9, ry: -ry }),
+        part(box(2.9, 0.48, 0.62), C.timber, { x: sinA * 12.1, y: 4.8, z: cosA * 9.8, ry: -ry }),
+        part(box(2.9, 0.42, 0.6), 0x423022, { x: sinA * 12.1, y: 2.6, z: cosA * 9.8, ry: -ry }),
       );
     }
 

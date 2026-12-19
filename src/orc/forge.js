@@ -192,9 +192,9 @@ export function place(ctx) {
   const pierX = riverX - rh;
   const railPath = [
     [mines[0][0] + 4, mines[0][1]],
-    [-132, 92],
-    [-108, rz],
-    [-46, rz],
+    [-136, 98],
+    [-112, 118],
+    [-76, 140],
     [pierX, rz],
   ];
   const railPts = [];
@@ -203,7 +203,7 @@ export function place(ctx) {
     const [ax, az] = railPath[q - 1], [bx2, bz2] = railPath[q];
     const len = Math.hypot(bx2 - ax, bz2 - az);
     const yaw = yawOf(bx2 - ax, bz2 - az);
-    const bridge = q === 4; // cầu cạn đá nhiều vòm kéo dài từ x=-12 tới bến quặng bên bờ sông
+    const bridge = q === 4; // cầu cạn đá nhiều vòm kéo dài từ x=-76 tới bến quặng bên bờ sông
     if (bridge && bridgeY === null) bridgeY = Math.max(ctx.H(ax, az), ctx.H(bx2, bz2)) + 1.8;
     const step = bridge ? 6 : 2;
     for (let t = step / 2; t < len; t += step) {

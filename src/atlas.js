@@ -406,10 +406,14 @@ export function sculptCities(meta, heights, mask0, mask1, W, H, sizeX, sizeZ) {
 }
 
 // Kinh đô Orc 石州 theo ảnh chụp từ trên cao (anh-tren-cao.webp, -z bắc, +x đông):
-// vách đá bắc (z ≈ -150), sông chảy giữa cụm sảnh đông bắc và pháo đài đông bắc,
+// vách đá bắc (z ≈ -150) khúc khuỷu lởm chởm nhiều tầng đá, sông chảy giữa cụm sảnh đông bắc và pháo đài đông bắc,
 // mỏm đá đông cho vòng đá dựng, sườn mỏ đá xám bậc thang phía tây nam.
-export const ORC_CLIFF = { toe: -150, top: -162, rise: 22 };
-export const orcCliffZ = (x) => ORC_CLIFF.toe - 5 * Math.sin(x / 33) - 2.5 * Math.sin(x / 13 + 1.7);
+export const ORC_CLIFF = { toe: -150, top: -166, rise: 22 };
+export const orcCliffZ = (x) =>
+  ORC_CLIFF.toe -
+  5.5 * Math.sin(x / 33) -
+  3.2 * Math.sin(x / 13 + 1.7) -
+  1.8 * Math.cos(x / 6.5 + 0.6);
 export const ORC_RIVER = [
   [75, -150],
   [105, -60],
@@ -451,11 +455,15 @@ function sculptOrcCapital(heights, mask0, mask1, W, H, cx, cz, sizeX, sizeZ, bas
       }
 
       let target = -1;
-      // 2. Vách bắc: chân vách ở orcCliffZ (z ≈ -150), dựng gần như thẳng đứng ~22 đơn vị
+      // 2. Vách bắc: chân vách ở orcCliffZ (z ≈ -150), khúc khuỷu nhiều tầng đá lởm chởm
       const toe = orcCliffZ(x);
-      const cliff = ss(toe, toe - 6, z) * ss(265, 215, Math.abs(x));
+      const cliffRaw = ss(toe, toe - 9, z) * ss(265, 215, Math.abs(x));
+      const cliff = cliffRaw;
       if (cliff > 0) {
-        target = base + ORC_CLIFF.rise * cliff + 1.1 * Math.sin(x * 0.65) * cliff * (1 - cliff) * 4;
+        // Bậc tầng đá ngang theo độ cao + nhiễu gờ đá nhô ra dọc sườn vách
+        const strataStep = Math.sin(cliff * Math.PI * 5.0) * 0.45 * cliff * (1 - cliff) * 4;
+        const cragNoise = (Math.sin(x * 0.42 + z * 0.19) * 1.4 + Math.cos(x * 0.93) * 0.9) * cliff * (1 - cliff) * 4;
+        target = base + ORC_CLIFF.rise * cliff + strataStep + cragNoise;
       }
 
       // 3. Gò đá đông bắc bên kia sông (x ≈ +155, z ≈ -112): cao ~26, đỉnh phẳng rộng ~64×52 cho pháo đài
