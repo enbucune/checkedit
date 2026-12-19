@@ -37,7 +37,7 @@ export function tunnelFloorY(lz) {
   return T.floorOut + (ARENA_PIT_Y + 0.03 - T.floorOut) * f;
 }
 // Vòng 37: 2 cửa ra khán đài (vomitorium) ở 180° ± 17,5°: khoét bậc 6–7, sàn = mặt bậc 5; cầu thang trong nối từ cửa bên hầm
-export const ARENA_VOM = { deg: 17.5, half: 2.5, cut: [5, 6], floorTier: 4 };
+export const ARENA_VOM = { deg: 17.5, half: 3.0, cut: [5, 6], floorTier: 4 };
 const inVomCut = (deg, t) => ARENA_VOM.cut.includes(t) && (angDiff(deg, 180 - ARENA_VOM.deg) < ARENA_VOM.half || angDiff(deg, 180 + ARENA_VOM.deg) < ARENA_VOM.half);
 const inTunnelCut = (deg, t) => (t < ARENA_TUNNEL.cutTiers && angDiff(deg, 180) < ARENA_TUNNEL.cutDeg) || inVomCut(deg, t);
 // bán kính bậc t (mép trong) theo trục x/z
@@ -473,8 +473,25 @@ export function models() {
         const [ax0, az0] = P(a0, r5x, r5z), [ax1, az1] = P(a1, r5x, r5z);
         const [bx0, bz0] = P(a0, r7x, r7z), [bx1, bz1] = P(a1, r7x, r7z);
         arenaParts.push(
-          ellipseQuad(ax0, az0, yF, bx0, bz0, yF, ax1, az1, yF, bx1, bz1, yF, 0x6b4a30),
+          ellipseQuad(ax0, az0, yF, bx0, bz0, yF, ax1, az1, yF, bx1, bz1, yF, 0x9c8264),
           part(box(Math.hypot(ax1 - ax0, az1 - az0) + 0.4, 0.4, 0.4), C.darkTimber, { x: (ax0 + ax1) / 2, y: tierTop(ARENA_VOM.cut[1]) - 0.2, z: (az0 + az1) / 2, ry: Math.atan2(-(az1 - az0), ax1 - ax0) }),
+        );
+        // Vòng 38: khung cửa ra nổi bật nhìn từ sân — 2 trụ đá có bát lửa trên đỉnh, đầu lâu giữa xà, đèn trong hốc
+        const yLin = tierTop(ARENA_VOM.cut[1]);
+        const ryM = Math.atan2(-(az1 - az0), ax1 - ax0);
+        for (const [px, pz] of [[ax0, az0], [ax1, az1]]) {
+          arenaParts.push(
+            part(box(0.7, yLin + 0.9 - yF, 0.7), 0x4b433f, { x: px, y: (yLin + 0.9 + yF) / 2, z: pz, ry: ryM }),
+            part(cyl(0.5, 0.32, 0.4, 8), 0x2b2b2e, { x: px, y: yLin + 1.1, z: pz }),
+            part(box(0.5, 0.6, 0.06), 0xff8a2a, { x: px, y: yLin + 1.55, z: pz, glow: 0.9 }),
+            part(box(0.5, 0.6, 0.06), 0xffd260, { x: px, y: yLin + 1.5, z: pz, ry: Math.PI / 2, glow: 0.9 }),
+          );
+        }
+        arenaParts.push(
+          part(box(0.9, 0.75, 0.5), 0xe0d4b8, { x: (ax0 + ax1) / 2, y: yLin + 0.3, z: (az0 + az1) / 2, ry: ryM }),
+          part(box(0.24, 0.24, 0.1), 0x1e1410, { x: (ax0 + ax1) / 2 - 0.2 * Math.cos(ryM), y: yLin + 0.38, z: (az0 + az1) / 2 + 0.2 * Math.sin(ryM), ry: ryM }),
+          part(box(0.24, 0.24, 0.1), 0x1e1410, { x: (ax0 + ax1) / 2 + 0.2 * Math.cos(ryM), y: yLin + 0.38, z: (az0 + az1) / 2 - 0.2 * Math.sin(ryM), ry: ryM }),
+          part(box(0.3, 0.3, 0.3), 0xffc060, { x: bx0 * 0.88 + bx1 * 0.12, y: yLin - 0.6, z: bz0 * 0.88 + bz1 * 0.12, glow: 0.9 }), // đèn góc hốc, không chắn lối
         );
       }
     }
