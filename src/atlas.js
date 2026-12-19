@@ -487,6 +487,18 @@ function sculptOrcCapital(heights, mask0, mask1, W, H, cx, cz, sizeX, sizeZ, bas
         }
       }
 
+      // 5b. Nền đất nện/lát trong thành (shader terrain tô theo mask0.a như nền phố): lõi cụm bông hoa, chợ tây, khu rèn tây nam
+      {
+        const core = ss(108, 96, Math.hypot(x + 2, z + 48));
+        const market = ss(-158, -146, x) * ss(28, 16, x) * ss(-14, -4, z) * ss(92, 80, z);
+        const forge = ss(-206, -192, x) * ss(34, 22, x) * ss(34, 46, z) * ss(156, 144, z);
+        const pave = Math.max(core, market, forge) * edge;
+        if (pave > 0.02 && !isMineSlope) {
+          mask0[m + 3] = Math.max(mask0[m + 3], Math.round(235 * pave));
+          mask0[m] = Math.round(mask0[m] * (1 - pave)); // không mọc rừng trong thành
+        }
+      }
+
       // 6. Nhánh sông duy nhất chảy giữa cụm sảnh đông bắc và pháo đài xuống mép nam
       let rd = 1e9;
       for (let q = 1; q < ORC_RIVER.length; q++) {

@@ -142,21 +142,24 @@ export function models() {
 export function place(ctx) {
   const { cx, cz, smokes, zones, rnd, extras } = ctx;
 
-  // 5 lò luyện hình nón cụt bốc khói đen dày cuồn cuộn lấp kín góc tây nam (x -150…-60, z +90…+140)
-  for (const [x, z] of [[-136, 98], [-114, 112], [-92, 102], [-124, 128], [-80, 128]]) {
+  // 6 lò luyện hình nón cụt bốc khói đen dày cuồn cuộn lấp kín góc tây nam (x -150…-70, z +85…+136)
+  for (const [x, z] of [[-136, 98], [-114, 112], [-92, 102], [-124, 128], [-80, 128], [-74, 92]]) {
     const p = ctx.spot(x, z, 3.4, 8) ?? [x, z];
     ctx.reserve(p[0], p[1], 3.8, 'forge');
     const y = ctx.foot(p[0], p[1], 2.5) - 0.1;
-    ctx.put('furnace', p[0], p[1], ctx.face(p[0], p[1], 0, 100), 1, 0xffffff, y);
-    smokes.push({ x: cx + p[0], z: cz + p[1], y: y + 10.6, c: 0x222020, thick: true });
+    ctx.put('furnace', p[0], p[1], ctx.face(p[0], p[1], 0, 100), 1.15, 0xffffff, y);
+    smokes.push({ x: cx + p[0], z: cz + p[1], y: y + 11.8, c: 0x222020, thick: true });
   }
 
-  // 8 lán rèn dày đặc có đe, giá vũ khí, thợ rèn và đống quặng
-  for (const [x, z] of [[-120, 92], [-98, 90], [-82, 118], [-106, 130], [-72, 104], [-132, 116], [-144, 108], [-94, 126]]) {
-    const p = ctx.spot(x, z, 3.4, 8) ?? [x, z];
-    ctx.reserve(p[0], p[1], 3.6, 'forge');
-    ctx.put('smithy', p[0], p[1], ctx.face(p[0], p[1], 0, 100));
-    ctx.put('oreHeap', p[0] + 3.4, p[1] - 1.6, rnd() * TAU);
+  // 12 lán rèn dày đặc mái nâu đỏ liền nhau sát chợ tới mép nam kèm đống quặng
+  for (const [x, z] of [
+    [-120, 92], [-98, 90], [-82, 118], [-106, 130], [-72, 104], [-132, 116],
+    [-144, 108], [-94, 126], [-64, 118], [-44, 92], [-36, 116], [-20, 104],
+  ]) {
+    const p = ctx.spot(x, z, 3.2, 8) ?? [x, z];
+    ctx.reserve(p[0], p[1], 3.4, 'forge');
+    ctx.put('smithy', p[0], p[1], ctx.face(p[0], p[1], 0, 100), 1.15);
+    ctx.put('oreHeap', p[0] + 3.4, p[1] - 1.6, rnd() * TAU, 1.15);
   }
 
   // 4 cửa hầm mỏ cắm sát vào mặt vách các bậc đá xám tây (x ≈ -150 / -170)

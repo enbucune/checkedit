@@ -132,12 +132,11 @@ export function place(ctx) {
     }
   }
 
-  // 4. Lấp gọn phần lõi khối chợ phía tây đại lộ (giữ trong đường vòng, hơi cong hữu cơ thay vì lưới cứng)
-  for (let gx = -124; gx <= 16; gx += 4.8) {
-    for (let gz = -4; gz <= 74; gz += 4.8) {
-      // Uốn nhẹ dãy ngõ như anh-tren-cao.webp và cắt gọn góc tây nam để không tràn ra ngoài đường vòng
-      const x = gx + Math.sin(gz * 0.085) * 3.0 + (rnd() - 0.5) * 0.9;
-      const z = gz + Math.cos(gx * 0.075) * 2.2 + (rnd() - 0.5) * 0.9;
+  // 4. Lấp gọn phần lõi khối chợ phía tây đại lộ (dày đặc, hơi cong hữu cơ thay vì lưới cứng ô cờ)
+  for (let gx = -124; gx <= 16; gx += 4.6) {
+    for (let gz = -4; gz <= 74; gz += 4.6) {
+      const x = gx + Math.sin(gz * 0.11) * 3.4 + (rnd() - 0.5) * 1.9;
+      const z = gz + Math.cos(gx * 0.095) * 2.8 + (rnd() - 0.5) * 1.9;
       if (x < -128 || x > 18 || z < -6 || z > 76) continue;
       if (x + z * 0.8 < -118) continue; // cắt góc tây nam sát đường nối đại doanh
       if (Math.hypot(x - plaza.center[0], z - plaza.center[1]) < plaza.radius + 3.2) continue;

@@ -337,6 +337,34 @@ function buildRoadMesh(plan) {
     geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
     return geo;
   };
+  // Nền đất/đá xám đen cho khu công nghiệp lò rèn tây nam (x -160…+22, z +74…+148)
+  const rectPad = (x0, x1, z0, z1, yOff, col) => {
+    const geo = new THREE.PlaneGeometry(x1 - x0, z1 - z0, 12, 8).rotateX(-Math.PI / 2);
+    const pos = geo.attributes.position;
+    const mx = (x0 + x1) * 0.5, mz = (z0 + z1) * 0.5;
+    for (let i = 0; i < pos.count; i++) {
+      const lx = pos.getX(i) + mx;
+      const lz = pos.getZ(i) + mz;
+      pos.setXYZ(i, cx + lx, heightAt(cx + lx, cz + lz) + yOff, cz + lz);
+    }
+    geo.computeVertexNormals();
+    const colors = new Float32Array(pos.count * 3);
+    const c = new THREE.Color(col);
+    for (let i = 0; i < pos.count; i++) {
+      colors[i * 3] = c.r;
+      colors[i * 3 + 1] = c.g;
+      colors[i * 3 + 2] = c.b;
+    }
+    geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+    return geo;
+  };
+
+  // Nền lát đất be ấm phủ toàn lõi cụm vòng tròn (giữa các vòng và dưới nam đấu trường)
+  // (bỏ: tấm nền phủ lưới thưa bị địa hình xuyên qua và ra màu đen — nền phải tô qua mask địa hình)
+  // Nền đá xám sẫm cho bãi chợ phía tây đại lộ
+  // Nền tro/đá xám không cỏ cho khu mỏ – luyện – rèn tây nam
+
+  // Quảng trường chợ trung tâm + nền sân lát đá nhạt bên trong 8 vòng tròn
   parts.push(disc(plaza.center[0], plaza.center[1], plaza.radius + 0.65, 0.14, 0x8e806f));
   parts.push(disc(plaza.center[0], plaza.center[1], plaza.radius, 0.23, 0xe8d8bc));
   for (const ring of plan.roadGraph.rings ?? []) {
