@@ -132,15 +132,14 @@ export function place(ctx) {
     }
   }
 
-  // 4. Lấp gọn phần lõi bên trong các ô phố chợ (lưới trật tự, KHÔNG bao giờ đè đường hay chồng nhau)
-  for (let gx = -92; gx <= 56; gx += 4.4) {
-    for (let gz = -42; gz <= 42; gz += 4.4) {
+  // 4. Lấp gọn phần lõi khối chợ phía tây đại lộ (x -142…+16, z -4…+76), KHÔNG đè đường hay chồng nhau
+  for (let gx = -142; gx <= 16; gx += 4.6) {
+    for (let gz = -4; gz <= 76; gz += 4.6) {
       const x = gx + (rnd() - 0.5) * 0.5;
       const z = gz + (rnd() - 0.5) * 0.5;
-      if (Math.hypot(x, z) < plaza.radius + 3.2) continue;
+      if (Math.hypot(x - plaza.center[0], z - plaza.center[1]) < plaza.radius + 3.2) continue;
       const r = 1.5;
-      const isStall = rnd() < 0.32;
-      // quay mặt về cạnh ngõ/đường gần nhất
+      const isStall = rnd() < 0.34;
       let best = 1e9, tx = 0, tz = 0;
       for (const e of edges) {
         if (e.kind === 'bridge') continue;
@@ -161,7 +160,7 @@ export function place(ctx) {
       );
     }
   }
-  ctx.zones.market = [[0, 0]];
+  ctx.zones.market = [[0, 12]];
 
   // 5. Cờ đỏ + đèn lồng dọc hai bên đường chính (không đứng lên mặt đường)
   for (let q = 1; q < main.length; q++) {

@@ -43,38 +43,38 @@ test('kinh đô Orc 石州: đủ các khu theo quy hoạch vòng 1, đúng phí
     assert.ok(list.length > 0, `thiếu ${type}`);
     return list;
   };
-  // Pháo đài chúa trên gò đá đông bắc (x ≈ +120, z ≈ -95)
+  // Pháo đài chúa trên gò đá đông bắc bên kia sông (x ≈ +155, z ≈ -112)
   const [[fx, fz]] = one('fortress');
-  assert.ok(fx > 95 && fx < 145 && fz < -75 && fz > -115, `pháo đài sai vị trí: ${fx}, ${fz}`);
-  // Đấu trường giữa phía bắc (x ≈ 0, z ≈ -75)
+  assert.ok(fx > 125 && fx < 190 && fz < -85 && fz > -140, `pháo đài sai vị trí: ${fx}, ${fz}`);
+  // Đấu trường trung tâm cụm bông hoa (x ≈ 0, z ≈ -40)
   const [[ax, az]] = one('arena');
-  assert.ok(Math.abs(ax) < 20 && az < -55 && az > -95, `đấu trường sai vị trí: ${ax}, ${az}`);
-  // 4 đại sảnh nhà dài quanh đấu trường
-  assert.ok(one('longhouse').length >= 4, 'ít nhất 4 nhà dài quanh đấu trường');
-  // Sảnh yến đỏ phía đông trung tâm (x ≈ +58, z ≈ -5)
+  assert.ok(Math.abs(ax) < 20 && az < -20 && az > -60, `đấu trường sai vị trí: ${ax}, ${az}`);
+  // 5 đại sảnh vòng bông hoa + 1 sảnh chợ lớn
+  assert.ok(one('longhouse').length >= 6, 'ít nhất 6 nhà dài (5 vòng + sảnh chợ)');
+  // Sảnh yến đỏ phía nam cụm vòng tròn (x ≈ +55, z ≈ +35)
   const [[fhx, fhz]] = one('feastHall');
-  assert.ok(fhx > 40 && Math.abs(fhz) < 25, `sảnh yến sai vị trí: ${fhx}, ${fhz}`);
-  // Vòng đá dựng trên gò đông (x ≈ +140, z ≈ -30)
-  assert.ok(one('standingStone').every(([x, z]) => x > 120 && z < -10), 'vòng đá dựng ở gò đông');
-  // Suối nóng bậc thang đông nam
-  assert.ok(one('pool').every(([x, z]) => x > 105 && z > 5), 'suối nóng ở đông nam');
+  assert.ok(fhx > 35 && fhz > 15 && fhz < 55, `sảnh yến sai vị trí: ${fhx}, ${fhz}`);
+  // Vòng đá dựng trên mỏm đá đông bên kia sông (x ≈ +150, z ≈ +15)
+  assert.ok(one('standingStone').every(([x, z]) => x > 130 && z > -5 && z < 35), 'vòng đá dựng ở mỏm đông');
+  // Suối nóng ngay dưới nam vòng đá (x +130…+190, z +40…+70)
+  assert.ok(one('pool').every(([x, z]) => x > 125 && z > 38 && z < 75), 'suối nóng ở nam vòng đá');
   // Khu mỏ – lò rèn tây nam
-  assert.ok(one('furnace').every(([x, z]) => x < -55 && z > 35), 'lò luyện ở tây nam');
-  // Bể nước xanh lục đặt ở khu mỏ – luyện (tây nam), không nằm giữa chợ
-  assert.ok(one('waterTank').every(([x, z]) => x < -80 && z > 25), 'bể nước xanh lục phải ở khu mỏ tây nam');
-  // Cửa mỏ ở sát mặt vách bậc đá xám tây nam (x ≈ -112 / -132)
-  assert.ok(one('mine').every(([x]) => x < -108), 'cửa mỏ ở sườn tây nam');
-  // Cầu gỗ có mái qua sông ở z ≈ +55 và cầu nhỏ ở z ≈ +12
-  assert.ok(one('coveredSpan').every(([x, z]) => x > 35 && x < 95 && (Math.abs(z - 55) < 5 || Math.abs(z - 12) < 5)), 'cầu gỗ có mái sai vị trí');
-  // Kho tròn bên kia sông (đông nam)
-  assert.ok(one('granary').every(([x, z]) => x > 75 && z > 45), 'kho tròn ở đông nam');
-  // Chợ lều dày đặc có trật tự theo ô phố quanh quảng trường
+  assert.ok(one('furnace').every(([x, z]) => x < -70 && z > 85), 'lò luyện ở tây nam');
+  // Bể nước xanh lục giữa chợ và khu rèn (x ≈ -90, z ≈ +55)
+  assert.ok(one('waterTank').every(([x, z]) => x < -70 && z > 40 && z < 75), 'bể nước xanh lục phải giữa chợ và khu rèn');
+  // Cửa mỏ ở sát mặt vách bậc đá xám tây (x ≈ -150 / -170)
+  assert.ok(one('mine').every(([x]) => x < -140), 'cửa mỏ ở sườn tây');
+  // Cầu gỗ có mái qua sông ở z ≈ +95 và cầu nhỏ ở z ≈ -18
+  assert.ok(one('coveredSpan').every(([x, z]) => x > 25 && x < 120 && (Math.abs(z - 95) < 5 || Math.abs(z + 18) < 5)), 'cầu gỗ có mái sai vị trí');
+  // Kho tròn bên bờ đông cầu gỗ (x +55…+82, z +90…+115)
+  assert.ok(one('granary').every(([x, z]) => x > 50 && x < 95 && z > 85), 'kho tròn ở bờ đông cầu gỗ');
+  // Chợ lều dày đặc có trật tự theo đường vòng và ô phố
   assert.ok(one('stall').length + one('tent').length >= 160, 'chợ lều dày đặc (160+)');
   // Núi lửa đẩy ra xa đông bắc (cách tâm >= 450)
   const [[vx, vz]] = one('volcano');
   assert.ok(Math.hypot(vx, vz) >= 450 && vx > 200 && vz < -300, `núi lửa phải xa đông bắc: ${vx}, ${vz}`);
-  // Đại doanh có cổng ngà, chậu lửa và tường thành
-  assert.ok(one('tuskGate').every(([x, z]) => x < -40 && z < -40), 'cổng ngà đại doanh ở tây bắc');
+  // Đại doanh có cổng ngà ở góc đông nam (-110, -52)
+  assert.ok(one('tuskGate').every(([x, z]) => x < -95 && z < -40), 'cổng ngà đại doanh ở góc đông nam');
   assert.equal(one('standingStone').length, 12, '12 cột đá dựng');
   assert.ok(one('pool').length >= 5, 'ít nhất 5 hồ suối nóng');
   assert.ok(one('mine').length >= 4, 'ít nhất 4 cửa hầm mỏ');
@@ -102,34 +102,34 @@ test('địa hình Orc: vách bắc, gò đông bắc, gò đông, sườn mỏ 
     return { h: world.heights[idx], river: world.mask1[idx * 4 + 2] / 255 };
   };
 
-  // Vách bắc: chân vách z ≈ -110, cao nguyên cao hơn nền ~18–22
-  assert.ok(Math.abs(ORC_CLIFF.toe + 110) <= 2, 'chân vách ở z ≈ -110');
+  // Vách bắc: chân vách z ≈ -150, cao nguyên cao hơn nền ~20–24
+  assert.ok(Math.abs(ORC_CLIFF.toe + 150) <= 2, 'chân vách ở z ≈ -150');
   const toe = orcCliffZ(0);
-  const plat = sample(0, toe - 20);
-  assert.ok(plat.h - base >= 17 && plat.h - base <= 24, `cao nguyên sai độ cao: ${plat.h - base}`);
+  const plat = sample(0, toe - 22);
+  assert.ok(plat.h - base >= 19 && plat.h - base <= 26, `cao nguyên sai độ cao: ${plat.h - base}`);
 
-  // Gò đá đông bắc (x ≈ +120, z ≈ -95) cao ~25, đỉnh phẳng
-  const crag = sample(120, -95);
-  assert.ok(crag.h - base >= 22, `gò đá đông bắc chưa đủ cao: ${crag.h - base}`);
+  // Gò đá đông bắc bên kia sông (x ≈ +155, z ≈ -112) cao ~26, đỉnh phẳng
+  const crag = sample(155, -112);
+  assert.ok(crag.h - base >= 23, `gò đá đông bắc chưa đủ cao: ${crag.h - base}`);
 
-  // Gò đông (x ≈ +140, z ≈ -30) cao ~12
-  const eastHill = sample(140, -30);
+  // Mỏm đá đông bên kia sông (x ≈ +150, z ≈ +15) cao ~12
+  const eastHill = sample(150, 15);
   assert.ok(eastHill.h - base >= 10 && eastHill.h - base <= 15, `gò đông sai độ cao: ${eastHill.h - base}`);
 
-  // Sườn mỏ tây nam (x -180…-110, z -20…+80) tăng dần về phía tây
-  assert.ok(sample(-170, 30).h > sample(-135, 30).h + 2, 'sườn mỏ tây nam phải nâng bậc về tây');
+  // Sườn mỏ tây nam (x -220…-145) nâng bậc sắc về phía tây
+  assert.ok(sample(-212, 40).h > sample(-160, 40).h + 4, 'sườn mỏ tây nam phải nâng bậc về tây');
 
   // Nhánh sông: đào lòng xuống dưới nền và có mask sông > 0.5 dọc đường ORC_RIVER
   assert.ok(ORC_RIVER.length >= 4);
-  for (const [rx, rz] of [[90, -40], [70, 30], [45, 80]]) {
+  for (const [rx, rz] of [[105, -60], [95, 30], [50, 100]]) {
     const p = sample(rx, rz);
     assert.ok(p.river > 0.6, `thiếu mask sông tại (${rx}, ${rz}): ${p.river}`);
     assert.ok(p.h < base, `chưa đào lòng sông tại (${rx}, ${rz}): ${p.h} >= ${base}`);
   }
-  // Lõi chợ, gò đông và suối nóng không bị ngập bởi sông cũ
+  // Lõi chợ, mỏm đá đông và suối nóng không bị ngập bởi sông cũ
   assert.ok(sample(0, 37).river < 0.1, 'giữa chợ không được dính mask sông cũ');
-  assert.ok(sample(140, -30).river < 0.1, 'gò đông không được dính mask sông cũ');
-  assert.ok(sample(130, 20).river < 0.1, 'suối nóng không được dính mask sông cũ');
+  assert.ok(sample(150, 15).river < 0.1, 'mỏm đá đông không được dính mask sông cũ');
+  assert.ok(sample(155, 50).river < 0.1, 'suối nóng không được dính mask sông cũ');
   // Mask ruộng ô cờ trong shader (mask1 alpha) bị xóa phía nam chợ và khu mỏ
   const alphaAt = (dx, dz) => {
     const k = Math.max(0, Math.min(W - 1, Math.round(cx + (dx * W) / sizeX)));
@@ -172,7 +172,7 @@ test('mạng đường Orc: liên thông, cầu khớp nút, lều/sạp không 
     const u = q.shift();
     for (const v of adj[u] ?? []) if (!seen.has(v)) (seen.add(v), q.push(v));
   }
-  for (const target of ['arenaGate', 'bridgeWest', 'bridgeEast', 'fortressFoot', 'barracksGate', 'forgeYard', 'feastHall', 'springs', 'stones', 'farms', 'fields']) {
+  for (const target of ['arenaGate', 'bridgeWest', 'bridgeEast', 'fortressFoot', 'barracksGate', 'forgeYard', 'springs', 'stones', 'farms', 'fields', 'pasture']) {
     assert.ok(seen.has(target), `đồ thị đường không tới được nút ${target}`);
   }
 

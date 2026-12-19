@@ -142,55 +142,54 @@ export function models() {
 export function place(ctx) {
   const { cx, cz, smokes, zones, rnd, extras } = ctx;
 
-  // 4 lò luyện hình nón cụt bốc khói đen dày cuồn cuộn (x -110…-60, z +40…+80)
-  for (const [x, z] of [[-102, 52], [-86, 62], [-70, 56], [-94, 72]]) {
+  // 4 lò luyện hình nón cụt bốc khói đen dày cuồn cuộn (x -150…-60, z +90…+140)
+  for (const [x, z] of [[-136, 98], [-114, 112], [-92, 102], [-124, 128]]) {
     const p = ctx.spot(x, z, 3.4, 8) ?? [x, z];
     ctx.reserve(p[0], p[1], 3.8, 'forge');
     const y = ctx.foot(p[0], p[1], 2.5) - 0.1;
-    ctx.put('furnace', p[0], p[1], ctx.face(p[0], p[1], 0, 0), 1, 0xffffff, y);
+    ctx.put('furnace', p[0], p[1], ctx.face(p[0], p[1], 0, 100), 1, 0xffffff, y);
     smokes.push({ x: cx + p[0], z: cz + p[1], y: y + 10.6, c: 0x222020, thick: true });
   }
 
   // 6 lán rèn dày đặc có đe, giá vũ khí, thợ rèn và đống quặng
-  for (const [x, z] of [[-82, 46], [-66, 48], [-74, 70], [-58, 64], [-96, 44], [-52, 52]]) {
+  for (const [x, z] of [[-120, 92], [-98, 90], [-82, 118], [-106, 130], [-72, 104], [-132, 116]]) {
     const p = ctx.spot(x, z, 3.4, 8) ?? [x, z];
     ctx.reserve(p[0], p[1], 3.6, 'forge');
-    ctx.put('smithy', p[0], p[1], ctx.face(p[0], p[1], 0, 0));
+    ctx.put('smithy', p[0], p[1], ctx.face(p[0], p[1], 0, 100));
     ctx.put('oreHeap', p[0] + 3.4, p[1] - 1.6, rnd() * TAU);
   }
 
-  // 4 cửa hầm mỏ cắm sát vào mặt vách các bậc đá xám tây nam (x ≈ -112 và x ≈ -132)
-  const mines = [[-112, 8], [-112, 36], [-132, 22], [-132, 58]];
+  // 4 cửa hầm mỏ cắm sát vào mặt vách các bậc đá xám tây (x ≈ -150 / -170)
+  const mines = [[-150, 15], [-150, 42], [-170, 28], [-170, 72]];
   for (const [mx, mz] of mines) {
     ctx.reserve(mx, mz, 4.8, 'mine');
     ctx.put('mine', mx, mz, Math.PI / 2, 1, 0xffffff, ctx.H(mx + 4, mz) - 0.45);
   }
 
-  // 2 bể nước xanh lục tròn lớn đặt ngay trong khu mỏ – luyện (tây nam) như ảnh tham khảo
-  for (const [tx, tz] of [[-98, 34], [-88, 38]]) {
+  // 2 bể nước xanh lục tròn lớn giữa chợ và khu rèn (x ≈ -90, z ≈ +55)
+  for (const [tx, tz] of [[-94, 54], [-84, 58]]) {
     ctx.reserve(tx, tz, 5.2, 'waterTank');
     ctx.put('waterTank', tx, tz, 0, 1.35, 0xffffff, ctx.foot(tx, tz, 4.2) - 0.15);
   }
 
-  // Bánh xe nước lớn quay ở x ≈ -30, z ≈ +60
-  const ww = [-30, 60];
+  // Bánh xe nước lớn quay ở x ≈ -55, z ≈ +105 bên kênh dẫn
+  const ww = [-55, 105];
   ctx.reserve(ww[0], ww[1], 4.8, 'waterwheel');
   const wheelY = ctx.H(ww[0], ww[1]) + 2.8;
   ctx.put('wheelFrame', ww[0], ww[1], 0, 1, 0xffffff, ctx.H(ww[0], ww[1]) - 0.2);
   extras.wheel = { x: cx + ww[0], z: cz + ww[1], y: wheelY };
 
-  // Đường ray: cửa hầm mỏ → bãi lò luyện → cầu cạn đá nhiều vòm → kết thúc ở BẾN QUẶNG bờ tây sông (z ≈ +95)
-  // Không chạy cụt ra đồng ruộng phía đông sông.
-  const rz = 95;
+  // Đường ray: cửa hầm mỏ (x=-150, z=15) → bãi lò luyện → cầu cạn đá nhiều vòm (z=140) → BẾN QUẶNG bờ tây sông
+  const rz = 140;
   const rv = ctx.riverMid(rz);
   const riverX = rv.mid ?? ctx.riverX(rz);
-  const rh = Math.max(8, (rv.half ?? 6) + 2);
+  const rh = Math.max(8, (rv.half ?? 6.5) + 2);
   const pierX = riverX - rh;
   const railPath = [
-    [mines[1][0] + 4, mines[1][1]],
-    [-98, 56],
-    [-68, rz],
-    [-12, rz],
+    [mines[0][0] + 4, mines[0][1]],
+    [-132, 92],
+    [-108, rz],
+    [-46, rz],
     [pierX, rz],
   ];
   const railPts = [];

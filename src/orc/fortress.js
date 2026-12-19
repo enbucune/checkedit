@@ -221,15 +221,14 @@ export function models() {
 }
 
 export function place(ctx) {
-  // Pháo đài chúa đặt trên đỉnh phẳng gò đá đông bắc, mặt quay về tây nam nhìn xuống chợ và đường chính
-  const [sx, sz] = [120, -95];
-  const fy = ctx.face(sx, sz, 0, -20);
-  ctx.reserve(sx, sz, 24, 'fortress');
-  const baseY = ctx.foot(sx, sz, 15) - 1.2;
+  // Pháo đài chúa trên gò đá đông bắc BÊN KIA SÔNG (x ≈ +155, z ≈ -112), cầu thang lớn hướng tây nam về cầu nhỏ
+  const [sx, sz] = [155, -112];
+  const fy = ctx.face(sx, sz, 70, -30);
+  ctx.reserve(sx, sz, 28, 'fortress');
+  const baseY = ctx.foot(sx, sz, 16) - 1.2;
   ctx.put('fortress', sx, sz, fy, 1, 0xffffff, baseY);
 
-  // Chừa hai luồng thác nước ở hai bên vách gò (x ≈ +96 và +146)
-  // Khói bốc nhẹ từ đỉnh đại sảnh và hai tháp lửa cạnh sảnh
+  // Khói bốc nhẹ từ hai tháp lửa cạnh đại sảnh
   for (const [dx, dy, dz] of [[-12, 26, -6], [12, 26, -6]]) {
     ctx.smokes.push({ x: ctx.cx + sx + dx, z: ctx.cz + sz + dz, y: baseY + dy, c: 0x3b3632 });
   }

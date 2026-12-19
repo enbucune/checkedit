@@ -95,8 +95,9 @@ export function models() {
 export function place(ctx) {
   const { cx, cz, rnd, zones, smokes } = ctx;
 
-  // 1. Bốn thác nước trắng đổ từ vách đá bắc và hai bên gò pháo đài đông bắc
-  for (const x of [-68, -24, 96, 148]) {
+  // 1. Bốn thác nước trắng đổ từ vách đá bắc (z ≈ -150): thác chính ở x=75 giữa cụm ĐB và pháo đài,
+  //    thác giữa ở x=-15, thác tây x=-95 và thác sườn pháo đài x=188
+  for (const x of [-95, -15, 75, 188]) {
     const toe = orcCliffZ(x);
     const top = ctx.H(x, toe - 12), bot = ctx.H(x, toe + 2);
     ctx.put('waterfall', x, toe - 3.5, 0, [1.25, Math.max(6, top - bot), 1], 0xffffff, bot);
@@ -106,21 +107,21 @@ export function place(ctx) {
 
   // 2. Đàn voi ma mút đông đúc gặm cỏ trên cao nguyên phía bắc vách đá (z < orcCliffZ)
   for (let k = 0; k < 20; k++) {
-    const x = -165 + rnd() * 270;
-    const z = orcCliffZ(x) - 20 - rnd() * 42;
+    const x = -195 + rnd() * 320;
+    const z = orcCliffZ(x) - 22 - rnd() * 45;
     ctx.put('mammoth', x, z, rnd() * TAU, 0.88 + rnd() * 0.24);
   }
 
   // 3. Chòi lửa canh trên cao nguyên (tái dùng brazier để giữ ngân sách <= 30 loại mesh) kèm khói
-  for (const bx of [-120, -10, 62]) {
+  for (const bx of [-145, -20, 60]) {
     const bz = orcCliffZ(bx) - 18;
     const by = ctx.H(bx, bz);
     ctx.put('brazier', bx, bz, 0, 1.6, 0xffffff, by - 0.1);
     smokes.push({ x: cx + bx, z: cz + bz, y: by + 5.2, c: 0xb8bec4 });
   }
 
-  // 4. Núi lửa khổng lồ xa phía đông bắc (cách tâm ≈ 592 đơn vị), cắm sâu xuống nền đất
-  const vx = 360, vz = -470;
+  // 4. Núi lửa khổng lồ xa phía đông bắc (cách tâm ≈ 642 đơn vị), cắm sâu xuống nền đất
+  const vx = 390, vz = -510;
   const vy = ctx.H(vx, vz) - 18;
   ctx.put('volcano', vx, vz, 0, 1, 0xffffff, vy);
   zones.volcano = [[vx, vz]];

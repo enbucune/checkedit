@@ -403,25 +403,24 @@ export function sculptCities(meta, heights, mask0, mask1, W, H, sizeX, sizeZ) {
   });
 }
 
-// Kinh đô Orc 石州 theo ảnh tham khảo: vách đá đen chắn phía bắc với cao nguyên trên đỉnh,
-// gò đá đông bắc cho pháo đài chúa, gò đông cho vòng đá dựng, sườn mỏ tây nam nhiều bậc,
-// và nhánh sông chảy từ chân gò đông bắc về nam nhập sông chính. (-z là hướng bắc)
-export const ORC_CLIFF = { toe: -110, top: -120, rise: 20 };
-export const orcCliffZ = (x) => ORC_CLIFF.toe - 5 * Math.sin(x / 29) - 2.5 * Math.sin(x / 11 + 1.7);
+// Kinh đô Orc 石州 theo ảnh chụp từ trên cao (anh-tren-cao.webp, -z bắc, +x đông):
+// vách đá bắc (z ≈ -150), sông chảy giữa cụm sảnh đông bắc và pháo đài đông bắc,
+// mỏm đá đông cho vòng đá dựng, sườn mỏ đá xám bậc thang phía tây nam.
+export const ORC_CLIFF = { toe: -150, top: -162, rise: 22 };
+export const orcCliffZ = (x) => ORC_CLIFF.toe - 5 * Math.sin(x / 33) - 2.5 * Math.sin(x / 13 + 1.7);
 export const ORC_RIVER = [
-  [100, -100],
-  [90, -40],
-  [70, 30],
-  [45, 80],
-  [30, 130],
-  [20, 175],
+  [75, -150],
+  [105, -60],
+  [95, 30],
+  [50, 100],
+  [10, 175],
 ];
 function sculptOrcCapital(heights, mask0, mask1, W, H, cx, cz, sizeX, sizeZ, base) {
   const ss = (a, b, t) => {
     const k = Math.min(1, Math.max(0, (t - a) / (b - a)));
     return k * k * (3 - 2 * k);
   };
-  const r = 92;
+  const r = 108;
   for (let j = Math.max(0, Math.floor(cz) - r); j <= Math.min(H - 1, cz + r); j++) {
     for (let k = Math.max(0, Math.floor(cx) - r); k <= Math.min(W - 1, cx + r); k++) {
       const x = ((k - cx) * sizeX) / W;
@@ -429,53 +428,51 @@ function sculptOrcCapital(heights, mask0, mask1, W, H, cx, cz, sizeX, sizeZ, bas
       const n = j * W + k;
       const m = n * 4;
       // mờ dần ở rìa vùng nắn để nối êm với địa hình chung
-      const edge = ss(268, 212, Math.hypot(x * 0.88, z * 0.92));
+      const edge = ss(315, 250, Math.hypot(x * 0.85, z * 0.90));
       if (edge <= 0) continue;
 
-      // Chặn ruộng ô cờ trong shader terrain (mask1 kênh alpha = 0) trên toàn bộ vùng kinh đô Orc
-      // (ruộng của thành chỉ là ruộng rào 3D ở đông nam bên kia sông)
-      const clearFarm = ss(240, 195, Math.hypot(x * 0.86, z * 0.90));
+      // Chặn ruộng ô cờ trong shader terrain (mask1.a = 0) trên toàn vùng kinh đô Orc
+      const clearFarm = ss(285, 230, Math.hypot(x * 0.84, z * 0.88));
       if (clearFarm > 0.35) mask1[m + 3] = 0;
 
-      // Xóa mask sông cũ (bank(x) ở z ≈ 37) trên toàn khu vực kinh đô Orc để không cắt ngang chợ, gò đông hay suối nóng
-      if (z < 125) {
-        const clearRiver = ss(235, 185, Math.hypot(x * 0.86, z * 0.92));
+      // Xóa mask sông cũ (bank(x) ở z ≈ 37) trên toàn khu vực kinh đô Orc
+      if (z < 165) {
+        const clearRiver = ss(280, 225, Math.hypot(x * 0.85, z * 0.90));
         mask1[m + 2] = Math.round(mask1[m + 2] * (1 - clearRiver));
       }
 
-      // 1. Phần lõi thành (x -118…+92, z -102…+62): phẳng nhẹ, hơi dốc về nam
-      const coreW = ss(128, 98, Math.abs(x + 12)) * ss(95, 72, Math.abs(z + 18));
-      const coreH = base + 1.6 - ((z + 18) / 80) * 1.6;
+      // 1. Phần lõi thành (x -160…+115, z -140…+120): phẳng nhẹ, hơi dốc về nam
+      const coreW = ss(175, 138, Math.abs(x + 22)) * ss(145, 118, Math.abs(z + 10));
+      const coreH = base + 1.8 - ((z + 10) / 130) * 1.8;
       if (coreW > 0) {
         heights[n] += (coreH - heights[n]) * coreW * edge;
       }
 
       let target = -1;
-      // 2. Vách bắc: chân vách ở orcCliffZ (z ≈ -110), dựng gần như thẳng đứng ~20 đơn vị
+      // 2. Vách bắc: chân vách ở orcCliffZ (z ≈ -150), dựng gần như thẳng đứng ~22 đơn vị
       const toe = orcCliffZ(x);
-      const cliff = ss(toe, toe - 6, z) * ss(230, 182, Math.abs(x));
+      const cliff = ss(toe, toe - 6, z) * ss(265, 215, Math.abs(x));
       if (cliff > 0) {
         target = base + ORC_CLIFF.rise * cliff + 1.1 * Math.sin(x * 0.65) * cliff * (1 - cliff) * 4;
       }
 
-      // 3. Gò đá đông bắc (x ≈ +120, z ≈ -95): cao ~25, đỉnh phẳng NỚI RỘNG ~60×48 để nền pháo đài nằm gọn bên trong
-      const dCrag = Math.hypot((x - 120) / 30, (z + 95) / 24);
+      // 3. Gò đá đông bắc bên kia sông (x ≈ +155, z ≈ -112): cao ~26, đỉnh phẳng rộng ~64×52 cho pháo đài
+      const dCrag = Math.hypot((x - 155) / 32, (z + 112) / 26);
       const crag = ss(1.42, 0.98, dCrag);
-      if (crag > 0) target = Math.max(target, base + 25 * crag);
+      if (crag > 0) target = Math.max(target, base + 26 * crag);
 
-      // 4. Gò đông (x ≈ +140, z ≈ -30): cao ~12, đỉnh phẳng cỏ bán kính ~22 cho vòng đá dựng
-      const eastHill = ss(32, 22, Math.hypot(x - 140, z + 30));
+      // 4. Mỏm đá đông bên kia sông (x ≈ +150, z ≈ +15): cao ~12, đỉnh phẳng cỏ bán kính ~22 cho vòng đá dựng
+      const eastHill = ss(32, 22, Math.hypot(x - 150, z - 15));
       if (eastHill > 0) target = Math.max(target, base + 12 * eastHill);
 
-      // 5. Sườn mỏ tây nam (x -185…-106, z -22…+82): 4 bậc đá xám dựng đứng rõ nét
-      //    (mỗi bậc phẳng rộng ~15–18 đơn vị, mép đứng sắc cao ~5.5 để shader vẽ mặt đá xám trơ)
-      const mineZ = ss(-30, -18, z) * ss(90, 78, z);
-      const isMineSlope = mineZ > 0.05 && x < -102 && x > -190;
-      if (mineZ > 0 && x < -102) {
-        const b1 = ss(-108, -112, x) * 5.8;
-        const b2 = ss(-128, -132, x) * 5.8;
-        const b3 = ss(-148, -152, x) * 5.8;
-        const b4 = ss(-168, -172, x) * 5.8;
+      // 5. Sườn mỏ tây nam (x -225…-142, z -20…+145): 4 bậc đá xám dựng đứng rõ nét
+      const mineZ = ss(-30, -14, z) * ss(155, 138, z);
+      const isMineSlope = mineZ > 0.05 && x < -140 && x > -230;
+      if (mineZ > 0 && x < -140) {
+        const b1 = ss(-146, -150, x) * 5.8;
+        const b2 = ss(-166, -170, x) * 5.8;
+        const b3 = ss(-186, -190, x) * 5.8;
+        const b4 = ss(-206, -210, x) * 5.8;
         target = Math.max(target, base + (b1 + b2 + b3 + b4) * mineZ);
       }
 
@@ -488,18 +485,17 @@ function sculptOrcCapital(heights, mask0, mask1, W, H, cx, cz, sizeX, sizeZ, bas
         }
       }
 
-      // 6. Nhánh sông duy nhất từ chân gò đông bắc chảy về nam nhập sông chính (rộng 8–14)
+      // 6. Nhánh sông duy nhất chảy giữa cụm sảnh đông bắc và pháo đài xuống mép nam
       let rd = 1e9;
       for (let q = 1; q < ORC_RIVER.length; q++) {
         rd = Math.min(rd, distance(x, z, ORC_RIVER[q - 1], ORC_RIVER[q]));
       }
-      const halfW = 4.6 + ss(-100, 120, z) * 2.2; // rộng ~9.2 ở thượng nguồn, ~13.6 ở hạ lưu
+      const halfW = 5.0 + ss(-150, 150, z) * 2.5; // rộng ~10 ở thượng nguồn, ~15 ở hạ lưu
       const rCarve = ss(halfW + 3.8, halfW - 1.2, rd);
-      if (rCarve > 0 && z > -104) {
+      if (rCarve > 0 && z > -154) {
         // giữ đáy > 0.25 để shader terrain (step(0.0, h)) vẫn vẽ mặt nước sông
         const bed = Math.max(0.25, Math.min(heights[n], base + 0.6) - 2.4);
         heights[n] += (bed - heights[n]) * rCarve * edge;
-        // ghi mask sông (mask1 kênh 2) để nước hiện thật
         const rMask = Math.round(255 * ss(halfW + 2.4, halfW - 1.8, rd) * edge);
         mask1[m + 2] = Math.max(mask1[m + 2], rMask);
         if (rMask > 100) mask0[m + 3] = 0;

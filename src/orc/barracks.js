@@ -174,17 +174,19 @@ export function models() {
 }
 
 export function place(ctx) {
-  const cxCamp = -115, czCamp = -75;
-  ctx.reserve(cxCamp, czCamp, 44, 'barracks');
-  const y = ctx.foot(cxCamp, czCamp, 18) - 0.15;
+  // Đại doanh tây bắc theo ảnh từ trên cao (x -210…-110, z -130…-50)
+  const cxCamp = -160, czCamp = -90;
+  ctx.reserve(cxCamp, czCamp, 46, 'barracks');
+  const y = ctx.foot(cxCamp, czCamp, 20) - 0.15;
   ctx.put('barracks', cxCamp, czCamp, 0, 1, 0xffffff, y);
 
-  // Cổng ngà khổng lồ ở tường đông, mở về đường chạy sang đấu trường
-  const gx = cxCamp + 49, gz = czCamp;
-  ctx.put('tuskGate', gx, gz, Math.PI / 2, 1.25, 0xffffff, ctx.H(gx, gz) - 0.1);
+  // Cổng ngà khổng lồ đặt ở GÓC ĐÔNG NAM của đại doanh (-110, -52), mở ra đường vòng nối cụm trung tâm
+  const gx = -110, gz = -52;
+  const gYaw = Math.PI * 0.25;
+  ctx.put('tuskGate', gx, gz, gYaw, 1.25, 0xffffff, ctx.H(gx, gz) - 0.1);
   for (const s of [-1, 1]) {
-    ctx.put('brazier', gx + 2.5, gz + s * 6.5, 0, 1.25);
-    ctx.put('banner', gx + 3.5, gz + s * 9.5, Math.PI / 2, 1.25);
+    ctx.put('brazier', gx + s * 4.2, gz - s * 4.2, 0, 1.25);
+    ctx.put('banner', gx + s * 6.0, gz - s * 6.0, gYaw, 1.25);
   }
   // Khói bốc nhẹ từ 2 đống lửa trại trong sân
   ctx.smokes.push(

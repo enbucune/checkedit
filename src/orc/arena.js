@@ -127,22 +127,40 @@ export function models() {
 }
 
 export function place(ctx) {
-  // Đấu trường phóng to (~2.05x) làm tâm điểm giữa phía bắc, cổng hướng nam về chợ
-  const ar = ctx.spot(0, -74, 24, 10, true) ?? [0, -74];
-  ctx.reserve(ar[0], ar[1], 29, 'arena');
-  ctx.put('arena', ar[0], ar[1], 0, 2.05, 0xffffff, ctx.foot(ar[0], ar[1], 18) - 0.15);
-  for (const s of [-1, 1]) ctx.put('banner', ar[0] + s * 7.8, ar[1] + 24.5, 0, 1.35);
+  // Đấu trường trung tâm cụm vòng tròn (0, -40), cổng nam nối thẳng vào đại lộ chính
+  const ax = 0, az = -40;
+  ctx.reserve(ax, az, 28, 'arena');
+  ctx.put('arena', ax, az, 0, 2.05, 0xffffff, ctx.foot(ax, az, 18) - 0.15);
+  for (const s of [-1, 1]) ctx.put('banner', ax + s * 7.8, az + 25.5, 0, 1.35);
 
-  // Sáu đại sảnh nhà dài phóng to (~1.55x) vây quanh đấu trường, mái cong cao rõ khung ngà
+  // 5 khu đại sảnh nhà dài xếp hình bông hoa quanh đấu trường + 1 sảnh chợ lớn phía tây nam cụm
+  // Mỗi đại sảnh nằm ở tâm khu đất tròn có đường vòng riêng bao quanh và cờ đỏ dọc vòng
   const hideRoofs = [0x8e4a2c, 0x9a6a44, 0x7c3a24, 0xa8743f, 0x823622, 0xb06e3a];
-  const halls = [
-    [-46, -86], [42, -96], [58, -58], [-42, -48], [-12, -104], [76, -82],
+  const compounds = [
+    [-10, -115, 23, 1.55], // bắc
+    [-75, -90, 23, 1.55],  // tây bắc-giữa
+    [70, -95, 23, 1.55],   // đông bắc
+    [-75, -25, 23, 1.5],   // tây
+    [70, -30, 23, 1.5],    // đông
+    [-40, 15, 19, 1.4],    // sảnh chợ lớn
   ];
-  halls.forEach(([x, z], idx) => {
-    const p = ctx.spot(x, z, 7.5, 10) ?? [x, z];
-    ctx.reserve(p[0], p[1], 9.0, 'longhouse');
-    const y = ctx.foot(p[0], p[1], 5.5) - 0.1;
-    ctx.put('longhouse', p[0], p[1], ctx.face(p[0], p[1], ar[0], ar[1]), 1.55, hideRoofs[idx % hideRoofs.length], y);
-    ctx.smokes.push({ x: ctx.cx + p[0], z: ctx.cz + p[1], y: y + 13.0, c: 0xd8dce0 });
+  compounds.forEach(([x, z, rr, sc], idx) => {
+    ctx.reserve(x, z, 11.5, 'longhouse');
+    const y = ctx.foot(x, z, 6.0) - 0.1;
+    ctx.put('longhouse', x, z, ctx.face(x, z, ax, az), sc, hideRoofs[idx % hideRoofs.length], y);
+    ctx.smokes.push({ x: ctx.cx + x, z: ctx.cz + z, y: y + 8.5 * sc, c: 0xd8dce0 });
+    // Nhà phụ / lều nhỏ quay mặt vào tâm vòng + cờ đỏ dọc đường vòng
+    for (let k = 0; k < 6; k++) {
+      const a = (k / 6) * TAU + idx * 0.4;
+      const tx = x + Math.cos(a) * (rr - 6.8), tz = z + Math.sin(a) * (rr - 6.8);
+      if (ctx.dry(tx, tz) && ctx.roadGap(tx, tz) >= 1.95 && ctx.free(tx, tz, 1.6)) {
+        ctx.reserve(tx, tz, 1.6, 'longhouseYard');
+        ctx.put('tent', tx, tz, ctx.face(tx, tz, x, z), 1.0, hideRoofs[(idx + k) % hideRoofs.length]);
+      }
+      if (k % 2 === 0) {
+        const bx = x + Math.cos(a + 0.25) * (rr - 2.6), bz = z + Math.sin(a + 0.25) * (rr - 2.6);
+        if (ctx.dry(bx, bz) && ctx.free(bx, bz, 0.35)) ctx.put('banner', bx, bz, a, 0.95);
+      }
+    }
   });
 }

@@ -120,13 +120,13 @@ export function models() {
 export function place(ctx) {
   const { cx, cz, smokes, steams } = ctx;
 
-  // Sảnh yến đỏ phía đông trung tâm, quay mặt về chợ và đường chính
-  const fh = ctx.spot(58, -5, 8.5, 12) ?? [58, -5];
-  ctx.reserve(fh[0], fh[1], 11, 'feastHall');
-  ctx.put('feastHall', fh[0], fh[1], ctx.face(fh[0], fh[1], 0, 0), 1.08);
+  // Sảnh yến đỏ trong khu tròn riêng phía nam cụm bông hoa (x ≈ +55, z ≈ +35)
+  const fh = [55, 35];
+  ctx.reserve(fh[0], fh[1], 13, 'feastHall');
+  ctx.put('feastHall', fh[0], fh[1], ctx.face(fh[0], fh[1], 16, 48), 1.08);
 
-  // Vòng đá dựng trên đỉnh phẳng gò đông (x ≈ +140, z ≈ -30)
-  const ring = [140, -30];
+  // Vòng đá dựng trên mỏm đá bên đông sông (x ≈ +150, z ≈ +15)
+  const ring = [150, 15];
   ctx.reserve(ring[0], ring[1], 16, 'stones');
   const ry = ctx.H(ring[0], ring[1]);
   ctx.put('bonfire', ring[0], ring[1]);
@@ -138,20 +138,21 @@ export function place(ctx) {
     if (k % 3 === 0) ctx.put('banner', ring[0] + Math.cos(a + 0.26) * 13.0, ring[1] + Math.sin(a + 0.26) * 13.0, a);
   }
   // 2 lều pháp sư nhỏ bên rìa vòng đá
-  for (const [tx, tz] of [[128, -42], [152, -40]]) {
-    if (ctx.dry(tx, tz)) ctx.put('tent', tx, tz, ctx.face(tx, tz, ...ring), 0.95, 0x7c5234);
+  for (const [tx, tz] of [[136, 4], [164, 4]]) {
+    if (ctx.dry(tx, tz) && ctx.roadGap(tx, tz) >= 1.8) ctx.put('tent', tx, tz, ctx.face(tx, tz, ...ring), 0.95, 0x7c5234);
   }
 
-  // 6 hồ suối nóng bậc thang to rõ đông nam (x +110…+170, z +10…+50) kèm hơi nước mờ bốc lên
-  const pools = [[116, 14], [130, 18], [144, 24], [122, 30], [138, 36], [154, 42]];
+  // 6 hồ suối nóng ngay dưới nam vòng đá (x +130…+190, z +40…+70) kèm hơi nước mờ bốc lên
+  const pools = [[134, 44], [148, 46], [164, 48], [140, 58], [156, 60], [174, 62]];
   pools.forEach(([x, z], k) => {
-    const p = ctx.spot(x, z, 5.4, 8, false) ?? [x, z];
-    ctx.reserve(p[0], p[1], 5.8, 'springs');
+    const p = ctx.spot(x, z, 5.2, 8, false) ?? [x, z];
+    ctx.reserve(p[0], p[1], 5.6, 'springs');
     const y = ctx.foot(p[0], p[1], 4.8) - 0.15 - k * 0.22;
     ctx.put('pool', p[0], p[1], 0, 1.25, 0xffffff, y);
     steams.push({ x: cx + p[0], z: cz + p[1], y: y + 0.9, c: 0xf4f6f8 });
   });
   // Chòi thay đồ mái da cạnh khu suối nóng
-  ctx.put('tent', 112, 28, Math.PI / 2, 1.05, 0xa87c4c);
-  ctx.put('tent', 156, 28, -Math.PI / 2, 1.05, 0x8e4a2c);
+  for (const [tx, tz, ry2] of [[126, 56, Math.PI / 2], [182, 52, -Math.PI / 2]]) {
+    if (ctx.dry(tx, tz) && ctx.roadGap(tx, tz) >= 1.9) ctx.put('tent', tx, tz, ry2, 1.05, 0xa87c4c);
+  }
 }

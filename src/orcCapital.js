@@ -39,115 +39,140 @@ function orcSite() {
   return null;
 }
 
-// Dựng mạng đường có thứ bậc (đồ thị nút–cạnh):
-// - main (rộng 6): cầu gỗ có mái (tây) → quảng trường → cổng nam đấu trường
-// - branch (rộng 4): quảng trường → pháo đài / đại doanh / khu lò rèn / sảnh yến → cầu nhỏ → suối nóng & vòng đá; bờ đông cầu gỗ → kho tròn & ruộng
-// - lane (rộng 2): lưới ngõ hơi cong chia chợ thành các ô phố quanh quảng trường trung tâm (bán kính 12)
+// Dựng mạng đường hình BÔNG HOA theo ảnh chụp từ trên cao (anh-tren-cao.webp):
+// - Trung tâm: đấu trường (0, -40) có đường vòng bao quanh.
+// - 5 khu đại sảnh tròn xung quanh, mỗi khu có đường vòng riêng tiếp xúc/nối nhau.
+// - 2 khu tròn phía nam: sảnh chợ lớn (-40, 15) và sảnh yến đỏ (55, 35).
+// - Đại lộ chính (rộng 6.2): cầu gỗ có mái (z=95) → giữa chợ → cổng nam đấu trường.
+// - Đường nhánh nối đại doanh (cổng ĐN), pháo đài (qua cầu nhỏ z=-18), vòng đá, suối nóng, kho tròn, ruộng, khu rèn.
 function buildRoadGraph(riverMid) {
-  const rv55 = riverMid(55);
-  const brX = rv55.mid ?? orcRiverX(55);
-  const brHalf = Math.max(10, Math.ceil(((rv55.half ?? 7) + 4) / 4) * 4);
-  const rv12 = riverMid(12);
-  const smX = rv12.mid ?? orcRiverX(12);
-  const smHalf = Math.max(7, (rv12.half ?? 5.5) + 2.5);
+  const rv95 = riverMid(95);
+  const brX = rv95.mid ?? orcRiverX(95);
+  const brHalf = Math.max(11, Math.ceil(((rv95.half ?? 7) + 4) / 4) * 4);
+  const rvSm = riverMid(-18);
+  const smX = rvSm.mid ?? orcRiverX(-18);
+  const smHalf = Math.max(8, (rvSm.half ?? 5.5) + 3);
+
+  const rings = [
+    { id: 'arena', cx: 0, cz: -40, r: 32, width: 3.6, kind: 'branch', segs: 16 },
+    { id: 'ringN', cx: -10, cz: -115, r: 23, width: 2.8, kind: 'lane', segs: 12 },
+    { id: 'ringNW', cx: -75, cz: -90, r: 23, width: 2.8, kind: 'lane', segs: 12 },
+    { id: 'ringNE', cx: 70, cz: -95, r: 23, width: 2.8, kind: 'lane', segs: 12 },
+    { id: 'ringW', cx: -75, cz: -25, r: 23, width: 2.8, kind: 'lane', segs: 12 },
+    { id: 'ringE', cx: 70, cz: -30, r: 23, width: 2.8, kind: 'lane', segs: 12 },
+    { id: 'ringMarketHall', cx: -40, cz: 15, r: 19, width: 2.8, kind: 'lane', segs: 12 },
+    { id: 'ringFeast', cx: 55, cz: 35, r: 22, width: 3.0, kind: 'branch', segs: 12 },
+  ];
 
   const nodes = {
-    plaza: [0, 0],
-    plazaSouth: [14, 18],
-    plazaNorth: [-2, -26],
-    arenaGate: [0, -49],
-    bridgeWest: [brX - brHalf, 55],
-    bridgeEast: [brX + brHalf, 55],
-    farms: [98, 66],
-    fields: [128, 92],
-    fortMid1: [30, -20],
-    fortMid2: [64, -36],
-    fortressFoot: [95, -52],
-    barMid1: [-24, -24],
-    barMid2: [-46, -50],
-    barracksGate: [-62, -75],
-    forgeMid: [-36, 26],
-    forgeYard: [-74, 52],
-    feastHall: [46, -5],
-    smallBridgeW: [smX - smHalf, 12],
-    smallBridgeE: [smX + smHalf, 12],
-    springs: [122, 24],
-    stonesMid: [108, -8],
-    stones: [134, -22],
-    // Nút ngõ chợ hơi cong chia ô phố quanh quảng trường
-    nw1: [-36, -12], nw2: [-68, -10],
-    w1: [-36, 12], w2: [-68, 14],
-    sw1: [-22, 32],
-    n1: [-34, -32], n2: [24, -34],
-    s1: [0, 34], s2: [24, 34],
-    e1: [28, -4], e2: [32, 16],
+    plaza: [0, 12],
+    avenueMid: [16, 48],
+    arenaGate: [0, -8],
+    bridgeWest: [brX - brHalf, 95],
+    bridgeEast: [brX + brHalf, 95],
+    farms: [72, 102],
+    fields: [108, 128],
+    pasture: [158, 86],
+    barracksGate: [-110, -52],
+    smallBridgeW: [smX - smHalf, -18],
+    smallBridgeE: [smX + smHalf, -18],
+    fortressFoot: [128, -72],
+    stones: [148, 15],
+    springs: [154, 52],
+    marketWest: [-125, 32],
+    marketSouth: [-58, 62],
+    forgeYard: [-105, 108],
+    // Đầu nối phía tây/đông cho cầu và vòng
+    outerNW: [-118, -135],
+    outerNE: [72, -138],
   };
 
   const edges = [
-    // Đường chính (main, rộng 6)
-    { a: 'bridgeWest', b: 'plazaSouth', width: 6, kind: 'main' },
-    { a: 'plazaSouth', b: 'plaza', width: 6, kind: 'main' },
-    { a: 'plaza', b: 'plazaNorth', width: 6, kind: 'main' },
-    { a: 'plazaNorth', b: 'arenaGate', width: 6, kind: 'main' },
-    { a: 'bridgeWest', b: 'bridgeEast', width: 5.2, kind: 'bridge' },
+    // Đại lộ chính (main, rộng 6.2) từ cầu gỗ có mái qua chợ tới cổng nam đấu trường
+    { a: 'bridgeWest', b: 'avenueMid', width: 6.2, kind: 'main' },
+    { a: 'avenueMid', b: 'plaza', width: 6.2, kind: 'main' },
+    { a: 'plaza', b: 'arenaGate', width: 6.2, kind: 'main' },
+    { a: 'bridgeWest', b: 'bridgeEast', width: 5.4, kind: 'bridge' },
 
-    // Đường nhánh lớn (branch, rộng 4)
-    { a: 'bridgeEast', b: 'farms', width: 4, kind: 'branch' },
+    // Đường nối cầu gỗ bờ đông → kho tròn → ruộng → đồng cỏ
+    { a: 'bridgeEast', b: 'farms', width: 4.0, kind: 'branch' },
     { a: 'farms', b: 'fields', width: 3.6, kind: 'branch' },
-    { a: 'plaza', b: 'fortMid1', width: 4, kind: 'branch' },
-    { a: 'fortMid1', b: 'fortMid2', width: 4, kind: 'branch' },
-    { a: 'fortMid2', b: 'fortressFoot', width: 4, kind: 'branch' },
-    { a: 'plaza', b: 'barMid1', width: 4, kind: 'branch' },
-    { a: 'barMid1', b: 'barMid2', width: 4, kind: 'branch' },
-    { a: 'barMid2', b: 'barracksGate', width: 4, kind: 'branch' },
-    { a: 'plaza', b: 'forgeMid', width: 4, kind: 'branch' },
-    { a: 'forgeMid', b: 'forgeYard', width: 4, kind: 'branch' },
-    { a: 'plaza', b: 'e1', width: 4, kind: 'branch' },
-    { a: 'e1', b: 'feastHall', width: 4, kind: 'branch' },
-    { a: 'feastHall', b: 'smallBridgeW', width: 3.6, kind: 'branch' },
-    { a: 'smallBridgeW', b: 'smallBridgeE', width: 3.4, kind: 'bridge' },
-    { a: 'smallBridgeE', b: 'springs', width: 3.6, kind: 'branch' },
-    { a: 'smallBridgeE', b: 'stonesMid', width: 3.4, kind: 'branch' },
-    { a: 'stonesMid', b: 'stones', width: 3.4, kind: 'branch' },
+    { a: 'farms', b: 'pasture', width: 3.4, kind: 'branch' },
 
-    // Ngõ chợ (lane, rộng 2) — chia chợ thành các ô phố có trật tự quanh quảng trường
-    { a: 'plaza', b: 'nw1', width: 2.2, kind: 'lane' },
-    { a: 'nw1', b: 'nw2', width: 2.2, kind: 'lane' },
-    { a: 'nw1', b: 'w1', width: 2.2, kind: 'lane' },
-    { a: 'nw2', b: 'w2', width: 2.2, kind: 'lane' },
-    { a: 'w1', b: 'w2', width: 2.2, kind: 'lane' },
-    { a: 'w1', b: 'forgeMid', width: 2.2, kind: 'lane' },
-    { a: 'nw1', b: 'n1', width: 2.2, kind: 'lane' },
-    { a: 'n1', b: 'barMid1', width: 2.2, kind: 'lane' },
-    { a: 'n1', b: 'plazaNorth', width: 2.2, kind: 'lane' },
-    { a: 'plazaNorth', b: 'n2', width: 2.2, kind: 'lane' },
-    { a: 'n2', b: 'fortMid1', width: 2.2, kind: 'lane' },
-    { a: 'plazaSouth', b: 's1', width: 2.2, kind: 'lane' },
-    { a: 's1', b: 'sw1', width: 2.2, kind: 'lane' },
-    { a: 'sw1', b: 'forgeMid', width: 2.2, kind: 'lane' },
-    { a: 'plazaSouth', b: 's2', width: 2.2, kind: 'lane' },
-    { a: 's2', b: 'e2', width: 2.2, kind: 'lane' },
-    { a: 'e2', b: 'e1', width: 2.2, kind: 'lane' },
+    // Đường nhánh từ chợ & đại lộ sang các khu trọng điểm
+    { a: 'plaza', b: 'ringMarketHall_0', width: 3.6, kind: 'branch' },
+    { a: 'avenueMid', b: 'ringFeast_6', width: 3.8, kind: 'branch' },
+    { a: 'plaza', b: 'marketSouth', width: 3.2, kind: 'branch' },
+    { a: 'marketSouth', b: 'forgeYard', width: 3.8, kind: 'branch' },
+    { a: 'marketSouth', b: 'marketWest', width: 2.8, kind: 'lane' },
+    { a: 'marketWest', b: 'barracksGate', width: 3.2, kind: 'branch' },
+    { a: 'barracksGate', b: 'ringW_6', width: 3.8, kind: 'branch' },
+    { a: 'barracksGate', b: 'ringNW_5', width: 3.4, kind: 'branch' },
+
+    // Cầu nhỏ qua sông nối cụm sảnh đông với chân cầu thang pháo đài, vòng đá và suối nóng
+    { a: 'ringE_0', b: 'smallBridgeW', width: 3.6, kind: 'branch' },
+    { a: 'smallBridgeW', b: 'smallBridgeE', width: 3.6, kind: 'bridge' },
+    { a: 'smallBridgeE', b: 'fortressFoot', width: 3.8, kind: 'branch' },
+    { a: 'smallBridgeE', b: 'stones', width: 3.6, kind: 'branch' },
+    { a: 'stones', b: 'springs', width: 3.4, kind: 'branch' },
+    { a: 'springs', b: 'pasture', width: 3.2, kind: 'lane' },
+
+    // Các đoạn ngắn nối 5 vòng đại sảnh thành mạng bông hoa quanh đấu trường
+    { a: 'arena_12', b: 'ringN_3', width: 3.2, kind: 'branch' },
+    { a: 'arena_10', b: 'ringNW_2', width: 3.0, kind: 'branch' },
+    { a: 'arena_14', b: 'ringNE_5', width: 3.0, kind: 'branch' },
+    { a: 'arena_8', b: 'ringW_0', width: 3.0, kind: 'branch' },
+    { a: 'arena_0', b: 'ringE_6', width: 3.0, kind: 'branch' },
+    { a: 'ringW_9', b: 'ringNW_3', width: 2.6, kind: 'lane' },
+    { a: 'ringNW_0', b: 'ringN_6', width: 2.6, kind: 'lane' },
+    { a: 'ringN_0', b: 'ringNE_6', width: 2.6, kind: 'lane' },
+    { a: 'ringNE_3', b: 'ringE_9', width: 2.6, kind: 'lane' },
+    { a: 'ringE_3', b: 'ringFeast_9', width: 2.8, kind: 'branch' },
+    { a: 'ringW_3', b: 'ringMarketHall_9', width: 2.6, kind: 'lane' },
+    { a: 'ringW_6', b: 'marketWest', width: 2.6, kind: 'lane' },
+    { a: 'ringMarketHall_6', b: 'marketWest', width: 2.6, kind: 'lane' },
+    { a: 'ringMarketHall_3', b: 'marketSouth', width: 2.6, kind: 'lane' },
+    // Đường vòng ngoài nối lên phía bắc
+    { a: 'outerNW', b: 'ringN_9', width: 2.6, kind: 'lane' },
+    { a: 'ringN_9', b: 'outerNE', width: 2.6, kind: 'lane' },
   ];
 
-  // Các tuyến đường chính/phụ dạng mảng điểm để tương thích với API cũ
-  const main = ['bridgeEast', 'bridgeWest', 'plazaSouth', 'plaza', 'plazaNorth', 'arenaGate'].map((id) => nodes[id]);
+  // Sinh các nút và cạnh cho 8 đường vòng tròn
+  for (const ring of rings) {
+    for (let i = 0; i < ring.segs; i++) {
+      const a = (i / ring.segs) * Math.PI * 2;
+      nodes[`${ring.id}_${i}`] = [ring.cx + Math.cos(a) * ring.r, ring.cz + Math.sin(a) * ring.r];
+    }
+    for (let i = 0; i < ring.segs; i++) {
+      edges.push({
+        a: `${ring.id}_${i}`,
+        b: `${ring.id}_${(i + 1) % ring.segs}`,
+        width: ring.width,
+        kind: ring.kind,
+      });
+    }
+  }
+  // Nối cổng nam đấu trường vào vòng đấu trường
+  edges.push({ a: 'arenaGate', b: 'arena_4', width: 5.0, kind: 'main' });
+
+  const main = ['bridgeEast', 'bridgeWest', 'avenueMid', 'plaza', 'arenaGate'].map((id) => nodes[id]);
   const routes = [
     main,
-    ['plaza', 'fortMid1', 'fortMid2', 'fortressFoot'].map((id) => nodes[id]),
-    ['plaza', 'barMid1', 'barMid2', 'barracksGate'].map((id) => nodes[id]),
-    ['plaza', 'forgeMid', 'forgeYard'].map((id) => nodes[id]),
-    ['plaza', 'e1', 'feastHall', 'smallBridgeW', 'smallBridgeE', 'springs'].map((id) => nodes[id]),
+    ['plaza', 'arenaGate', 'arena_0', 'ringE_6', 'ringE_0', 'smallBridgeW', 'smallBridgeE', 'fortressFoot'].map((id) => nodes[id]),
+    ['plaza', 'ringMarketHall_0', 'ringMarketHall_3', 'marketSouth', 'marketWest', 'barracksGate'].map((id) => nodes[id]),
+    ['plaza', 'marketSouth', 'forgeYard'].map((id) => nodes[id]),
+    ['avenueMid', 'ringFeast_6', 'ringFeast_9', 'ringE_3', 'ringE_0', 'smallBridgeW', 'smallBridgeE', 'stones', 'springs'].map((id) => nodes[id]),
   ];
 
   return {
     nodes,
     edges,
+    rings,
     main,
     routes,
-    plaza: { center: [0, 0], radius: 12 },
-    bridge: { x: brX, z: 55, half: brHalf },
-    smallBridge: { x: smX, z: 12, half: smHalf },
+    plaza: { center: [0, 12], radius: 10 },
+    bridge: { x: brX, z: 95, half: brHalf },
+    smallBridge: { x: smX, z: -18, half: smHalf },
   };
 }
 
@@ -318,9 +343,10 @@ function buildRoadMesh(plan) {
   parts.push(disc(plaza.radius + 0.8, 0.12, 0x5c4a38));
   parts.push(disc(plaza.radius, 0.17, 0xc8a678));
 
+  for (const g of parts) g.deleteAttribute('uv'); // dải đường không có uv, đĩa quảng trường có: bỏ hết để gộp được
   const mesh = new THREE.Mesh(
     merge(parts),
-    new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }),
+    new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, fog: true }), // cảnh không dùng đèn Lambert chuẩn: tô màu thẳng để đường không bị đen
   );
   mesh.name = 'orcRoads';
   return mesh;
