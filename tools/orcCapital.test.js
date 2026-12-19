@@ -576,3 +576,41 @@ test('hầm chính nam đi xuyên được từ cổng ngoài vào sân', async 
   // trần hầm đủ cao cho orc (2,7 m) ở cả hai đầu
   assert.ok(T.ceil - 0.65 - tunnelFloorY(T.zOut) >= 3.0);
 });
+
+// Vòng 37: tuyến khán giả cửa bên → cầu thang trong → hốc cửa ra khán đài thông suốt
+test('cầu thang trong hầm nam thông từ cửa bên lên hốc cửa ra khán đài', async () => {
+  const THREE = await import('three');
+  const { models, tunnelStair, tunnelFloorY, ARENA_TUNNEL } = await import('../src/orc/arena.js');
+  const mesh = new THREE.Mesh(models().arena, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
+  const st = tunnelStair();
+  const rc = new THREE.Raycaster();
+  for (const sg of [-1, 1]) {
+    const pts = [
+      [sg * 0.9, st.zd, tunnelFloorY(st.zd)],
+      [sg * (st.x0 - 0.2), st.zd, st.yBot],
+      [sg * st.x1, st.zd, st.yTop],
+      [sg * st.back.x, st.back.z, st.yTop],
+      [sg * st.mouth.x, st.mouth.z, st.yTop],
+    ];
+    for (let i = 1; i < pts.length; i++) {
+      for (const h of [0.9, 1.7]) {
+        // trên cầu thang: tia song song mặt dốc, nâng thêm 0,35 cho mép bậc
+        const a = new THREE.Vector3(pts[i - 1][0], pts[i - 1][2] + h + 0.35, pts[i - 1][1]);
+        const b = new THREE.Vector3(pts[i][0], pts[i][2] + h + 0.35, pts[i][1]);
+        const dir = b.clone().sub(a);
+        rc.set(a, dir.clone().normalize());
+        rc.far = dir.length();
+        const hits = rc.intersectObject(mesh, false);
+        assert.equal(hits.length, 0, `bên ${sg} đoạn ${i} h=${h}: vướng tại ${hits[0]?.point.toArray().map((v) => v.toFixed(2))}`);
+      }
+    }
+    // có sàn dưới chân ở chiếu nghỉ và hốc (không rơi xuống khoảng rỗng)
+    for (const [x, z] of [[sg * st.back.x, st.back.z], [sg * st.mouth.x, st.mouth.z]]) {
+      rc.set(new THREE.Vector3(x, st.yTop + 1, z), new THREE.Vector3(0, -1, 0));
+      rc.far = 1.3;
+      assert.ok(rc.intersectObject(mesh, false).length > 0, `hụt sàn tại (${x.toFixed(1)}, ${z.toFixed(1)})`);
+    }
+  }
+  assert.ok(st.yTop - st.yBot > 5 && (st.yTop - st.yBot) / st.steps <= 0.31, 'bậc thang ≤ 0,31 m');
+  assert.ok(st.zd < -ARENA_TUNNEL.zIn * -1);
+});

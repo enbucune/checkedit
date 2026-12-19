@@ -661,7 +661,7 @@ export function createOrcCapital(realm, _ctx = {}) {
   }
 
   let animated = false;
-  function update(camera, time = 0) {
+  function update(camera, time = 0, night = 0) {
     const [cx, cz] = plan.center;
     // Tính khoảng cách camera ở không gian thế giới (đã mở rộng bố cục theo L = 0.6)
     const dist = Math.hypot(camera.position.x - cx, camera.position.z - cz);
@@ -702,7 +702,7 @@ export function createOrcCapital(realm, _ctx = {}) {
     puffs.instanceMatrix.needsUpdate = true;
 
     for (const { d, mesh } of dynMeshes) {
-      d.update(time, dummy, mesh, camera);
+      d.update(time, dummy, mesh, camera, night);
       // Thu gọn tọa độ ngang các thực thể động (người đi chợ, voi, xe quặng, bánh xe nước) theo C
       if (C !== 1) {
         const arr = mesh.instanceMatrix.array;

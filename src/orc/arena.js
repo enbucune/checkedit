@@ -36,7 +36,34 @@ export function tunnelFloorY(lz) {
   const f = Math.min(1, (lz - T.zOut) / (T.zIn - T.zOut));
   return T.floorOut + (ARENA_PIT_Y + 0.03 - T.floorOut) * f;
 }
-const inTunnelCut = (deg, t) => t < ARENA_TUNNEL.cutTiers && angDiff(deg, 180) < ARENA_TUNNEL.cutDeg;
+// Vòng 37: 2 cửa ra khán đài (vomitorium) ở 180° ± 17,5°: khoét bậc 6–7, sàn = mặt bậc 5; cầu thang trong nối từ cửa bên hầm
+export const ARENA_VOM = { deg: 17.5, half: 2.5, cut: [5, 6], floorTier: 4 };
+const inVomCut = (deg, t) => ARENA_VOM.cut.includes(t) && (angDiff(deg, 180 - ARENA_VOM.deg) < ARENA_VOM.half || angDiff(deg, 180 + ARENA_VOM.deg) < ARENA_VOM.half);
+const inTunnelCut = (deg, t) => (t < ARENA_TUNNEL.cutTiers && angDiff(deg, 180) < ARENA_TUNNEL.cutDeg) || inVomCut(deg, t);
+// bán kính bậc t (mép trong) theo trục x/z
+const tierR = (t) => {
+  const rxIn = ARENA_WALL.rx + 0.4, rzIn = ARENA_WALL.rz + 0.4;
+  return [rxIn + t * (ARENA_OUTER.rx - rxIn) / ARENA_TIERS, rzIn + t * (ARENA_OUTER.rz - rzIn) / ARENA_TIERS];
+};
+const tierTop = (t) => ARENA_PIT_Y + (t + 1) * ARENA_TIER_RISE;
+// cửa bên trong hầm (z) và các mốc cầu thang (bên +x; bên kia lấy đối xứng)
+export function tunnelStair() {
+  const T = ARENA_TUNNEL;
+  const zCeil = -tierR(T.cutTiers)[1];
+  const zd = (zCeil + T.zOut) / 2 + 1.5;
+  const yTop = tierTop(ARENA_VOM.floorTier);
+  const yBot = tunnelFloorY(zd);
+  const steps = Math.ceil((yTop - yBot) / 0.3);
+  const run = steps * 0.34;
+  const x0 = T.hw + 0.7;            // chân cầu thang ngay sau cửa
+  const x1 = x0 + run;               // đầu cầu thang
+  const a = (180 - ARENA_VOM.deg) * Math.PI / 180;
+  const [rx7, rz7] = tierR(ARENA_VOM.cut[1] + 1);
+  const [rxM, rzM] = tierR(ARENA_VOM.floorTier + 0.5);
+  const back = { x: Math.sin(a) * rx7, z: Math.cos(a) * rz7 };   // lưng hốc cửa ra
+  const mouth = { x: Math.sin(a) * rxM, z: Math.cos(a) * rzM };  // mép hốc nhìn ra sân (giữa mặt bậc 5)
+  return { zd, yTop, yBot, steps, run, x0, x1, back, mouth, a };
+}
 export const ARENA_CAGE_DEGS = [100, -100];
 export const ARENA_GUARD_DEGS = [-150, -120, -90, -60, -30, 30, 60, 90, 120, 150];
 const DEG = Math.PI / 180;
@@ -256,8 +283,9 @@ export function models() {
         );
       }
       // Hai đầu đóng kín mặt cắt của cung bậc cạnh khe Lô vua (40°) và cổng vào (20°)
-      const prevGap = inStandGap(normDeg(((i - 0.5) / N) * 360));
-      const nextGap = inStandGap(normDeg(((i + 1.5) / N) * 360));
+      const prevDeg = normDeg(((i - 0.5) / N) * 360), nextDeg = normDeg(((i + 1.5) / N) * 360);
+      const prevGap = inStandGap(prevDeg) || inTunnelCut(prevDeg, t);
+      const nextGap = inStandGap(nextDeg) || inTunnelCut(nextDeg, t);
       if (prevGap) {
         arenaParts.push(ellipseQuad(
           Math.sin(a0) * r0x, Math.cos(a0) * r0z, yPit,
@@ -369,7 +397,16 @@ export function models() {
         );
       }
       // đoạn có trần (dưới bậc 5+) tới cổng ngoài
-      arenaParts.push(part(box(wt, T.ceil - yPit, zCeil - T.zOut), 0x34302c, { x: xw, y: (T.ceil + yPit) / 2, z: (zCeil + T.zOut) / 2 }));
+      {
+        // chừa ô cửa thật (rộng 1,8 m, cao 2,8 m) dẫn vào cầu thang trong
+        const st = tunnelStair();
+        const dA = st.zd - 0.9, dB = st.zd + 0.9, fd = tunnelFloorY(st.zd);
+        arenaParts.push(
+          part(box(wt, T.ceil - yPit, dA - T.zOut), 0x34302c, { x: xw, y: (T.ceil + yPit) / 2, z: (dA + T.zOut) / 2 }),
+          part(box(wt, T.ceil - yPit, zCeil - dB), 0x34302c, { x: xw, y: (T.ceil + yPit) / 2, z: (zCeil + dB) / 2 }),
+          part(box(wt, T.ceil - (fd + 2.8), 1.8), 0x34302c, { x: xw, y: (T.ceil + fd + 2.8) / 2, z: st.zd }),
+        );
+      }
       // đuốc tường mỗi 4 m
       for (let z = T.zOut + 2; z < T.zIn - 1; z += 4) {
         const fy = tunnelFloorY(z);
@@ -382,12 +419,66 @@ export function models() {
       const zd = (zCeil + T.zOut) / 2 + 1.5;
       const fd = tunnelFloorY(zd);
       arenaParts.push(
-        part(box(0.12, 2.8, 1.8), 0x120e0c, { x: sx * (hw - 0.01), y: fd + 1.4, z: zd }),
         part(box(0.3, 0.3, 2.4), C.darkTimber, { x: sx * (hw - 0.08), y: fd + 2.95, z: zd }),
         part(box(0.3, 2.9, 0.3), C.darkTimber, { x: sx * (hw - 0.08), y: fd + 1.45, z: zd - 1.05 }),
         part(box(0.3, 2.9, 0.3), C.darkTimber, { x: sx * (hw - 0.08), y: fd + 1.45, z: zd + 1.05 }),
       );
     }
+    // Vòng 37: CẦU THANG TRONG hai bên — từ cửa hầm leo dọc trục x lên sàn hốc cửa ra khán đài (mặt bậc 5)
+    {
+      const st = tunnelStair();
+      const rise = (st.yTop - st.yBot) / st.steps;
+      for (const sx of [-1, 1]) {
+        // bậc đá (khối đặc tới sàn để không hở dưới)
+        for (let k = 0; k < st.steps; k++) {
+          const top = st.yBot + (k + 1) * rise;
+          arenaParts.push(part(box(0.36, top - st.yBot + 0.3, 1.9), (k % 2) ? 0x4b433f : 0x433c37, { x: sx * (st.x0 + (k + 0.5) * 0.34), y: (top + st.yBot - 0.3) / 2, z: st.zd }));
+        }
+        // chiếu nghỉ trên cùng nối sang lưng hốc cửa ra
+        const lx0 = st.x1, lx1 = Math.max(st.x1 + 1.2, st.back.x + 1.0);
+        const lz0 = st.zd - 1.0, lz1 = st.back.z + 0.2;
+        arenaParts.push(part(box(lx1 - lx0 + 0.4, 0.4, lz1 - lz0), 0x4b433f, { x: sx * (lx0 + lx1) / 2, y: st.yTop - 0.2, z: (lz0 + lz1) / 2 }));
+        // lối từ chiếu nghỉ vào hốc (sàn tới mép bậc 5)
+        arenaParts.push(part(box(2.4, 0.4, Math.abs(st.mouth.z - st.back.z) + 0.6), 0x4b433f, { x: sx * st.back.x, y: st.yTop - 0.2, z: (st.mouth.z + st.back.z) / 2 - 0.3, ry: -sx * 0.0 }));
+        // vách giếng thang hai bên + trần thấp + đuốc
+        // vách + trần chạy theo dốc thang (cao 3 m trên mặt bậc) để không trồi qua mặt khán đài phía trên
+        for (let k = 0; k < st.steps; k += 2) {
+          const top = st.yBot + Math.min(st.steps, k + 2) * rise + 3.0;
+          const xm = st.x0 + (k + 1) * 0.34;
+          for (const dz of [-1.12, 1.12]) {
+            arenaParts.push(part(box(0.7, top - st.yBot, 0.24), 0x2d2825, { x: sx * xm, y: (top + st.yBot) / 2, z: st.zd + dz }));
+          }
+          arenaParts.push(part(box(0.7, 0.3, 2.5), 0x241f1c, { x: sx * xm, y: top, z: st.zd }));
+        }
+        for (const dz of [-1.12]) {
+          arenaParts.push(part(box(lx1 - st.x1 + 0.3, 3.2, 0.24), 0x2d2825, { x: sx * (st.x1 + lx1) / 2, y: st.yTop + 1.6, z: st.zd + dz }));
+        }
+        arenaParts.push(part(box(0.24, 3.2, lz1 - lz0), 0x2d2825, { x: sx * (lx1 + 0.1), y: st.yTop + 1.6, z: (lz0 + lz1) / 2 }));
+        // trần chiếu nghỉ ngay dưới mặt bậc 7 (lưng hốc mở thông vào chiếu nghỉ)
+        arenaParts.push(part(box(Math.max(lx1, st.back.x + 1.4) - st.x1 + 0.6, 0.3, lz1 - lz0 + 0.4), 0x241f1c, { x: sx * (st.x1 + Math.max(lx1, st.back.x + 1.4)) / 2, y: tierTop(ARENA_VOM.cut[1]) - 0.2, z: (lz0 + lz1) / 2 }));
+        for (const f of [0.3, 0.8]) {
+          const xx = st.x0 + f * st.run;
+          arenaParts.push(
+            part(box(0.16, 0.5, 0.16), C.darkTimber, { x: sx * xx, y: st.yBot + f * (st.yTop - st.yBot) + 2.0, z: st.zd + 1.0 }),
+            part(box(0.22, 0.3, 0.22), 0xff8a2a, { x: sx * xx, y: st.yBot + f * (st.yTop - st.yBot) + 2.4, z: st.zd + 0.98, glow: 0.9 }),
+          );
+        }
+        // hốc cửa ra khán đài: sàn bậc 5 kéo vào, lưng tối, xà gỗ đầu cửa, 2 đuốc
+        const a0 = (180 - ARENA_VOM.deg - ARENA_VOM.half) * DEG, a1 = (180 - ARENA_VOM.deg + ARENA_VOM.half) * DEG;
+        const [r5x, r5z] = tierR(ARENA_VOM.cut[0]);
+        const [r7x, r7z] = tierR(ARENA_VOM.cut[1] + 1);
+        const yF = st.yTop;
+        const sgn = sx;
+        const P = (a, rx, rz) => [sgn * Math.sin(a) * rx, Math.cos(a) * rz];
+        const [ax0, az0] = P(a0, r5x, r5z), [ax1, az1] = P(a1, r5x, r5z);
+        const [bx0, bz0] = P(a0, r7x, r7z), [bx1, bz1] = P(a1, r7x, r7z);
+        arenaParts.push(
+          ellipseQuad(ax0, az0, yF, bx0, bz0, yF, ax1, az1, yF, bx1, bz1, yF, 0x6b4a30),
+          part(box(Math.hypot(ax1 - ax0, az1 - az0) + 0.4, 0.4, 0.4), C.darkTimber, { x: (ax0 + ax1) / 2, y: tierTop(ARENA_VOM.cut[1]) - 0.2, z: (az0 + az1) / 2, ry: Math.atan2(-(az1 - az0), ax1 - ax0) }),
+        );
+      }
+    }
+
     // trần đá dưới bậc 5 + xà gỗ ngang mỗi 3 m
     arenaParts.push(part(box(hw * 2 + wt * 2, 0.3, zCeil - T.zOut), 0x2d2825, { y: T.ceil - 0.15, z: (zCeil + T.zOut) / 2 }));
     for (let z = T.zOut + 1; z < zCeil; z += 3) {
@@ -457,6 +548,13 @@ export function models() {
     ...[-1.76, -1.32, -0.88, -0.44, 0, 0.44, 0.88, 1.32, 1.76].map((bx) =>
       part(cone(0.07, 0.5, 4), 0x2b2b2e, { x: bx, y: 3.38, rx: Math.PI }),
     ),
+  ]);
+  // Vòng 37: song sắt cổng chính nam (động: hạ ban đêm) — rộng 5,6 m, cao 5,4 m, răng nhọn dưới đáy
+  const orcPortcullis = merge([
+    ...Array.from({ length: 11 }, (_, k) => part(cyl(0.085, 0.085, 5.2, 6), 0x2b2b2e, { x: -2.5 + k * 0.5, y: 2.85 })),
+    ...Array.from({ length: 11 }, (_, k) => part(cone(0.1, 0.3, 4), 0x4a4a4a, { x: -2.5 + k * 0.5, y: 0.15, rx: Math.PI })),
+    ...[1.2, 2.8, 4.4].map((y) => part(box(5.5, 0.16, 0.22), 0x4a4a4a, { y })),
+    part(box(5.7, 0.3, 0.3), 0x2b2b2e, { y: 5.4 }),
   ]);
   const orcBrazier = merge([
     part(cyl(0.18, 0.42, 1.5, 6), C.timber, { y: 0.75 }),
@@ -617,7 +715,7 @@ export function models() {
     part(cyl(0.032, 0.038, 2.6, 5), C.timber, { x: 0.52, y: 1.3, z: 0.18 }),
   ]);
 
-  return { arena, longhouse, orcTusk, orcTunnelGate, orcTunnelGateOpen, orcBrazier, orcBanner, orcWatchtower, orcRoyalBox, orcBullSkull, orcKing, orcIronGate, orcSpectatorSit, orcSpectatorStand, orcAwning, orcArcadeBay, orcMainGate, orcCage, orcWarg, orcBoar, orcGladiator, orcGladiatorArm, orcGuard };
+  return { arena, longhouse, orcTusk, orcTunnelGate, orcTunnelGateOpen, orcPortcullis, orcBrazier, orcBanner, orcWatchtower, orcRoyalBox, orcBullSkull, orcKing, orcIronGate, orcSpectatorSit, orcSpectatorStand, orcAwning, orcArcadeBay, orcMainGate, orcCage, orcWarg, orcBoar, orcGladiator, orcGladiatorArm, orcGuard };
 }
 
 export function place(ctx) {
@@ -765,6 +863,8 @@ export function place(ctx) {
       if (inStandGap(deg)) continue;
       if (ARENA_STAIR_DEGS.some((sd) => angDiff(deg, sd) < 3.0)) continue;
       if (t < ARENA_TUNNEL.cutTiers && angDiff(deg, 180) < ARENA_TUNNEL.cutDeg + 1.5) continue; // miệng hầm nam
+      if (t === ARENA_VOM.floorTier && (angDiff(Math.abs(deg), 156) < 6.5)) continue; // lối đi bậc 5 từ hốc cửa ra tới cầu thang 150°
+      if (t >= ARENA_VOM.floorTier && t <= ARENA_VOM.cut[1] && (angDiff(deg, 180 - ARENA_VOM.deg) < ARENA_VOM.half + 1.5 || angDiff(deg, 180 + ARENA_VOM.deg) < ARENA_VOM.half + 1.5)) continue; // hốc cửa ra
       totalSeats++;
       if (ctx.rnd() > 0.94) continue; // kín ~94% số ghế hợp lệ (>= 85%)
       const lx = Math.sin(a) * rxT;
@@ -978,40 +1078,61 @@ export function place(ctx) {
     }
   });
 
-  // Vòng 36: dòng khán giả orc đi bộ từ quảng trường qua cổng chính, vào hầm rồi rẽ vào 2 cửa lên khán đài
+  // Vòng 36–37: dòng khán giả orc đi từ quảng trường qua cổng chính, vào hầm, rẽ cửa bên, leo cầu thang trong,
+  // ra hốc cửa khán đài rồi đi dọc bậc 5 về chỗ ngồi. Ban đêm vắng dần, song sắt cổng ngoài hạ xuống.
   const TN = ARENA_TUNNEL;
-  const zDoor = (-(rzIn + TN.cutTiers * drz) + TN.zOut) / 2 + 1.5;
+  const ST = tunnelStair();
+  const fy = (lz) => tunnelFloorY(lz);
+  const routeFor = (sg) => {
+    const [rxM, rzM] = tierR(ARENA_VOM.floorTier + 0.5);
+    const aEnd = 151 * DEG; // đi dọc bậc 5 tới lối cầu thang khán đài 150° rồi tản vào chỗ ngồi
+    const pts = [
+      [sg * 0.9, -56, fy(-56)],
+      [sg * 0.9, ST.zd, fy(ST.zd)],
+      [sg * (ST.x0 - 0.2), ST.zd, ST.yBot],
+      [sg * ST.x1, ST.zd, ST.yTop],
+      [sg * ST.back.x, ST.back.z, ST.yTop],
+      [sg * ST.mouth.x, ST.mouth.z, ST.yTop],
+      [sg * Math.sin(aEnd) * rxM, Math.cos(aEnd) * rzM, ST.yTop],
+    ];
+    const seg = [];
+    let L = 0;
+    for (let i = 1; i < pts.length; i++) {
+      const [x0, z0, y0] = pts[i - 1], [x1, z1, y1] = pts[i];
+      const len = Math.hypot(x1 - x0, z1 - z0, y1 - y0);
+      seg.push({ x0, z0, y0, x1, z1, y1, s: L, len });
+      L += len;
+    }
+    return { seg, L };
+  };
+  const routes = { '-1': routeFor(-1), '1': routeFor(1) };
+  const walkAt = (r, d) => {
+    let sg = r.seg[r.seg.length - 1];
+    for (const q of r.seg) if (d <= q.s + q.len) { sg = q; break; }
+    const f = Math.min(1, Math.max(0, (d - sg.s) / sg.len));
+    return { lx: sg.x0 + (sg.x1 - sg.x0) * f, lz: sg.z0 + (sg.z1 - sg.z0) * f, ly: sg.y0 + (sg.y1 - sg.y0) * f, dx: sg.x1 - sg.x0, dz: sg.z1 - sg.z0 };
+  };
   const walkers = [];
-  for (let k = 0; k < 14; k++) {
-    walkers.push({
-      lane: k % 2 ? 1 : -1,
-      off: k / 14,
-      speed: 0.85 + ctx.rnd() * 0.35,
-      sc: 0.94 + ctx.rnd() * 0.12,
-      color: tunicCols[k % tunicCols.length],
-    });
+  for (let k = 0; k < 18; k++) {
+    walkers.push({ lane: k % 2 ? 1 : -1, off: k / 18, speed: 0.85 + ctx.rnd() * 0.35, sc: 0.94 + ctx.rnd() * 0.12, color: tunicCols[k % tunicCols.length] });
   }
-  const zStart = -56;
-  const pathLen = (zDoor - zStart) + TN.hw;
+  const nightK = (night) => Math.min(1, Math.max(0, (night - 0.35) / 0.3));
   const walkDyn = {
     type: 'orcSpectatorStand',
     count: walkers.length,
     colors: walkers.map((wk) => wk.color),
-    update(time, dummy, mesh) {
+    update(time, dummy, mesh, _cam, night = 0) {
+      const k = nightK(night);
       for (let i = 0; i < walkers.length; i++) {
         const wk = walkers[i];
-        const d = ((time * wk.speed / pathLen + wk.off) % 1) * pathLen;
-        let lx = wk.lane * 0.9, lz = zStart + d, yaw = Math.PI, s = wk.sc;
-        if (lz > zDoor) {
-          // rẽ ngang vào cửa lên khán đài bên phải/trái
-          const side = lz - zDoor;
-          lz = zDoor;
-          lx = wk.lane * (0.9 + side);
-          yaw = Math.PI + (wk.lane > 0 ? -Math.PI / 2 : Math.PI / 2);
-          if (lx * wk.lane > TN.hw - 0.2) s = 0.001; // khuất vào cửa
-        }
-        dummy.position.set(ctx.cx + ax - lx / ORC_COMPACT, ay + tunnelFloorY(lz), ctx.cz + az - lz / ORC_COMPACT);
-        dummy.rotation.set(0, yaw + Math.sin(time * 6 + i) * 0.04, 0);
+        const r = routes[wk.lane];
+        const d = ((time * wk.speed / r.L + wk.off) % 1) * r.L;
+        const p = walkAt(r, d);
+        let s = wk.sc;
+        if (i >= walkers.length * (1 - k)) s = 0.001;           // đêm: vắng dần
+        if (d > r.L - 1.2) s *= Math.max(0.001, (r.L - d) / 1.2); // về tới chỗ ngồi
+        dummy.position.set(ctx.cx + ax - p.lx / ORC_COMPACT, ay + p.ly, ctx.cz + az - p.lz / ORC_COMPACT);
+        dummy.rotation.set(0, Math.atan2(-p.dx, -p.dz) + Math.sin(time * 6 + i) * 0.04, 0);
         dummy.scale.setScalar(s);
         dummy.updateMatrix();
         mesh.setMatrixAt(i, dummy.matrix);
@@ -1019,9 +1140,25 @@ export function place(ctx) {
       mesh.instanceMatrix.needsUpdate = true;
     },
   };
+  // song sắt cổng ngoài: ban ngày kéo lên khuất trong vòm, ban đêm hạ chạm sàn
+  const gateZ = -ARENA_OUTER.rz - 1.5 - 0.65;
+  const portDyn = {
+    type: 'orcPortcullis',
+    count: 1,
+    update(time, dummy, mesh, _cam, night = 0) {
+      const k = nightK(night);
+      dummy.position.set(ctx.cx + ax, ay + TN.floorOut + (1 - k) * 5.4, ctx.cz + az - gateZ / ORC_COMPACT);
+      dummy.rotation.set(0, Math.PI, 0);
+      dummy.scale.setScalar(k > 0.01 ? 1 : 0.001);
+      dummy.updateMatrix();
+      mesh.setMatrixAt(0, dummy.matrix);
+      mesh.instanceMatrix.needsUpdate = true;
+    },
+  };
 
   return [
     walkDyn,
+    portDyn,
     makeCrowdDyn('orcSpectatorSit', sitList),
     makeCrowdDyn('orcSpectatorStand', standList),
     makeBeastDyn('orcWarg', beastState.warg),
