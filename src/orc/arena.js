@@ -23,6 +23,7 @@ export const ARENA_WALL_H = ARENA_TIERS * ARENA_TIER_RISE; // 15,6 m trên mặt
 export const ARENA_GATE_ANGLES = [35, -35, 75, -75, 120, -120, 180]; // độ, đo từ +Z
 export const ARENA_WATCHTOWER_ANGLES = [60, -60, 150, -150]; // 4 tháp canh rìa ngoài
 
+export const ARENA_STAIR_DEGS = [-148, -118, -88, -58, -32, 32, 58, 88, 118, 148];
 const DEG = Math.PI / 180;
 const normDeg = (deg) => ((deg % 360) + 540) % 360 - 180; // [-180, 180]
 const angDiff = (a, b) => Math.abs(normDeg(a - b));
@@ -178,7 +179,7 @@ export function models() {
   const drz = (ARENA_OUTER.rz - rzIn) / ARENA_TIERS; // ≈ 1.34 m
 
   // 10 góc cầu thang rộng ~1,6 m chia đều quanh vòng ngoài 2 khe bỏ trống
-  const stairDegs = [-148, -118, -88, -58, -32, 32, 58, 88, 118, 148];
+  const stairDegs = ARENA_STAIR_DEGS;
   const isOnStair = (deg) => stairDegs.some((sd) => angDiff(deg, sd) < 2.2);
 
   for (let i = 0; i < N; i++) {
@@ -382,7 +383,33 @@ export function models() {
     ...[-3, -2, -1, 0, 1, 2, 3].map((x) => part(cyl(0.1, 0.1, 6.8, 5), 0x2b2b2e, { x, y: 3.4 })),
   ]);
 
-  return { arena, longhouse, orcTusk, orcTunnelGate, orcBrazier, orcBanner, orcWatchtower, orcRoyalBox, orcBullSkull, orcKing, orcIronGate };
+  // Mẫu code dự phòng cho khán giả ngồi/đứng (thay bằng GLB khi tải xong)
+  const orcSpectatorSit = merge([
+    part(box(0.52, 0.42, 0.48), 0xffffff, { y: 0.21, z: 0.08, tint: 1 }),
+    part(box(0.58, 0.62, 0.36), 0xffffff, { y: 0.72, z: -0.02, tint: 1 }),
+    part(box(0.36, 0.36, 0.36), 0x6f8f3a, { y: 1.21 }),
+  ]);
+  const orcSpectatorStand = merge([
+    part(box(0.50, 0.68, 0.28), 0xffffff, { y: 0.34, tint: 1 }),
+    part(box(0.62, 0.78, 0.38), 0xffffff, { y: 1.05, tint: 1 }),
+    part(box(0.38, 0.38, 0.38), 0x6f8f3a, { y: 1.66 }),
+    part(box(0.16, 0.62, 0.16), 0x6f8f3a, { x: -0.38, y: 1.62, rz: 0.22 }),
+    part(box(0.16, 0.62, 0.16), 0x6f8f3a, { x: 0.38, y: 1.62, rz: -0.22 }),
+  ]);
+  // Mái vải đỏ 10 × 4 m (I) nghiêng 20° vào trong, 2 cột gỗ, mép ngoài rách
+  const orcAwning = merge([
+    part(box(10.0, 0.18, 4.0), 0x9c2a20, { y: 2.85, rx: 0.35 }),
+    part(box(10.0, 0.22, 0.45), 0x721c15, { y: 2.15, z: 1.85 }),
+    ...[-4.2, -2.5, -0.8, 0.9, 2.6, 4.2].map((x, k) =>
+      part(box(0.9, 0.55 + (k % 2) * 0.3, 0.12), 0x9c2a20, { x, y: 1.85, z: 1.92 }),
+    ),
+    part(cyl(0.12, 0.14, 3.2, 5), C.darkTimber, { x: -4.4, y: 1.6, z: -1.4 }),
+    part(cyl(0.12, 0.14, 3.2, 5), C.darkTimber, { x: 4.4, y: 1.6, z: -1.4 }),
+    part(cyl(0.10, 0.12, 2.3, 5), C.darkTimber, { x: -4.4, y: 1.15, z: 1.55 }),
+    part(cyl(0.10, 0.12, 2.3, 5), C.darkTimber, { x: 4.4, y: 1.15, z: 1.55 }),
+  ]);
+
+  return { arena, longhouse, orcTusk, orcTunnelGate, orcBrazier, orcBanner, orcWatchtower, orcRoyalBox, orcBullSkull, orcKing, orcIronGate, orcSpectatorSit, orcSpectatorStand, orcAwning };
 }
 
 export function place(ctx) {
@@ -465,14 +492,81 @@ export function place(ctx) {
   putLocal('orcIronGate', 0, 21.0, Math.PI, 1.0, 0xffffff, ay + ARENA_PIT_Y);
   for (const sx of [-1, 1]) {
     putLocal('orcBrazier', sx * 4.6, 20.6, Math.PI, 1.0, 0xffffff, ay + ARENA_PIT_Y);
-    putLocal('orcBrazier', sx * 8.6, 30.8, Math.PI, 1.0, 0xffffff, ay + ARENA_PIT_Y + 10.4);
-    putLocal('orcBanner', sx * 6.8, 30.9, Math.PI, 1.2, 0xffffff, ay + ARENA_PIT_Y + 5.2);
+    putLocal('orcBrazier', sx * 8.6, 21.8, Math.PI, 1.0, 0xffffff, ay + ARENA_PIT_Y + 10.45);
+    putLocal('orcBanner', sx * 6.8, 21.2, Math.PI, 1.2, 0xffffff, ay + ARENA_PIT_Y + 5.2);
   }
 
-  // 5 khu đại sảnh lều vua xếp hình bông hoa + 1 sảnh chợ lớn (dời đại sảnh bắc ra ngoài khe Lô vua +Z)
+  // Vòng 28 (I): ~12 đoạn mái vải đỏ 0x9c2a20 trên đỉnh khán đài mỗi 25° (chừa cung Lô vua +Z 40°)
+  for (let deg = -165; deg <= 165; deg += 25) {
+    if (Math.abs(deg) < 25) continue;
+    const a = deg * DEG;
+    const mx = Math.sin(a) * (ARENA_OUTER.rx - 1.2);
+    const mz = Math.cos(a) * (ARENA_OUTER.rz - 1.2);
+    putLocal('orcAwning', mx, mz, Math.atan2(-mx, -mz), 1.0, 0xffffff, ay + ARENA_WALL_H + ARENA_PIT_Y - 0.1);
+  }
+
+  // Vòng 28 (H): ≥ 1 200 khán giả orc (1 người / 1.1 m dọc mỗi bậc, kín ~80%, chừa cầu thang, cung Lô vua và cổng vào)
+  const tunicCols = [0x5a3a24, 0x8a2a1e, 0x3a2a20, 0x6b5030];
+  const sitList = [];
+  const standList = [];
+  const allSpec = [];
+  for (let t = 0; t < ARENA_TIERS; t++) {
+    const rxT = rxIn + (t + 0.52) * drx;
+    const rzT = rzIn + (t + 0.52) * drz;
+    const tierY = ay + ARENA_PIT_Y + (t + 1) * ARENA_TIER_RISE;
+    // Chu vi gần đúng theo công thức Ramanujan
+    const hR = ((rxT - rzT) ** 2) / ((rxT + rzT) ** 2);
+    const perim = Math.PI * (rxT + rzT) * (1 + (3 * hR) / (10 + Math.sqrt(4 - 3 * hR)));
+    const count = Math.floor(perim / 1.1);
+    for (let k = 0; k < count; k++) {
+      const a = (k / count) * TAU;
+      const deg = normDeg((a / TAU) * 360);
+      if (inStandGap(deg)) continue;
+      if (ARENA_STAIR_DEGS.some((sd) => angDiff(deg, sd) < 2.6)) continue;
+      if (ctx.rnd() > 0.88) continue; // kín ~88% bậc (đạt ~1 280+ khán giả)
+      const lx = Math.sin(a) * rxT;
+      const lz = Math.cos(a) * rzT;
+      const standing = ctx.rnd() < 0.30; // 30% đứng giơ nắm đấm cổ vũ
+      const item = {
+        x: ctx.cx + ax - lx / ORC_COMPACT,
+        z: ctx.cz + az - lz / ORC_COMPACT,
+        y: tierY,
+        tier: t,
+        deg,
+        yaw: Math.atan2(-lx, -lz) + Math.PI,
+        phase: ctx.rnd() * TAU,
+        sc: 0.94 + ctx.rnd() * 0.12,
+        color: tunicCols[Math.floor(ctx.rnd() * tunicCols.length)],
+      };
+      allSpec.push(item);
+      if (standing) standList.push(item);
+      else sitList.push(item);
+    }
+  }
+  ctx.extras.arenaSpectators = allSpec;
+
+  const makeCrowdDyn = (type, list) => ({
+    type,
+    count: list.length,
+    colors: list.map((it) => it.color),
+    update(time, dummy, mesh) {
+      for (let i = 0; i < list.length; i++) {
+        const it = list[i];
+        const bob = Math.abs(Math.sin(time * 3.8 + it.phase)) * 0.05;
+        dummy.position.set(it.x, it.y + bob, it.z);
+        dummy.rotation.set(0, it.yaw, 0);
+        dummy.scale.setScalar(it.sc);
+        dummy.updateMatrix();
+        mesh.setMatrixAt(i, dummy.matrix);
+      }
+      mesh.instanceMatrix.needsUpdate = true;
+    },
+  });
+
+  // 5 khu đại sảnh lều vua xếp hình bông hoa + 1 sảnh chợ lớn (dời đại sảnh bắc lệch sang tây tránh trục Lô vua)
   const hideRoofs = [0x8e4a2c, 0x9a6a44, 0x7c3a24, 0xa8743f, 0x823622, 0xb06e3a];
   const compounds = [
-    [-10, -138, 21, 1.12],
+    [-42, -138, 21, 1.12],
     [-75, -90, 21, 1.12],
     [70, -95, 21, 1.15],
     [-96, -25, 21, 1.10],
@@ -499,4 +593,9 @@ export function place(ctx) {
       }
     }
   });
+
+  return [
+    makeCrowdDyn('orcSpectatorSit', sitList),
+    makeCrowdDyn('orcSpectatorStand', standList),
+  ];
 }

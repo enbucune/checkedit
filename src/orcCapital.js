@@ -57,7 +57,7 @@ function buildRoadGraph(riverMid) {
   const rings = [
     // Vòng bao ngoài đấu trường: bầu dục 48×40 m (1:1 thực tế → / ORC_COMPACT) để tuyệt đối không cắt qua khán đài 43×35 m
     { id: 'arena', cx: 0, cz: -40, rx: 48 / ORC_COMPACT, rz: 40 / ORC_COMPACT, width: 3.8, kind: 'branch', segs: 24 },
-    { id: 'ringN', cx: -10, cz: -138, r: 21, width: 2.8, kind: 'lane', segs: 12 },
+    { id: 'ringN', cx: -42, cz: -138, r: 21, width: 2.8, kind: 'lane', segs: 12 },
     { id: 'ringNW', cx: -75, cz: -90, r: 21, width: 2.8, kind: 'lane', segs: 12 },
     { id: 'ringNE', cx: 70, cz: -95, r: 21, width: 2.8, kind: 'lane', segs: 12 },
     { id: 'ringW', cx: -96, cz: -25, r: 21, width: 2.8, kind: 'lane', segs: 12 },
@@ -278,7 +278,7 @@ export function layoutOrcCapital(realm) {
 
   // Xoá sạch mọi vật lọt vào bầu dục ngoài đấu trường 86×70 + vành 6 m (49×41) hoặc quảng trường trước cổng nam (bán kính 14)
   // (giữ lại các mẫu riêng của đấu trường vòng 26: cổng hầm, ngà, đuốc, cờ, tháp canh)
-  const arenaOwn = new Set(['arena', 'orcTunnelGate', 'orcTusk', 'orcBrazier', 'orcBanner', 'orcWatchtower', 'orcIronGate', 'orcRoyalBox', 'orcBullSkull', 'orcKing']);
+  const arenaOwn = new Set(['arena', 'orcTunnelGate', 'orcTusk', 'orcBrazier', 'orcBanner', 'orcWatchtower', 'orcIronGate', 'orcRoyalBox', 'orcBullSkull', 'orcKing', 'orcAwning']);
   const arenaCx = cx;
   const arenaCz = cz + (-40) * C;
   const gateCz = arenaCz + 35; // cổng vào 180° ở mép nam đấu trường
@@ -311,6 +311,7 @@ export function layoutOrcCapital(realm) {
     railPts: extras.railPts ?? [],
     caravanPath: extras.caravanPath ?? [],
     wheel: extras.wheel ?? null,
+    arenaSpectators: extras.arenaSpectators ?? [],
     dynamics,
   };
 }
@@ -481,9 +482,16 @@ export function createOrcCapital(realm, _ctx = {}) {
     import('./blendModels.js').then(({ loadBlendModels }) =>
       loadBlendModels('models/orcarena.glb').then((blend) => {
         for (const [type, geo] of Object.entries(blend)) {
-          if (meshesByType[type] && geo?.attributes?.position?.count > 0) {
+          if (!geo?.attributes?.position?.count) continue;
+          if (meshesByType[type]) {
             meshesByType[type].geometry = geo;
             meshesByType[type].computeBoundingSphere();
+          }
+          for (const entry of dynMeshes) {
+            if (entry.d.type === type) {
+              entry.mesh.geometry = geo;
+              entry.mesh.computeBoundingSphere();
+            }
           }
         }
       }),

@@ -6,7 +6,7 @@ import { world, srcToWorld } from '../src/world.js';
 import { sculptCities, ORC_CLIFF, orcCliffZ, ORC_RIVER, distance } from '../src/atlas.js';
 import { layoutOrcCapital, orcModels, createOrcCapital } from '../src/orcCapital.js';
 import { ORC_SCALE, ORC_LAYOUT, ORC_COMPACT } from '../src/orc/common.js';
-import { ARENA_TIERS, ARENA_PIT, ARENA_OUTER, ARENA_PIT_Y, ARENA_WALL_H, ARENA_GATE_ANGLES } from '../src/orc/arena.js';
+import { ARENA_TIERS, ARENA_TIER_RISE, ARENA_PIT, ARENA_OUTER, ARENA_PIT_Y, ARENA_WALL_H, ARENA_GATE_ANGLES, ARENA_STAIR_DEGS } from '../src/orc/arena.js';
 import { UNITS_PER_M, RACE_SCALE, TREE_UNITS, toUnits, auditScale } from '../src/worldScale.js';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
@@ -176,7 +176,7 @@ test('kinh đô Orc nằm trong ngân sách và mọi mẫu đều có hình', (
   assert.ok(plan.statics.length >= 1200 && plan.statics.length < 4000, `số công trình vòng 24 phải gọn nhẹ: ${plan.statics.length}`);
   const geos = orcModels();
   const types = new Set(plan.statics.map((s) => s.type));
-  assert.ok(types.size <= 40, `tối đa 40 loại mesh (gồm mẫu Blender vòng 26–27): ${types.size}`);
+  assert.ok(types.size <= 42, `tối đa 42 loại mesh (gồm mẫu Blender vòng 26–28): ${types.size}`);
   for (const type of types) assert.ok(geos[type]?.attributes.position.count > 0, `mẫu ${type} rỗng`);
   for (const s of plan.statics) assert.ok(Number.isFinite(s.x + s.y + s.z + s.yaw), `${s.type} có tọa độ hỏng`);
 });
@@ -313,7 +313,24 @@ test('tỉ lệ vòng 24 theo cây chung, đấu trường chuẩn anh-dau-truon
   assert.ok(outerW >= 80 && outerW <= 90 && outerD >= 64 && outerD <= 72, `vành trên khán đài sai cỡ: ${outerW}×${outerD}`);
   const [cx, cz] = plan.center;
   const C = plan.compact;
-  const arenaOwn = new Set(['arena', 'orcTunnelGate', 'orcTusk', 'orcBrazier', 'orcBanner', 'orcWatchtower', 'orcIronGate', 'orcRoyalBox', 'orcBullSkull', 'orcKing']);
+  // Vòng 28: Khán giả >= 1 200, đứng/ngồi đúng mặt bậc ±0.05, không lọt cầu thang / cung Lô vua / cổng; >= 10 đoạn mái vải
+  const specs = plan.arenaSpectators;
+  assert.ok(specs.length >= 1200, `khán giả phải >= 1 200: ${specs.length}`);
+  const arenaY = plan.statics.find((s) => s.type === 'arena').y;
+  for (const it of specs) {
+    assert.ok(Math.abs(it.deg) >= 20, `khán giả lọt cung Lô vua: deg=${it.deg.toFixed(1)}`);
+    assert.ok(Math.abs(Math.abs(it.deg) - 180) >= 10, `khán giả lọt cung cổng vào: deg=${it.deg.toFixed(1)}`);
+    for (const sd of ARENA_STAIR_DEGS) {
+      const diff = Math.abs((((it.deg - sd) % 360) + 540) % 360 - 180);
+      assert.ok(diff >= 2.2, `khán giả đứng trên cầu thang: deg=${it.deg.toFixed(1)}`);
+    }
+    const expectedY = arenaY + ARENA_PIT_Y + (it.tier + 1) * ARENA_TIER_RISE;
+    assert.ok(Math.abs(it.y - expectedY) <= 0.05, `khán giả lệch cao mặt bậc: ${it.y.toFixed(2)} vs ${expectedY.toFixed(2)}`);
+  }
+  const awnings = plan.statics.filter((s) => s.type === 'orcAwning');
+  assert.ok(awnings.length >= 10, `phải có >= 10 đoạn mái vải đỏ: ${awnings.length}`);
+
+  const arenaOwn = new Set(['arena', 'orcTunnelGate', 'orcTusk', 'orcBrazier', 'orcBanner', 'orcWatchtower', 'orcIronGate', 'orcRoyalBox', 'orcBullSkull', 'orcKing', 'orcAwning']);
   const inRing = plan.statics.filter((s) => {
     if (arenaOwn.has(s.type)) return false;
     const dx = s.x - cx, dz = (s.z - cz) - (-40 * C);
