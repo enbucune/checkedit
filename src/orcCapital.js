@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { heightAt, masksAt, world, srcToWorld } from './world.js';
 import { layout, distance } from './atlas.js';
 import { instancedMaterial, merge, part } from './models.js';
-import { VIEW_DIST, ANIM_DIST, ORC_SCALE, ORC_LAYOUT, ORC_K, yawOf, orcRiverX } from './orc/common.js';
+import { VIEW_DIST, ANIM_DIST, ORC_SCALE, ORC_LAYOUT, ORC_K, ORC_COMPACT, yawOf, orcRiverX } from './orc/common.js';
 import * as fortress from './orc/fortress.js';
 import * as barracks from './orc/barracks.js';
 import * as arena from './orc/arena.js';
@@ -186,13 +186,14 @@ export function layoutOrcCapital(realm) {
   const steams = [];
   const extras = {};
 
-  const S = ORC_SCALE;   // 0.2 — cỡ VẬT (giữ nguyên)
-  const L = ORC_LAYOUT;  // 0.6 — đổi tọa độ BỐ CỤC → thế giới (rộng gấp 3× vòng 22)
-  const K = ORC_K;       // 3.0 = L / S (nhân vị trí trong không gian root.scale = S)
+  const S = ORC_SCALE;   // 0.75 — tỉ lệ vật & bố cục (orc ≈ 0.6 cây, người = 1/3 cây)
+  const L = ORC_LAYOUT;  // 0.75 = ORC_SCALE (K = 1, không giãn bố cục)
+  const C = ORC_COMPACT; // 0.56 — thu gọn vị trí các khu để kinh đô nằm gọn ~155–175 đơn vị thế giới
+  const K = ORC_K;       // 1
   const base = heightAt(cx, cz);
-  const H = (x, z) => base + (heightAt(cx + x * L, cz + z * L) - base) / S;
-  const worldH = (wx, wz) => base + (heightAt(cx + (wx - cx) * L, cz + (wz - cz) * L) - base) / S;
-  const dry = (x, z) => heightAt(cx + x * L, cz + z * L) > 0.45 && masksAt(cx + x * L, cz + z * L).river < 0.12;
+  const H = (x, z) => base + (heightAt(cx + x * L * C, cz + z * L * C) - base) / S;
+  const worldH = (wx, wz) => base + (heightAt(cx + (wx - cx) * L * C, cz + (wz - cz) * L * C) - base) / S;
+  const dry = (x, z) => heightAt(cx + x * L * C, cz + z * L * C) > 0.45 && masksAt(cx + x * L * C, cz + z * L * C).river < 0.12;
   // Tìm tâm x và nửa bề rộng nhánh sông tại độ sâu z (nếu mask sông trống trong test phẳng thì trả về ORC_RIVER)
   const riverMid = (z) => {
     const guess = orcRiverX(z);
@@ -231,7 +232,7 @@ export function layoutOrcCapital(realm) {
   const foot = (x, z, r) => Math.min(H(x, z), H(x + r * 0.7, z), H(x - r * 0.7, z), H(x, z + r * 0.7), H(x, z - r * 0.7));
   const put = (type, x, z, yaw = 0, s = 1, color = 0xffffff, y = null) => {
     const sc = Array.isArray(s) ? s : [s, s, s];
-    statics.push({ type, x: cx + x * K, z: cz + z * K, y: y ?? foot(x, z, 1.2 * sc[0]) - 0.08, yaw, s: sc, color });
+    statics.push({ type, x: cx + x * C, z: cz + z * C, y: y ?? foot(x, z, 1.2 * sc[0]) - 0.08, yaw, s: sc, color });
   };
   const reserve = (x, z, r, zone) => {
     blocked.push({ x, z, r });
@@ -257,14 +258,15 @@ export function layoutOrcCapital(realm) {
     else dynamics.push(res);
   }
 
-  // Đẩy tọa độ smokes / steams / cliffRocks theo K (đồng bộ với put) để mọi thứ nằm đúng vị trí × L trong thế giới
-  const scaleList = (arr) => arr.map((p) => ({ ...p, x: cx + (p.x - cx) * K, z: cz + (p.z - cz) * K }));
+  // Thu gọn tọa độ smokes / steams / cliffRocks theo C (đồng bộ với put)
+  const scaleList = (arr) => arr.map((p) => ({ ...p, x: cx + (p.x - cx) * C, z: cz + (p.z - cz) * C }));
 
   return {
     center: [cx, cz],
     base,
     scale: S,
     layoutScale: L,
+    compact: C,
     k: K,
     statics,
     zones,
@@ -284,9 +286,9 @@ function buildRoadMesh(plan) {
   const [cx, cz] = plan.center;
   const S = plan.scale ?? ORC_SCALE;
   const L = plan.layoutScale ?? ORC_LAYOUT;
-  const K = plan.k ?? ORC_K;
+  const C = plan.compact ?? ORC_COMPACT;
   const base = plan.base ?? heightAt(cx, cz);
-  const designH = (lx, lz) => base + (heightAt(cx + lx * L, cz + lz * L) - base) / S;
+  const designH = (lx, lz) => base + (heightAt(cx + lx * L * C, cz + lz * L * C) - base) / S;
   const { nodes, edges, plaza } = plan.roadGraph;
   const parts = [];
   const makeStrip = (a, b, w, yOff, col) => {
@@ -300,11 +302,11 @@ function buildRoadMesh(plan) {
       const t = i / steps;
       const x = a[0] + (b[0] - a[0]) * t;
       const z = a[1] + (b[1] - a[1]) * t;
-      const lx = x - nx * (w * 0.5) / K, lz = z - nz * (w * 0.5) / K;
-      const rx = x + nx * (w * 0.5) / K, rz = z + nz * (w * 0.5) / K;
+      const lx = x - nx * (w * 0.5) / C, lz = z - nz * (w * 0.5) / C;
+      const rx = x + nx * (w * 0.5) / C, rz = z + nz * (w * 0.5) / C;
       const ly = designH(lx, lz) + yOff;
       const ry = designH(rx, rz) + yOff;
-      verts.push(cx + x * K - nx * (w * 0.5), ly, cz + z * K - nz * (w * 0.5), cx + x * K + nx * (w * 0.5), ry, cz + z * K + nz * (w * 0.5));
+      verts.push(cx + x * C - nx * (w * 0.5), ly, cz + z * C - nz * (w * 0.5), cx + x * C + nx * (w * 0.5), ry, cz + z * C + nz * (w * 0.5));
       if (i > 0) {
         const k = i * 2;
         indices.push(k - 2, k, k - 1, k - 1, k, k + 1);
@@ -341,7 +343,7 @@ function buildRoadMesh(plan) {
     const pos = geo.attributes.position;
     for (let i = 0; i < pos.count; i++) {
       const dx = pos.getX(i), dz = pos.getZ(i);
-      pos.setXYZ(i, cx + cx0 * K + dx, designH(cx0 + dx / K, cz0 + dz / K) + yOff, cz + cz0 * K + dz);
+      pos.setXYZ(i, cx + cx0 * C + dx, designH(cx0 + dx / C, cz0 + dz / C) + yOff, cz + cz0 * C + dz);
     }
     geo.computeVertexNormals();
     const colors = new Float32Array(pos.count * 3);
@@ -541,7 +543,7 @@ export function createOrcCapital(realm, _ctx = {}) {
   const wfParts = [];
   const [wfCx, wfCz] = plan.center;
   const L = plan.layoutScale ?? ORC_LAYOUT;
-  const K = plan.k ?? ORC_K;
+  const C = plan.compact ?? ORC_COMPACT;
   for (const [wx, toe] of plan.zones.waterfall ?? []) {
     const segs = 12;
     const verts = [];
@@ -552,9 +554,9 @@ export function createOrcCapital(realm, _ctx = {}) {
     for (let i = 0; i <= segs; i++) {
       const t = i / segs; // 0 = chân, 1 = đỉnh
       const z = zBot + (zTop - zBot) * t;
-      const y = rbase + (heightAt(wfCx + wx * L, wfCz + z * L) - rbase) / S + 0.55;
-      const halfW = (1.6 + (1 - t) * 1.4) * 2.2; // loe rộng theo mặt vách mới
-      verts.push(wfCx + wx * K - halfW, y, wfCz + z * K, wfCx + wx * K + halfW, y, wfCz + z * K);
+      const y = rbase + (heightAt(wfCx + wx * L * C, wfCz + z * L * C) - rbase) / S + 0.55;
+      const halfW = (1.6 + (1 - t) * 1.4) * 1.5;
+      verts.push(wfCx + wx * C - halfW, y, wfCz + z * C, wfCx + wx * C + halfW, y, wfCz + z * C);
       uvs.push(0, t, 1, t);
       if (i > 0) {
         const k = i * 2;
@@ -636,13 +638,13 @@ export function createOrcCapital(realm, _ctx = {}) {
 
     for (const { d, mesh } of dynMeshes) {
       d.update(time, dummy, mesh, camera);
-      // Dịch chuyển tọa độ ngang các thực thể động (người đi chợ, voi, xe quặng, bánh xe nước) theo K
-      if (K !== 1) {
+      // Thu gọn tọa độ ngang các thực thể động (người đi chợ, voi, xe quặng, bánh xe nước) theo C
+      if (C !== 1) {
         const arr = mesh.instanceMatrix.array;
         for (let i = 0; i < d.count; i++) {
           const o = i * 16;
-          arr[o + 12] = cx + (arr[o + 12] - cx) * K;
-          arr[o + 14] = cz + (arr[o + 14] - cz) * K;
+          arr[o + 12] = cx + (arr[o + 12] - cx) * C;
+          arr[o + 14] = cz + (arr[o + 14] - cz) * C;
         }
         mesh.instanceMatrix.needsUpdate = true;
       }

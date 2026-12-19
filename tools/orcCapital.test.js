@@ -5,8 +5,9 @@ import test from 'node:test';
 import { world, srcToWorld } from '../src/world.js';
 import { sculptCities, ORC_CLIFF, orcCliffZ, ORC_RIVER, distance } from '../src/atlas.js';
 import { layoutOrcCapital, orcModels, createOrcCapital } from '../src/orcCapital.js';
-import { ORC_SCALE, ORC_LAYOUT } from '../src/orc/common.js';
-import { UNITS_PER_M } from '../src/worldScale.js';
+import { ORC_SCALE, ORC_LAYOUT, ORC_COMPACT } from '../src/orc/common.js';
+import { ARENA_TIERS, ARENA_PIT, ARENA_WALL_H } from '../src/orc/arena.js';
+import { UNITS_PER_M, RACE_SCALE, TREE_UNITS, toUnits, auditScale } from '../src/worldScale.js';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 
@@ -39,8 +40,8 @@ test('kinh đô Orc 石州: đủ các khu theo quy hoạch vòng 1, đúng phí
   const plan = layoutOrcCapital({ kingdoms: [] });
   assert.ok(plan, 'phải tìm thấy kinh đô vùng 7');
   const [cx, cz] = plan.center;
-  const K = plan.k;
-  const at = (type) => plan.statics.filter((s) => s.type === type).map((s) => [(s.x - cx) / K, (s.z - cz) / K]);
+  const C = plan.compact;
+  const at = (type) => plan.statics.filter((s) => s.type === type).map((s) => [(s.x - cx) / C, (s.z - cz) / C]);
   const one = (type) => {
     const list = at(type);
     assert.ok(list.length > 0, `thiếu ${type}`);
@@ -98,7 +99,7 @@ test('địa hình Orc: vách bắc, gò đông bắc, gò đông, sườn mỏ 
   sculptCities(metaOnly, world.heights, world.mask0, world.mask1, W, H, sizeX, sizeZ);
   const cx = ((cap.x + pad) / meta.srcWidth) * W - 0.5;
   const cz = (cap.y / meta.srcHeight) * H - 0.5;
-  const L = ORC_LAYOUT;
+  const L = ORC_LAYOUT * ORC_COMPACT;
   const sample = (dx, dz) => {
     const k = Math.max(0, Math.min(W - 1, Math.round(cx + (dx * L * W) / sizeX)));
     const j = Math.max(0, Math.min(H - 1, Math.round(cz + (dz * L * H) / sizeZ)));
@@ -163,7 +164,7 @@ test('địa hình Orc: vách bắc, gò đông bắc, gò đông, sườn mỏ 
 test('kinh đô Orc nằm trong ngân sách và mọi mẫu đều có hình', (t) => {
   fakeWorld(t);
   const plan = layoutOrcCapital({ kingdoms: [] });
-  assert.ok(plan.statics.length >= 8652 && plan.statics.length < 15000, `số công trình vòng 23 phải >= 6× vòng 22 (~8652) và < 15000: ${plan.statics.length}`);
+  assert.ok(plan.statics.length >= 1200 && plan.statics.length < 4000, `số công trình vòng 24 phải gọn nhẹ: ${plan.statics.length}`);
   const geos = orcModels();
   const types = new Set(plan.statics.map((s) => s.type));
   assert.ok(types.size <= 30, 'tối đa 30 loại mesh');
@@ -175,7 +176,7 @@ test('mạng đường Orc: liên thông, cầu khớp nút, lều/sạp không 
   fakeWorld(t);
   const plan = layoutOrcCapital({ kingdoms: [] });
   const [cx, cz] = plan.center;
-  const K = plan.k;
+  const C = plan.compact;
   const { nodes, edges, plaza } = plan.roadGraph;
 
   // 1. Đồ thị liên thông từ quảng trường tới mọi khu trọng điểm
@@ -210,12 +211,12 @@ test('mạng đường Orc: liên thông, cầu khớp nút, lều/sạp không 
   };
   for (const s of plan.statics) {
     if (s.type !== 'tent' && s.type !== 'stall') continue;
-    const lx = (s.x - cx) / K, lz = (s.z - cz) / K;
+    const lx = (s.x - cx) / C, lz = (s.z - cz) / C;
     const gap = roadGap(lx, lz);
     assert.ok(gap >= 0.4, `${s.type} tại (${lx.toFixed(1)}, ${lz.toFixed(1)}) đè lên đường (gap=${gap.toFixed(2)})`);
   }
   // Quảng trường trống trước cổng nam đấu trường [0, 6] bán kính 14
-  const inPlaza = plan.statics.filter((s) => Math.hypot((s.x - cx) / K, (s.z - cz) / K - 6) < 14);
+  const inPlaza = plan.statics.filter((s) => Math.hypot((s.x - cx) / C, (s.z - cz) / C - 6) < 14);
   assert.equal(inPlaza.length, 0, `quảng trường trước cổng đấu trường phải trống: còn ${inPlaza.length} vật`);
 
   // 4. Đường ray bắt đầu cạnh cửa hầm mỏ và kết thúc đúng tại bến quặng bờ sông (không cụt ra đồng)
@@ -248,9 +249,10 @@ test('createOrcCapital dựng không có console.error và mọi mesh đều có
   assert.ok(meshCount >= 10, `quá ít mesh được dựng: ${meshCount}`);
 });
 
-test('tỉ lệ kinh đô Orc sau khi thu nhỏ theo ORC_SCALE khớp cây chung thế giới', (t) => {
+test('tỉ lệ vòng 24 theo cây chung, đấu trường chuẩn anh-dau-truong.webp và auditScale đạt', (t) => {
   fakeWorld(t);
-  assert.equal(ORC_SCALE, UNITS_PER_M, 'ORC_SCALE phải bằng UNITS_PER_M (0.2)');
+  assert.equal(ORC_SCALE, UNITS_PER_M * RACE_SCALE.orc, 'ORC_SCALE phải bằng UNITS_PER_M * RACE_SCALE.orc (0.75)');
+  assert.equal(ORC_LAYOUT, ORC_SCALE, 'ORC_LAYOUT phải bằng ORC_SCALE (K = 1)');
   const built = createOrcCapital({ kingdoms: [] });
   const scaled = built.group.getObjectByName('orcCapitalScaled');
   assert.ok(scaled, 'thiếu group con orcCapitalScaled');
@@ -274,23 +276,31 @@ test('tỉ lệ kinh đô Orc sau khi thu nhỏ theo ORC_SCALE khớp cây chung
     return { x: d.x * ORC_SCALE, y: d.y * ORC_SCALE, z: d.z * ORC_SCALE };
   };
 
-  // Kiểm tra kích thước THẾ GIỚI = thiết kế × ORC_SCALE
+  // Đấu trường thiết kế 80–90 × 64–72 m, ≥ 10 bậc khán đài, khán giả ≥ 300, sân trống
   const arenaD = designDim('arena');
-  const arenaW = worldDim('arena');
   assert.ok(arenaD.x >= 80 && arenaD.x <= 90 && arenaD.z >= 64 && arenaD.z <= 72, `đấu trường thiết kế sai cỡ: ${arenaD.x.toFixed(1)}×${arenaD.z.toFixed(1)}`);
-  assert.ok(Math.abs(arenaW.x - arenaD.x * ORC_SCALE) < 1e-6);
-
-  // Voi ma mút thế giới ≤ 1/3 cây thông chung lớn (3.6)
-  const mamW = worldDim('mammoth');
-  assert.ok(mamW.y <= 3.6 / 3, `voi ma mút thế giới (${mamW.y.toFixed(3)}) phải ≤ 1/3 cây thông chung lớn (1.2)`);
-
-  // Người thế giới (walker gốc cao 1.7, scale 1.12..1.24) trong khoảng 0.3–0.45
-  geos.walker.computeBoundingBox();
-  const walkerH = (geos.walker.boundingBox.max.y - geos.walker.boundingBox.min.y) * 1.18 * ORC_SCALE;
-  assert.ok(walkerH >= 0.3 && walkerH <= 0.45, `người thế giới sai cỡ: ${walkerH.toFixed(3)}`);
-
-  // Bề rộng kinh đô thế giới (bounding box statics) 160–230 đơn vị
+  assert.ok(ARENA_TIERS >= 10, `khán đài phải >= 10 bậc: ${ARENA_TIERS}`);
+  const spectators = plan.statics.filter((s) => s.type === 'spectator');
+  assert.ok(spectators.length >= 300, `khán giả đấu trường phải >= 300: ${spectators.length}`);
   const [cx, cz] = plan.center;
+  const C = plan.compact;
+  const inPit = plan.statics.filter((s) => {
+    if (s.type === 'arena' || s.type === 'spectator') return false;
+    const dx = s.x - cx, dz = (s.z - cz) - (-40 * C);
+    return (dx / (ARENA_PIT.rx - 1)) ** 2 + (dz / (ARENA_PIT.rz - 1)) ** 2 < 1;
+  });
+  assert.equal(inPit.length, 0, `sân đấu trường phải trống ngoài đấu sĩ: còn ${inPit.length} vật`);
+
+  // Người thường ≈ 0.9; orc thế giới 1.4–2.0 (≤ cây 2.7); voi ma mút thế giới ≤ 3.5
+  const humanWorld = toUnits(1.8, 'human');
+  assert.ok(Math.abs(humanWorld - 0.9) < 0.05, `người thường phải ≈ 0.9: ${humanWorld}`);
+  geos.walker.computeBoundingBox();
+  const orcH = (geos.walker.boundingBox.max.y - geos.walker.boundingBox.min.y) * 1.18 * ORC_SCALE;
+  assert.ok(orcH >= 1.4 && orcH <= 2.0 && orcH <= TREE_UNITS, `orc thế giới sai cỡ: ${orcH.toFixed(3)}`);
+  const mamW = worldDim('mammoth');
+  assert.ok(mamW.y <= 3.5, `voi ma mút thế giới (${mamW.y.toFixed(2)}) phải ≤ 3.5`);
+
+  // Bề rộng kinh đô thế giới (bounding box statics) 120–180 đơn vị
   let minX = Infinity, maxX = -Infinity;
   for (const s of plan.statics) {
     const wx = (s.x - cx) * ORC_SCALE;
@@ -298,21 +308,35 @@ test('tỉ lệ kinh đô Orc sau khi thu nhỏ theo ORC_SCALE khớp cây chung
     if (wx > maxX) maxX = wx;
   }
   const worldW = maxX - minX;
-  assert.ok(worldW >= 160 && worldW <= 230, `bề rộng kinh đô thế giới phải trong 160–230: ${worldW.toFixed(1)}`);
+  assert.ok(worldW >= 120 && worldW <= 180, `bề rộng kinh đô thế giới phải trong 120–180: ${worldW.toFixed(1)}`);
 
-  // Không có ô trống > 25×25 đơn vị thế giới bên trong tường ngoài
-  const cell = 25;
-  for (let wx = -80; wx <= 80; wx += cell) {
-    for (let wz = -60; wz <= 60; wz += cell) {
-      const dx = (wx + cell / 2) / ORC_LAYOUT, dz = (wz + cell / 2) / ORC_LAYOUT;
-      if ((dx / 165) ** 2 + (dz / 120) ** 2 > 1 || dz < -118) continue;
-      const count = plan.statics.filter((s) => {
-        const sx = (s.x - cx) * ORC_SCALE, sz = (s.z - cz) * ORC_SCALE;
-        return sx >= wx && sx < wx + cell && sz >= wz && sz < wz + cell;
-      }).length;
-      assert.ok(count > 0, `phát hiện ô trống 25×25 trong tường tại world (${wx}, ${wz})`);
-    }
-  }
+  // Soát tỉ lệ chuẩn toàn bộ các mẫu kinh đô qua auditScale() (mọi mẫu × scale × ORC_SCALE)
+  const worldHeightOf = (type, fallbackScale = 1) => {
+    const g = geos[type];
+    g.computeBoundingBox();
+    const rawH = g.boundingBox.max.y - g.boundingBox.min.y;
+    const inst = plan.statics.filter((x) => x.type === type);
+    const sc = inst.length ? inst.reduce((a, x) => a + x.s[1], 0) / inst.length : fallbackScale;
+    return rawH * sc * ORC_SCALE;
+  };
+  const scaleErrors = auditScale([
+    { kind: 'orc', height: orcH, race: 'orc', name: 'walker' },
+    { kind: 'mammoth', height: worldHeightOf('mammoth'), race: 'orc', name: 'mammoth' },
+    { kind: 'rhino', height: worldHeightOf('rhino'), race: 'orc', name: 'rhino' },
+    { kind: 'tent', height: worldHeightOf('tent'), race: 'orc', name: 'tent' },
+    { kind: 'stall', height: worldHeightOf('stall'), race: 'orc', name: 'stall' },
+    { kind: 'house', height: worldHeightOf('smithy'), race: 'orc', name: 'smithy' },
+    { kind: 'longhouse', height: worldHeightOf('longhouse'), race: 'orc', name: 'longhouse' },
+    { kind: 'greatHall', height: worldHeightOf('feastHall'), race: 'orc', name: 'feastHall' },
+    { kind: 'watchtower', height: worldHeightOf('barracks'), race: 'orc', name: 'barracks (tới đỉnh tháp canh)' },
+    { kind: 'fortress', height: worldHeightOf('fortress'), race: 'orc', name: 'fortress' },
+    { kind: 'arena', height: ARENA_WALL_H * ORC_SCALE, race: 'orc', name: 'arena (tường)' },
+    { kind: 'furnace', height: worldHeightOf('furnace'), race: 'orc', name: 'furnace' },
+    { kind: 'granary', height: worldHeightOf('granary'), race: 'orc', name: 'granary' },
+    { kind: 'gate', height: worldHeightOf('tuskGate'), race: 'orc', name: 'tuskGate' },
+    { kind: 'menhir', height: worldHeightOf('standingStone'), race: 'orc', name: 'standingStone' },
+  ]);
+  assert.deepEqual(scaleErrors, [], `auditScale báo lỗi: ${scaleErrors.join('; ')}`);
 
   // Thứ tự tỉ lệ bên trong thành giữ nguyên
   const lh = designDim('longhouse');

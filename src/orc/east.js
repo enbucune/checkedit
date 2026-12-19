@@ -123,7 +123,7 @@ export function place(ctx) {
   // Sảnh yến đỏ trong khu tròn riêng phía nam cụm bông hoa (x ≈ +55, z ≈ +35)
   const fh = [55, 35];
   ctx.reserve(fh[0], fh[1], 13, 'feastHall');
-  ctx.put('feastHall', fh[0], fh[1], ctx.face(fh[0], fh[1], 16, 48), 1.08);
+  ctx.put('feastHall', fh[0], fh[1], ctx.face(fh[0], fh[1], 16, 48), 1.48);
 
   // Vòng đá dựng trên mỏm đá bên đông sông (x ≈ +150, z ≈ +15)
   const ring = [150, 15];
@@ -134,7 +134,7 @@ export function place(ctx) {
   for (let k = 0; k < 12; k++) {
     const a = (k / 12) * TAU;
     const x = ring[0] + Math.cos(a) * 11, z = ring[1] + Math.sin(a) * 11;
-    ctx.put('standingStone', x, z, ctx.face(x, z, ...ring), 1 + 0.25 * Math.sin(k * 3.1));
+    ctx.put('standingStone', x, z, ctx.face(x, z, ...ring), 0.62 + 0.14 * Math.sin(k * 3.1));
     if (k % 3 === 0) ctx.put('banner', ring[0] + Math.cos(a + 0.26) * 13.0, ring[1] + Math.sin(a + 0.26) * 13.0, a);
   }
   // 2 lều pháp sư nhỏ bên rìa vòng đá

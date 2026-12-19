@@ -192,8 +192,8 @@ export function planKingdoms(sites) {
 // Giữ chỗ cho kinh đô, đại doanh, biên ải, trạm, tháp: rừng, ruộng, công trình làng không mọc đè lên
 export function reserveRealm(realm, clearings) {
   for (const k of realm.kingdoms) {
-    // Vùng 7 (kinh đô Orc 石州) mở rộng theo ORC_LAYOUT = 0.6 → bán kính giữ chỗ ~138 đơn vị (cây chung không mọc trong thành)
-    clearings.push({ x: k.x, z: k.z, r: k.region === 7 ? 138 : 95, kind: 'capital', noFarm: true });
+    // Vùng 7 (kinh đô Orc 石州) thu gọn theo vòng 24 (tỉ lệ mới ~155–175 đơn vị thế giới → bán kính giữ chỗ ~92)
+    clearings.push({ x: k.x, z: k.z, r: k.region === 7 ? 92 : 95, kind: 'capital', noFarm: true });
     if (k.camp) clearings.push({ x: k.camp.x, z: k.camp.z, r: 22, kind: 'camp', noFarm: true });
     if (k.harbor) clearings.push({ x: k.harbor.x, z: k.harbor.z, r: 16, kind: 'harbor', noFarm: true });
   }

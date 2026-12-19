@@ -8,13 +8,17 @@
 import * as THREE from 'three';
 import { part } from '../models.js';
 import { ORC_RIVER } from '../atlas.js';
-import { UNITS_PER_M } from '../worldScale.js';
+import { UNITS_PER_M, RACE_SCALE } from '../worldScale.js';
 
-// Hệ số thu nhỏ chung cho CỠ VẬT kinh đô Orc để khớp cây chung của thế giới (1 đơn vị ≈ 5 m)
-export const ORC_SCALE = UNITS_PER_M;
-// Hệ số đổi tọa độ BỐ CỤC thiết kế → thế giới (nới rộng kinh đô ~215 đơn vị thế giới, nằm gọn trong 160–230)
-export const ORC_LAYOUT = 0.54;
-export const ORC_K = ORC_LAYOUT / ORC_SCALE; // = 2.7 (nhân tọa độ trong không gian thiết kế, cỡ vật giữ nguyên)
+// Hệ số tỉ lệ chung kinh đô Orc theo anh chốt (20/12/2026):
+// - Người = 1/3 cây (~0.9), orc tối đa bằng cây (~2.7).
+// - ORC_SCALE = UNITS_PER_M * RACE_SCALE.orc = 0.5 * 1.5 = 0.75 (orc 2.1m ≈ 1.58 đơn vị ≈ 0.59 cây).
+export const ORC_SCALE = UNITS_PER_M * RACE_SCALE.orc;
+// K = 1: KHÔNG giãn bố cục nữa (vật và bố cục dùng chung hệ số ORC_SCALE).
+export const ORC_LAYOUT = ORC_SCALE;
+export const ORC_K = 1;
+// Hệ số thu gọn vị trí các khu quanh đấu trường để toàn kinh đô trong tường ~155–175 đơn vị thế giới (≤ 180).
+export const ORC_COMPACT = 0.56;
 
 export const TAU = Math.PI * 2;
 export const VIEW_DIST = 1500;

@@ -1,6 +1,6 @@
 // Quy hoạch 8 vương quốc theo bản đồ tọa độ thế giới:
 // Mỗi vùng gồm [seat (hoàng thành/phủ), army (đại doanh), works (khu xưởng/cảng), farm (vành ruộng), ...routes].
-const ORC_LAYOUT = 0.54; // đồng bộ với src/orc/common.js (không dùng vòng lặp import)
+const ORC_LAYOUT = 0.75 * 0.56; // đồng bộ ORC_LAYOUT * ORC_COMPACT trong src/orc/common.js (= 0.42, không tạo vòng import)
 export const plans = [
   null,
   [
@@ -423,7 +423,7 @@ export const ORC_RIVER = [
   [10, 175],
 ];
 function sculptOrcCapital(heights, mask0, mask1, W, H, cx, cz, sizeX, sizeZ, base) {
-  const L = ORC_LAYOUT; // 0.6: đổi tọa độ bố cục thiết kế → thế giới (nới rộng gấp 3× vòng 22)
+  const L = ORC_LAYOUT; // 0.42 = 0.75 * 0.56: khớp đúng tọa độ thu gọn của kinh đô Orc trong không gian thế giới
   const ss = (a, b, t) => {
     const k = Math.min(1, Math.max(0, (t - a) / (b - a)));
     return k * k * (3 - 2 * k);
@@ -507,12 +507,12 @@ function sculptOrcCapital(heights, mask0, mask1, W, H, cx, cz, sizeX, sizeZ, bas
         }
       }
 
-      // 6. Nhánh sông rộng ≥ 6 đơn vị thế giới (halfW = 6.5..9.0 bố cục × 0.6 ≈ 7.8–10.8 đơn vị rộng)
+      // 6. Nhánh sông rộng ≥ 6 đơn vị thế giới (halfW = 8.0..10.5 × 0.42 ≈ 6.7–8.8 đơn vị rộng)
       let rd = 1e9;
       for (let q = 1; q < ORC_RIVER.length; q++) {
         rd = Math.min(rd, distance(x, z, ORC_RIVER[q - 1], ORC_RIVER[q]));
       }
-      const halfW = 6.5 + ss(-150, 150, z) * 2.5;
+      const halfW = 8.0 + ss(-150, 150, z) * 2.5;
       const rCarve = ss(halfW + 3.8, halfW - 1.2, rd);
       if (rCarve > 0 && z > -154) {
         const bed = Math.max(0.25, Math.min(heights[n], base + 0.6) - 2.4);
