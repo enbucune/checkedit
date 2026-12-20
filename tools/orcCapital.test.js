@@ -248,7 +248,7 @@ test('mạng đường Orc: liên thông, cầu khớp nút, lều/sạp không 
     assert.ok(gap >= 0.4, `${s.type} tại (${lx.toFixed(1)}, ${lz.toFixed(1)}) đè lên đường (gap=${gap.toFixed(2)})`);
   }
   // Quảng trường trống trước cổng nam đấu trường [0, 6] bán kính 14 (không tính mẫu cổng/ngà/đuốc gắn trên tường đấu trường)
-  const arenaOwnPlaza = new Set(['arena', 'orcTunnelGate', 'orcTusk', 'orcBrazier', 'orcBanner', 'orcWatchtower', 'orcIronGate', 'orcRoyalBox', 'orcBullSkull', 'orcKing', 'orcAwning', 'orcArcadeBay', 'orcMainGate', 'orcCage', 'orcWarg', 'orcBoar', 'orcGladiator', 'orcGladiatorArm', 'orcGuard']);
+  const arenaOwnPlaza = new Set(['arena', 'orcTunnelGate', 'orcTusk', 'orcBrazier', 'orcBanner', 'orcWatchtower', 'orcIronGate', 'orcRoyalBox', 'orcBullSkull', 'orcKing', 'orcAwning', 'orcArcadeBay', 'orcMainGate', 'orcCage', 'orcWarg', 'orcBoar', 'orcGladiator', 'orcGladiatorArm', 'orcGuard', 'orcPitDecor']);
   const inPlaza = plan.statics.filter((s) => !arenaOwnPlaza.has(s.type) && s.type !== 'banner' && Math.hypot((s.x - cx) / C, (s.z - cz) / C - 6) < 14);
   assert.equal(inPlaza.length, 0, `quảng trường trước cổng đấu trường phải trống: còn ${inPlaza.length} vật`);
 
@@ -386,7 +386,7 @@ test('tỉ lệ vòng 24 theo cây chung, đấu trường chuẩn anh-dau-truon
     assert.ok(((lx / 45) ** 2 + ((lz + 40) / 37) ** 2) >= 1, `caravanPath lọt vòng đấu trường: (${lx.toFixed(1)}, ${lz.toFixed(1)})`);
   }
 
-  const arenaOwn = new Set(['arena', 'orcTunnelGate', 'orcTunnelGateOpen', 'orcTusk', 'orcBrazier', 'orcBanner', 'orcWatchtower', 'orcIronGate', 'orcRoyalBox', 'orcBullSkull', 'orcKing', 'orcAwning', 'orcArcadeBay', 'orcMainGate', 'orcCage', 'orcWarg', 'orcBoar', 'orcGladiator', 'orcGladiatorArm', 'orcGuard']);
+  const arenaOwn = new Set(['arena', 'orcTunnelGate', 'orcTunnelGateOpen', 'orcTusk', 'orcBrazier', 'orcBanner', 'orcWatchtower', 'orcIronGate', 'orcRoyalBox', 'orcBullSkull', 'orcKing', 'orcAwning', 'orcArcadeBay', 'orcMainGate', 'orcCage', 'orcWarg', 'orcBoar', 'orcGladiator', 'orcGladiatorArm', 'orcGuard', 'orcPitDecor']);
   const inRing = plan.statics.filter((s) => {
     if (arenaOwn.has(s.type)) return false;
     const dx = s.x - cx, dz = (s.z - cz) - (-40 * C);

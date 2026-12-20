@@ -5,6 +5,7 @@ import math
 from mathutils import Vector
 from lib import Asset, T, R, S, TAU
 from orc_back import royal_back
+from orc_pit import orc_pit_decor
 
 # Bảng màu theo kế hoạch đấu trường
 IVORY = 0xe8dcc0
@@ -1064,4 +1065,5 @@ BUILDERS = {
     'orcArcadeBay': orc_arcade_bay,
     'orcAwning': orc_awning,
     'orcMainGate': orc_main_gate,
+    'orcPitDecor': lambda: arena_palette(orc_pit_decor()),  # vòng 38: đồ trang trí lòng sân (tools/blender/orc_pit.py)
 }

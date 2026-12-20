@@ -279,7 +279,7 @@ export function layoutOrcCapital(realm) {
 
   // Xoá sạch mọi vật lọt vào bầu dục ngoài đấu trường 86×70 + vành 6 m (49×41) hoặc quảng trường trước cổng nam (bán kính 14)
   // (giữ lại các mẫu riêng của đấu trường vòng 26: cổng hầm, ngà, đuốc, cờ, tháp canh)
-  const arenaOwn = new Set(['arena', 'orcTunnelGate', 'orcTunnelGateOpen', 'orcTusk', 'orcBrazier', 'orcBanner', 'orcWatchtower', 'orcIronGate', 'orcRoyalBox', 'orcBullSkull', 'orcKing', 'orcAwning', 'orcArcadeBay', 'orcMainGate', 'orcCage', 'orcWarg', 'orcBoar', 'orcGladiator', 'orcGladiatorArm', 'orcGuard']);
+  const arenaOwn = new Set(['arena', 'orcTunnelGate', 'orcTunnelGateOpen', 'orcTusk', 'orcBrazier', 'orcBanner', 'orcWatchtower', 'orcIronGate', 'orcRoyalBox', 'orcBullSkull', 'orcKing', 'orcAwning', 'orcArcadeBay', 'orcMainGate', 'orcCage', 'orcWarg', 'orcBoar', 'orcGladiator', 'orcGladiatorArm', 'orcGuard', 'orcPitDecor']);
   const arenaCx = cx;
   const arenaCz = cz + (-40) * C;
   const gateCz = arenaCz + 35; // cổng vào 180° ở mép nam đấu trường

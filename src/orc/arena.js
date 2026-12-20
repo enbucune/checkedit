@@ -754,7 +754,9 @@ export function models() {
     part(cyl(0.032, 0.038, 2.6, 5), C.timber, { x: 0.52, y: 1.3, z: 0.18 }),
   ]);
 
-  return { arena, longhouse, orcTusk, orcTunnelGate, orcTunnelGateOpen, orcPortcullis, orcBrazier, orcBanner, orcWatchtower, orcRoyalBox, orcBullSkull, orcKing, orcIronGate, orcSpectatorSit, orcSpectatorStand, orcAwning, orcArcadeBay, orcMainGate, orcCage, orcWarg, orcBoar, orcGladiator, orcGladiatorArm, orcGuard };
+  // Vòng 38: đồ trang trí lòng sân dựng trong Blender (orcPitDecor); bản code chỉ là khối giữ chỗ chìm dưới cát
+  const orcPitDecor = merge([part(box(0.1, 0.1, 0.1), C.darkTimber, { y: -0.6 })]);
+  return { orcPitDecor, arena, longhouse, orcTusk, orcTunnelGate, orcTunnelGateOpen, orcPortcullis, orcBrazier, orcBanner, orcWatchtower, orcRoyalBox, orcBullSkull, orcKing, orcIronGate, orcSpectatorSit, orcSpectatorStand, orcAwning, orcArcadeBay, orcMainGate, orcCage, orcWarg, orcBoar, orcGladiator, orcGladiatorArm, orcGuard };
 }
 
 export function place(ctx) {
@@ -842,6 +844,7 @@ export function place(ctx) {
   putLocal('orcBullSkull', 0, 25.4, Math.PI, 1.0, 0xffffff, ay + ARENA_PIT_Y + 19.6);
   putLocal('orcKing', 0, 25.4, Math.PI, 1.0, 0xffffff, ay + ARENA_PIT_Y + 11.45);
   putLocal('orcIronGate', 0, 21.0, Math.PI, 1.0, 0xffffff, ay + ARENA_PIT_Y);
+  putLocal('orcPitDecor', 0, 0, 0, 1.0, 0xffffff, ay + ARENA_PIT_Y); // vòng 38: toạ độ mẫu = toạ độ nội bộ sân
   for (const sx of [-1, 1]) {
     putLocal('orcGuard', sx * 3.8, 25.0, Math.PI, 1.0, 0xffffff, ay + ARENA_PIT_Y + 10.45);
     putLocal('orcBrazier', sx * 4.6, 20.6, Math.PI, 1.0, 0xffffff, ay + ARENA_PIT_Y);
