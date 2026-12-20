@@ -912,6 +912,8 @@ export function place(ctx) {
       if (t < ARENA_TUNNEL.cutTiers && angDiff(deg, 180) < ARENA_TUNNEL.cutDeg + 1.5) continue; // miệng hầm nam
       if (t === ARENA_VOM.floorTier && (angDiff(Math.abs(deg), 156) < 6.5)) continue; // lối đi bậc 5 từ hốc cửa ra tới cầu thang 150°
       if (t >= ARENA_VOM.floorTier && t <= ARENA_VOM.cut[1] && (angDiff(deg, 180 - ARENA_VOM.deg) < ARENA_VOM.half + 1.5 || angDiff(deg, 180 + ARENA_VOM.deg) < ARENA_VOM.half + 1.5)) continue; // hốc cửa ra
+      // Vòng 37: cánh tường + trụ ốp góc lô vua (đặt ở z = 26,2, rộng tới |x| ≈ 18,4 m, từ z ≈ 23,5 ra sau) lấn sang ghế góc 20–25°
+      if (Math.abs(Math.sin(a) * rxT) < 18.9 && Math.cos(a) * rzT > 23.2) continue;
       totalSeats++;
       if (ctx.rnd() > 0.94) continue; // kín ~94% số ghế hợp lệ (>= 85%)
       const lx = Math.sin(a) * rxT;

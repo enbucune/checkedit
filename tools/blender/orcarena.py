@@ -263,6 +263,21 @@ def orc_royal_box():
         A.cyl(0.42, 0.48, 16.4, DARK_WOOD, T(sx * 16.9, 8.2, -7.0), seg=7)
         for by in (3.0, 7.0, 11.0, 14.8):
             A.cyl(0.47, 0.49, 0.24, IRON, T(sx * 16.9, by, -7.0), seg=7)
+        # Vòng 37: đỉnh cánh nối (mặt 6.2 × 7.6 m ở y = 16.2) có lỗ châu mai quanh mép + lò lửa giữa, không còn mặt phẳng trơn
+        for k in range(5):
+            mx = sx * 13.4 + (k - 2) * 1.35
+            for mz in (-5.0, 2.2):
+                A.box(0.8, 0.9, 0.6, 0x4b433f, T(mx, 16.65, mz))
+        for k in range(4):
+            mz = -3.6 + k * 1.75
+            A.box(0.6, 0.9, 0.8, 0x4b433f, T(sx * 10.6, 16.65, mz))
+        A.box(5.6, 0.12, 7.0, 0x2d2825, T(sx * 13.4, 16.26, -1.4))
+        # lỗ châu mai dọc đỉnh trụ ốp góc (x = ±16.9, đỉnh y = 16.6)
+        for k in range(6):
+            A.box(1.0, 0.9, 0.7, 0x4b433f, T(sx * 16.9, 17.05, -6.2 + k * 1.6))
+        A.cyl(0.7, 0.5, 0.8, DARK_IRON, T(sx * 13.4, 16.6, -1.4), seg=8)
+        A.cyl(0.02, 0.55, 1.2, FLAME, T(sx * 13.4, 17.55, -1.4), seg=6, flag='g0.9', smooth=False)
+        A.cyl(0.02, 0.3, 0.7, FLAME_CORE, T(sx * 13.4, 17.3, -1.4), seg=5, flag='g0.9', smooth=False)
         # Hàng cọc gỗ nhọn trên đỉnh cánh nối
         for pk in range(3):
             px = sx * (11.8 + pk * 1.4)
