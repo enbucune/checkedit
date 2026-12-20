@@ -480,7 +480,9 @@ function sculptOrcCapital(heights, mask0, mask1, W, H, cx, cz, sizeX, sizeZ, bas
       // Giữ chân đá dưới các góc tường và tháp cổng nhô ra phía trước.
       const gate = ss(9, 4, Math.abs(lx + 11));
       const rim = Math.max(ax - 41, lz - 31 - 4 * gate, -lz - 33, (ax + Math.abs(lz) - 71) * 0.71);
-      const crag = ss(6, 0, rim + 1.65 * Math.sin(lx * 0.48) + 1.45 * Math.cos(lz * 0.65));
+      const flutes = 1.5 * Math.sin(lx * .48 + lz * .13) + 1.3 * Math.cos(lz * .65)
+        + .85 * Math.sin(lx * 1.2 - lz * .62);
+      const crag = ss(9, 0, rim + flutes);
       let fortMtn = 0;
       if (crag > 0) {
         // Hai nền dưới lớp lát. Chừa một ô lưới quanh thang nam để đất không xuyên bậc.
@@ -492,15 +494,17 @@ function sculptOrcCapital(heights, mask0, mask1, W, H, cx, cz, sizeX, sizeZ, bas
         const lip = ss(26, 31, lz) * ss(6, 11, ax);
         const floor = (1.5 + 6 * upper) * (1 - footing) - stair - 5 * apron - 4.3 * lip;
 
-        // 3b. Vòng 50: núi của lâu đài vua. Vách cắt sau xà gỗ, đỉnh rộng phủ mái sảnh.
+        // Vành núi ôm sân thượng. Giữ thông lối vào vì địa hình chỉ có một lớp.
         const seam = Math.sin(lx * 0.53 + lz * 0.16) + Math.cos(lz * 0.44 - lx * 0.24);
-        // Lưới cao độ chỉ có một mặt. Khoét thông cả sảnh và hầm, chừa biên nội suy.
-        const hallCut = ss(16, 14, ax) * ss(-25, -22, lz) * ss(7, 5, lz);
-        const notch = Math.max(hallCut, ss(9, 7, ax) * ss(-2, 1, lz));
-        const face = ss(5.5, 3.2, lz) * (1 - notch);
-        const shoulder = Math.max(ax - 26, -lz - 23, (ax - lz - 42) * 0.71);
-        fortMtn = face * ss(12, 0, shoulder + seam);
-        const ly = floor + (30.5 + 1.45 * seam - floor) * fortMtn;
+        const hallCut = ss(14, 11.8, ax) * ss(-22.5, -20, lz) * ss(4.3, 2.9, lz);
+        const notch = Math.max(hallCut, ss(7, 5.4, ax) * ss(-2, 1, lz));
+        const face = ss(8.1, 6.3, lz + seam * .28) * (1 - notch);
+        const shoulder = Math.max(ax - 23, -lz - 24, (ax - lz - 40) * .71);
+        fortMtn = face * ss(15, 0, shoulder + seam * 1.6);
+        const ridge = 35 + 3.1 * seam + 2.6 * Math.sin(lx * .22 - lz * .29)
+          + 1.3 * Math.cos(lx * 1.35 + lz * .36);
+        const spur = ss(1, 5, lz) * ss(19, 13, ax);
+        const ly = floor + (ridge + (2 - 0.7 * seam) * spur - floor) * fortMtn;
         target = Math.max(target, base + (23.1 + 0.69 * ly) * crag);
       }
 
