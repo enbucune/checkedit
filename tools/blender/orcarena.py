@@ -566,15 +566,6 @@ def orc_bull_skull():
             A.box(0.22, 0.28, 0.22, 0xf0e6cc, T(sx * 0.95, 0.0, 1.5 + k * 0.42), bevel=0.04)
         # lỗ thái dương tối hai bên đầu
         A.sphere(0.45, SOCKET, T(sx * 2.85, 2.2, -0.3) @ S(0.35, 1.0, 1.2), seg=7, rings=5)
-    # vết nứt trên vòm sọ (dải mảnh sẫm gấp khúc)
-    for pts in (((-0.4, 3.6), (-1.1, 2.9), (-1.6, 2.2), (-2.3, 1.9)), ((0.5, 3.4), (1.3, 3.0), (1.7, 2.2)), ((0.3, -0.4), (1.2, -1.1), (1.5, -1.9))):
-        for (x0, z0), (x1, z1) in zip(pts, pts[1:]):
-            L = math.hypot(x1 - x0, z1 - z0)
-            mx, mz = (x0 + x1) / 2, (z0 + z1) / 2
-            yy = 2.2 + 2.13 * math.sqrt(max(0.0, 1 - (mx / 2.99) ** 2 - ((mz - 0.2) / 2.47) ** 2)) - 0.01
-            A.box(0.1, 0.05, L, CRACK, T((x0 + x1) / 2, yy, (z0 + z1) / 2) @ R(ry=math.atan2(x1 - x0, z1 - z0)))
-    # đường khớp sọ ngang trán
-    A.box(3.6, 0.06, 0.1, CRACK, T(0, 4.02, -0.9))
     # vòng sắt xỏ mũi + 3 mắt xích buông
     A.torus(0.42, 0.08, 0x55555a, T(0, 0.1, 3.85) @ R(rx=0.2), seg=12, rseg=5, smooth=False)
     for k in range(3):
