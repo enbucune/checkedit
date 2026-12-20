@@ -841,7 +841,8 @@ export function place(ctx) {
 
   // Vòng 27: Đặt Lô vua (K) + Đầu lâu bò (trên đỉnh mái vải) + Vua orc + 2 lính canh + Cổng sắt lớn (L) + 4 đuốc + 2 cờ tại +Z
   putLocal('orcRoyalBox', 0, 26.2, Math.PI, 1.0, 0xffffff, ay + ARENA_PIT_Y);
-  putLocal('orcBullSkull', 0, 25.4, Math.PI, 1.0, 0xffffff, ay + ARENA_PIT_Y + 19.6);
+  // Vòng 38b: sọ bò gắn ở đầu sống nóc PHÍA TRƯỚC mép mái (trước đây nằm dưới chóp nên mái đỏ xuyên qua mặt sọ)
+  putLocal('orcBullSkull', 0, 18.0, Math.PI, 1.0, 0xffffff, ay + ARENA_PIT_Y + 20.0);
   putLocal('orcKing', 0, 25.4, Math.PI, 1.0, 0xffffff, ay + ARENA_PIT_Y + 11.45);
   putLocal('orcIronGate', 0, 21.0, Math.PI, 1.0, 0xffffff, ay + ARENA_PIT_Y);
   putLocal('orcPitDecor', 0, 0, 0, 1.0, 0xffffff, ay + ARENA_PIT_Y); // vòng 38: toạ độ mẫu = toạ độ nội bộ sân
@@ -915,6 +916,8 @@ export function place(ctx) {
       if (t < ARENA_TUNNEL.cutTiers && angDiff(deg, 180) < ARENA_TUNNEL.cutDeg + 1.5) continue; // miệng hầm nam
       if (t === ARENA_VOM.floorTier && (angDiff(Math.abs(deg), 156) < 6.5)) continue; // lối đi bậc 5 từ hốc cửa ra tới cầu thang 150°
       if (t >= ARENA_VOM.floorTier && t <= ARENA_VOM.cut[1] && (angDiff(deg, 180 - ARENA_VOM.deg) < ARENA_VOM.half + 1.5 || angDiff(deg, 180 + ARENA_VOM.deg) < ARENA_VOM.half + 1.5)) continue; // hốc cửa ra
+      // Vòng 38b: khối lòng hầm sau mỗi cửa hầm sâu 3 m, nóc cao ~4,2 m → bỏ ghế bậc 1–3 nằm trên nóc đó
+      if (t <= 2 && ARENA_GATE_ANGLES.some((g) => g !== 180 && Math.hypot(Math.sin(a) * rxT - Math.sin(g * DEG) * ARENA_WALL.rx, Math.cos(a) * rzT - Math.cos(g * DEG) * ARENA_WALL.rz) < 3.6 + t * 1.6)) continue;
       // Vòng 37: cánh tường + trụ ốp góc lô vua (đặt ở z = 26,2, rộng tới |x| ≈ 18,4 m, từ z ≈ 23,5 ra sau) lấn sang ghế góc 20–25°
       if (Math.abs(Math.sin(a) * rxT) < 18.9 && Math.cos(a) * rzT > 23.2) continue;
       totalSeats++;
