@@ -588,6 +588,164 @@ def orc_bull_skull():
             for k in range(4):
                 A.cyl(0.0, 0.1, 0.35, 0x6a6a70, T(*p) @ R(rz=math.atan2(-(pts[i + 1][0] - pts[i][0]), pts[i + 1][1] - pts[i][1])) @ R(ry=k * math.pi / 2 + 0.4) @ T(0, 0, r * 1.12 + 0.12) @ R(rx=math.pi / 2), seg=4)
         A.tube([pts[4], pts[5]], [rads[4] * 1.04, rads[5] * 1.1], 0x8a7a5c, rseg=9, smooth=True, caps=True)
+
+    # (vòng 40) Đắp thêm chi tiết mặt vòm sọ, phía sau/trên, dây buộc da, chiến lợi phẩm sừng, sơn đỏ, viền hốc mắt
+    # KHÔNG đổi dáng/kích thước/vị trí các khối có sẵn ở trên.
+    AX, AY, AZ = 2.99, 2.132, 2.47
+    CY, CZ = 2.2, 0.2
+    STAIN_A = 0xb8a888
+    STAIN_B = 0x9c8c70
+    LEATHER = 0x5c3e26
+    PAINT_RED = 0x9a2a20
+    PAINT_DARK = 0x6e1a14
+    IRON_STUD = 0x3b3c42
+    IRON_TIP = 0x62646c
+    EMBER = 0xff7a22
+
+    def dome_pos_normal(x, z, sink=0.05):
+        """Tính điểm (x, y, z) bám mặt ellipsoid vòm sọ, lún vào sink mét và pháp tuyến hướng ra ngoài."""
+        q = 1.0 - (x / AX) ** 2 - ((z - CZ) / AZ) ** 2
+        if q < 0.0:
+            q = 0.0
+        y = CY + AY * math.sqrt(q)
+        n = Vector((x / (AX * AX), (y - CY) / (AY * AY), (z - CZ) / (AZ * AZ)))
+        if n.length > 1e-6:
+            n.normalize()
+        else:
+            n = Vector((0, 1, 0))
+        return Vector((x, y, z)) - n * sink, n
+
+    def dome_mat(x, z, sink=0.05, yaw=0.0):
+        p, n = dome_pos_normal(x, z, sink=sink)
+        rot = Vector((0, 1, 0)).rotation_difference(n).to_matrix().to_4x4()
+        return T(p.x, p.y, p.z) @ rot @ R(ry=yaw)
+
+    # 1. Đường khớp sọ răng cưa nổi (ưu tiên đỉnh & phía sau nơi khán giả nhìn rõ)
+    # 1a. Khớp dọc giữa trán -> sau chẩm
+    for i in range(9):
+        z = -1.65 + i * 0.36
+        x = (0.09 if i % 2 == 0 else -0.09)
+        A.box(0.11, 0.12, 0.42, CRACK, dome_mat(x, z, sink=0.04, yaw=0.35 if i % 2 == 0 else -0.35))
+    # 1b. Hai đường khớp ngang răng cưa vắt qua vòm sau-trên
+    for z_base, span_x, n_seg in ((-0.55, 2.2, 7), (-1.25, 1.85, 6)):
+        for i in range(n_seg):
+            t = (i + 0.5) / n_seg
+            x = (t - 0.5) * 2.0 * span_x
+            z = z_base + (0.09 if i % 2 == 0 else -0.09)
+            A.box(0.42, 0.11, 0.11, CRACK, dome_mat(x, z, sink=0.04, yaw=0.28 if i % 2 == 0 else -0.28))
+
+    # Lỗ nhỏ tối trên mặt vòm sọ
+    for (lx, lz, lr) in [(-1.35, -0.95, 0.14), (1.28, -0.82, 0.13), (-0.72, -1.48, 0.12), (0.85, 0.95, 0.11)]:
+        p, _ = dome_pos_normal(lx, lz, sink=0.06)
+        A.ico(lr, SOCKET, T(p.x, p.y, p.z) @ S(1.0, 0.65, 1.0), sub=0, smooth=False)
+
+    # Mảng xương ố sẫm (0xb8a888 / 0x9c8c70) áp sát vòm
+    for (sx_p, sz_p, sw, sd, scol, syaw) in [
+        (-1.15, -0.35, 0.95, 0.78, STAIN_A, 0.3),
+        (1.05, -0.50, 1.10, 0.72, STAIN_B, -0.25),
+        (-0.55, -1.35, 0.85, 0.68, STAIN_B, 0.5),
+        (0.95, -1.18, 0.78, 0.64, STAIN_A, -0.4),
+        (-1.65, 0.55, 0.72, 0.62, STAIN_A, 0.15),
+        (1.55, 0.45, 0.82, 0.65, STAIN_B, -0.2),
+    ]:
+        A.box(sw, 0.10, sd, scol, dome_mat(sx_p, sz_p, sink=0.04, yaw=syaw))
+
+    # Mép sứt mẻ ở vòm sau hai bên
+    for (cx_n, cz_n, cyaw) in [(-1.95, -0.75, 0.6), (1.90, -0.88, -0.55)]:
+        A.box(0.55, 0.22, 0.28, CRACK, dome_mat(cx_n, cz_n, sink=0.07, yaw=cyaw))
+
+    # 2. Dây da/thừng buộc sọ vào bờ nóc gỗ phía sau (-Z), màu 0x5c3e26
+    for sx in (-1, 1):
+        # Dây quấn từ gốc sừng vòng qua gò sau sọ kéo về -Z
+        p_mid, _ = dome_pos_normal(sx * 1.45, -1.35, sink=0.02)
+        p_top, _ = dome_pos_normal(sx * 1.95, -0.45, sink=0.01)
+        A.tube([
+            (sx * 2.55, 3.65, -0.45),
+            (p_top.x, p_top.y + 0.08, p_top.z),
+            (p_mid.x, p_mid.y + 0.06, p_mid.z),
+            (sx * 1.10, 1.85, -2.55),
+            (sx * 0.95, 1.25, -2.95),
+        ], 0.11, LEATHER, rseg=5, smooth=False, caps=True)
+    # Vòng dây ngang buộc chéo sau đỉnh sọ kéo thẳng về bờ nóc -Z
+    p_c0, _ = dome_pos_normal(-0.85, -1.45, sink=0.01)
+    p_c1, _ = dome_pos_normal(0.0, -1.55, sink=0.01)
+    p_c2, _ = dome_pos_normal(0.85, -1.45, sink=0.01)
+    A.tube([
+        (p_c0.x, p_c0.y + 0.05, p_c0.z),
+        (p_c1.x, p_c1.y + 0.08, p_c1.z - 0.12),
+        (p_c2.x, p_c2.y + 0.05, p_c2.z),
+    ], 0.12, LEATHER, rseg=5, smooth=False, caps=True)
+
+    # 3. Đinh/gai sắt đóng trên đỉnh trán và 1 hàng ở gờ chẩm phía sau
+    for fx in (-1.2, -0.6, 0.0, 0.6, 1.2):
+        fz = 1.05 - abs(fx) * 0.18
+        M_sp = dome_mat(fx, fz, sink=0.06)
+        A.cyl(0.015, 0.10, 0.42, IRON_TIP, M_sp @ T(0, 0.18, 0), seg=4, smooth=False)
+        A.box(0.22, 0.10, 0.22, IRON_STUD, M_sp @ T(0, 0.02, 0))
+    for i in range(7):
+        ox = -1.65 + i * 0.55
+        oz = -1.35 + (abs(ox) * 0.12)
+        M_sp = dome_mat(ox, oz, sink=0.06)
+        A.cyl(0.015, 0.095, 0.38, IRON_TIP, M_sp @ T(0, 0.17, 0), seg=4, smooth=False)
+        A.box(0.20, 0.09, 0.20, IRON_STUD, M_sp @ T(0, 0.02, 0))
+
+    # 4. Vẽ chiến orc: 2 dải sơn đỏ 0x9a2a20 + dấu bàn tay đỏ trên trán
+    for sx in (-1, 1):
+        for k in range(3):
+            px = sx * (0.95 + k * 0.16)
+            pz = 0.65 + k * 0.42
+            A.box(0.28, 0.08, 0.44, PAINT_RED, dome_mat(px, pz, sink=0.03, yaw=sx * 0.18))
+    # Dấu bàn tay đỏ ở trán trên (lòng bàn tay + 4 ngón xoè)
+    A.box(0.46, 0.08, 0.44, PAINT_RED, dome_mat(0.0, 1.38, sink=0.03, yaw=0.08))
+    for fi, (dfx, dfz, fyaw) in enumerate([(-0.20, 1.04, -0.25), (-0.07, 0.98, -0.08), (0.07, 0.99, 0.08), (0.20, 1.06, 0.26)]):
+        A.box(0.09, 0.08, 0.28, PAINT_DARK if fi % 2 else PAINT_RED, dome_mat(dfx, dfz, sink=0.03, yaw=fyaw))
+
+    # 5. Chiến lợi phẩm treo trên 2 sừng: chuỗi răng/nanh, sọ nhỏ, lông vũ, mảnh vải đỏ rách
+    for sx in (-1, 1):
+        # Dây treo răng võng dưới đoạn sừng x = ±3.8..±5.6
+        cord_pts = [
+            (sx * 3.8, 3.35, 0.15),
+            (sx * 4.5, 2.75, 0.28),
+            (sx * 5.2, 2.85, 0.35),
+            (sx * 5.85, 3.95, 0.42),
+        ]
+        A.tube(cord_pts, 0.055, LEATHER, rseg=4, smooth=False, caps=True)
+        # 4 răng/nanh dọc chuỗi dây
+        for idx, (fx, fy, fz) in enumerate([
+            (sx * 4.15, 2.95, 0.22),
+            (sx * 4.52, 2.65, 0.28),
+            (sx * 4.92, 2.68, 0.32),
+            (sx * 5.32, 3.05, 0.36),
+        ]):
+            A.cyl(0.015, 0.075, 0.38 if idx % 2 else 0.30, 0xf0e6cc,
+                  T(fx, fy - 0.14, fz) @ R(rx=math.pi, rz=sx * 0.1), seg=4, smooth=False)
+        # 1 sọ nhỏ chiến lợi phẩm treo giữa dây
+        sk_x, sk_y, sk_z = sx * 4.65, 2.15, 0.28
+        A.cyl(0.03, 0.03, 0.58, LEATHER, T(sk_x, sk_y + 0.48, sk_z), seg=4)
+        A.ico(0.28, BONE, T(sk_x, sk_y + 0.06, sk_z) @ S(0.95, 1.05, 0.85), sub=0, smooth=False)
+        A.box(0.26, 0.20, 0.24, BONE_DARK, T(sk_x, sk_y - 0.15, sk_z))
+        for esx in (-1, 1):
+            A.box(0.08, 0.08, 0.08, SOCKET, T(sk_x + esx * 0.09, sk_y + 0.07, sk_z + 0.20))
+        # 2 lông vũ buông dưới gốc dây trong
+        for fi, off_x in enumerate((0.0, 0.18)):
+            A.box(0.11, 0.68, 0.04, 0x3b2f28 if fi == 0 else STAIN_B,
+                  T(sx * (3.75 + off_x), 2.75 - fi * 0.12, 0.12) @ R(rz=sx * (0.18 - fi * 0.22)))
+        # 2 mảnh vải đỏ rách buông từ sừng
+        for ci, (cx_t, cy_t, cz_t, ch) in enumerate([
+            (sx * 3.45, 2.65, -0.05, 1.45),
+            (sx * 5.65, 3.25, 0.38, 1.15),
+        ]):
+            A.box(0.38, ch, 0.06, PAINT_RED if ci == 0 else PAINT_DARK,
+                  T(cx_t, cy_t, cz_t) @ R(rz=sx * 0.06))
+            A.cyl(0.015, 0.19, 0.28, PAINT_DARK,
+                  T(cx_t, cy_t - ch * 0.5 - 0.13, cz_t) @ R(rx=math.pi), seg=4, smooth=False)
+
+    # 6. Viền xương nhô quanh 2 hốc mắt + đốm lửa nhỏ tự sáng sâu trong hốc (flag='e0.6')
+    for sx in (-1, 1):
+        A.torus(0.68, 0.14, BONE_DARK, T(sx * 1.48, 2.05, 1.72) @ S(0.95, 1.15, 0.8),
+                seg=10, rseg=4, smooth=False)
+        A.ico(0.18, EMBER, T(sx * 1.48, 2.02, 1.98), sub=0, flag='e0.6', smooth=False)
+
     return arena_palette(A)  # bù sáng mặt dưới sọ (vòng 38b)
 
 
