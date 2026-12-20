@@ -276,6 +276,47 @@ def fortress_hall():
             A.box(0.52, 0.06, 0.16, STONE_TRIM,
                   T(bx, Y0 + 0.028, kz) @ R(ry=math.pi / 4 if k % 2 else -math.pi / 4))
 
+    # 1b. LÓT ĐÁ HANG NÚI THÔ BAO QUANH TƯỜNG HÔNG, SAU NGAI & TRẦN HANG (vòng 46, nằm gọn trong lòng sảnh)
+    ROCK_IN_A = 0x35302c
+    ROCK_IN_B = 0x453e38
+    ROCK_IN_C = 0x2b2623
+    # Vách đá thô sau ngai (z = -17.3..-17.98) như ảnh lau-dai-trong.webp
+    for (rx_r, ry_r, rz_r, sx_r, sy_r, sz_r, col_r) in [
+        (-7.6, 19.5, -17.55, 2.2, 4.2, 0.42, ROCK_IN_A),
+        (-4.2, 21.8, -17.58, 2.6, 3.8, 0.40, ROCK_IN_B),
+        (0.0, 23.2, -17.58, 3.2, 3.4, 0.38, ROCK_IN_A),
+        (4.4, 21.6, -17.58, 2.6, 3.9, 0.40, ROCK_IN_B),
+        (7.7, 19.2, -17.55, 2.1, 4.4, 0.42, ROCK_IN_C),
+        (-6.2, 17.8, -17.62, 2.4, 2.6, 0.34, ROCK_IN_C),
+        (6.3, 17.9, -17.62, 2.4, 2.7, 0.34, ROCK_IN_A),
+    ]:
+        A.ico(1.0, col_r, T(rx_r, ry_r, rz_r) @ S(sx_r, sy_r, sz_r), sub=1, smooth=False)
+    # Vách đá thô áp sát 2 tường hông (|x| = 9.45..9.98, bỏ cửa sổ vì giờ nằm sâu trong núi)
+    for sx in (-1, 1):
+        for kz, ry_r, sz_r, col_r in [
+            (-15.5, 19.2, 2.2, ROCK_IN_A),
+            (-11.8, 20.6, 2.4, ROCK_IN_B),
+            (-7.8, 19.8, 2.5, ROCK_IN_A),
+            (-3.8, 20.4, 2.4, ROCK_IN_C),
+            (-0.4, 19.5, 1.5, ROCK_IN_B),
+        ]:
+            A.ico(1.0, col_r, T(sx * 9.52, ry_r, kz) @ S(0.42, 4.4, sz_r), sub=1, smooth=False)
+        # Thêm đuốc tường thay cho cửa sổ (vòng 46)
+        for tz in (-15.0, -11.5, -7.5, -3.5, -0.2):
+            A.cyl(0.06, 0.05, 0.85, DARK_IRON, T(sx * 9.15, 18.2, tz), seg=4)
+            A.box(0.42, 0.14, 0.14, DARK_IRON, T(sx * 9.45, 17.95, tz))
+            flame(A, sx * 9.15, 18.68, tz, s=0.42)
+    # Trần hang đá thô gồ ghề trên hệ vì kèo gỗ (strictly ≤ y 26.95)
+    for cx_r, cz_r, sx_r, sz_r, col_r in [
+        (-5.5, -13.5, 3.6, 3.4, ROCK_IN_C),
+        (5.5, -13.5, 3.6, 3.4, ROCK_IN_A),
+        (0.0, -11.5, 4.2, 3.6, ROCK_IN_B),
+        (-5.8, -6.5, 3.5, 3.6, ROCK_IN_A),
+        (5.8, -6.5, 3.5, 3.6, ROCK_IN_C),
+        (0.0, -4.5, 4.0, 3.5, ROCK_IN_A),
+    ]:
+        A.ico(1.0, col_r, T(cx_r, 26.25, cz_r) @ S(sx_r, 0.62, sz_r), sub=1, smooth=False)
+
     # 2. HAI HÀNG CỘT ĐÁ VUÔNG LỚN (5 cột mỗi bên, tránh cửa sổ hông z = -15.5, -11.5, -7.5, -3.5, 0.2)
     for sx in (-1, 1):
         for pz in PILLAR_ZS:
