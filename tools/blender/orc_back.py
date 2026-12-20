@@ -4,6 +4,7 @@
 # Ràng buộc khung: x ∈ [-17, 17], y ∈ [0, 22], z ∈ [-10.5, -4.4]. Chân mọi khối chạm y = 0.
 import math
 from lib import T, R, S
+from orc_fx import flame
 
 # Bảng màu đá bazan và gỗ/sắt/vải orc
 BASALT = 0x5e5751  # mặt sau quay về bắc; bù sáng bằng cờ f0.45 (arena_palette), màu chỉ sáng hơn mặt trước một chút
@@ -190,12 +191,7 @@ def _add_torch(A, x, y, z):
     # Bầu lửa sắt
     A.cyl(0.26, 0.14, 0.32, IRON, T(x, y + 0.48, z - 0.07), seg=6, smooth=False)
     A.torus(0.25, 0.04, DARK_IRON, T(x, y + 0.60, z - 0.07) @ R(rx=math.pi / 2), seg=8, rseg=4, smooth=False)
-    # Ngọn lửa 2 lớp bắt chéo phát sáng g0.9
-    for ang in (0.0, math.pi / 2):
-        M = T(x, y + 0.88, z - 0.07) @ R(ry=ang)
-        A.box(0.38, 0.56, 0.05, FLAME, M @ R(rz=0.12), flag='e0.9')
-        A.cyl(0.015, 0.18, 0.40, FLAME, T(x, y + 1.24, z - 0.07) @ R(ry=ang), seg=4, flag='e0.9', smooth=False)
-        A.box(0.20, 0.34, 0.04, FLAME_CORE, T(x, y + 0.84, z - 0.07) @ R(ry=ang), flag='e0.9')
+    flame(A, x, y + 0.62, z - 0.07, 0.55)
 
 
 def _add_gate_tusk(A, side, x0, z0):

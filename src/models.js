@@ -428,6 +428,14 @@ export function instancedMaterial({ fadeStart = 1e6, fadeEnd = 2e6, sway = 0, bu
           p.y += reach * .091 * sin(phase) * k;
           p.x += reach * .065 * cos(phase) * k;
         #endif
+        // cờ e ≥ 1 (lửa, vGlow ≤ -2): lưỡi lửa uốn lượn, phập phồng theo thời gian; pha lệch theo vị trí nên đỉnh và gốc lắc khác nhau
+        if (fx.x < -1.95) {
+          float ph = uTime + origin.x * 0.37 + origin.z * 0.23;
+          vec3 q = position;
+          p.x += (sin(ph * 9.0 + q.y * 7.0 + q.z * 3.0) * 0.06 + sin(ph * 15.0 + q.y * 13.0) * 0.025) * k;
+          p.z += (cos(ph * 8.0 + q.y * 6.0 + q.x * 3.0) * 0.06 + cos(ph * 17.0 + q.x * 11.0) * 0.025) * k;
+          p.y += (sin(ph * 12.0 + q.x * 11.0 + q.z * 9.0) * 0.09 + 0.03) * k;
+        }
         float gust = 0.6 + 0.8 * smoothstep(0.2, 1.0, sin(uTime * 0.55 - (origin.x + origin.z * 0.4) * 0.045));
         p.x += sin(uTime * 1.7 + origin.x * 0.7 + origin.z * 0.9) * 0.035 * uSway * position.y * gust * k;
         p.z += cos(uTime * 1.3 + origin.x * 0.5) * 0.018 * uSway * position.y * gust * k;
@@ -527,7 +535,10 @@ export function instancedMaterial({ fadeStart = 1e6, fadeEnd = 2e6, sway = 0, bu
         // glow < 0.5: vật tự phát đúng màu của nó (đèn lồng đỏ); còn lại: ánh vàng của cửa sổ, đèn
         col += (vGlow > 0.5 ? vec3(1.5, 0.72, 0.24) * vGlow * vLit : vColor * max(vGlow, 0.0) * 4.0) * uNight;
         // cờ e (vGlow < -1): lửa tự phát sáng đều, ban đêm rực hơn
-        if (vGlow < -1.0) col = albedo * (1.1 + uNight * (-vGlow - 1.0) * 2.2);
+        if (vGlow < -1.0) {
+          float flick = vGlow < -1.95 ? 0.9 + 0.18 * sin(uTime * 19.0 + vWorld.x * 3.0 + vWorld.y * 5.0) : 1.0;
+          col = albedo * flick * (1.1 + uNight * min(-vGlow - 1.0, 1.0) * 2.2);
+        }
         // kênh alpha 0.5 = vật có viền nét chi tiết (nhà, đá, người, thú); lớp viền nét đọc lại
         gl_FragColor = vec4(finalColor(applyFog(col, vWorld)), uAnime > 0.5 && uSway == 0.0 ? 0.5 : 1.0);
       }`,
