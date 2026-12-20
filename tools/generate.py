@@ -68,6 +68,24 @@ def meander(pts, amp, seed):
     return out
 
 
+def bends(pts, seed, big=7.0, small=1.6):
+    # Uốn khúc hai tầng cho sông số hoá bằng ít điểm: khúc lớn (bước sóng ~60–90 px) + gợn nhỏ; chuẩn hoá biên độ theo độ lệch chuẩn
+    r2 = np.random.default_rng(seed)
+    s = spline(pts)
+    n = len(s)
+    def wave(sigma):
+        w = nd.gaussian_filter1d(r2.standard_normal(n), sigma)
+        return w / (w.std() + 1e-6)
+    off = wave(14) * big + wave(3) * small
+    out = []
+    for i, p in enumerate(s):
+        t = s[min(i + 1, n - 1)] - s[max(i - 1, 0)]
+        nrm = np.array([-t[1], t[0]]) / (np.linalg.norm(t) + 1e-6)
+        k = min(1.0, i / 12, (n - 1 - i) / 12)  # hai đầu (nguồn, cửa sông, hợp lưu) giữ đúng chỗ
+        out.append(p + nrm * off[i] * k)
+    return out
+
+
 def u8(a):
     return (np.clip(a, 0, 1) * 255 + 0.5).astype(np.uint8)
 
@@ -563,12 +581,21 @@ def north_terrain():
     depth = -32 - 1418*smooth(0, 92, nd.distance_transform_edt(~land))
 
     # Sông và hồ nội địa có lòng riêng phía trên mực nước biển.
-    river_image = Image.new("L", size)
-    pen = ImageDraw.Draw(river_image)
-    for points, width in north.RIVERS:
-        curve = spline(points)
-        for i, (a, b_) in enumerate(zip(curve, curve[1:])):
-            pen.line([tuple(a), tuple(b_)], fill=255, width=max(1, round(width*(0.45+0.55*i/len(curve)))))
+    # Vẽ sông như sông cũ: uốn khúc (meander), vẽ ở độ phân giải gấp SS lần với đầu tròn rồi thu về bằng LANCZOS
+    # → mép mềm, không răng cưa khi phóng lên lưới thế giới (nét 1 px cứng trước đây nhìn từ cao bị khúc hình thoi).
+    SS = 4
+    river_hi = Image.new("L", (size[0]*SS, size[1]*SS))
+    pen = ImageDraw.Draw(river_hi)
+    for ri, (points, width) in enumerate(north.RIVERS):
+        curve = bends(points, 900 + ri)
+        n = len(curve)
+        for i in range(n - 1):
+            wd = (0.45 + 0.55*i/n) * width * SS * 1.35  # 1.35 ≈ SX·0,95 của sông cũ (lưới / px ảnh)
+            a = (curve[i][0]*SS, curve[i][1]*SS)
+            c = (curve[i+1][0]*SS, curve[i+1][1]*SS)
+            pen.line([a, c], fill=255, width=max(2, int(round(wd))))
+            pen.ellipse((c[0]-wd/2, c[1]-wd/2, c[0]+wd/2, c[1]+wd/2), fill=255)
+    river_soft = np.asarray(river_hi.resize(size, Image.LANCZOS)).astype(np.float32) / 255
     # Hồ nội địa có nước ngọt; không bắc cầu qua vịnh biển bằng đường số hóa.
     lakes = Image.new("L", size)
     pen = ImageDraw.Draw(lakes)
@@ -576,7 +603,7 @@ def north_terrain():
         pen.ellipse((cx-rx, cy-ry, cx+rx, cy+ry), fill=1)
     lake = np.asarray(lakes) > 0
     land |= lake
-    river = (np.asarray(river_image) > 0) | lake
+    river = (river_soft > 0.35) | lake
     frozen = ice | ((np.asarray(force) > 0) & (x >= 700) & (x <= 850) & (y >= 875) & (y <= 935))
     cold = np.maximum(cold, frozen)
     height = np.where(frozen, 860 + nd.gaussian_filter(lum, 6), height)
@@ -604,7 +631,8 @@ def north_terrain():
     roads, paths = draw_roads(north.CITIES, north.ROADS, land, 1, 1, X0, Y0)
     z = np.where(land, np.maximum(height, 12), depth).astype('f')
     biome = np.dstack([u8(forest*land), u8(desert*land), u8(red*land)])
-    hydro = np.dstack([u8(cold*land), u8(roads), u8(river)])
+    river_mask = np.maximum(np.clip(river_soft, 0, 1) * land * ~frozen, river)  # mép mềm cho shader nước
+    hydro = np.dstack([u8(cold*land), u8(roads), u8(river_mask)])
     borders = np.dstack([ids*REGION_STEP, u8(flat), np.zeros_like(ids)])
     return z, biome, hydro, borders, paths
 
