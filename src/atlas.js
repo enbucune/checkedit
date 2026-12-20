@@ -472,32 +472,36 @@ function sculptOrcCapital(heights, mask0, mask1, W, H, cx, cz, sizeX, sizeZ, bas
         target = base + ORC_CLIFF.rise * cliff + strataStep + cragNoise;
       }
 
-      // 3. Gò đá đông bắc bên kia sông (x ≈ +155, z ≈ -112): cao ~24 đơn vị thế giới
-      const dCrag = Math.hypot((x - 155) / 32, (z + 112) / 26);
-      const crag = ss(1.42, 0.98, dCrag);
-      if (crag > 0) target = Math.max(target, base + 24 * crag);
-
-      // 3b. Vòng 50: núi của lâu đài vua (khoét lỗ đẩy cung điện vào) — núi địa hình mọc sau mặt tiền.
-      // Toạ độ local của mẫu fortress (scale 0.92, yaw FORT_YAW); cao local ly ↔ thế giới ≈ base + 23.1 + 0.69·ly
+      // 3. Gò đá đông bắc. Tính trong hệ mét local của lâu đài, mặt tiền hướng +Z.
+      const dx = x - 155, dz = z + 112;
+      const lx = (dx * FORT_C - dz * FORT_S) / 0.92;
+      const lz = (dx * FORT_S + dz * FORT_C) / 0.92;
+      const ax = Math.abs(lx);
+      // Giữ chân đá dưới các góc tường và tháp cổng nhô ra phía trước.
+      const gate = ss(9, 4, Math.abs(lx + 11));
+      const rim = Math.max(ax - 41, lz - 31 - 4 * gate, -lz - 33, (ax + Math.abs(lz) - 71) * 0.71);
+      const crag = ss(6, 0, rim + 1.65 * Math.sin(lx * 0.48) + 1.45 * Math.cos(lz * 0.65));
       let fortMtn = 0;
-      {
-        const dx = x - 155, dz = z + 112;
-        const lx = (dx * FORT_C - dz * FORT_S) / 0.92;
-        const lz = (dx * FORT_S + dz * FORT_C) / 0.92;
-        // phía trước vách (lz ≥ 8.5) là sân, sau vách (lz ≤ 2.1) là núi; dải giữa nằm trong khối vách của mẫu
-        // rãnh khoét trong vách dẫn vào cửa hầm (|lx| < 4, lz 2.5..8.5) — vách là địa hình tự nhiên, không thêm khối
-        const notch = ss(6.5, 4.0, Math.abs(lx)) * ss(0.5, 2.5, lz);
-        const behind = ss(8.5, 2.1, lz) * (1 - notch);
-        const ddz = lz < -12 ? (lz + 12) / 24 : (lz + 12) / 36;
-        const rr = Math.hypot(lx / 52, ddz);
-        const shell = ss(1.25, 0.9, rr) * behind;
-        if (shell > 0) {
-          const core = ss(0.85, 0.2, rr);
-          const crags = (Math.sin(lx * 0.31 + lz * 0.17) * 2.2 + Math.cos(lx * 0.12 - lz * 0.27) * 1.6) * core;
-          const ly = 32 + 30 * core + crags;
-          fortMtn = shell;
-          target = Math.max(target, base + 23.1 + 0.69 * ly * shell);
-        }
+      if (crag > 0) {
+        // Hai nền dưới lớp lát. Chừa một ô lưới quanh thang nam để đất không xuyên bậc.
+        const upper = ss(11, 8, lz) * ss(27, 23, ax);
+        const stair = ss(11, 8, ax) * Math.max(0, lz - 14) * (1.35 / 1.95);
+        // ctx.foot lấy mẫu gần (±8.6, 8.6). Hạ móng tại đó để mái không nhô khỏi núi.
+        const footing = ss(16, 12, ax) * ss(14, 11, lz);
+        const apron = ss(11, 16, ax) * ss(6, 12, lz) * ss(31, 26, lz);
+        const lip = ss(26, 31, lz) * ss(6, 11, ax);
+        const floor = (1.5 + 6 * upper) * (1 - footing) - stair - 5 * apron - 4.3 * lip;
+
+        // 3b. Vòng 50: núi của lâu đài vua. Vách cắt sau xà gỗ, đỉnh rộng phủ mái sảnh.
+        const seam = Math.sin(lx * 0.53 + lz * 0.16) + Math.cos(lz * 0.44 - lx * 0.24);
+        // Lưới cao độ chỉ có một mặt. Khoét thông cả sảnh và hầm, chừa biên nội suy.
+        const hallCut = ss(16, 14, ax) * ss(-25, -22, lz) * ss(7, 5, lz);
+        const notch = Math.max(hallCut, ss(9, 7, ax) * ss(-2, 1, lz));
+        const face = ss(5.5, 3.2, lz) * (1 - notch);
+        const shoulder = Math.max(ax - 26, -lz - 23, (ax - lz - 42) * 0.71);
+        fortMtn = face * ss(12, 0, shoulder + seam);
+        const ly = floor + (30.5 + 1.45 * seam - floor) * fortMtn;
+        target = Math.max(target, base + (23.1 + 0.69 * ly) * crag);
       }
 
       // 4. Mỏm đá đông bên kia sông (x ≈ +150, z ≈ +15): cao ~12 đơn vị thế giới

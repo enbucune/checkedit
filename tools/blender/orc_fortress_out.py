@@ -67,44 +67,28 @@ def _add_banner(A, cx, top_y, cz, width=1.6, height=5.0, rot_y=0.0):
                      scale=min(width, body_h) * 0.80, rot_y=rot_y, offset_z=0.075)
 
 
-def _add_bull_skull(A, x, y, z, scale=1.0, horn_len=1.0, slim=False):
-    """Đầu lâu bò rừng treo trên xà, xương ngà ấm có vết nâu, hốc mắt đen sâu."""
-    wx = 0.80 if slim else 1.0
-    M = T(x, y, z) @ R(rx=math.radians(24)) @ S(scale * wx, scale, scale * 1.40)
-    M_F = M @ T(0, 0.50, 0.16) @ R(rx=math.radians(22))
-    A.box(1.90, 1.12, 1.25, BONE_DARK, M @ T(0, 0.18, -0.38), bevel=0.10)
-    A.box(2.25, 0.52, 0.85, IVORY, M @ T(0, 0.68, -0.40), bevel=0.07)
-    A.box(1.98, 0.42, 1.38, IVORY, M_F, bevel=0.06)
-    A.box(0.46, 0.44, 1.22, BONE_DARK, M_F @ T(0, 0.02, -0.02))
-    A.box(0.32, 0.45, 0.90, 0x866f53, M_F @ T(0.28, 0.03, 0.12))
-    for sx in (-1, 1):
-        A.box(0.48, 0.34, 1.16, BONE_DARK, M_F @ T(sx * 0.90, -0.06, -0.04) @ R(rz=-sx * 0.28))
-        Me = M @ T(sx * 0.82, 0.06, 0.60) @ R(ry=sx * math.radians(26))
-        A.ico(0.40, SOCKET, Me @ S(0.95, 1.18, 0.62), sub=1, smooth=False)
-        A.box(0.76, 0.20, 0.42, IVORY, Me @ T(0, 0.40, 0.05), bevel=0.04)
-        A.box(0.70, 0.18, 0.38, BONE_DARK, Me @ T(0, -0.40, 0.05))
-        A.box(0.34, 0.34, 1.18, BONE_DARK, M @ T(sx * 0.92, -0.28, -0.06) @ R(ry=sx * 0.18))
-        A.box(0.36, 0.56, 1.32, BONE_DARK, M @ T(sx * 0.50, -0.34, 0.98) @ R(ry=-sx * 0.20, rx=0.18))
-        A.box(0.20, 0.28, 0.20, SOCKET, M @ T(sx * 0.18, -0.72, 1.92))
-    M_N = M @ T(0, -0.08, 1.12) @ R(rx=math.radians(30))
-    A.box(0.90, 0.40, 1.52, IVORY, M_N, bevel=0.06)
-    A.box(0.40, 0.26, 1.56, 0x866f53, M_N @ T(0, 0.16, 0.03))
-    A.box(0.76, 0.34, 1.18, BONE_DARK, M @ T(0, -0.82, 1.34))
-    for sx in (-1, 1):
-        pts, rads = [], []
-        for i in range(9):
-            t = i / 8
-            ang = t * math.radians(124)
-            hx = sx * (0.98 + (2.35 * horn_len) * math.sin(ang * 0.84))
-            hy = 0.56 + (3.00 * horn_len) * (1.0 - math.cos(ang)) * 0.78 + 0.48 * (t ** 2)
-            hz = -0.04 + 0.48 * math.sin(t * math.pi * 0.75)
-            pts.append((hx, hy, hz))
-            rads.append(0.46 * (1.0 - 0.86 * (t ** 1.08)))
-        A.tube(pts, rads, IVORY, M=M, rseg=7, smooth=True, caps=True)
-        A.tube([pts[6], pts[8]], [rads[6] * 1.03, rads[8] * 1.05], 0x5a4a37, M=M, rseg=7, smooth=True, caps=True)
-        pb = pts[2]
-        A.cyl(rads[2] * 1.12, rads[2] * 1.12, 0.22, DARK_IRON,
-              M @ T(pb[0], pb[1], pb[2]) @ R(rz=-sx * 1.38), seg=7, smooth=False)
+def _add_bull_skull(A, x, y, z, scale, slim):
+    M = T(x, y, z) @ R(rx=-.14) @ S(scale * (.82 if slim else 1), scale, scale)
+    A.ico(1, BONE_DARK, M @ S(1, .94, .68), sub=2)
+    A.ico(1, IVORY, M @ T(0, .2, .25) @ S(.87, .83, .65), sub=2)
+    A.tube([(0, .42, .57), (0, -.52, .66), (0, -1.28, .75), (0, -1.85, .7)],
+           [.56, .53, .38, .28], IVORY, M=M, rseg=9)
+    for side in (-1, 1):
+        eye = M @ T(side * .68, -.18, .62) @ R(ry=side * .38, rz=side * .44)
+        A.ico(1, SOCKET, eye @ S(.38, .31, .19), sub=2)
+        A.torus(.35, .082, IVORY, eye @ S(1.16, 1, 1), seg=12, rseg=5)
+        A.ico(1, SOCKET, M @ T(side * .15, -1.43, 1.01) @ S(.11, .29, .09), sub=2)
+        A.tube([(side * .95, -.25, .23), (side * .59, -.84, .38), (side * .28, -1.81, .69)],
+               [.19, .12, .08], IVORY, M=M, rseg=6)
+        horn, radii = [], []
+        for i in range(13):
+            t = i / 12
+            horn.append((side * (.71 + 1.99 * (1.55 * t - .55 * t*t)),
+                         .45 + .42 * t + 1.54 * t*t, .45 * math.sin(t * math.pi)))
+            radii.append(.42 * (1 - t) + .018)
+        A.tube(horn, radii, IVORY, M=M, rseg=9)
+        for i in (1, 2, 3):
+            A.tube(horn[i:i+2], [radii[i] + .04, radii[i+1]], BONE_DARK, M=M, rseg=9)
 
 
 def _add_tusk(A, x0, y0, z0, height, base_r, bend=3.2):
@@ -119,10 +103,10 @@ def _add_tusk(A, x0, y0, z0, height, base_r, bend=3.2):
         py = y0 + height * (math.sin(theta) / math.sin(arc))
         pz = z0 + 0.65 * math.sin(t * math.pi * 0.75)
         pts.append((px, py, pz))
-        rads.append(base_r * (1.0 - 0.88 * (t ** 1.15)))
+        rads.append(base_r * (1.0 - 0.985 * (t ** 1.15)))
     A.tube(pts, rads, IVORY, rseg=7, smooth=True, caps=True)
     A.box(base_r * 2.5, 0.68, base_r * 2.5, BASALT_DEEP, T(x0, y0 + 0.30, z0))
-    for idx in (2, 4, 6):
+    for idx in (1,):
         p = pts[idx]
         d = [pts[idx + 1][c] - pts[idx - 1][c] for c in range(3)]
         rz_b = math.atan2(-d[0], d[1])
@@ -133,7 +117,7 @@ def _add_tusk(A, x0, y0, z0, height, base_r, bend=3.2):
 def _add_brazier(A, x, y, z, s=1.0):
     A.cyl(0.68 * s, 0.42 * s, 0.80 * s, DARK_IRON, T(x, y + 0.40 * s, z), seg=6, smooth=False)
     A.torus(0.65 * s, 0.06 * s, IRON, T(x, y + 0.78 * s, z) @ R(rx=math.pi / 2), seg=8, rseg=4, smooth=False)
-    flame(A, x, y + 0.76 * s, z, s=1.08 * s)
+    flame(A, x, y + 0.76 * s, z, s=1.42 * s)
 
 
 def _add_wood_watchtower(A, x, y, z, h=16.6, w=4.6):
@@ -144,15 +128,21 @@ def _add_wood_watchtower(A, x, y, z, h=16.6, w=4.6):
     deck_y = y + h
     for sx in (-1, 1):
         for sz in (-1, 1):
+            A.box(.8, 1.6, .8, WALL_DARK, T(x + sx * w_bot * .44, y + 3, z + sz * w_bot * .44))
+            A.cyl(.17, .23, 2.1, WOOD, T(x + sx * w_top * .55, deck_y + .6, z + sz * w_top * .55), seg=6)
+        A.box(w_top + 2, .25, .34, WALL_LIGHT, T(x, deck_y + 1.22, z + sx * (w_top * .5 + .46)))
+        A.box(.34, .25, w_top + 2, WALL_LIGHT, T(x + sx * (w_top * .5 + .46), deck_y + 1.22, z))
+    for sx in (-1, 1):
+        for sz in (-1, 1):
             A.tube([(x + sx * w_bot * 0.44, y + 2.3, z + sz * w_bot * 0.44),
                     (x + sx * w_top * 0.44, deck_y, z + sz * w_top * 0.44)],
-                   [0.29, 0.23], DARK_WOOD, rseg=5, smooth=False)
+                   [0.45, 0.32], DARK_WOOD, rseg=5, smooth=False)
             A.tube([(x + sx * w_bot * 0.42, y + 3.0, z - sz * w_bot * 0.40),
                     (x + sx * w_top * 0.42, deck_y - 0.9, z + sz * w_top * 0.42)],
-                   0.13, WOOD, rseg=4, smooth=False)
+                   0.21, WOOD, rseg=4, smooth=False)
             A.tube([(x - sx * w_bot * 0.40, y + 3.0, z + sz * w_bot * 0.42),
                     (x + sx * w_top * 0.42, deck_y - 0.9, z + sz * w_top * 0.42)],
-                   0.13, WOOD, rseg=4, smooth=False)
+                   0.21, WOOD, rseg=4, smooth=False)
     for frac in (0.42, 0.72):
         wy = y + h * frac
         ww = w_bot + (w_top - w_bot) * frac
@@ -163,15 +153,19 @@ def _add_wood_watchtower(A, x, y, z, h=16.6, w=4.6):
     for sx in (-1, 1):
         A.box(w_top + 1.2, 0.96, 0.24, DARK_WOOD, T(x, deck_y + 0.70, z + sx * (w_top * 0.5 + 0.46)))
         A.box(0.24, 0.96, w_top + 1.2, DARK_WOOD, T(x + sx * (w_top * 0.5 + 0.46), deck_y + 0.70, z))
-    _add_brazier(A, x, deck_y + 0.26, z, s=1.62)
-    _add_banner(A, x, deck_y - 0.35, z + w_top * 0.55, width=1.85, height=6.6)
-    _add_banner(A, x + (w_top * 0.55 if x > 0 else -w_top * 0.55), deck_y - 0.35, z, width=1.75, height=6.2,
+    _add_brazier(A, x, deck_y + 0.26, z, s=2.8)
+    _add_banner(A, x, deck_y - 0.35, z + w_top * 0.64, width=2.55, height=9)
+    _add_banner(A, x + (w_top * 0.64 if x > 0 else -w_top * 0.64), deck_y - 0.35, z, width=2.55, height=9,
                 rot_y=math.pi / 2 if x > 0 else -math.pi / 2)
 
 
 def _add_orc(A, x, y, z, tunic=ORC_BROWN, yaw=0.0, spear=False):
     M = T(x, y, z) @ R(ry=yaw)
-    A.box(0.52, 0.62, 0.36, DARK_WOOD, M @ T(0, 0.31, 0))
+    for side in (-1, 1):
+        A.box(.22, .72, .32, DARK_WOOD, M @ T(side * .18, .36, 0) @ R(rz=side * .14))
+        A.ico(.245, IRON, M @ T(side * .36, 1.33, 0), sub=0)
+        A.cyl(.16, .115, .63, tunic, M @ T(side * .39, 1.01, .06) @ R(rx=-.28), seg=5)
+    A.box(.72, .13, .48, DARK_IRON, M @ T(0, .81, 0))
     A.box(0.68, 0.82, 0.44, tunic, M @ T(0, 1.02, 0))
     A.ico(0.26, SKIN, M @ T(0, 1.66, 0.04), sub=0, smooth=False)
     if spear:
@@ -226,11 +220,11 @@ def _build_tunnel(A):
     height = DOOR_TOP - HALL_Y0
     for side in (-1, 1):
         # Mạch tối lùi vào sau mặt đá. Bốn hàng đá so le kín hai bên hầm.
-        A.box(0.76, height, depth, WALL_DARK, T(side * 3.42, HALL_Y0 + height / 2, mid_z))
+        A.box(0.76, height, depth, SOCKET, T(side * 3.42, HALL_Y0 + height / 2, mid_z))
         for row in range(4):
             joints = (0, 0.25, 0.5, 0.75, 1) if row % 2 == 0 else (0, 0.125, 0.375, 0.625, 0.875, 1)
             for k, (a, b) in enumerate(zip(joints, joints[1:])):
-                A.box(0.24, height / 4, (b - a) * depth, (WALL_STONE, WALL_DARK, WALL_LIGHT)[(k + row) % 3],
+                A.box(0.24, height / 4, (b - a) * depth, (BASALT_DEEP, SOCKET, DARK_WOOD)[(k + row) % 3],
                       T(side * 3.12, HALL_Y0 + (row + 0.5) * height / 4,
                         HALL_Z_FRONT_IN + (a + b) * depth / 2), bevel=0.035)
         for tz in (3.2, 6.4):
@@ -253,13 +247,13 @@ def _build_portal(A):
     spring_y = 15.7
     for side in (-1, 1):
         for row in range(5):
-            A.box(1.96, 1.20, 0.60, (WALL_LIGHT, WALL_STONE)[row % 2],
+            A.box(1.96, 1.20, 0.60, (WALL_DARK, BASALT_DEEP)[row % 2],
                   T(side * 3.98, HALL_Y0 + 0.6 + 1.2 * row, MOUTH_Z + 0.16), bevel=0.065)
         # Đuốc gắn vào mặt trước hai trụ.
         A.tube([(side * 4.0, 13.9, 9.0), (side * 4.0, 14.45, 9.24)], 0.12, DARK_IRON)
-        _add_brazier(A, side * 4.0, 14.4, 9.24, s=0.56)
+        _add_brazier(A, side * 4.0, 14.4, 9.24, s=1.55)
     _arch_stones(A, spring_y, (3.0, 3.0), (4.96, 6.0), MOUTH_Z - 0.14, MOUTH_Z + 0.48,
-                 13, (WALL_LIGHT, WALL_STONE, PAVE_B))
+                 13, (WALL_DARK, BASALT_DEEP, WALL_DARK))
     # Phù điêu sọ tạc trên viên khóa chính giữa.
     A.ico(1, PAVE_C, T(0, 20.42, 9.08) @ S(0.55, 0.7, 0.19), sub=2)
     A.box(0.63, 0.44, 0.19, PAVE_C, T(0, 19.88, 9.12), bevel=0.07)
@@ -283,128 +277,145 @@ def _build_trophy_rack(A):
                      9.30 + 0.87 * math.sin(a)) for a in (TAU * i / 16 for i in range(16))]
             A.tube(loop, 0.095, ROPE, rseg=5, closed=True)
 
-    for x, scale, slim in ((-15.9, 1.43, False), (-8.0, 1.23, True), (0.0, 1.70, False),
-                           (8.0, 1.23, True), (15.9, 1.43, False)):
-        for dx in (-0.45, 0.45):
-            A.tube([(x + dx, beam_y, 9.02), (x + dx, beam_y + 0.55, beam_z),
-                    (x + dx, beam_y, 10.02), (x + dx, 27.9, 10.4)], 0.10, ROPE, rseg=5)
-        _add_bull_skull(A, x, 27.95, 10.72, scale=scale, slim=slim)
+    # Ốp gỗ trên vòm che mép mái hầm, mặt dưới cao hơn đỉnh thông thuỷ.
+    for i in range(-8, 9):
+        A.box(.97, 10, 1, WOOD if i % 3 else DARK_WOOD, T(i, 24.6, 8.35))
+    for side in (-1, 1):
+        for i in range(4):
+            A.cyl(.54, .68, 16 + i, DARK_WOOD if i % 2 else WOOD,
+                  T(side * (5.5 + i), 18 + i / 2, 8.55), seg=8)
+        _add_bull_skull(A, side * 12.3, 27.1, 11, 2.9, False)
+        _add_bull_skull(A, side * 5.9, 26.7, 10.8, 2.3, True)
+        _add_banner(A, side * 19.5, 28.5, 10.2, 3.8, 13)
+    _add_banner(A, 0, 28.6, 10.48, 5.5, 10.2)
 
-    for x, width, height in ((-18.4, 3.0, 7.8), (0.0, 3.9, 4.65), (18.4, 3.0, 7.8)):
-        for side in (-1, 1):
-            bx = x + side * width * 0.43
-            A.tube([(bx, beam_y + 0.22, 9.94), (bx, 27.0, 9.98)], 0.085, ROPE, rseg=5)
-        _add_banner(A, x, 27.0, 9.98, width=width, height=height)
+
+def _paving(A, x, y, z, w, d, rng, colors=(PAVE_A, PAVE_B, PAVE_C)):
+    nx, nz = round(w / 2.7), round(d / 2)
+    for i in range(nx):
+        for j in range(nz):
+            A.box(w / nx - .035, .15, d / nz - .035, rng.choice(colors),
+                  T(x + w * ((i + .5) / nx - .5), y - .075, z + d * ((j + .5) / nz - .5)))
+
+
+def _parapet(A, x, y, z, length, turn=False):
+    M = T(x, y, z) @ R(ry=math.pi / 2 if turn else 0)
+    A.box(length, 1, .8, WALL_STONE, M @ T(0, .5, 0))
+    A.box(length, .18, 1, PAVE_A, M @ T(0, 1, 0))
+    n = round(length / 2.4)
+    for i in range(n):
+        post = M @ T(length * ((i + .5) / n - .5), 1.4, 0)
+        A.box(.62, .72, .78, WALL_DARK, post)
+        A.box(.77, .17, .9, WALL_LIGHT, post @ T(0, .4, 0))
+
+
+def _courses(A, x, top, z, width, rows, turn=0):
+    M = T(x, top, z) @ R(ry=turn)
+    n = round(width / 2)
+    rng = random.Random(round(x * 10 + z))
+    for row in range(rows):
+        cuts = [0] + [(i + .5 * (row % 2) + rng.uniform(-.13, .13)) / n for i in range(1 - row % 2, n)] + [1]
+        for k, (a, b) in enumerate(zip(cuts, cuts[1:])):
+            col = (WALL_STONE, WALL_DARK, WALL_STONE, WALL_LIGHT, WALL_STONE)[rng.randrange(5)]
+            A.box(width * (b - a) - .04, .83, .32, col,
+                  M @ T(width * ((a + b) / 2 - .5), -.87 * (row + .5), 0))
 
 
 def fortress_outer():
-    """Lâu đài vua orc (vòng 51), lối vào bằng đá và giàn gỗ trước sườn núi."""
     A = Asset('fortress')
     rng = random.Random(500)
-
-    # 1. MÓNG DƯỚI SÂN: tường chắn đá khối cắm sâu y = -12 (KHÔNG dùng cột lục giác)
-    A.box(62.0, 18.2, 8.8, BASALT_DEEP, T(0, -2.9, 12.9))   # y = -12.0..6.20, z = 8.5..17.3
-    # Gờ đá & trụ chắn trên mặt tường móng trước (tránh mảng phẳng trống)
-    for bx in range(-26, 27, 8):
-        if abs(bx) < 6:
-            continue
-        A.box(2.0, 18.2, 0.9, WALL_DARK, T(bx, -2.9, 17.45))
-    for by in (-9.0, -4.0, 0.8):
-        A.box(62.4, 0.65, 0.55, WALL_DARK, T(0, by, 17.38))
-    A.box(50.0, 3.5, 4.0, WALL_STONE, T(0, 7.95, 10.5))     # sân thượng: y_top = 9.70, z = 8.5..12.5
-
-    # Lát đá màu be sáng CHỈ TỪ z ≥ 8.5 trở ra trước
-    for ix in range(-9, 10):
-        A.box(2.45, 0.12, 3.6, (PAVE_A, PAVE_B, PAVE_C)[ix % 3], T(ix * 2.58, 9.72, 10.45))
-    for ix in range(-11, 12):
-        A.box(2.50, 0.12, 3.6, (PAVE_B, PAVE_A, PAVE_C)[ix % 3], T(ix * 2.62, 6.24, 14.3))
-
-    # Dãy vòm cửa tối có ánh lửa dọc tường sân thượng (z = 12.5) + 2 bệ lò lửa vuông lớn
-    for sx in (-1, 1):
-        for ax in (8.2, 12.2, 16.2, 20.2):
-            A.box(2.4, 2.75, 0.42, SOCKET, T(sx * ax, 7.62, 12.48))
-            A.box(1.5, 0.90, 0.28, EMBER, T(sx * ax, 6.95, 12.60), flag='e0.6')
-            ap = [(sx * ax + math.cos(math.pi * i / 6) * 1.24, 8.25 + math.sin(math.pi * i / 6) * 0.92, 12.68) for i in range(7)]
-            A.tube(ap, 0.26, WALL_LIGHT, rseg=4, smooth=False, caps=True)
-        for rx in (6.8, 10.2, 13.6, 17.0, 20.4, 23.6):
-            A.box(1.2, 0.95, 0.92, WALL_LIGHT, T(sx * rx, 10.18, 12.25))
-        # Bệ lò lửa vuông lớn trên sân thượng hai bên (z = 10.4 ≥ 8.5)
-        A.box(3.2, 1.45, 3.2, WALL_STONE, T(sx * 14.2, 10.42, 10.45))
-        A.box(3.55, 0.30, 3.55, WALL_LIGHT, T(sx * 14.2, 11.28, 10.45))
-        _add_brazier(A, sx * 14.2, 11.42, 10.45, s=1.45)
-
-    # Cầu thang đá rộng 11 m giữa sân (z = 14.8 → 12.5)
-    for k in range(8):
-        sy = 6.2 + (k + 1) * (3.5 / 8)
-        sz = 14.6 - k * 0.28
-        A.box(11.0, sy - 5.9, 0.45, PAVE_C if k % 2 else PAVE_A, T(0, 5.9 + (sy - 5.9) * 0.5, sz))
-    for sx in (-1, 1):
-        A.box(0.95, 3.85, 2.8, WALL_LIGHT, T(sx * 5.85, 8.15, 13.5))
-
     _build_hall_shell(A)
+    # Sân mái nối hai vai vách, phủ kín phần khoét của sảnh.
+    A.box(33, 1.3, 29, WALL_DARK, T(0, 27.75, -9))
+    _paving(A, 0, 28.55, -9, 33, 29, rng, (WALL_DARK, WALL_STONE, WALL_LIGHT))
+    A.box(18, 8.75, 2.6, DARK_WOOD, T(0, 24.025, 6.8))
+    _parapet(A, 0, 28.55, -20, 28)
+    for side in (-1, 1):
+        _parapet(A, side * 13.6, 28.55, -8, 24, True)
+        A.box(5.5, 19, 3.4, DARK_WOOD, T(side * 11.7, 19, 6.85))
+        for j in range(5):
+            A.cyl(.56, .62, 19, WOOD if j % 2 else DARK_WOOD,
+                  T(side * (9.4 + j * 1.06), 19, 8.6), seg=7)
     _build_tunnel(A)
     _build_portal(A)
     _build_trophy_rack(A)
 
-    # 3. 2 NGÀ KHỔNG LỒ ĐỨNG HAI BÊN MIỆNG HẦM Ở z ~ 10.0 (ngoài vùng dốc z < 8.5)
-    _add_tusk(A, -8.2, 9.2, 10.0, 13.0, 0.84, 3.2)
-    _add_tusk(A, 8.2, 9.2, 10.0, 13.0, 0.84, 3.2)
+    # Le hai cánh sân dưới qua hai bên thang nam, giữ trống đường lên giữa sân.
+    A.box(56, 6.7, 6, WALL_DARK, T(0, 6.2, 9))
+    _paving(A, 0, 9.7, 10.3, 56, 3.4, rng)
+    for side in (-1, 1):
+        A.box(20, 6.7, 6, WALL_DARK, T(side * 18, 6.2, 15))
+        _paving(A, side * 18, 9.7, 15, 20, 6, rng)
+    for side in (-1, 1):
+        A.box(35, 6, 24, WALL_DARK, T(side * 23, .55, 19))
+        _paving(A, side * 23, 3.7, 19, 35, 24, rng)
+        _courses(A, side * 23, 3.52, 31.08, 35, 7)
+        _courses(A, side * 40.55, 3.52, 19, 24, 7, side * math.pi / 2)
+        for px in (6.5, 18, 30, 39.8):
+            for row in range(7):
+                A.box(1.7, .95, 1.45, WALL_STONE if row % 2 else WALL_DARK,
+                      T(side * px, 2.86 - row, 31.25))
+            A.box(1.95, .55, 1.6, WALL_LIGHT, T(side * px, 3.53, 31))
+        A.box(35.3, .34, 1.3, WALL_DARK, T(side * 23, 3.14, 31))
+        A.box(35.3, .22, 1.4, WALL_LIGHT, T(side * 23, 3.42, 31))
+        _parapet(A, side * 23, 3.7, 30.6, 35)
+        _parapet(A, side * 40, 3.7, 19, 24, True)
+        _parapet(A, side * 5.95, 3.7, 24.5, 13, True)
+        _parapet(A, side * 18, 9.7, 17.6, 20)
+        _parapet(A, side * 27.6, 9.7, 12, 11, True)
+        _add_tusk(A, side * 14, 9.7, 12, 11, 1.8, 4.6)
+        x = side * 23
+        A.box(6, 3, 5, WALL_STONE, T(x, 11.2, 11))
+        A.box(6.7, .4, 5.7, WALL_LIGHT, T(x, 12.8, 11))
+        for dx in (-2.6, 2.6):
+            for dz in (-2, 2):
+                A.box(.7, 4.2, .7, WALL_DARK, T(x + dx, 11.8, 11 + dz))
+                A.box(.9, .32, .9, PAVE_A, T(x + dx, 13.95, 11 + dz))
+        for dx in (-1.5, 0, 1.5):
+            A.box(.85, 1.95, .12, BASALT_DEEP, T(x + dx, 11.35, 13.55))
+        _add_brazier(A, x, 13, 11, 3)
+        _add_wood_watchtower(A, side * 35, 3.7, 18, h=16, w=5.4)
+        for j in range(4):
+            x = side * (10.5 + 5 * j)
+            A.box(3.6, 3.25, .32, SOCKET, T(x, 5.32, 18))
+            A.cyl(1.8, 1.8, .29, SOCKET, T(x, 6.9, 18) @ R(rx=math.pi / 2), seg=16)
+            A.tube([(x + 1.9 * math.cos(i * math.pi / 10), 6.9 + 1.9 * math.sin(i * math.pi / 10), 18.2)
+                    for i in range(11)], .27, WALL_STONE, rseg=5)
+            A.box(1.3, 5.5, .8, WALL_STONE, T(x + side * 2.5, 6.45, 18.1))
+            _add_brazier(A, x + side * 1.45, 5.6, 18.5, .85)
 
-    # 4. TƯỜNG BAO RĂNG CƯA + THÁP CỔNG ĐÁ VUÔNG CỜ ĐỎ GÓC TRƯỚC-TRÁI (z = 16.2)
-    for x in range(-28, 29, 4):
-        if abs(x) < 5.6:
-            continue
-        A.box(3.9, 3.8, 1.5, WALL_STONE, T(x, 5.1, 16.2))
-        A.box(4.0, 0.34, 1.7, WALL_LIGHT, T(x, 7.05, 16.2))
-        A.box(1.3, 1.15, 1.6, WALL_LIGHT, T(x, 7.75, 16.2))
-        if abs(x) >= 10:
-            A.box(1.9, 2.2, 0.36, SOCKET, T(x, 4.9, 16.98))
-            A.box(1.2, 0.75, 0.25, EMBER, T(x, 4.3, 17.08), flag='e0.6')
-    for z in (9.5, 12.8, 16.0):
-        for sx in (-1, 1):
-            A.box(1.5, 3.8, 3.4, WALL_STONE, T(sx * 30.6, 5.1, z))
-            A.box(1.7, 0.34, 3.6, WALL_LIGHT, T(sx * 30.6, 7.0, z))
-            A.box(1.6, 1.15, 1.3, WALL_LIGHT, T(sx * 30.6, 7.7, z))
-    # Tháp cổng đá vuông góc trước-trái có cờ đỏ
-    A.box(5.8, 6.8, 4.4, WALL_STONE, T(-22.5, 6.2, 16.4))
-    A.box(6.2, 0.50, 4.8, WALL_LIGHT, T(-22.5, 9.72, 16.4))
-    A.box(2.8, 3.8, 0.48, SOCKET, T(-22.5, 5.0, 18.55))
-    _add_banner(A, -22.5, 9.0, 18.78, width=2.0, height=5.2)
+    # Bậc chính từ sân cao xuống chiếu nghỉ đầu thang nam.
+    for k in range(14):
+        top = 9.7 - (k + 1) * 6 / 14
+        z = 12 + (k + .5) * 5.5 / 14
+        A.box(14, top, .41, PAVE_A if k % 2 else PAVE_C, T(0, top / 2, z))
+        for side in (-1, 1):
+            A.box(.85, top + 1, .41, WALL_LIGHT, T(side * 7.4, (top + 1) / 2, z))
 
-    # Cổng nam giữa tường (frieze sọ nhỏ + lửa 2 bên + cửa song sắt nâng)
-    for sx in (-1, 1):
-        A.box(2.8, 7.8, 3.2, WALL_LIGHT, T(sx * 5.2, 6.7, 16.0))
-        A.box(3.1, 0.55, 3.4, PAVE_C, T(sx * 5.2, 10.75, 16.0))
-        _add_brazier(A, sx * 3.7, 3.5, 17.5, s=0.72)
-    A.box(13.0, 1.65, 2.8, DARK_WOOD, T(0, 9.8, 16.0))
-    for sx_f in (-3.6, -2.4, -1.2, 0.0, 1.2, 2.4, 3.6):
-        A.ico(0.28, IVORY, T(sx_f, 9.9, 17.52) @ S(1.0, 1.05, 0.72), sub=0, smooth=False)
-    A.box(7.8, 5.6, 0.5, SOCKET, T(0, 5.7, 16.1))
-    for px in (-2.8, -1.86, -0.93, 0.0, 0.93, 1.86, 2.8):
-        A.box(0.14, 2.4, 0.14, DARK_IRON, T(px, 7.3, 17.05))
-    for hy in (6.4, 7.3, 8.2):
-        A.box(6.4, 0.14, 0.14, DARK_IRON, T(0, hy, 17.05))
-    gate_arch = [(math.cos(math.pi * i / 8) * 3.9, 6.0 + math.sin(math.pi * i / 8) * 2.25, 17.25) for i in range(9)]
-    A.tube(gate_arch, 0.44, WALL_LIGHT, rseg=5, smooth=False, caps=True)
-
-    # 5. ĐÚNG 2 THÁP CANH KHUNG GỖ CAO (chân choãi chữ A, z = 12.6 ≥ 8.5)
-    _add_wood_watchtower(A, -24.5, 3.2, 12.6, h=16.6, w=4.6)
-    _add_wood_watchtower(A, 24.5, 3.2, 12.6, h=16.6, w=4.6)
-
-    # 6. RẢI ~34 ORC ĐƠN GIẢN TRÊN SÂN (CHỈ TẠI z ≥ 9.0)
-    for k in range(34):
-        if k < 14:
-            ox = rng.uniform(-10.0, 10.0)
-            oz = rng.uniform(9.2, 11.8)
-            oy = 9.78
+    A.box(9, 14, 6, WALL_STONE, T(-11, -3.35, 33))
+    _paving(A, -11, 3.7, 33, 9, 6, rng)
+    _parapet(A, -11, 3.7, 35.6, 9)
+    _courses(A, -11, 3.55, 36.05, 9, 16)
+    for side in (-1, 1):
+        _courses(A, -11 + side * 4.55, 3.55, 33, 6, 16, side * math.pi / 2)
+        _parapet(A, -11 + side * 4, 3.7, 33, 6, True)
+    _add_banner(A, -11, 3.3, 36.4, 3.7, 7.8)
+    occupied = []
+    for attempt in range(600):
+        i = len(occupied)
+        if i >= 72:
+            break
+        side = rng.choice((-1, 1))
+        if i < 24:
+            x, y, z = side * rng.uniform(9, 26), 9.7, rng.uniform(14.4, 16.8)
+        elif i < 34:
+            x, y, z = side * rng.uniform(1.5, 10), 9.7, rng.uniform(9.7, 11.6)
         else:
-            ox = rng.uniform(-24.0, 24.0)
-            if abs(ox) < 6.8:
-                ox += 7.4 if ox >= 0 else -7.4
-            oz = rng.uniform(13.2, 15.2)
-            oy = 6.30
-        _add_orc(A, ox, oy, oz, tunic=ORC_RED if k % 4 == 0 else ORC_BROWN,
-                 yaw=rng.uniform(0, TAU), spear=(k % 5 == 0))
+            x, y, z = side * rng.uniform(8, 30), 3.7, rng.uniform(19.4, 29)
+        if any((x - ox)**2 + (z - oz)**2 < 1.35 for ox, oz in occupied):
+            continue
+        occupied.append((x, z))
+        _add_orc(A, x, y, z, ORC_RED if i % 4 == 0 else ORC_BROWN, rng.uniform(0, TAU), i % 5 == 0)
 
     # 7. CẦU THANG ĐÁ 20 BẬC CHẠY XUỐNG NAM (giữ nguyên vị trí & độ dốc z 17.5→54.55)
     for k in range(20):
