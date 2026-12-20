@@ -72,34 +72,44 @@ def _add_banner(A, cx, top_y, cz, width, height, facing='z'):
 
 
 def _add_bull_skull(A, x, y, z, scale=1.0, horns=True, rot_y=0.0):
-    """Đầu lâu bò rừng giải phẫu thật (trán phẳng, hốc mắt xòe ngang, mõm dài thuôn — không phải hộp)."""
+    """Đầu lâu bò rừng giải phẫu thật (vòng 45, học dáng orc_bull_skull):
+    trán phẳng rộng nghiêng, gờ chẩm, hốc mắt xòe ngang + viền xương, xương mũi dài thuôn, sừng cong tròn."""
     M = T(x, y, z) @ R(ry=rot_y) @ S(scale, scale, scale)
-    # Hộp sọ sau & gờ chẩm
-    A.box(1.65, 0.92, 0.92, BONE_DARK, M @ T(0, 0.22, -0.32), bevel=0.09)
-    # Trán phẳng nghiêng trước
-    A.box(1.92, 0.42, 1.18, IVORY, M @ T(0, 0.52, 0.16) @ R(rx=math.radians(24)), bevel=0.06)
-    # Mõm dài thuôn & sống mũi
-    A.box(0.88, 0.40, 1.48, IVORY, M @ T(0, -0.18, 0.92) @ R(rx=math.radians(34)), bevel=0.06)
-    A.box(0.68, 0.36, 0.62, BONE_DARK, M @ T(0, -0.64, 1.46))
+    M_F = M @ T(0, 0.54, 0.14) @ R(rx=math.radians(26))
+    A.box(1.75, 0.92, 0.88, BONE_DARK, M @ T(0, 0.18, -0.36), bevel=0.09)
+    A.box(2.10, 0.46, 0.65, IVORY, M @ T(0, 0.66, -0.38), bevel=0.07)
+    A.box(1.88, 0.34, 1.26, IVORY, M_F, bevel=0.05)
     for sx in (-1, 1):
-        # Hốc mắt xòe ngang + gờ mày
-        Me = M @ T(sx * 0.84, 0.08, 0.42) @ R(ry=sx * math.radians(36))
+        A.box(0.48, 0.28, 1.08, BONE_DARK, M_F @ T(sx * 0.88, -0.05, -0.04) @ R(rz=-sx * 0.28))
+        Me = M @ T(sx * 0.88, 0.08, 0.42) @ R(ry=sx * math.radians(36), rx=math.radians(8))
         A.box(0.50, 0.54, 0.26, SOCKET, Me)
         A.box(0.62, 0.14, 0.30, IVORY, Me @ T(0, 0.30, 0.05))
-        # Gò má + lỗ mũi
-        A.box(0.28, 0.30, 0.92, BONE_DARK, M @ T(sx * 0.72, -0.22, 0.32) @ R(ry=-sx * 0.18))
-        A.box(0.20, 0.28, 0.18, SOCKET, M @ T(sx * 0.20, -0.64, 1.72))
+        A.box(0.60, 0.13, 0.28, BONE_DARK, Me @ T(0, -0.30, 0.04))
+        A.box(0.24, 0.26, 0.96, BONE_DARK, M @ T(sx * 0.88, -0.24, -0.08) @ R(ry=sx * 0.18))
+        A.box(0.32, 0.50, 1.12, BONE_DARK, M @ T(sx * 0.50, -0.30, 0.92) @ R(ry=-sx * 0.22, rx=0.18))
+        A.box(0.18, 0.22, 0.15, SOCKET, M @ T(sx * 0.16, -0.62, 1.70))
+    M_N = M @ T(0, -0.05, 0.98) @ R(rx=math.radians(34))
+    A.box(0.84, 0.30, 1.16, IVORY, M_N, bevel=0.05)
+    A.box(0.42, 0.20, 1.22, BONE_DARK, M_N @ T(0, 0.12, 0.02))
+    A.box(0.72, 0.28, 1.02, BONE_DARK, M @ T(0, -0.70, 1.12))
+    for tx in (-0.22, 0.0, 0.22):
+        A.box(0.12, 0.16, 0.12, IVORY, M @ T(tx, -0.84, 1.60))
     if horns:
         for sx in (-1, 1):
-            pts = [
-                (sx * 0.92, 0.48, -0.02),
-                (sx * 1.85, 0.62, 0.14),
-                (sx * 2.55, 1.12, 0.32),
-                (sx * 2.75, 1.92, 0.42),
-                (sx * 2.25, 2.55, 0.46),
-            ]
-            A.tube(pts, [0.28, 0.22, 0.15, 0.09, 0.03], IVORY, M=M, rseg=6, smooth=False, caps=True)
-            A.cyl(0.25, 0.25, 0.16, DARK_IRON, M @ T(sx * 1.75, 0.60, 0.12) @ R(rz=-sx * 1.45), seg=6, smooth=False)
+            pts = []
+            rads = []
+            for i in range(9):
+                t = i / 8
+                ang = t * math.radians(118)
+                hx = sx * (0.92 + 1.92 * math.sin(ang * 0.88) + 0.14 * t)
+                hy = 0.50 + 2.15 * (1.0 - math.cos(ang)) * 0.72 + 0.28 * (t ** 2)
+                hz = -0.08 + 0.50 * math.sin(t * math.pi * 0.75)
+                pts.append((hx, hy, hz))
+                rads.append(0.30 * (1.0 - 0.86 * (t ** 1.1)))
+            A.tube(pts, rads, IVORY, M=M, rseg=7, smooth=True, caps=True)
+            A.tube([pts[6], pts[8]], [rads[6] * 1.03, rads[8] * 1.05], 0x5d4f3d, M=M, rseg=7, smooth=True, caps=True)
+            p_b = pts[2]
+            A.cyl(rads[2] * 1.12, rads[2] * 1.12, 0.16, DARK_IRON, M @ T(p_b[0], p_b[1], p_b[2]) @ R(rz=-sx * 1.38), seg=7, smooth=False)
 
 
 def _add_brazier(A, x, y, z, s=1.0, ped_h=2.0):
@@ -154,23 +164,28 @@ def _add_square_pillar(A, px, pz, side):
 
 
 def _add_giant_tusk(A, x0, y0, z0, side, height=8.6, base_r=0.60, inward=2.1):
-    """Ngà khổng lồ gốc to Ø~1.2 m, cao ~8–9 m, cong mạnh vào trong + 3 đai sắt."""
+    """Ngà khổng lồ UỐN CONG RÕ vào trong (vòng 45, cung ~68°, đầu nhọn mượt) + bệ đá + 3 đai sắt."""
     pts = []
     rads = []
-    segs = 8
+    segs = 10
+    arc = math.radians(68.0)
     for i in range(segs + 1):
         t = i / segs
-        px = x0 + side * (inward * 0.35 * math.sin(t * math.pi) - inward * (t ** 1.75))
-        py = y0 + height * (t ** 0.92)
-        pz = z0 + 0.55 * math.sin(t * math.pi * 0.85)
+        theta = t * arc
+        # Bẻ nhẹ ra ngoài ở gốc rồi uốn cong rõ vào trong hướng về ngai
+        px = x0 - side * inward * (1.0 - math.cos(theta)) / (1.0 - math.cos(arc)) + side * 0.32 * math.sin(t * math.pi)
+        py = y0 + height * (math.sin(theta) / math.sin(arc))
+        pz = z0 + 0.68 * math.sin(t * math.pi * 0.80)
         pts.append((px, py, pz))
-        rads.append(base_r * (1.0 - 0.88 * (t ** 1.15)))
-    A.box(base_r * 2.5, 0.65, base_r * 2.5, BASALT_DARK, T(x0, y0 + 0.32, z0))
-    A.tube(pts, rads, IVORY, rseg=7, smooth=False, caps=True)
-    for idx in (2, 4, 6):
+        rads.append(base_r * (1.0 - 0.92 * (t ** 1.18)))
+    A.box(base_r * 2.5, 0.68, base_r * 2.5, BASALT_DARK, T(x0, y0 + 0.32, z0))
+    A.tube(pts, rads, IVORY, rseg=8, smooth=True, caps=True)
+    for idx in (2, 5, 7):
         p = pts[idx]
-        r = rads[idx] * 1.09
-        A.cyl(r, r, 0.24, DARK_IRON, T(p[0], p[1], p[2]) @ R(rz=-side * 0.14), seg=7, smooth=False)
+        d = [pts[idx + 1][c] - pts[idx - 1][c] for c in range(3)]
+        rz_b = math.atan2(-d[0], d[1])
+        r = rads[idx] * 1.10
+        A.cyl(r, r, 0.24, DARK_IRON, T(p[0], p[1], p[2]) @ R(rz=rz_b), seg=8, smooth=False)
 
 
 def _add_orc_figure(A, x, y, z, rot_y=0.0, seated=False, spear=False):
@@ -324,11 +339,11 @@ def fortress_hall():
         _add_giant_tusk(A, sx * 4.35, Y_DAIS, -16.15, sx, height=7.6, base_r=0.52, inward=2.35)
 
     # Xà gỗ ngang trên ngai + sọ bò thật có sừng + 2 sọ nhỏ + 1 cờ đỏ lớn giữa + 2 cờ hẹp
-    beam_y, beam_z = 22.0, -16.95
+    beam_y, beam_z = 21.8, -16.95
     A.cyl(0.38, 0.38, 19.2, DARK_WOOD, T(0, beam_y, beam_z) @ R(rz=math.pi / 2), seg=6)
     for sx in (-1, 1):
         A.box(0.54, 0.78, 0.68, ROPE, T(sx * 5.8, beam_y, beam_z))
-    _add_bull_skull(A, 0, beam_y - 0.10, beam_z + 0.52, scale=1.82, horns=True)
+    _add_bull_skull(A, 0, beam_y - 0.15, beam_z + 0.52, scale=1.72, horns=True)
     for sx in (-1, 1):
         _add_bull_skull(A, sx * 3.85, beam_y - 0.65, beam_z + 0.42, scale=0.92, horns=False)
     _add_banner(A, 0.0, beam_y - 0.32, -17.35, width=3.1, height=5.4, facing='z')
@@ -350,8 +365,13 @@ def fortress_hall():
             A.cyl(0.58 if pi == 1 else 0.48, 0.58 if pi == 1 else 0.48, 0.26, ROPE, T(p[0], p[1], p[2]), seg=6)
         _add_bull_skull(A, sx * 5.6, 20.6, -0.35, scale=0.72, horns=False, rot_y=math.pi + sx * 0.25)
 
-    # 5. TRẦN: HỆ VÌ KÈO GỖ CHỮ A BUỘC DÂY + ĐÈN LỒNG TREO (y ≤ 27.0)
+    # 5. TRẦN: LÓT VÁN GỖ SẪM CHỐNG LỘ MẶT ĐỎ MÁI (vòng 45, trong lòng y ≤ 27) + VÌ KÈO CHỮ A + ĐÈN LỒNG
     ridge_y = 26.50
+    for sx in (-1, 1):
+        # 2 mảng ván trần dốc dưới mái để nhìn từ trong sảnh lên là gỗ sẫm ấm, không phải đỏ chói
+        A.box(9.8, 0.20, 18.8, DARK_WOOD, T(sx * 4.78, 25.30, -8.4) @ R(rz=-sx * 0.25))
+        for rz_p in (-15.0, -11.5, -7.5, -3.5, -0.2):
+            A.box(9.9, 0.24, 0.24, WOOD, T(sx * 4.78, 25.20, rz_p) @ R(rz=-sx * 0.25))
     A.cyl(0.28, 0.28, 18.2, DARK_WOOD, T(0, ridge_y, -8.4) @ R(rx=math.pi / 2), seg=6)
     for pz in PILLAR_ZS:
         A.box(13.4, 0.42, 0.46, WOOD, T(0, 24.2, pz))

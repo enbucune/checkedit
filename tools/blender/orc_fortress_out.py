@@ -83,48 +83,87 @@ def _add_banner(A, cx, top_y, cz, width=1.6, height=5.0, rot_y=0.0):
 
 
 def _add_bull_skull(A, x, y, z, scale=1.0, horns=True):
-    """Đầu lâu bò rừng giải phẫu thật (trán phẳng, hốc mắt xòe, mõm dài, sừng lớn)."""
+    """Đầu lâu bò rừng giải phẫu thật (vòng 45, học dáng orc_bull_skull):
+    trán phẳng rộng nghiêng, gờ chẩm, hốc mắt xòe ngang có viền xương + lửa mờ,
+    gò má góc cạnh, xương mũi dài thuôn chẻ đôi, răng hàm trên và cặp sừng cong tròn nhiều đoạn."""
     M = T(x, y, z) @ S(scale, scale, scale)
-    A.box(1.9, 1.05, 1.05, BONE_DARK, M @ T(0, 0.22, -0.35), bevel=0.10)
-    A.box(2.25, 0.52, 1.32, IVORY, M @ T(0, 0.56, 0.18) @ R(rx=math.radians(24)), bevel=0.07)
-    A.box(1.0, 0.44, 1.65, IVORY, M @ T(0, -0.22, 1.02) @ R(rx=math.radians(34)), bevel=0.07)
-    A.box(0.76, 0.40, 0.72, BONE_DARK, M @ T(0, -0.74, 1.62))
+    M_F = M @ T(0, 0.56, 0.14) @ R(rx=math.radians(26))
+    # Hộp sọ sau & gờ chẩm ngang
+    A.box(1.95, 1.05, 0.98, BONE_DARK, M @ T(0, 0.20, -0.40), bevel=0.10)
+    A.box(2.35, 0.52, 0.72, IVORY, M @ T(0, 0.72, -0.42), bevel=0.08)
+    # Tấm trán phẳng nghiêng trước + 2 vát thái dương
+    A.box(2.05, 0.36, 1.38, IVORY, M_F, bevel=0.06)
     for sx in (-1, 1):
-        Me = M @ T(sx * 0.95, 0.08, 0.48) @ R(ry=sx * math.radians(36))
-        A.box(0.56, 0.62, 0.30, SOCKET, Me)
-        A.box(0.68, 0.16, 0.34, IVORY, Me @ T(0, 0.34, 0.06))
-        A.ico(0.10, EMBER, Me @ T(0, 0.0, 0.18), sub=0, flag='e0.6', smooth=False)
-        A.box(0.24, 0.32, 0.20, SOCKET, M @ T(sx * 0.22, -0.74, 1.92))
+        A.box(0.55, 0.30, 1.20, BONE_DARK, M_F @ T(sx * 0.96, -0.06, -0.05) @ R(rz=-sx * 0.30))
+        # Hốc mắt xòe ngang + viền xương dày + đốm lửa e0.6
+        Me = M @ T(sx * 0.98, 0.08, 0.48) @ R(ry=sx * math.radians(38), rx=math.radians(8))
+        A.box(0.56, 0.60, 0.28, SOCKET, Me)
+        A.box(0.70, 0.16, 0.34, IVORY, Me @ T(0, 0.34, 0.06))
+        A.box(0.68, 0.15, 0.32, BONE_DARK, Me @ T(0, -0.34, 0.05))
+        A.box(0.16, 0.64, 0.32, IVORY, Me @ T(-sx * 0.32, 0, 0.05))
+        A.ico(0.09, EMBER, Me @ T(0, 0.0, 0.17), sub=0, flag='e0.6', smooth=False)
+        # Cung gò má vát nhô về sau
+        A.box(0.28, 0.28, 1.12, BONE_DARK, M @ T(sx * 1.00, -0.26, -0.10) @ R(ry=sx * 0.18))
+        # Vát sườn má nối mắt xuống hàm trên
+        A.box(0.36, 0.56, 1.25, BONE_DARK, M @ T(sx * 0.56, -0.32, 1.02) @ R(ry=-sx * 0.22, rx=0.18))
+        # Đầu xương mũi nhọn chẻ đôi & lỗ mũi
+        A.cyl(0.02, 0.12, 0.48, IVORY, M @ T(sx * 0.12, -0.36, 1.72) @ R(rx=math.radians(122)), seg=4, smooth=False)
+        A.box(0.18, 0.24, 0.16, SOCKET, M @ T(sx * 0.18, -0.68, 1.88))
+    # Xương mũi dài thuôn & sống mũi
+    M_N = M @ T(0, -0.06, 1.10) @ R(rx=math.radians(34))
+    A.box(0.92, 0.34, 1.26, IVORY, M_N, bevel=0.06)
+    A.box(0.46, 0.22, 1.32, BONE_DARK, M_N @ T(0, 0.14, 0.03))
+    # Hàm trên & dãy răng nhỏ
+    A.box(0.80, 0.30, 1.15, BONE_DARK, M @ T(0, -0.78, 1.25), bevel=0.05)
+    for tx in (-0.24, 0.0, 0.24):
+        A.box(0.14, 0.18, 0.14, IVORY, M @ T(tx, -0.92, 1.76))
+    # Vòng sắt nhỏ xỏ mũi
+    A.torus(0.22, 0.05, IRON, M @ T(0, -0.78, 1.98) @ R(rx=0.18), seg=8, rseg=4, smooth=False)
+    # Cặp sừng cong tròn nhiều đoạn (bỏ dáng gãy khúc)
     if horns:
         for sx in (-1, 1):
-            pts = [
-                (sx * 1.05, 0.52, 0.0),
-                (sx * 2.10, 0.68, 0.18),
-                (sx * 2.95, 1.28, 0.38),
-                (sx * 3.15, 2.22, 0.50),
-                (sx * 2.55, 2.98, 0.55),
-            ]
-            A.tube(pts, [0.34, 0.26, 0.18, 0.11, 0.04], IVORY, M=M, rseg=6, smooth=False, caps=True)
-            A.cyl(0.30, 0.30, 0.18, DARK_IRON, M @ T(sx * 2.00, 0.66, 0.16) @ R(rz=-sx * 1.45), seg=6, smooth=False)
+            pts = []
+            rads = []
+            for i in range(9):
+                t = i / 8
+                ang = t * math.radians(118)
+                hx = sx * (1.02 + 2.15 * math.sin(ang * 0.88) + 0.18 * t)
+                hy = 0.56 + 2.38 * (1.0 - math.cos(ang)) * 0.72 + 0.35 * (t ** 2)
+                hz = -0.10 + 0.58 * math.sin(t * math.pi * 0.75)
+                pts.append((hx, hy, hz))
+                rads.append(0.35 * (1.0 - 0.86 * (t ** 1.1)))
+            A.tube(pts, rads, IVORY, M=M, rseg=7, smooth=True, caps=True)
+            A.tube([pts[6], pts[8]], [rads[6] * 1.03, rads[8] * 1.05], 0x5d4f3d, M=M, rseg=7, smooth=True, caps=True)
+            p_b = pts[2]
+            A.cyl(rads[2] * 1.12, rads[2] * 1.12, 0.18, DARK_IRON, M @ T(p_b[0], p_b[1], p_b[2]) @ R(rz=-sx * 1.38), seg=7, smooth=False)
 
 
 def _add_tusk(A, x0, y0, z0, height, base_r, yaw, bend=2.2):
-    """Ngà khổng lồ cong vươn lên + bệ đá + 3 đai sắt."""
+    """Ngà khổng lồ UỐN CONG RÕ (vòng 45, cung ~65° hướng vào cửa theo trục X) + bệ đá + 3 đai sắt."""
     pts = []
     rads = []
-    segs = 8
-    cs, sn = math.cos(yaw), math.sin(yaw)
+    segs = 9
+    # side_in = hướng cong về giữa cửa (+1 nếu đặt bên trái x0 < 0, -1 nếu bên phải x0 > 0)
+    side_in = 1.0 if x0 < 0 else -1.0
+    arc = math.radians(66.0)
     for i in range(segs + 1):
         t = i / segs
-        out = bend * (t ** 1.45)
-        pts.append((x0 + cs * out, y0 + height * math.sin(t * math.pi * 0.50), z0 + sn * out))
-        rads.append(base_r * (1.0 - 0.86 * t))
-    A.tube(pts, rads, IVORY, rseg=7, smooth=False, caps=True)
-    A.box(base_r * 2.4, 0.65, base_r * 2.4, BASALT_DARK, T(x0, y0 + 0.28, z0))
+        theta = t * arc
+        # Cung tròn uốn rõ vào trong về phía cửa, hơi nhô ra trước +Z
+        px = x0 + side_in * bend * (1.0 - math.cos(theta)) / (1.0 - math.cos(arc))
+        py = y0 + height * (math.sin(theta) / math.sin(arc))
+        pz = z0 + 0.55 * math.sin(t * math.pi * 0.75)
+        pts.append((px, py, pz))
+        rads.append(base_r * (1.0 - 0.88 * (t ** 1.15)))
+    A.tube(pts, rads, IVORY, rseg=7, smooth=True, caps=True)
+    A.box(base_r * 2.5, 0.68, base_r * 2.5, BASALT_DARK, T(x0, y0 + 0.30, z0))
+    A.box(base_r * 2.7, 0.22, base_r * 2.7, STONE_CAP, T(x0, y0 + 0.66, z0))
     for idx in (2, 4, 6):
         p = pts[idx]
-        r = rads[idx] * 1.09
-        A.cyl(r, r, 0.26, DARK_IRON, T(p[0], p[1], p[2]), seg=6, smooth=False)
+        d = [pts[idx + 1][c] - pts[idx - 1][c] for c in range(3)]
+        rz_b = math.atan2(-d[0], d[1])
+        r = rads[idx] * 1.10
+        A.cyl(r, r, 0.28, DARK_IRON, T(p[0], p[1], p[2]) @ R(rz=rz_b), seg=7, smooth=False)
 
 
 def _add_brazier(A, x, y, z, s=1.0):
@@ -222,32 +261,85 @@ def _build_hollow_hall_shell(A):
         ]
         for z0, z1 in spans:
             A.box(HALL_T, WIN_Y1 - WIN_Y0, z1 - z0, STONE, T(wx, (WIN_Y0 + WIN_Y1) * 0.5, (z0 + z1) * 0.5))
-        # Gờ đá & trụ ốp mặt ngoài tường hông
+        # Gờ chân tường, gờ đỉnh & trụ áp tường góc + giữa mặt tường hông (vòng 45)
+        A.box(0.42, 0.95, z_len + 0.3, BASALT_DARK, T(sx * (HALL_X_OUT + 0.18), HALL_Y0 + 0.475, z_mid))
         A.box(0.36, 0.55, z_len + 0.3, STONE_CAP, T(sx * (HALL_X_OUT + 0.16), HALL_YC - 0.25, z_mid))
-        for pz in (-16.8, -13.5, -9.5, -5.5, -1.5, 1.8):
-            A.box(0.55, h, 0.85, STONE_LIGHT, T(sx * (HALL_X_OUT + 0.25), ym, pz))
+        for pz in (-18.4, -13.5, -9.5, -5.5, -1.5, 1.8):
+            A.box(0.62, h, 0.92, STONE_LIGHT, T(sx * (HALL_X_OUT + 0.28), ym, pz))
+        # Mạch đá khối lớn so le nhô 0.05 m dọc tường hông
+        for row in range(6):
+            ry_b = HALL_Y0 + 1.55 + row * 1.25
+            for col in range(5):
+                bz_m = -16.8 + col * 3.9 + (1.6 if row % 2 else 0.0)
+                if bz_m > 0.6:
+                    continue
+                A.box(0.08, 1.08, 2.55, STONE_LIGHT if (row + col) % 2 == 0 else STONE,
+                      T(sx * (HALL_X_OUT + 0.04), ry_b, bz_m))
+        # Khung đá (mép trong bằng mặt tường |x|=10.0) + ánh lửa e0.6 ở đáy mỗi lỗ cửa sổ (KHÔNG chặn lỗ)
+        for wz in WIN_ZS:
+            A.box(HALL_T + 0.16, 0.32, WIN_HW * 2.0 + 0.52, STONE_CAP, T(wx + sx * 0.09, WIN_Y0 - 0.14, wz))
+            A.box(HALL_T + 0.16, 0.32, WIN_HW * 2.0 + 0.52, STONE_CAP, T(wx + sx * 0.09, WIN_Y1 + 0.14, wz))
+            for ws in (-1, 1):
+                A.box(HALL_T + 0.14, WIN_Y1 - WIN_Y0, 0.24, STONE_LIGHT, T(wx + sx * 0.08, (WIN_Y0 + WIN_Y1) * 0.5, wz + ws * (WIN_HW + 0.12)))
+            A.box(0.22, 0.38, WIN_HW * 1.6, EMBER, T(wx, WIN_Y0 + 0.20, wz), flag='e0.6')
 
-    # 2. Tường sau đại sảnh (z = -18.9..-18.0)
+    # 2. Tường sau đại sảnh (z = -18.9..-18.0) + mạch đá so le (vòng 45)
     A.box(HALL_X_OUT * 2.0, h, HALL_T, BASALT, T(0, ym, HALL_Z_BACK_IN - HALL_T * 0.5))
-    for px in (-8.2, -3.0, 3.0, 8.2):
-        A.box(0.95, h, 0.45, STONE_LIGHT, T(px, ym, HALL_Z_BACK_OUT - 0.20))
+    A.box(HALL_X_OUT * 2.0 + 0.4, 0.90, 0.42, BASALT_DARK, T(0, HALL_Y0 + 0.45, HALL_Z_BACK_OUT - 0.18))
+    for px in (-10.35, -5.0, 0.0, 5.0, 10.35):
+        A.box(0.98, h, 0.52, STONE_LIGHT, T(px, ym, HALL_Z_BACK_OUT - 0.24))
+    for row in range(6):
+        ry_b = HALL_Y0 + 1.6 + row * 2.4
+        for col in range(4):
+            bx_b = -7.5 + col * 5.0 + (1.2 if row % 2 else -1.2)
+            if abs(bx_b) > 9.4:
+                continue
+            A.box(2.8, 1.4, 0.08, STONE_LIGHT if (row + col) % 2 == 0 else STONE,
+                  T(bx_b, ry_b, HALL_Z_BACK_OUT - 0.04))
 
     # 3. Tường trước đại sảnh (z = 1.2..2.1), MỞ THÔNG CỬA CHÍNH 6×9 (x ∈ [-3, 3], y ∈ [9.7, 18.7])
     fz = HALL_Z_FRONT_IN + HALL_T * 0.5  # 1.65
     side_w = HALL_X_OUT - DOOR_HW  # 7.9
     for sx in (-1, 1):
         A.box(side_w, h, HALL_T, BASALT, T(sx * (DOOR_HW + side_w * 0.5), ym, fz))
-        # Trụ đá kẹp cửa chính + lò lửa hai bên
+        # Mạch đá khối lớn so le nhô 0.05 m trên mặt tiền đại sảnh (vòng 45)
+        for row in range(8):
+            ry_f = HALL_Y0 + 1.2 + row * 1.85
+            if ry_f > HALL_YC - 1.2:
+                continue
+            for col in range(2):
+                bx_f = sx * (4.6 + col * 3.1 + (0.8 if row % 2 else 0.0))
+                if abs(bx_f) > 9.5:
+                    continue
+                A.box(2.45, 1.55, 0.08, STONE_LIGHT if (row + col) % 2 == 0 else STONE,
+                      T(bx_f, ry_f, HALL_Z_FRONT_OUT + 0.04))
+        # Trụ áp tường đá góc & giữa mặt tiền
+        A.box(1.15, h, 0.65, STONE_LIGHT, T(sx * 10.35, ym, HALL_Z_FRONT_OUT + 0.28))
+        # Trụ đá kẹp cửa chính + giá đuốc lửa hai bên cửa (vòng 45)
         A.box(1.35, DOOR_TOP - HALL_Y0 + 1.1, 1.35, STONE_LIGHT,
               T(sx * (DOOR_HW + 0.68), (HALL_Y0 + DOOR_TOP) * 0.5 + 0.55, HALL_Z_FRONT_OUT + 0.42))
-        _add_brazier(A, sx * 4.5, HALL_Y0, HALL_Z_FRONT_OUT + 1.35, s=0.88)
+        A.cyl(0.08, 0.06, 1.35, DARK_IRON, T(sx * 3.95, 12.8, HALL_Z_FRONT_OUT + 1.05), seg=5)
+        A.box(0.18, 0.16, 0.58, DARK_IRON, T(sx * 3.95, 12.25, HALL_Z_FRONT_OUT + 0.78))
+        flame(A, sx * 3.95, 13.52, HALL_Z_FRONT_OUT + 1.05, s=0.62)
+        _add_brazier(A, sx * 4.65, HALL_Y0, HALL_Z_FRONT_OUT + 1.45, s=0.88)
+    # Gờ chân mặt tiền
+    A.box(HALL_X_OUT * 2.0 + 0.4, 0.90, 0.42, BASALT_DARK, T(0, HALL_Y0 + 0.45, HALL_Z_FRONT_OUT + 0.18))
     lintel_h = HALL_YC - DOOR_TOP  # 8.3
     A.box(DOOR_HW * 2.0, lintel_h, HALL_T, BASALT, T(0, DOOR_TOP + lintel_h * 0.5, fz))
-    # Dầm gỗ + vòm đá khung cửa mở thông
+    # Dầm gỗ + vòm đá nhiều viên + đá khoá chạm sọ trên đỉnh cửa chính (vòng 45)
     A.box(7.6, 0.85, 1.45, WOOD, T(0, DOOR_TOP + 0.42, HALL_Z_FRONT_OUT + 0.42))
-    arch_pts = [(math.cos(math.pi * i / 8) * 3.15, DOOR_TOP - 1.5 + math.sin(math.pi * i / 8) * 1.65, HALL_Z_FRONT_OUT + 0.50)
+    arch_pts = [(math.cos(math.pi * i / 8) * 3.15, DOOR_TOP - 1.5 + math.sin(math.pi * i / 8) * 1.65, HALL_Z_FRONT_OUT + 0.52)
                 for i in range(9)]
-    A.tube(arch_pts, 0.42, STONE_CAP, rseg=5, smooth=False, caps=True)
+    A.tube(arch_pts, 0.46, STONE_CAP, rseg=5, smooth=False, caps=True)
+    for i in (1, 3, 5, 7):
+        a = math.pi * (i / 8)
+        A.box(0.62, 0.72, 0.58, STONE_LIGHT,
+              T(math.cos(a) * 3.22, DOOR_TOP - 1.5 + math.sin(a) * 1.72, HALL_Z_FRONT_OUT + 0.56) @ R(rz=a - math.pi / 2))
+    A.box(1.18, 1.32, 0.82, STONE_CAP, T(0, DOOR_TOP + 0.35, HALL_Z_FRONT_OUT + 0.65))
+    A.ico(0.42, IVORY, T(0, DOOR_TOP + 0.42, HALL_Z_FRONT_OUT + 1.05) @ S(0.95, 1.05, 0.78), sub=0, smooth=False)
+    A.box(0.36, 0.28, 0.26, BONE_DARK, T(0, DOOR_TOP + 0.14, HALL_Z_FRONT_OUT + 1.05))
+    for sx in (-1, 1):
+        A.box(0.14, 0.14, 0.12, SOCKET, T(sx * 0.16, DOOR_TOP + 0.44, HALL_Z_FRONT_OUT + 1.32))
 
     # 4. Mái đỏ 2 tầng đặt HOÀN TOÀN trên y = 27.0 hoặc ngoài |x| ≥ 10.9
     for sx in (-1, 1):
@@ -284,9 +376,23 @@ def fortress_outer():
     A.box(40.0, 3.5, 34.0, STONE, T(0, 4.5, -2.5))
     A.box(28.0, 3.8, 27.5, STONE_LIGHT, T(0, 7.8, -6.2))  # đỉnh đúng y = 9.7, z = -19.95..7.55
 
-    # Sân thượng lát đá nhấn mảng trước đại sảnh
-    for ix in range(-3, 4):
-        A.box(2.4, 0.08, 2.4, STONE_CAP if ix % 2 == 0 else STONE, T(ix * 2.55, 9.72, 4.8))
+    # Sân thượng lát đá ô + vết nứt/rêu + thùng/giá vũ khí/chậu lửa (vòng 45)
+    MOSS = 0x4f5a44
+    for ix in range(-5, 6):
+        for iz in range(2):
+            tx, tz = ix * 2.45, 3.6 + iz * 2.55
+            col_t = STONE_CAP if (ix + iz) % 2 == 0 else STONE
+            A.box(2.28, 0.08, 2.38, col_t, T(tx, 9.72, tz))
+    for (mx, mz, mw, md) in ((-8.6, 5.4, 1.2, 0.9), (9.2, 4.1, 1.4, 0.8), (-4.2, 6.2, 0.9, 0.7)):
+        A.box(mw, 0.09, md, MOSS, T(mx, 9.73, mz) @ R(ry=0.3))
+    # Giá vũ khí nhỏ hai bên sân thượng
+    for sx in (-1, 1):
+        wx, wz = sx * 9.8, 3.4
+        for px_o in (-0.55, 0.55):
+            A.box(0.14, 1.45, 0.14, DARK_WOOD, T(wx + px_o, 10.42, wz))
+        A.box(1.25, 0.10, 0.12, WOOD, T(wx, 11.05, wz))
+        for kx in (-0.35, 0.0, 0.35):
+            A.cyl(0.03, 0.035, 2.25, WOOD, T(wx + kx, 10.82, wz + 0.10), seg=4)
 
     # 2. TƯỜNG THÀNH ĐÁ TO CÓ MẠCH, TRỤ ÁP TƯỜNG, MÉP GỜ, RĂNG CƯA
     for x in range(-20, 21, 3):
@@ -340,11 +446,11 @@ def fortress_outer():
     # 5. VỎ ĐẠI SẢNH RỖNG PHÓNG TO
     _build_hollow_hall_shell(A)
 
-    # 6. HAI NGÀ KHỔNG LỒ CONG HAI BÊN CỬA ĐẠI SẢNH (cao ~12.2 m, gốc Ø~1.6 m) + cặp ngà ngoài sân
-    _add_tusk(A, -7.6, 9.2, 4.6, 12.4, 0.80, math.pi / 2, 2.35)
-    _add_tusk(A, 7.6, 9.2, 4.6, 12.4, 0.80, -math.pi / 2, 2.35)
-    _add_tusk(A, -10.8, 6.2, 11.4, 10.2, 0.68, math.pi / 2, 1.95)
-    _add_tusk(A, 10.8, 6.2, 11.4, 10.2, 0.68, -math.pi / 2, 1.95)
+    # 6. HAI NGÀ KHỔNG LỒ CONG RÕ HAI BÊN CỬA ĐẠI SẢNH (cao ~12.4 m, gốc Ø~1.6 m) + cặp ngà ngoài sân
+    _add_tusk(A, -8.2, 9.2, 4.6, 12.4, 0.80, math.pi / 2, 2.95)
+    _add_tusk(A, 8.2, 9.2, 4.6, 12.4, 0.80, -math.pi / 2, 2.95)
+    _add_tusk(A, -11.0, 6.2, 11.4, 10.2, 0.68, math.pi / 2, 2.35)
+    _add_tusk(A, 11.0, 6.2, 11.4, 10.2, 0.68, -math.pi / 2, 2.35)
 
     # 7. BẬC THANG ĐÁ RỘNG TỪ SÂN TRƯỚC LÊN NGƯỠNG CỬA ĐẠI SẢNH + LAN CAN ĐÁ + LÒ LỬA + THÙNG/HÒM
     for k in range(3):
