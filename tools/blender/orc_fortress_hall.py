@@ -291,29 +291,52 @@ def fortress_hall():
             A.box(0.12, 0.062, 0.40, 0xa89477, T(bx + side_k * 0.22, Y0 + 0.029, kz + 0.20))
             A.box(0.32, 0.062, 0.12, 0xa89477, T(bx + side_k * 0.12, Y0 + 0.029, kz + 0.36))
 
-    # 1b. LÓT ĐÁ HANG NÚI THÔ SAU NGAI, TƯỜNG HÔNG & TRẦN HANG (vòng 50, nằm gọn trong lòng sảnh)
-    ROCK_IN_A = 0x3b3530
-    ROCK_IN_B = 0x4f4740
-    ROCK_IN_C = 0x26221f
-    ROCK_IN_D = 0x5c534a
+    # 1b. LÓT ĐÁ HANG NÚI THÔ SAU NGAI, TƯỜNG HÔNG & TRẦN HANG (vòng 53, nằm gọn trong lòng sảnh)
+    ROCK_IN_A = 0x8a7f70   # xám nâu ấm sáng để nổi rõ trong sảnh
+    ROCK_IN_B = 0x9a8d7a
+    ROCK_IN_C = 0x4f463c   # khe tối tạo chiều sâu khối đá rõ rệt
+    ROCK_IN_D = 0xa8956f   # vệt đá nâu vàng bắt sáng
+    ROCK_GLOW = 0xb5793e   # ánh lửa cam nâu ấm hắt dọc cạnh đá (không tạo mảng phẳng giả)
     # Vách đá núi gồ ghề nhiều tầng cao từ bục ngai tới sát trần (lùi sau cờ đỏ: mặt trước ≤ z -16.88)
-    for (rx_r, ry_r, rz_r, wx_r, wy_r, wz_r, rtz, col_r) in [
-        (-8.2, 21.0, -17.48, 3.0, 10.6, 0.90, 0.06, ROCK_IN_C),
-        (-5.6, 20.6, -17.38, 2.8, 11.4, 0.95, -0.08, ROCK_IN_A),
-        (-3.2, 21.8, -17.45, 2.6, 9.6, 0.85, 0.05, ROCK_IN_B),
-        (-1.1, 22.8, -17.50, 2.4, 8.2, 0.82, -0.04, ROCK_IN_D),
-        (1.2, 22.6, -17.48, 2.5, 8.6, 0.84, 0.05, ROCK_IN_A),
-        (3.4, 21.5, -17.44, 2.6, 10.0, 0.88, -0.06, ROCK_IN_B),
-        (5.8, 20.4, -17.36, 2.9, 11.8, 0.96, 0.07, ROCK_IN_A),
-        (8.3, 21.2, -17.46, 2.9, 10.4, 0.90, -0.05, ROCK_IN_C),
-        # Gờ đá nhô hai bên cánh (ngoài vùng cờ đỏ x ∈ [-4.4, 4.4]) tạo khe sâu bắt sáng
-        (-6.8, 19.2, -17.15, 2.3, 7.0, 0.72, 0.12, ROCK_IN_B),
-        (-5.2, 23.6, -17.20, 2.0, 5.2, 0.65, -0.10, ROCK_IN_D),
-        (5.3, 23.4, -17.20, 2.0, 5.4, 0.65, 0.10, ROCK_IN_D),
-        (6.9, 19.0, -17.15, 2.3, 6.8, 0.72, -0.12, ROCK_IN_B),
-        (0.0, 25.2, -17.38, 12.2, 3.4, 0.92, 0.0, ROCK_IN_C),
+    for (rx_r, ry_r, rz_r, wx_r, wy_r, wz_r, rtz, col_r, fl_r) in [
+        (-8.2, 21.0, -17.48, 3.0, 10.6, 0.90, 0.06, ROCK_IN_C, 'f0.50'),
+        (-5.6, 20.6, -17.38, 2.8, 11.4, 0.95, -0.08, ROCK_IN_A, 'f0.88'),
+        (-3.2, 21.8, -17.45, 2.6, 9.6, 0.85, 0.05, ROCK_IN_B, 'f0.92'),
+        (-1.1, 22.8, -17.50, 2.4, 8.2, 0.82, -0.04, ROCK_IN_D, 'f0.92'),
+        (1.2, 22.6, -17.48, 2.5, 8.6, 0.84, 0.05, ROCK_IN_A, 'f0.88'),
+        (3.4, 21.5, -17.44, 2.6, 10.0, 0.88, -0.06, ROCK_IN_B, 'f0.92'),
+        (5.8, 20.4, -17.36, 2.9, 11.8, 0.96, 0.07, ROCK_IN_A, 'f0.88'),
+        (8.3, 21.2, -17.46, 2.9, 10.4, 0.90, -0.05, ROCK_IN_C, 'f0.50'),
+        # Gờ đá nhô hai bên cánh & khe đá chéo tạo gân núi lởm chởm
+        (-6.8, 19.2, -17.15, 2.3, 7.0, 0.72, 0.12, ROCK_IN_B, 'f0.96'),
+        (-5.2, 23.6, -17.20, 2.0, 5.2, 0.65, -0.10, ROCK_IN_D, 'f0.96'),
+        (5.3, 23.4, -17.20, 2.0, 5.4, 0.65, 0.10, ROCK_IN_D, 'f0.96'),
+        (6.9, 19.0, -17.15, 2.3, 6.8, 0.72, -0.12, ROCK_IN_B, 'f0.96'),
+        # Mảng đá tầng giữa chia nhiều phiến hẹp gồ ghề ngay sau ngai và 2 cánh ngà (tránh phẳng sáng như tấm vữa)
+        (-3.0, 19.0, -17.12, 1.05, 5.2, 0.58, 0.09, ROCK_IN_C, 'f0.60'),
+        (-1.9, 18.5, -17.06, 0.92, 4.4, 0.62, -0.07, ROCK_IN_A, 'f0.82'),
+        (-1.1, 19.8, -17.16, 0.85, 5.6, 0.55, 0.05, ROCK_IN_B, 'f0.84'),
+        (1.1, 19.6, -17.15, 0.88, 5.4, 0.56, -0.06, ROCK_IN_B, 'f0.84'),
+        (2.0, 18.7, -17.06, 0.95, 4.6, 0.62, 0.08, ROCK_IN_A, 'f0.82'),
+        (3.1, 19.1, -17.12, 1.05, 5.0, 0.58, -0.10, ROCK_IN_C, 'f0.60'),
+        (0.0, 25.2, -17.38, 12.2, 3.4, 0.92, 0.0, ROCK_IN_C, 'f0.55'),
     ]:
-        A.box(wx_r, wy_r, wz_r, col_r, T(rx_r, ry_r, rz_r) @ R(rz=rtz), bevel=0.32)
+        A.box(wx_r, wy_r, wz_r, col_r, T(rx_r, ry_r, rz_r) @ R(rz=rtz), bevel=0.32, flag=fl_r)
+    # Vệt ánh lửa cam nâu mảnh & chéo bám sát cạnh gờ đá gần 4 đuốc (e0.4)
+    for (gx, gy, gz, gw, gh, grz) in [
+        (-5.85, 18.4, -16.86, 0.34, 2.6, 0.12),
+        (5.85, 18.4, -16.86, 0.34, 2.6, -0.12),
+        (-2.55, 18.5, -16.92, 0.30, 2.4, 0.14),
+        (2.55, 18.5, -16.92, 0.30, 2.4, -0.14),
+        (-4.75, 21.8, -16.90, 0.26, 2.2, -0.10),
+        (4.75, 21.8, -16.90, 0.26, 2.2, 0.10),
+    ]:
+        A.box(gw, gh, 0.14, ROCK_GLOW, T(gx, gy, gz) @ R(rz=grz), bevel=0.05, flag='e0.36')
+    # 4 đuốc sắt gắn chân vách đá hai bên sau ngai (vòng 53)
+    for tx_c in (-5.85, -2.55, 2.55, 5.85):
+        A.cyl(0.08, 0.06, 1.35, DARK_IRON, T(tx_c, Y_DAIS + 0.85, -16.65), seg=4)
+        A.box(0.26, 0.14, 0.34, DARK_IRON, T(tx_c, Y_DAIS + 0.65, -16.82))
+        flame(A, tx_c, Y_DAIS + 1.56, -16.65, s=0.68)
     # Vách đá thô áp sát 2 tường hông (|x| = 9.45..9.98, bỏ cửa sổ vì giờ nằm sâu trong núi)
     for sx in (-1, 1):
         for kz, ry_r, sz_r, col_r in [
