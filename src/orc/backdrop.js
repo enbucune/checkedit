@@ -93,24 +93,7 @@ export function place(ctx) {
     }
   }
 
-  // 2b. Vách gò pháo đài đông bắc (155, -112, rx=32, rz=26)
-  for (let i = 0; i < 40; i++) {
-    const a = (i / 40) * TAU;
-    for (const [rMul, hBias] of [[1.02, 0.2], [0.95, 0.6]]) {
-      const rx = 155 + Math.cos(a) * 32 * rMul;
-      const rz = -112 + Math.sin(a) * 26 * rMul;
-      const y = ctx.H(rx, rz) - 0.3 + hBias;
-      pushRock(
-        rx,
-        y,
-        rz,
-        2.4 + rnd() * 2.0,
-        1.9 + rnd() * 2.4,
-        1.9 + rnd() * 1.6,
-        a + (rnd() - 0.5) * 0.4,
-      );
-    }
-  }
+  // vòng 52: bỏ vòng đá tảng quanh gò lâu đài — vách do địa hình tự tạo (atlas.js)
 
   // 2c. Vách bậc đá xám khu mỏ phía tây (x ≈ -148, -168, -188)
   for (const mx of [-148, -168, -188]) {
