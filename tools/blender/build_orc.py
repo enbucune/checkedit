@@ -12,6 +12,7 @@ argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
 want_preview = '--preview' in argv
 export = argv[argv.index('--export') + 1] if '--export' in argv else None
 noao = '--noao' in argv
+only = set(argv[argv.index('--only') + 1].split(',')) if '--only' in argv else None  # vd --only orcMainGate,orcArcadeBay
 
 clear()
 out_dir = os.path.join(os.path.dirname(__file__), 'out')
@@ -20,6 +21,8 @@ built = []
 total_tris = 0
 
 for name, builder in orcarena.BUILDERS.items():
+    if only and name not in only:
+        continue
     A = builder()
     ob = A.finish(ao=not noao)
     tris = sum(len(p.vertices) - 2 for p in ob.data.polygons)

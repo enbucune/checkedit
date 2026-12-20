@@ -4,6 +4,7 @@
 import math
 from mathutils import Vector
 from lib import Asset, T, R, S, TAU
+from orc_back import royal_back
 
 # Bảng màu theo kế hoạch đấu trường
 IVORY = 0xe8dcc0
@@ -19,6 +20,21 @@ TUNNEL_DARK = 0x120e0c
 FLAME = 0xff8a2a
 FLAME_CORE = 0xffd260
 
+
+
+# Bảng màu sáng hơn theo ảnh mẫu GPT (vòng 37): đá bazan xám ấm, gờ/chạm nổi màu đá sáng, cột gỗ nâu đỏ.
+# Đấu trường nằm nhiều trong bóng râm nên màu gốc tối quá, nhìn thành một khối đen.
+ARENA_BRIGHT = {
+    0x3b3532: 0x56504b, 0x2d2825: 0x403a36, 0x4b433f: 0x7d746a, 0x5a524b: 0x958a7c, 0x6b625a: 0xa09484,
+    0x47413b: 0x5e5751, 0x3e3934: 0x534d47, 0x34302c: 0x48433e, 0x2c2926: 0x3f3a36, 0x2a2623: 0x3d3733,
+    0x3b281c: 0x6a3324, 0x5a3f2a: 0x7e4a2e, 0x6b4b32: 0x7a5636,
+}
+
+
+def arena_palette(A):
+    """Đổi màu vật liệu của asset theo ARENA_BRIGHT (giữ nguyên cờ hiệu ứng như __g0.9)."""
+    A.mats = [(ARENA_BRIGHT.get(c, c), f) for c, f in A.mats]
+    return A
 
 def orc_tusk():
     """Ngà cong vào trong (cung ~70°), cao 5.5 m, gốc Ø0.9 m, 2 đai sắt ở 1/4 và 1/2 chiều cao."""
@@ -265,33 +281,8 @@ def orc_royal_box():
     A.box(7.8, 3.0, 9.6, ROCK_COLS[1], T(0, 8.5, -0.4), bevel=0.25)
     A.box(7.4, 7.2, 7.6, TUNNEL_DARK, T(0, 3.6, -1.5))
 
-    # 1b. MẶT SAU LÔ VUA (vòng 35, ảnh anh-sau-lo-vua.webp): tháp đá bazan 2 tầng vòm liền khối, cột gỗ đai sắt, bậc đá, cờ đỏ
-    A.box(22.4, 0.75, 2.2, 0x2d2825, T(0, 0.37, -5.6))
-    for arch_x in (-6.6, 0.0, 6.6):
-        for arch_y in (3.0, 9.4):
-            A.box(2.5, 3.4, 0.7, 0x14100e, T(arch_x, arch_y, -5.35))
-            pts = []
-            for i in range(9):
-                a = math.pi * (i / 8)
-                pts.append((arch_x + math.cos(a) * 1.28, arch_y + 1.0 + math.sin(a) * 1.15, -5.55))
-            A.tube(pts, 0.24, 0x4b433f, rseg=6, smooth=False, caps=True)
-    for col_x in (-10.2, -3.3, 3.3, 10.2):
-        A.cyl(0.45, 0.50, 16.6, DARK_WOOD, T(col_x, 8.3, -5.55), seg=7)
-        for by in (2.5, 6.2, 9.9, 13.6, 15.8):
-            A.cyl(0.49, 0.50, 0.24, IRON, T(col_x, by, -5.55), seg=7)
-    A.box(22.6, 0.55, 1.2, 0x4b433f, T(0, 6.0, -5.4))
-    A.box(22.6, 0.55, 1.2, 0x4b433f, T(0, 12.2, -5.4))
-    # Tường đá/gỗ hậu phía sau ngai (gắn kín rèm sau ngai, không bao giờ lơ lửng!)
-    A.box(21.6, 6.6, 1.1, 0x3b3532, T(0, 13.6, -4.65))
-    A.box(12.2, 6.4, 0.35, WOOD, T(0, 13.6, -5.15))
-    for sx in (-1, 1):
-        A.box(1.5, 3.2, 0.10, 0x8a2a22, T(sx * 6.6, 13.6, -5.45))
-        A.cyl(0.08, 0.08, 1.8, DARK_WOOD, T(sx * 6.6, 15.2, -5.45) @ R(rz=math.pi / 2), seg=5)
-    # Hàng cọc nhọn đỉnh tháp sau lô vua
-    for k in range(13):
-        px = -9.6 + k * 1.6
-        A.cyl(0.14, 0.17, 1.45, WOOD, T(px, 17.2, -5.2), seg=5)
-        A.cyl(0.015, 0.15, 0.55, 0x735237, T(px, 18.2, -5.2), seg=5)
+    # 1b. MẶT SAU LÔ VUA: tách sang tools/blender/orc_back.py (vòng 37)
+    royal_back(A)
 
     # 2. Sàn giàn gỗ ở cao 10.0 m + lan can gỗ thô + da thú treo mép sàn
     A.box(22.4, 0.75, 10.8, WOOD, T(0, 10.1, 0.1), bevel=0.08)
@@ -369,7 +360,7 @@ def orc_royal_box():
     for sx in (-1, 1):
         A.box(0.45, 1.35, 1.5, 0x3e3934, T(sx * 1.1, 12.15, 0.4))
         A.cyl(0.06, 0.16, 1.4, BONE, T(sx * 1.05, 14.9, -0.35) @ R(rz=-sx * 0.25), seg=6)
-    return A
+    return arena_palette(A)
 
 
 def orc_bull_skull():
@@ -624,57 +615,102 @@ def orc_crane():
 
 
 def orc_arcade_bay():
-    """Vòm đá bazan mặt ngoài khán đài (vòng 34): rộng 5.0 m, cao 15.6 m, 2 tầng cửa vòm (2.4 × 3.2 m),
-    cột gỗ nặng có đai sắt hai bên, bậc đá chân tường, hàng cọc gỗ nhọn trên đỉnh."""
+    """Nhịp tường ngoài hai tầng, ghép sát nhau tại hai mép chân đế."""
     A = Asset('orcArcadeBay')
     BASALT = 0x3b3532
     BASALT_DARK = 0x2d2825
     BASALT_LIGHT = 0x4b433f
-    CLOTH_DARK = 0x14100e
+    CARVED = 0x5a524b
 
-    # 1. Chân bậc đá bazan dày
-    A.box(5.4, 0.65, 2.35, BASALT_DARK, T(0, 0.32, 0.25))
+    def relief(outline, back, front, color):
+        # Tiết diện của ống hướng ra mặt tiền có trục ngang quay về -X.
+        A.tube([(0, 0, back), (0, 0, front)], 1, color,
+               profile=[(-x, y) for x, y in outline], smooth=False)
+
+    # Giữ mặt trên và mép sau của bậc, gọt mặt đáy và mũi bậc vừa khung.
+    A.box(5.4, 0.645, 2.275, BASALT_DARK, T(0, 0.3225, 0.2125))
     A.box(5.2, 0.55, 2.05, BASALT_LIGHT, T(0, 0.85, 0.15))
-
-    # 2. Tường chính chia 2 tầng hốc cửa vòm (lòng vòm rộng 2.4 m, cao 3.2 m)
-    # Hai trụ đá hai bên khe vòm (x: ±1.2..±2.6)
-    for sx in (-1, 1):
-        A.box(1.4, 14.5, 1.65, BASALT, T(sx * 1.9, 8.35, -0.15))
-    # Lòng hốc tối phía sau để không nhìn xuyên vào bên trong
-    A.box(2.7, 14.3, 0.8, CLOTH_DARK, T(0, 8.2, -0.72))
-    # Các dải tường ngang giữa và trên 2 tầng vòm:
-    # - Tầng 1 vòm: y = 1.1..4.3 (cao 3.2 m, rộng 2.4 m)
-    # - Dải đá ngăn tầng: y = 4.3..7.4
-    # - Tầng 2 vòm: y = 7.4..10.6 (cao 3.2 m, rộng 2.4 m)
-    # - Tầng đỉnh: y = 10.6..15.6
+    for side in (-1, 1):
+        x = side * 1.9
+        A.box(1.4, 14.5, 1.65, BASALT, T(x, 8.35, -0.15))
+        # Dải vữa trên mặt trụ, lọt dưới cột gỗ và gờ chỉ.
+        for row in range(1, 16):
+            y = 1.1 + row * 0.9
+            A.surface(lambda u, v: (x + (u - 0.5) * 1.4, y + v * 0.03, 0.682),
+                      1, 1, BASALT_DARK, smooth=False)
+    A.box(2.7, 14.3, 0.8, 0x14100e, T(0, 8.2, -0.72))
     A.box(2.6, 3.1, 1.65, BASALT, T(0, 5.85, -0.15))
     A.box(5.3, 0.48, 2.05, BASALT_LIGHT, T(0, 4.55, 0.05))
     A.box(2.6, 5.0, 1.65, BASALT, T(0, 13.1, -0.15))
     A.box(5.3, 0.52, 2.05, BASALT_LIGHT, T(0, 10.85, 0.05))
     A.box(5.3, 0.60, 2.15, BASALT_DARK, T(0, 15.35, 0.08))
 
-    # Gờ vòm cong đá ở cả 2 tầng cửa (y = 3.1 và y = 9.4)
-    for arch_y in (3.05, 9.35):
-        pts = []
+    for spring in (3.05, 9.35):
+        # Má đá lấp hai góc trên hốc, làm nền tối cho khe giữa các viên nêm.
+        def spandrel(u, v):
+            angle = math.pi * (1 - u)
+            rise = 1.2 * math.sin(angle)
+            return (1.24 * math.cos(angle), spring + rise + v * (1.52 - rise), 0.61)
+        A.surface(spandrel, 9, 1, BASALT_DARK, smooth=False)
         for i in range(9):
-            a = math.pi * (i / 8)
-            pts.append((math.cos(a) * 1.24, arch_y + math.sin(a) * 1.20, 0.62))
-        A.tube(pts, 0.24, BASALT_LIGHT, rseg=6, smooth=False, caps=True)
+            key = i == 4
+            left = math.pi * i / 9 + 0.012
+            right = math.pi * (i + 1) / 9 - 0.012
+            outer = 1.54 if key else 1.45
+            inner = 0.94 if key else 1.04
+            points = [(r * math.cos(a), spring + 0.97 * r * math.sin(a))
+                      for r, a in ((inner, left), (outer, left), (outer, right), (inner, right))]
+            color = BASALT_LIGHT if i % 2 else CARVED
+            relief(points, 0.52, 1.15 if key else 0.90, color)
 
-    # 3. Hai cột gỗ nặng có đai sắt hai bên ô vòm + xà ngang
-    for sx in (-1, 1):
-        A.cyl(0.42, 0.48, 15.6, DARK_WOOD, T(sx * 2.45, 7.8, 0.62), seg=7)
-        for by in (2.2, 5.6, 9.0, 12.4, 14.8):
-            A.cyl(0.46, 0.47, 0.22, IRON, T(sx * 2.45, by, 0.62), seg=7)
-    for hy in (6.4, 12.2):
-        A.box(5.2, 0.34, 0.42, DARK_WOOD, T(0, hy, 0.72))
+        # Trán bè, hốc mắt xếch và hai nanh ngà trên đá khóa vòm.
+        y = spring + 1.18
+        relief([(-0.26, y + 0.15), (-0.18, y + 0.25), (0.18, y + 0.25),
+                (0.26, y + 0.15), (0.22, y - 0.06), (0.12, y - 0.18),
+                (-0.12, y - 0.18), (-0.22, y - 0.06)], 1.13, 1.23, BASALT_LIGHT)
+        for side in (-1, 1):
+            relief([(side * 0.04, y), (side * 0.20, y + 0.08), (side * 0.15, y - 0.05)],
+                   1.225, 1.24, SKULL_DARK)
+            A.cyl(0.008, 0.055, 0.16, IVORY, T(side * 0.15, y - 0.1, 1.25)
+                  @ R(rz=-side * 0.20), seg=4)
 
-    # 4. Hàng cọc gỗ nhọn trên đỉnh tường mặt ngoài
-    for k in range(5):
-        px = -2.0 + k * 1.0
-        A.cyl(0.14, 0.17, 1.35, WOOD, T(px, 16.25, 0.72), seg=5)
-        A.cyl(0.015, 0.15, 0.55, 0x735237, T(px, 17.20, 0.72), seg=5)
-    return A
+    # Hai cánh cửa đóng trong hốc dưới, đầu mỗi ván được cắt theo cung vòm.
+    for i in range(8):
+        left = -1.2 + i * 0.3 + 0.014
+        right = left + 0.272
+        def plank_top(x):
+            return 3.05 + 1.20 * math.sqrt(1 - (x / 1.24) ** 2)
+        relief([(left, 1.09), (right, 1.09), (right, plank_top(right)),
+                (left, plank_top(left))], 0.05, 0.42, WOOD if i % 3 else DARK_WOOD)  # nhô ra trước mặt tường vòng (z≈0) để không bị che
+    for side in (-1, 1):
+        for y in (1.56, 2.78):
+            A.box(1.11, 0.12, 0.10, IRON, T(side * 0.6, y, 0.46))
+
+    # Thu bề ngang cột theo X, giữ nguyên tim cột, độ sâu và mọi cao độ đai.
+    for side in (-1, 1):
+        x = side * 2.45
+        A.cyl(0.42, 0.48, 15.6, DARK_WOOD, T(x, 7.8, 0.62) @ S(0.51, 1, 1), seg=7)
+        for y in (2.2, 5.6, 9.0, 12.4, 14.8):
+            A.cyl(0.46, 0.47, 0.22, IRON, T(x, y, 0.62) @ S(0.52, 1, 1), seg=7)
+            A.ico(0.085, BASALT_LIGHT, T(x, y, 1.06) @ S(1, 1, 0.72))
+    for y in (6.4, 12.2):
+        A.box(5.2, 0.34, 0.42, DARK_WOOD, T(0, y, 0.72))
+
+    # Diềm răng sói chạy hết nhịp, hai đầu cách mép nửa mạch.
+    for y, front in ((6.55, 1.02), (15.60, 1.30)):
+        for i in range(9):
+            x = (i - 4) * 0.58
+            relief([(x - 0.27, y), (x + 0.27, y), (x, y - 0.41)],
+                   front - 0.18, front, CARVED if i % 2 == 0 else BASALT_LIGHT)
+    for i in range(5):
+        x = i - 2
+        # Con sơn loe về phía gờ mái, thẳng tim cọc phía trên.
+        A.surface(lambda u, v: (x + (u - 0.5) * (0.23 + 0.17 * v),
+                                14.57 + 0.53 * v, 0.69 + 0.43 * v),
+                  1, 1, BASALT_LIGHT, thick=0.15, smooth=False)
+        A.cyl(0.14, 0.17, 1.35, WOOD, T(x, 16.25, 0.72), seg=5)
+        A.cyl(0.015, 0.15, 0.55, 0x735237, T(x, 17.20, 0.72), seg=5)
+    return arena_palette(A)
 
 
 def orc_awning():
@@ -727,38 +763,84 @@ def orc_awning():
 
 
 def orc_main_gate():
-    """Cổng chính nam 180° (vòng 35, mục 1): 2 trụ đá đen rộng 2.2 m cao 9.2 m đai sắt,
-    vòm gỗ nặng, 2 ngà lớn dài 7 m, 2 lò lửa trên trụ (__g0.9), mái vải đỏ rách, đầu lâu bò nhỏ,
-    lòng hầm có tường đá + đuốc + cửa song sắt kéo lên một nửa, 3 bậc đá trước cổng."""
+    """Cổng nam bằng đá bazan, với vòm gỗ bọc đá và hai tượng cầm giáo."""
     A = Asset('orcMainGate')
     BASALT = 0x3b3532
-    BASALT_DARK = 0x2a2623
+    BASALT_DARK = 0x2d2825
     BASALT_LIGHT = 0x4b433f
+    CARVED = 0x5a524b
     BONE = 0xe0d4b8
     CRIMSON = 0x8a2a22
 
-    # 1. 3 bậc đá rộng trước cổng (+Z hướng ra đại lộ)
-    A.box(10.8, 0.32, 2.4, BASALT_DARK, T(0, 0.16, 3.3))
-    A.box(9.6, 0.60, 1.8, BASALT, T(0, 0.30, 2.5))
-    A.box(8.6, 0.85, 1.2, BASALT_LIGHT, T(0, 0.42, 1.8))
+    def slab(outline, back, front, color):
+        # Đùn đa giác theo chiều sâu, dùng cho đá nêm và các mảng chạm phẳng.
+        A.tube([(0, 0, back), (0, 0, front)], 1, color,
+               profile=[(-x, y) for x, y in outline], smooth=False)
 
-    # 2. Hai trụ đá đen lớn (rộng 2.2 m, cao 9.2 m) có đai sắt + cánh tường nối kín sang vòng cong khán đài (tổng rộng 13.4 m)
+    def inlay(points, z, color):
+        # Chỉ tạc mặt nhìn thấy của hốc tối trên bia, tiết kiệm các mặt bị đá che.
+        face = A.bm.faces.new([A.bm.verts.new((x, y, z)) for x, y in points])
+        face.normal_update()
+        if face.normal.z < 0:
+            face.normal_flip()
+        face.material_index = A.mi(color)
+
+    def skull(x, y, z, scale, color):
+        # Xương hàm hẹp, thái dương vát và sống mũi tách hai hốc mắt.
+        def outline(points):
+            return [(x + dx * scale, y + dy * scale) for dx, dy in points]
+        brow = [
+            (-0.49, 0.26), (-0.32, 0.51), (0.32, 0.51), (0.49, 0.26),
+            (0.43, -0.12), (0.26, -0.20), (0.21, -0.45), (-0.21, -0.45),
+            (-0.26, -0.20), (-0.43, -0.12)]
+        slab(outline(brow), z - 0.09 * scale, z + 0.12 * scale, color)
+        surface_z = z + 0.124 * scale
+        for side in (-1, 1):
+            inlay(outline([(side * 0.06, 0.06), (side * 0.37, 0.18),
+                           (side * 0.30, -0.07), (side * 0.13, -0.09)]), surface_z, SKULL_DARK)
+            A.cyl(0, 0.085 * scale, 0.32 * scale, IVORY,
+                  T(x + side * 0.27 * scale, y - 0.21 * scale, z + 0.13 * scale)
+                  @ R(rz=-side * 0.22), seg=4, smooth=False)
+        inlay(outline([(0, -0.08), (0.08, -0.22), (-0.08, -0.22)]), surface_z, SKULL_DARK)
+
+    # Ba bậc giữ dấu chân cũ; hai vai giữ nguyên cao độ, lòng giữa nối lên sàn hầm.
+    A.box(10.8, 0.32, 2.4, BASALT_DARK, T(0, 0.16, 3.3))
+    for width, depth, z, top, middle, color in (
+            (9.6, 1.8, 2.5, 0.60, 0.41, BASALT),
+            (8.6, 1.2, 1.8, 0.845, 0.50, BASALT_LIGHT)):
+        half_lane = 2.40
+        shoulder = width * 0.5 - half_lane
+        A.box(2 * half_lane, middle, depth, color, T(0, middle / 2, z))
+        for side in (-1, 1):
+            A.box(shoulder, top, depth, color,
+                  T(side * (half_lane + shoulder / 2), top / 2, z))
+
+    # Bệ giật hai cấp, đai xuyên thân trụ, mũ cột vươn trên cặp con sơn.
     for sx in (-1, 1):
-        A.box(2.2, 9.2, 4.2, BASALT, T(sx * 4.4, 4.6, 0.0), bevel=0.14)
-        A.box(2.6, 0.9, 4.6, BASALT_DARK, T(sx * 4.4, 0.45, 0.0))
-        # Cánh tường đá bazan nối kín sang trái/phải không còn khe hở dọc
+        x = sx * 4.4
+        A.box(2.2, 9.2, 4.2, BASALT, T(x, 4.6, 0), bevel=0.14)
+        A.box(2.95, 0.56, 4.92, BASALT_DARK, T(x, 0.28, 0), bevel=0.08)
+        A.box(2.64, 0.45, 4.62, BASALT_LIGHT, T(x, 0.76, 0), bevel=0.07)
         A.box(2.4, 15.6, 3.6, BASALT, T(sx * 6.4, 7.8, -1.6))
         A.cyl(0.36, 0.40, 15.8, DARK_WOOD, T(sx * 7.2, 7.9, 0.2), seg=6)
-        # Đai sắt quanh trụ cổng chính
-        for by in (2.4, 5.2, 8.0):
-            A.box(2.38, 0.26, 4.38, IRON, T(sx * 4.4, by, 0.0))
-        # Cờ đỏ rách dọc 2 bên trụ
-        A.box(1.35, 3.4, 0.10, CRIMSON, T(sx * 4.4, 5.4, 2.22))
-        A.box(0.55, 0.65, 0.12, SKULL_DARK, T(sx * 4.4, 5.6, 2.28))
-        # Lò lửa / đuốc trên đỉnh trụ cổng (__g0.9)
-        A.cyl(0.52, 0.34, 0.65, DARK_IRON, T(sx * 4.4, 9.52, 1.4), seg=8)
-        A.cyl(0.02, 0.42, 0.95, FLAME, T(sx * 4.4, 10.25, 1.4), seg=6, flag='g0.9', smooth=False)
-        A.cyl(0.02, 0.24, 0.58, FLAME_CORE, T(sx * 4.4, 10.05, 1.4), seg=5, flag='g0.9', smooth=False)
+        for i in range(8):
+            A.box(2.21, 0.045, 4.21, BASALT_DARK, T(x, 1.22 + i * 0.92, 0))
+        for y in (2.4, 5.2, 8.0):
+            A.box(2.38, 0.26, 4.38, IRON, T(x, y, 0))
+        A.box(2.95, 0.38, 4.85, BASALT_LIGHT, T(x, 8.91, 0), bevel=0.07)
+        for offset in (-0.80, 0.80):
+            A.box(0.40, 0.76, 0.53, CARVED, T(x + offset, 8.48, 2.19) @ R(rx=0.38))
+        # Bia vật tổ viền đỏ, dưới mỗi sọ là vết đục hình mũi giáo.
+        A.box(1.54, 5.44, 0.22, DARK_RED, T(x, 4.87, 2.20), bevel=0.08)
+        slab([(x-0.62, 7.42), (x+0.62, 7.42), (x+0.62, 2.72),
+              (x, 2.27), (x-0.62, 2.72)], 2.28, 2.39, BASALT_DARK)
+        for y in (3.43, 4.99, 6.55):
+            skull(x, y, 2.43, 1.05, CARVED)
+            slab([(x-0.36, y-0.50), (x, y-0.65), (x+0.36, y-0.50),
+                  (x, y-0.86)], 2.37, 2.43, BASALT_LIGHT)
+        A.cyl(0.52, 0.34, 0.65, DARK_IRON, T(x, 9.52, 1.4), seg=8)
+        A.cyl(0.02, 0.42, 0.95, FLAME, T(x, 10.25, 1.4), seg=6, flag='g0.9', smooth=False)
+        A.cyl(0.02, 0.24, 0.58, FLAME_CORE, T(x, 10.05, 1.4), seg=5, flag='g0.9', smooth=False)
 
     # 3. Lòng hầm đá có sàn, tường hai bên (sâu 5.6 m) + 2 đuốc tường hầm + cửa song sắt kéo lên một nửa
     A.box(6.6, 0.5, 6.2, BASALT_LIGHT, T(0, 0.25, -1.8))
@@ -773,54 +855,88 @@ def orc_main_gate():
     for k in range(11):
         bx = -2.75 + k * 0.55
         A.cyl(0.085, 0.085, 1.8, DARK_IRON, T(bx, 6.65, 0.65), seg=6)
-        A.cyl(0.015, 0.10, 0.28, IRON, T(bx, 5.50, 0.65) @ R(rx=math.pi), seg=4)
+        A.cyl(0.015, 0.10, 0.28, IRON, T(bx, 5.64, 0.65) @ R(rx=math.pi), seg=4)
     A.box(6.2, 0.16, 0.20, IRON, T(0, 6.9, 0.65))
 
-    # 4. Vòm gỗ nặng phía trên + đầu lâu bò nhỏ treo giữa vòm
+    # Vòm gỗ tán đinh; mười ba viên nêm xòe theo cung elip phía ngoài.
     arch_pts = []
-    for i in range(11):
-        a = math.pi * (i / 10)
-        arch_pts.append((math.cos(a) * 3.4, 6.2 + math.sin(a) * 2.1, 1.9))
-    A.tube(arch_pts, 0.46, DARK_WOOD, rseg=7, smooth=False, caps=True)
-    A.box(11.6, 0.9, 4.6, DARK_WOOD, T(0, 9.2, 0.0))
-    # Đầu lâu bò nhỏ giữa vòm
-    A.sphere(0.85, BONE, T(0, 8.6, 2.35) @ S(1.05, 0.85, 0.65), seg=9, rings=6)
-    for sx in (-1, 1):
-        A.tube([(sx * 0.65, 8.95, 2.35), (sx * 1.45, 9.35, 2.45), (sx * 1.75, 10.05, 2.55)],
-               [0.20, 0.13, 0.04], BONE, rseg=6, smooth=True, caps=True)
+    for i in range(13):
+        a = math.pi * i / 12
+        x, y = 3.4 * math.cos(a), 6.2 + 2.1 * math.sin(a)
+        arch_pts.append((x, y, 1.9))
+        A.ico(0.14, IRON, T(x, y, 2.33) @ S(1, 1, 0.70))
+        a0, a1 = math.pi * i / 13 + 0.009, math.pi * (i + 1) / 13 - 0.009
+        key = i == 6
+        outer_y = 3.25 if key else 3.00
+        slab([(rx * math.cos(t), 6.2 + ry * math.sin(t))
+              for rx, ry, t in ((3.52, 2.33, a0), (4.06, outer_y, a0),
+                                (4.06, outer_y, a1), (3.52, 2.33, a1))],
+             1.57, 2.58 if key else 2.26, CARVED if i % 2 == 0 else BASALT_LIGHT)
+    A.tube(arch_pts, 0.46, DARK_WOOD, rseg=7, smooth=False)
+    A.box(11.6, 0.9, 4.6, DARK_WOOD, T(0, 9.2, 0))
 
-    # 4b. Tầng tường trên cổng (vòng 35b): lấp mảng tường trơn từ đỉnh vòm tới đỉnh khán đài 15.6 m
-    A.box(10.6, 6.4, 2.4, BASALT, T(0, 12.6, -0.6))
+    # Sọ bò ôm đá khóa: xương trán bè, mõm dài chúc xuống, sừng cong ngược.
+    slab([(-0.94, 9.17), (-0.66, 9.45), (0.66, 9.45), (0.94, 9.17),
+          (0.80, 8.62), (0.40, 8.38), (0.24, 7.71), (-0.24, 7.71),
+          (-0.40, 8.38), (-0.80, 8.62)], 2.46, 2.88, BONE)
+    A.ico(1, IVORY, T(0, 8.97, 2.83) @ S(0.76, 0.47, 0.36))
+    A.ico(1, BONE, T(0, 8.28, 2.99) @ S(0.40, 0.79, 0.39))
+    for side in (-1, 1):
+        slab([(side * 0.37, 8.82), (side * 0.81, 9.00), (side * 0.70, 8.63),
+              (side * 0.48, 8.52)], 2.87, 3.00, SKULL_DARK)
+        A.ico(0.16, SKULL_DARK, T(side * 0.14, 7.98, 3.23) @ S(0.55, 1.2, 0.52))
+        A.tube([(side * 0.65, 9.14, 2.73), (side * 1.24, 9.03, 2.96),
+                (side * 1.83, 9.28, 3.16), (side * 2.13, 9.76, 3.32),
+                (side * 2.00, 10.18, 3.39)], [0.28, 0.25, 0.18, 0.10, 0.015],
+               IVORY, rseg=7, smooth=False)
+
+    # Năm hốc mù chung sáu cột nhỏ; nền từng hốc khép theo đúng cung đá.
+    A.box(10.6, 6.1, 2.4, BASALT, T(0, 12.45, -0.6))
     A.box(11.2, 0.5, 2.8, BASALT_LIGHT, T(0, 9.75, -0.4))
-    A.box(11.2, 0.6, 2.8, BASALT_DARK, T(0, 15.6, -0.4))
-    for sx in (-1, 1):
-        # 2 ô vòm tầng trên như orcArcadeBay (lòng tối + gờ vòm đá)
-        A.box(2.2, 2.6, 0.3, 0x14100e, T(sx * 3.2, 12.4, 0.62))
-        pts = [(sx * 3.2 + math.cos(math.pi * i / 8) * 1.15, 13.7 + math.sin(math.pi * i / 8) * 1.1, 0.72) for i in range(9)]
-        A.tube(pts, 0.2, BASALT_LIGHT, rseg=6, smooth=False, caps=True)
-        A.cyl(0.36, 0.40, 6.6, DARK_WOOD, T(sx * 5.3, 12.6, 0.75), seg=6)
-    # Cờ lớn giữa: vải đỏ thẫm + biểu tượng đầu lâu orc
-    A.box(2.2, 4.4, 0.12, CRIMSON, T(0, 12.8, 0.9))
-    A.box(0.9, 0.9, 0.14, SKULL_DARK, T(0, 13.4, 0.97))
-    for k in range(3):
-        A.box(0.55, 0.6 + (k % 2) * 0.3, 0.12, CRIMSON, T(-0.7 + k * 0.7, 10.4 - (k % 2) * 0.15, 0.9))
-    # Hàng cọc nhọn trên đỉnh tầng cổng
-    for k in range(7):
-        px = -4.5 + k * 1.5
-        A.cyl(0.15, 0.17, 1.3, WOOD, T(px, 16.55, -0.4), seg=5)
-        A.cyl(0.015, 0.15, 0.5, 0x735237, T(px, 17.45, -0.4), seg=5)
+    A.box(10.7, 0.25, 2.72, BASALT_LIGHT, T(0, 11.18, -0.34))
+    for i in range(5):
+        x = (i - 2) * 2.04
+        angles = [math.pi * j / 7 for j in range(8)]
+        slab([(x-0.91, 11.28), (x+0.91, 11.28)] +
+             [(x + 0.91 * math.cos(t), 13.50 + 1.02 * math.sin(t)) for t in angles],
+             0.58, 0.65, TUNNEL_DARK)
+        for j in range(7):
+            a0, a1 = angles[j] + 0.012, angles[j+1] - 0.012
+            slab([(x + rx * math.cos(t), 13.50 + ry * math.sin(t))
+                  for rx, ry, t in ((0.84, 0.94, a0), (1.01, 1.21, a0),
+                                    (1.01, 1.21, a1), (0.84, 0.94, a1))],
+                 0.61, 0.99 if j == 3 else 0.92, CARVED if j % 2 else BASALT_LIGHT)
+    for i in range(6):
+        x = (i - 2.5) * 2.04
+        A.cyl(0.13, 0.19, 2.08, BASALT_LIGHT, T(x, 12.37, 0.78), seg=6, smooth=False)
+        for y in (11.38, 13.45):
+            A.box(0.43, 0.22, 0.50, CARVED, T(x, y, 0.74))
 
-    # 5. Mái vải đỏ rách võng che trên cổng
-    def gate_canopy(u, v):
-        x = (u - 0.5) * 12.2
-        z = (v - 0.5) * 5.2 + 0.4
-        return (x, 11.4 - abs(u - 0.5) * 2.2 - 0.65 * math.sin(u * math.pi) - 0.35 * v, z)
-    A.surface(gate_canopy, 10, 6, CRIMSON, thick=0.18, smooth=False)
-    for k in range(7):
-        u = (k + 0.5) / 7
-        tx = (u - 0.5) * 11.2
-        ty = 11.0 - abs(u - 0.5) * 2.0 - 0.65 * math.sin(u * math.pi)
-        A.box(1.05, 0.7 + (k % 2) * 0.35, 0.12, CRIMSON if k % 2 == 0 else DARK_RED, T(tx, ty - 0.4, 2.95))
+    # Diềm sọ dưới lỗ châu mai, đỉnh đá có khoảng trống thật giữa các răng.
+    A.box(11.24, 0.72, 2.83, BASALT_DARK, T(0, 15.18, -0.40))
+    for i in range(-5, 6):
+        skull(i * 0.98, 15.16, 1.04, 0.60, CARVED)
+    for i in range(-5, 6):
+        x = i * 1.4
+        A.box(0.88, 0.94, 1.62, BASALT_LIGHT, T(x, 15.97, -0.55), bevel=0.085)
+    for i in range(-3, 4):
+        x = i * 1.5
+        A.cyl(0.15, 0.17, 1.3, WOOD, T(x, 16.55, -0.4), seg=5)
+        A.cyl(0.015, 0.15, 0.50, WOOD, T(x, 17.45, -0.4), seg=5)
+    # Cờ lớn có nếp vải, vạt rách liên tục và huy hiệu xương màu ngà.
+    fringe = (0.55, 0.95, 0.38, 1.16, 0.44, 0.82, 0.46)
+    def standard(u, v):
+        i = round(u * 6)
+        bottom = 10.65 - fringe[i]
+        return ((u - 0.5) * 2.22, bottom + v * (15.0 - bottom),
+                1.13 + 0.08 * math.cos(u * 4 * math.pi) + 0.08 * (1 - v))
+    A.surface(standard, 6, 3, CRIMSON, thick=0.06, smooth=False)
+    A.tube([(-1.27, 15.00, 1.15), (1.27, 15.00, 1.15)], 0.075, IRON, rseg=6)
+    skull(0, 13.47, 1.25, 1.10, BONE)
+    slab([(-0.48, 12.77), (0, 12.46), (0.48, 12.77), (0, 12.08)],
+         1.18, 1.28, BONE)
+
+    # 5. (vòng 37) Bỏ mái vải đỏ che ngang cổng: theo ảnh mẫu, để lộ diềm đầu lâu và hàng vòm mù.
 
     # 6. 2 ngà lớn dài 7.0 m cong ra hai bên kẹp cổng chính
     for sx in (-1, 1):
@@ -835,7 +951,80 @@ def orc_main_gate():
             rads.append(0.56 * (1.0 - t) ** 0.72 + 0.04)
         A.tube(pts, rads, IVORY, rseg=9, smooth=True, caps=True)
         A.cyl(0.60, 0.66, 0.45, IRON, T(sx * 4.6, 0.25, 2.3), seg=8)
-    return A
+
+    for side in (-1, 1):
+        # Khiên tròn ốp cánh tường, có vành sắt, chỏm lồi và dấu nanh sơn đỏ.
+        shield_x = side * 6.56
+        shield_y = 8.42
+        pose = T(shield_x, shield_y, 0.36) @ R(rx=math.pi / 2)
+        A.cyl(0.95, 0.91, 0.34, IRON, pose, seg=14, smooth=False)
+        A.cyl(0.81, 0.81, 0.10, DARK_WOOD, T(shield_x, shield_y, 0.54)
+              @ R(rx=math.pi / 2), seg=14, smooth=False)
+        for sign in (-1, 1):
+            inlay([(shield_x + sign * dx, shield_y + dy) for dx, dy in
+                   ((0.22, 0.62), (0.52, 0.46), (0.39, -0.18), (0.13, -0.57))],
+                  0.595, RED)
+        A.ico(0.34, IRON, T(shield_x, shield_y, 0.59) @ S(1, 1, 0.65))
+        # Xích võng giữa đầu chốt trên mũ trụ và chốt trên vành khiên.
+        start = Vector((side * 5.37, 8.85, 2.46))
+        end = Vector((shield_x, 9.19, 0.53))
+        def chain_point(t):
+            return start.lerp(end, t) + Vector((0, -2.6 * t * (1 - t), 0))
+        for anchor in (start, end):
+            A.ico(0.16, IRON, T(*anchor))
+        for i in range(9):
+            left, right = chain_point(i / 9), chain_point((i + 1) / 9)
+            along = (right - left).normalized()
+            across = along.cross(Vector((0, 1, 0))).normalized()
+            if i % 2:
+                across = along.cross(across)
+            center = (left + right) / 2
+            ring = [center + along * (0.09 + (right - left).length / 2) * math.cos(j * TAU / 8)
+                    + across * 0.11 * math.sin(j * TAU / 8) for j in range(8)]
+            A.tube(ring, 0.038, IRON, rseg=3, closed=True, smooth=False)
+
+        # Tượng gác tạc bằng bazan, chân đứng so le trên bệ cao 1,20 m.
+        base_x = side * 8.70
+        def statue_pose(x, y, z):
+            return T(base_x + side * x, 1.20 + y, 2.02 + z)
+        A.box(3.80, 0.88, 2.80, BASALT_DARK, T(base_x, 0.44, 2.02))
+        A.box(3.58, 0.32, 2.61, BASALT_LIGHT, T(base_x, 1.04, 2.02))
+        for leg in (-1, 1):
+            stride = leg * 0.17
+            A.box(0.64, 0.35, 1.02, BASALT_LIGHT, statue_pose(leg * 0.52, 0.18, stride + 0.15))
+            A.cyl(0.30, 0.25, 1.84, BASALT, statue_pose(leg * 0.52, 1.12, stride), seg=6, smooth=False)
+            A.ico(0.49, CARVED, statue_pose(leg * 0.52, 1.52, stride + 0.17) @ S(0.83, 1, 0.67))
+        A.cyl(0.71, 0.95, 1.12, BASALT_DARK, statue_pose(0, 2.28, 0) @ S(1, 1, 0.78),
+              seg=8, smooth=False)
+        A.cyl(1.13, 0.68, 1.94, BASALT_LIGHT, statue_pose(0, 3.76, 0) @ S(1, 1, 0.70),
+              seg=8, smooth=False)
+        A.cyl(0.77, 0.79, 0.23, CARVED, statue_pose(0, 2.87, 0) @ S(1, 1, 0.77), seg=8)
+        A.ico(0.68, CARVED, statue_pose(0, 4.89, 0) @ S(1, 0.82, 0.84))
+        for arm in (-1, 1):
+            A.ico(0.65, BASALT_DARK, statue_pose(arm * 1.00, 4.62, 0) @ S(1.06, 0.76, 0.97))
+            hand_x = arm * (1.45 if arm == 1 else 0.73)
+            hand_y = 3.73 if arm == 1 else 3.12
+            A.tube([(arm * 1.07, 4.47, 0.01), (arm * 1.29, 3.61, 0.06),
+                    (hand_x, hand_y, 0.66)], [0.32, 0.28, 0.23], BASALT_LIGHT,
+                   statue_pose(0, 0, 0) @ S(side, 1, 1), rseg=6, smooth=False)
+            A.ico(0.32, CARVED, statue_pose(hand_x, hand_y, 0.65))
+        # Hàm bạnh, gờ mày thấp, tai nhọn vểnh ra ngoài.
+        A.ico(0.76, BASALT_LIGHT, statue_pose(0, 5.76, 0.07) @ S(1, 1.03, 0.83))
+        A.ico(0.56, CARVED, statue_pose(0, 5.40, 0.35) @ S(1.08, 0.75, 0.91))
+        A.ico(0.24, BASALT_LIGHT, statue_pose(0, 5.79, 0.64))
+        for sign in (-1, 1):
+            A.ico(0.27, SKULL_DARK, statue_pose(sign * 0.26, 5.89, 0.55) @ S(1, 0.39, 0.49))
+            A.ico(0.35, CARVED, statue_pose(sign * 0.30, 6.04, 0.52)
+                  @ R(rz=side * sign * 0.21) @ S(1, 0.44, 0.56))
+            A.cyl(0, 0.13, 0.43, CARVED, statue_pose(sign * 0.36, 5.55, 0.73)
+                  @ R(rz=-side * sign * 0.20), seg=5, smooth=False)
+            A.cyl(0, 0.24, 0.66, BASALT_LIGHT, statue_pose(sign * 0.71, 5.99, 0.01)
+                  @ R(rz=-side * sign * 0.91), seg=5, smooth=False)
+        # Mũi giáo hình lá, tay ngoài khép quanh cán giáo chạm xuống bệ.
+        A.cyl(0.085, 0.105, 5.95, BASALT_DARK, statue_pose(1.45, 2.975, 0.69), seg=6)
+        A.lathe([(0.09, 0), (0.28, 0.37), (0.015, 1.24)], CARVED,
+                statue_pose(1.45, 5.84, 0.69) @ S(1, 1, 0.60), seg=4, smooth=False)
+    return arena_palette(A)
 
 
 BUILDERS = {
