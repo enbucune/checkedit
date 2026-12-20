@@ -911,48 +911,69 @@ def orc_arcade_bay():
 
 
 def orc_awning():
-    """Mái vải đỏ rách võng sâu (vòng 35): nhịp 9.0 m, võng 1.95 m (21.7% nhịp — đúng 18–25%),
-    4 cọc gỗ cao hơn mặt vải 1.0 m có cờ đuôi nheo, dây chằng, 2 tông đỏ vải bạc màu, răng cưa rách."""
+    """Mái vải đỏ rách võng sâu (vòng 39): nâng mặt vải để điểm thấp nhất kể cả diềm rách ≥ 3.2 m
+    trên gốc asset (tránh chìm vào đầu khán giả bậc 11–12), nhịp 9.0 m, võng 1.95 m,
+    4 cọc gỗ cao hơn mặt vải 1.0 m có cờ đuôi nheo, dây chằng + cọc neo nhỏ, viền vải sẫm, miếng vá."""
     A = Asset('orcAwning')
     CRIMSON = 0x8a2a22
     FADED = 0xa84a3c
+    PATCH_TAN = 0x7d3d2e
+    TRIM_DARK = 0x561611
+    LIFT = 4.10  # nâng toàn bộ vải để đáy diềm rách giữa nhịp đạt ≈ 3.35 m (≥ 3.2 m)
 
-    # 4 cọc gỗ chống ở 2 đầu (cao hơn mặt vải 1.0 m: sau 4.6 m, trước 3.6 m) + cờ đuôi nheo đầu cọc
+    back_y = 3.58 + LIFT   # 7.68 m
+    front_y = 2.58 + LIFT  # 6.68 m
+    pole_back_h = back_y + 1.0   # 8.68 m (chạm y = 0, cao hơn vải đúng 1.0 m)
+    pole_front_h = front_y + 1.0  # 7.68 m
+
+    # 4 cọc gỗ chống ở 2 đầu + cờ đuôi nheo + dây chằng xuống cọc neo nhỏ trên mặt đất
     for sx in (-1, 1):
-        A.cyl(0.14, 0.17, 4.6, DARK_WOOD, T(sx * 4.5, 2.3, -1.7), seg=6)
-        A.cyl(0.12, 0.15, 3.6, DARK_WOOD, T(sx * 4.5, 1.8, 1.8), seg=6)
+        A.cyl(0.14, 0.17, pole_back_h, DARK_WOOD, T(sx * 4.5, pole_back_h * 0.5, -1.7), seg=6)
+        A.cyl(0.12, 0.15, pole_front_h, DARK_WOOD, T(sx * 4.5, pole_front_h * 0.5, 1.8), seg=6)
         # Cờ đuôi nheo nhỏ đầu cọc
-        A.box(0.65, 0.34, 0.05, CRIMSON, T(sx * 4.5 + sx * 0.34, 4.35, -1.7))
-        A.box(0.58, 0.30, 0.05, FADED, T(sx * 4.5 + sx * 0.30, 3.35, 1.8))
-        # Dây chằng từ đỉnh cọc xuống chân mép
-        A.tube([(sx * 4.5, 4.45, -1.7), (sx * 5.6, 0.2, -2.5)], 0.035, 0x3b2c22, rseg=4, smooth=False)
-        A.tube([(sx * 4.5, 3.45, 1.8), (sx * 5.5, 0.2, 2.4)], 0.035, 0x3b2c22, rseg=4, smooth=False)
+        A.box(0.65, 0.34, 0.05, CRIMSON, T(sx * 4.5 + sx * 0.34, pole_back_h - 0.25, -1.7))
+        A.box(0.58, 0.30, 0.05, FADED, T(sx * 4.5 + sx * 0.30, pole_front_h - 0.25, 1.8))
+        # Dây chằng từ đỉnh cọc xuống cọc neo nhỏ cắm đất (y = 0)
+        for pz, top_h, az in ((-1.7, pole_back_h - 0.15, -2.5), (1.8, pole_front_h - 0.15, 2.4)):
+            ax = sx * 5.65
+            A.tube([(sx * 4.5, top_h, pz), (ax, 0.28, az)], 0.035, 0x3b2c22, rseg=4, smooth=False)
+            A.cyl(0.05, 0.07, 0.48, WOOD, T(ax, 0.24, az) @ R(rx=0.18 if az > 0 else -0.18), seg=4)
         # Xà dọc đỡ mép vải
-        A.tube([(sx * 4.5, 3.55, -1.75), (sx * 4.5, 2.55, 1.85)], 0.09, WOOD, rseg=5, smooth=False)
+        A.tube([(sx * 4.5, back_y - 0.03, -1.75), (sx * 4.5, front_y - 0.03, 1.85)], 0.09, WOOD, rseg=5, smooth=False)
 
     # Tấm vải võng sâu 1.95 m trên nhịp 9.0 m (21.7% nhịp)
     def awning_fn(u, v):
         x = (u - 0.5) * 10.2
         z = (v - 0.5) * 4.2
-        slope_y = 3.58 * (1.0 - v) + 2.58 * v
+        slope_y = back_y * (1.0 - v) + front_y * v
         sag = -1.95 * math.sin(u * math.pi) - 0.25 * math.sin(v * math.pi)
         return (x, slope_y + sag, z)
     A.surface(awning_fn, 14, 7, CRIMSON, thick=0.12, smooth=False)
 
-    # Vải vá 2 tông đỏ bạc màu + khe rách nhỏ tự nhiên ở 2 cạnh trước/sau
-    for k, (ux, uz) in enumerate([(-0.22, -0.15), (0.18, 0.12)]):
+    # Viền vải sẫm dọc mép trước và mép sau theo đường võng (vòng 39)
+    for v_edge, z_edge in ((0.0, -2.10), (1.0, 2.10)):
+        trim_pts = [
+            ((k / 10 - 0.5) * 10.2,
+             (back_y * (1.0 - v_edge) + front_y * v_edge) - 1.95 * math.sin((k / 10) * math.pi),
+             z_edge)
+            for k in range(11)
+        ]
+        A.tube(trim_pts, 0.075, TRIM_DARK, rseg=4, smooth=False, caps=True)
+
+    # 2 miếng vá vải màu khác (bạc màu & nâu đỏ) theo đúng độ cao sau khi nâng
+    for (ux, uz, pw, pd, pcol) in [(-0.22, -0.15, 1.5, 1.1, FADED), (0.18, 0.12, 1.25, 0.95, PATCH_TAN)]:
         px = ux * 9.8
         pz = uz * 3.8
-        py = (3.58 * (0.5 - uz) + 2.58 * (0.5 + uz)) - 1.95 * math.sin((ux + 0.5) * math.pi) - 0.18
-        A.box(1.5, 0.15, 1.1, FADED, T(px, py + 0.04, pz))
+        py = (back_y * (0.5 - uz) + front_y * (0.5 + uz)) - 1.95 * math.sin((ux + 0.5) * math.pi) - 0.18
+        A.box(pw, 0.15, pd, pcol, T(px, py + 0.04, pz))
 
-    # Mép rách răng cưa phía trước (z = +2.05) rủ xuống 0.6–1.05 m
+    # Mép rách răng cưa phía trước (z = +2.08) rủ xuống 0.60–1.08 m (đáy vẫn ≥ 3.3 m trên y = 0)
     for k in range(9):
         if k == 3:
             continue  # tạo khe rách tự nhiên
         u = (k + 0.5) / 9
         tx = (u - 0.5) * 9.8
-        ty = 2.58 - 1.95 * math.sin(u * math.pi)
+        ty = front_y - 1.95 * math.sin(u * math.pi)
         drop = 0.60 + (k % 3) * 0.24
         A.box(0.82, drop, 0.08, CRIMSON if k % 2 == 0 else FADED, T(tx, ty - drop * 0.5, 2.08))
         A.cyl(0.01, 0.40, 0.36, DARK_RED, T(tx, ty - drop - 0.17, 2.08) @ R(rx=math.pi), seg=4)

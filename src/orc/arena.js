@@ -212,26 +212,46 @@ export function models() {
       part(cone(0.19, 0.6, 6), 0x735237, { x: pt.x, y: yPit + ARENA_FENCE_H - 0.30, z: pt.z }),
     );
   }
-  // Xích sắt võng treo dọc mặt trong tường sân giữa các cổng hầm
+  // Xích sắt võng treo dọc mặt trong tường sân giữa các cổng hầm (vòng 39: sửa hướng quét 180° -> 240° và dựng mắt xích 3D)
   const chainOrder = [-120, -75, -35, 0, 35, 75, 120, 180];
+  const rxC = ARENA_WALL.rx - 0.22, rzC = ARENA_WALL.rz - 0.22;
+  const chainPt = (ang, t) => new THREE.Vector3(
+    Math.sin(ang) * rxC,
+    yPit + 3.4 - Math.sin(t * Math.PI) * 0.95,
+    Math.cos(ang) * rzC,
+  );
+  const xAxis = new THREE.Vector3(1, 0, 0);
+  let totalLinks = 0;
   for (let ci = 0; ci < chainOrder.length; ci++) {
     const aStart = chainOrder[ci] * DEG;
-    const aEnd = (chainOrder[(ci + 1) % chainOrder.length] + (ci === chainOrder.length - 1 ? -360 : 0)) * DEG;
-    const cSegs = 12;
-    for (let k = 0; k < cSegs; k++) {
-      const t0 = k / cSegs, t1 = (k + 1) / cSegs;
-      const a0 = aStart + (aEnd - aStart) * t0;
-      const a1 = aStart + (aEnd - aStart) * t1;
-      const y0 = yPit + 3.4 - Math.sin(t0 * Math.PI) * 0.95;
-      const y1 = yPit + 3.4 - Math.sin(t1 * Math.PI) * 0.95;
-      const rxC = ARENA_WALL.rx - 0.22, rzC = ARENA_WALL.rz - 0.22;
-      arenaParts.push(ellipseQuad(
-        Math.sin(a0) * rxC, Math.cos(a0) * rzC, y0 - 0.08,
-        Math.sin(a0) * rxC, Math.cos(a0) * rzC, y0 + 0.08,
-        Math.sin(a1) * rxC, Math.cos(a1) * rzC, y1 - 0.08,
-        Math.sin(a1) * rxC, Math.cos(a1) * rzC, y1 + 0.08,
-        0x2b2b2e,
-      ));
+    // Vòng 39: nhịp cuối 180° -> -120° + 360° = 240° (cộng 360, không trừ để tránh quét ngược cắt ngang sân)
+    const aEnd = (chainOrder[(ci + 1) % chainOrder.length] + (ci === chainOrder.length - 1 ? 360 : 0)) * DEG;
+    // Khoen sắt gắn tường ở hai đầu nhịp tại góc cổng
+    for (const aPin of [aStart, aEnd]) {
+      const px = Math.sin(aPin) * rxC, pz = Math.cos(aPin) * rzC;
+      arenaParts.push(part(box(0.3, 0.3, 0.12), 0x2b2b2e, { x: px, y: yPit + 3.4, z: pz, ry: aPin }));
+    }
+    // Ước lượng chiều dài cung để chia bước ~0.25 m và giữ tổng mắt xích <= 900
+    let arcLen = 0;
+    const sampleN = 12;
+    for (let s = 0; s < sampleN; s++) {
+      const p0 = chainPt(aStart + (aEnd - aStart) * (s / sampleN), s / sampleN);
+      const p1 = chainPt(aStart + (aEnd - aStart) * ((s + 1) / sampleN), (s + 1) / sampleN);
+      arcLen += p0.distanceTo(p1);
+    }
+    const maxLinksLeft = Math.max(1, 900 - totalLinks);
+    const linkCount = Math.min(maxLinksLeft, Math.max(4, Math.round(arcLen / 0.25)));
+    for (let k = 0; k < linkCount; k++) {
+      const t = (k + 0.5) / linkCount;
+      const t0 = Math.max(0, t - 0.02), t1 = Math.min(1, t + 0.02);
+      const p = chainPt(aStart + (aEnd - aStart) * t, t);
+      const dir = chainPt(aStart + (aEnd - aStart) * t1, t1).sub(chainPt(aStart + (aEnd - aStart) * t0, t0)).normalize();
+      const g = box(0.22, 0.12, 0.05);
+      // Xen kẽ xoay 90° quanh trục dây để tạo mắt xích đan nhau
+      if (k % 2 === 1) g.rotateX(Math.PI / 2);
+      g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(xAxis, dir));
+      arenaParts.push(part(g, k % 2 === 0 ? 0x2b2b2e : 0x3a3a3e, { x: p.x, y: p.y, z: p.z }));
+      totalLinks++;
     }
   }
 
