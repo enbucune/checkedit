@@ -815,11 +815,12 @@ export function place(ctx) {
   const rzIn = ARENA_WALL.rz + 0.4;
   const drx = (ARENA_OUTER.rx - rxIn) / ARENA_TIERS;
   const drz = (ARENA_OUTER.rz - rzIn) / ARENA_TIERS;
-  for (const tier of [4, 8, 12]) {
+  // Vòng 38c: cờ treo ÁP mặt đứng của bậc (cao vừa 1 bậc), không còn buông dài đè lên hàng ghế bên dưới
+  for (const tier of [4, 8, 11]) {
     const t = tier - 1;
-    const rxT = rxIn + t * drx + 0.1;
-    const rzT = rzIn + t * drz + 0.1;
-    const ty = ay + ARENA_PIT_Y + (t + 1) * ARENA_TIER_RISE - 1.25;
+    const rxT = rxIn + t * drx - 0.06;
+    const rzT = rzIn + t * drz - 0.06;
+    const ty = ay + ARENA_PIT_Y + t * ARENA_TIER_RISE + 0.03;
     for (let deg = -160; deg <= 160; deg += 20) {
       if (inStandGap(deg)) continue;
       // Vòng 37: không treo cờ lan can ngay trên đầu cửa hầm (cờ bậc thấp đè lên mái cổng hầm)
@@ -827,7 +828,7 @@ export function place(ctx) {
       const a = deg * DEG;
       const bx = Math.sin(a) * rxT;
       const bz = Math.cos(a) * rzT;
-      putLocal('orcBanner', bx, bz, Math.atan2(-bx, -bz), 0.95, 0xffffff, ty);
+      putLocal('orcBanner', bx, bz, Math.atan2(-bx, -bz), 0.48, 0xffffff, ty);
     }
   }
 

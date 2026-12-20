@@ -479,7 +479,7 @@ export function instancedMaterial({ fadeStart = 1e6, fadeEnd = 2e6, sway = 0, bu
           diff = clamp(dot(N, uSunDir) * 0.7 + 0.3, 0.0, 1.0);
           diff += pow(max(dot(normalize(vWorld - cameraPosition), uSunDir), 0.0), 4.0) * 0.35;
         }
-        diff = max(diff, -vGlow); // cờ f: mặt khuất nắng vẫn nhận tối thiểu -vGlow phần nắng
+        diff = max(diff, min(-vGlow, 1.0)); // cờ f: mặt khuất nắng vẫn nhận tối thiểu -vGlow phần nắng
         vec3 albedo = vColor;
         if (uTree > 0.5) {
           // đốm lá sáng tối, nhạt dần theo khoảng cách để không nhiễu
@@ -501,7 +501,7 @@ export function instancedMaterial({ fadeStart = 1e6, fadeEnd = 2e6, sway = 0, bu
             albedo *= 1.0 - max(lr, lc * 0.75) * 0.42 * nearK;
           }
         }
-        if (uBuild > 0.5 && vGlow < 0.5) {
+        if (uBuild > 0.5 && vGlow < 0.5 && vGlow > -1.0) {
           float nearK = 1.0 - smoothstep(30.0, 90.0, distance(cameraPosition, vWorld));
           vec3 an = abs(normalize(vLocalN));
           float along = an.x > an.z ? vLocal.z : vLocal.x;
@@ -526,6 +526,8 @@ export function instancedMaterial({ fadeStart = 1e6, fadeEnd = 2e6, sway = 0, bu
         vec3 col = albedo * (uSunColor * (cel(min(diff, 1.0)) + max(diff - 1.0, 0.0)) + uAmbient * (0.65 + 0.35 * N.y));
         // glow < 0.5: vật tự phát đúng màu của nó (đèn lồng đỏ); còn lại: ánh vàng của cửa sổ, đèn
         col += (vGlow > 0.5 ? vec3(1.5, 0.72, 0.24) * vGlow * vLit : vColor * max(vGlow, 0.0) * 4.0) * uNight;
+        // cờ e (vGlow < -1): lửa tự phát sáng đều, ban đêm rực hơn
+        if (vGlow < -1.0) col = albedo * (1.1 + uNight * (-vGlow - 1.0) * 2.2);
         // kênh alpha 0.5 = vật có viền nét chi tiết (nhà, đá, người, thú); lớp viền nét đọc lại
         gl_FragColor = vec4(finalColor(applyFog(col, vWorld)), uAnime > 0.5 && uSway == 0.0 ? 0.5 : 1.0);
       }`,

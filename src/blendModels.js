@@ -13,6 +13,8 @@ function flagOf(name) {
   if (f === 't') return [0, 1];
   if (f[0] === 'g') return [parseFloat(f.slice(1)) || 0, 0];
   // f0.45: ánh sáng bù cho mặt khuất nắng (ghi số âm vào kênh glow; shader đọc -glow làm mức sáng tối thiểu)
+  // e0.9: lửa tự sáng cả ban ngày (không bị tối mặt khuất nắng) + rực hơn ban đêm; ghi -(1 + mức) vào kênh glow
+  if (f[0] === 'e') return [-(1 + (parseFloat(f.slice(1)) || 0.9)), 0];
   if (f[0] === 'f') return [-(parseFloat(f.slice(1)) || 0.4), 0];
   return [0, 0];
 }

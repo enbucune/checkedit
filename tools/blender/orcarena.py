@@ -159,6 +159,19 @@ def orc_iron_gate():
     return A
 
 
+def flame(A, x, y, z, s=1.0):
+    """(vòng 38c) Ngọn lửa low-poly: 3 lớp lưỡi lửa thuôn nhọn (cam đỏ ngoài, cam giữa, vàng lõi), lệch nghiêng như đang cháy."""
+    # lớp: (màu, số lưỡi, bán kính gốc, cao, vòng đặt, lệch góc, độ nghiêng ra ngoài)
+    for col, n, r, h, ring, off, lean0 in ((0xff6a1a, 5, 0.13, 0.55, 0.27, 0.0, 0.42), (0xffa62a, 4, 0.12, 0.78, 0.14, 0.5, 0.22), (0xffe680, 3, 0.09, 1.0, 0.04, 0.25, 0.08)):
+        for k in range(n):
+            a = (k + off) / n * TAU
+            hk = h * (0.75 + 0.5 * ((k * 7) % 3) / 2)
+            lean = lean0 * (0.8 + 0.4 * (k % 2))
+            M = T(x + math.cos(a) * ring * s, y, z + math.sin(a) * ring * s) @ R(ry=-a) @ R(rz=lean) @ S(s, s, s)
+            A.cyl(0.0, r, hk, col, M @ T(0, hk * 0.5, 0), seg=5, flag='e0.9', smooth=False)
+    A.sphere(0.3 * s, 0xff8a22, T(x, y + 0.05 * s, z) @ S(1, 0.45, 1), seg=7, rings=4, flag='e0.9', smooth=False)
+
+
 def orc_brazier():
     """Giá đuốc 3 chân gỗ + chậu sắt + ngọn lửa phát sáng (__g0.9), cao 2.2 m."""
     A = Asset('orcBrazier')
@@ -173,13 +186,7 @@ def orc_brazier():
     # Chậu sắt tối trên đỉnh
     A.cyl(0.46, 0.26, 0.42, DARK_IRON, T(0, 1.56, 0), seg=10)
     A.torus(0.46, 0.045, IRON, T(0, 1.76, 0) @ R(rx=math.pi / 2), seg=12, rseg=5, smooth=False)
-    # Ngọn lửa 3 lá bắt chéo phát sáng __g0.9 (tới đỉnh 2.2 m, không còn hình nón cứng)
-    for k in range(3):
-        ang = (k / 3) * math.pi
-        M = T(0, 1.98, 0) @ R(ry=ang)
-        A.box(0.46, 0.56, 0.06, FLAME, M @ R(rz=0.14), bevel=0.02, flag='g0.9')
-        A.cyl(0.01, 0.23, 0.42, FLAME, T(0, 2.12, 0) @ R(ry=ang) @ T(0.03, 0, 0), seg=4, flag='g0.9', smooth=False)
-        A.box(0.24, 0.36, 0.05, FLAME_CORE, T(0, 1.94, 0) @ R(ry=ang), flag='g0.9')
+    flame(A, 0, 1.72, 0, 1.0)
     return A
 
 
@@ -287,8 +294,8 @@ def orc_royal_box():
         for k in range(6):
             A.box(1.0, 0.9, 0.7, 0x4b433f, T(sx * 16.9, 17.05, -6.2 + k * 1.6))
         A.cyl(0.7, 0.5, 0.8, DARK_IRON, T(sx * 13.4, 16.6, -1.4), seg=8)
-        A.cyl(0.02, 0.55, 1.2, FLAME, T(sx * 13.4, 17.55, -1.4), seg=6, flag='g0.9', smooth=False)
-        A.cyl(0.02, 0.3, 0.7, FLAME_CORE, T(sx * 13.4, 17.3, -1.4), seg=5, flag='g0.9', smooth=False)
+        A.cyl(0.02, 0.55, 1.2, FLAME, T(sx * 13.4, 17.55, -1.4), seg=6, flag='e0.9', smooth=False)
+        A.cyl(0.02, 0.3, 0.7, FLAME_CORE, T(sx * 13.4, 17.3, -1.4), seg=5, flag='e0.9', smooth=False)
         # Hàng cọc gỗ nhọn trên đỉnh cánh nối
         for pk in range(3):
             px = sx * (11.8 + pk * 1.4)
@@ -385,8 +392,8 @@ def orc_royal_box():
     A.cyl(0.08, 0.08, 4.2, DARK_WOOD, T(0, 19.35, -3.4) @ R(rz=math.pi / 2), seg=6)
     for k, th in enumerate((0.8, 1.2, 0.7, 1.1, 0.9)):
         A.box(0.7, th, 0.1, 0xa3261e if k % 2 else DARK_RED, T(-1.44 + k * 0.72, 14.7 - th * 0.5, -3.4))
-    A.sphere(0.7, BONE, T(0, 17.6, -3.3) @ S(1.0, 1.0, 0.25), seg=9, rings=6)
-    A.box(0.8, 0.5, 0.12, BONE, T(0, 16.9, -3.3))
+    A.sphere(0.7, BONE, T(0, 18.0, -3.3) @ S(1.0, 1.0, 0.25), seg=9, rings=6)
+    A.box(0.8, 0.5, 0.12, BONE, T(0, 17.3, -3.3))
     for ex in (-1, 1):
         A.box(0.26, 0.24, 0.1, SKULL_DARK, T(ex * 0.27, 17.6, -3.15))
         A.box(0.1, 0.22, 0.1, BONE, T(ex * 0.22, 16.55, -3.28))
@@ -413,7 +420,7 @@ def orc_royal_box():
         for ox in (-1, 1):
             for oz in (-1, 1):
                 A.box(0.05, 0.7, 0.05, DARK_IRON, T(lx + ox * 0.22, 14.34, lz + oz * 0.22))
-        A.box(0.3, 0.5, 0.3, 0xffaa3b, T(lx, 14.34, lz), flag='g0.9')
+        A.box(0.3, 0.5, 0.3, 0xffaa3b, T(lx, 14.34, lz), flag='e0.9')
     # (vòng 38b) Thảm đỏ hoàng gia: từ bục ngai chạy ra mép ban công rồi rủ xuống mặt trước, mép rách răng cưa
     A.box(2.5, 0.05, 3.6, 0xa3261e, T(0, 10.5, 3.7))
     for sx in (-1, 1):
@@ -454,30 +461,71 @@ def orc_royal_box():
     A.box(2.5, 0.05, 0.6, 0xa3261e, T(0, 11.3, 1.85))
     A.box(2.5, 0.45, 0.05, 0xa3261e, T(0, 11.07, 2.02))
     A.box(2.5, 0.4, 0.05, 0xa3261e, T(0, 10.7, 3.2))
-    # bệ ghế + lưng cao
-    A.box(2.2, 0.85, 1.5, 0x4a4643, T(0, 11.65, 0.4))
-    A.box(2.6, 3.6, 0.55, 0x3e3934, T(0, 13.1, -0.35))
-    A.box(1.4, 0.9, 0.55, 0x3e3934, T(0, 15.3, -0.35))
-    # da lông thú phủ mặt ghế và lưng ngai
-    A.box(2.0, 0.12, 1.4, FUR, T(0, 12.12, 0.45))
-    A.box(1.8, 2.6, 0.12, FUR, T(0, 13.2, -0.02))
-    A.box(1.4, 0.5, 0.1, 0x4a3220, T(0, 11.75, 1.2))
-    # sọ giữa đỉnh lưng ngai + 4 ngà nhọn xòe
-    A.sphere(0.38, BONE, T(0, 15.95, -0.15) @ S(1, 0.95, 1.05), seg=9, rings=6)
-    A.box(0.4, 0.2, 0.32, BONE, T(0, 15.68, 0.05))
+    # (vòng 38c) Ngai vua chạm trổ: bệ có mặt trước chạm + đinh tán, gối đỏ, lưng cao bậc nhọn viền xương sườn,
+    # 2 trụ xương đầu lâu, đôi sừng xòe sang hai bên (chừa đầu lâu trên cờ phía sau), tay vịn đầu lâu sói bằng xương
+    STONE, STONE_D, STONE_L = 0x4a4643, 0x3a3633, 0x625b55
+    RED_C, GOLD = 0x8a1f1a, 0xb08a3a
+    # bệ ghế
+    A.box(2.4, 0.85, 1.6, STONE, T(0, 11.65, 0.4))
+    A.box(2.5, 0.14, 1.7, STONE_L, T(0, 12.1, 0.4))
+    A.box(1.8, 0.55, 0.06, STONE_D, T(0, 11.62, 1.22))
+    for k in range(5):
+        A.cyl(0.0, 0.1, 0.22, BONE, T(-0.8 + k * 0.4, 11.36, 1.26) @ R(rx=math.pi), seg=4)
+    for k in range(6):
+        A.sphere(0.045, GOLD, T(-1.0 + k * 0.4, 11.98, 1.26), seg=5, rings=3)
+    # đầu lâu nhỏ giữa mặt trước bệ
+    A.sphere(0.2, BONE, T(0, 11.72, 1.27) @ S(1, 0.95, 0.6), seg=7, rings=5)
     for ex in (-1, 1):
-        A.box(0.13, 0.12, 0.08, SKULL_DARK, T(ex * 0.13, 15.98, 0.2))
+        A.box(0.07, 0.07, 0.04, SKULL_DARK, T(ex * 0.07, 11.75, 1.38))
+    # gối ngồi đỏ viền vàng
+    A.box(1.7, 0.2, 1.25, RED_C, T(0, 12.25, 0.5))
+    A.box(1.74, 0.05, 1.29, GOLD, T(0, 12.17, 0.5))
+    # lưng ngai: thân + bậc nhọn trên đỉnh (thấp hơn đầu lâu cờ)
+    A.box(2.6, 3.4, 0.6, STONE, T(0, 13.85, -0.35))
+    A.box(2.8, 0.2, 0.7, STONE_L, T(0, 12.2, -0.35))
+    A.box(2.0, 0.6, 0.6, STONE, T(0, 15.85, -0.35))
+    A.box(2.1, 0.1, 0.7, STONE_L, T(0, 16.2, -0.35))
+    # tấm đệm lưng đỏ chần nút + viền vàng
+    A.box(1.7, 2.5, 0.1, RED_C, T(0, 13.75, -0.02))
+    A.box(1.82, 2.62, 0.05, GOLD, T(0, 13.75, -0.06))
+    for r in range(3):
+        for c in range(3):
+            A.sphere(0.06, GOLD, T(-0.5 + c * 0.5, 13.0 + r * 0.75, 0.05), seg=5, rings=3)
+    # biểu tượng đầu lâu orc có nanh trên lưng (dưới đỉnh)
+    A.sphere(0.3, BONE, T(0, 15.55, -0.02) @ S(1.1, 1, 0.5), seg=8, rings=5)
+    A.box(0.4, 0.18, 0.2, BONE, T(0, 15.3, 0.0))
+    for ex in (-1, 1):
+        A.box(0.1, 0.1, 0.06, SKULL_DARK, T(ex * 0.12, 15.6, 0.13))
+        A.cyl(0.0, 0.05, 0.22, BONE, T(ex * 0.14, 15.38, 0.08), seg=4)
+    # xương sườn uốn viền hai mép lưng ngai
     for sx in (-1, 1):
-        for k, (ox, h, lean) in enumerate(((0.75, 1.6, 0.22), (1.2, 1.2, 0.4))):
-            A.tube([(sx * ox, 14.8, -0.35), (sx * (ox + lean * 0.5), 14.8 + h * 0.6, -0.3), (sx * (ox + lean), 14.8 + h, -0.15)],
-                   [0.16, 0.1, 0.02], BONE, rseg=6, smooth=False, caps=True)
-        # tay vịn + đầu thú (sói) ở đầu tay vịn
-        A.box(0.45, 1.35, 1.5, 0x4a4643, T(sx * 1.1, 12.15, 0.4))
-        A.box(0.5, 0.45, 0.55, 0x5a524b, T(sx * 1.1, 13.0, 1.0))
-        A.box(0.3, 0.25, 0.4, 0x5a524b, T(sx * 1.1, 12.9, 1.4))
+        for k in range(4):
+            yy = 12.7 + k * 0.85
+            A.tube([(sx * 1.25, yy, -0.05), (sx * 1.55, yy + 0.25, 0.05), (sx * 1.6, yy + 0.6, -0.05)], [0.08, 0.07, 0.03], BONE, rseg=5, smooth=False, caps=True)
+        # trụ xương hai bên lưng + đầu lâu trên đỉnh
+        A.cyl(0.13, 0.16, 4.3, BONE, T(sx * 1.4, 14.25, -0.35), seg=6)
+        for by in (12.6, 14.0, 15.4):
+            A.cyl(0.18, 0.18, 0.14, IRON, T(sx * 1.4, by, -0.35), seg=6)
+        A.sphere(0.24, BONE, T(sx * 1.4, 16.55, -0.3) @ S(1, 0.95, 1.05), seg=7, rings=5)
         for ex in (-1, 1):
-            A.cyl(0.0, 0.1, 0.25, 0x5a524b, T(sx * 1.1 + ex * 0.16, 13.32, 0.95), seg=4)
-        A.box(0.08, 0.07, 0.05, 0xff8a2a, T(sx * 1.1, 13.08, 1.29), flag='g0.9')
+            A.box(0.07, 0.07, 0.04, SKULL_DARK, T(sx * 1.4 + ex * 0.08, 16.58, -0.08))
+        # đôi sừng lớn xòe ngang ra ngoài rồi vểnh lên (không che đầu lâu cờ ở giữa)
+        A.tube([(sx * 1.55, 15.9, -0.35), (sx * 2.3, 16.1, -0.3), (sx * 2.75, 16.7, -0.25), (sx * 2.7, 17.5, -0.2)],
+               [0.2, 0.15, 0.09, 0.02], BONE, rseg=6, smooth=True, caps=True)
+        # tay vịn chạm + đinh tán
+        A.box(0.42, 1.2, 1.5, STONE, T(sx * 1.25, 12.25, 0.4))
+        A.box(0.5, 0.12, 1.6, STONE_L, T(sx * 1.25, 12.9, 0.45))
+        for k in range(3):
+            A.sphere(0.045, GOLD, T(sx * 1.47, 12.25, -0.1 + k * 0.5), seg=5, rings=3)
+        # đầu lâu sói bằng xương ở đầu tay vịn: sọ + mõm + 2 tai + nanh + mắt lửa
+        hx, hy, hz = sx * 1.25, 13.18, 1.05
+        A.sphere(0.27, BONE, T(hx, hy, hz) @ S(1, 0.9, 1.0), seg=8, rings=5)
+        A.cyl(0.1, 0.17, 0.42, BONE, T(hx, hy - 0.08, hz + 0.32) @ R(rx=math.pi / 2), seg=6)
+        A.box(0.22, 0.06, 0.3, SKULL_DARK, T(hx, hy - 0.2, hz + 0.34))
+        for ex in (-1, 1):
+            A.cyl(0.0, 0.09, 0.26, BONE, T(hx + ex * 0.15, hy + 0.27, hz - 0.05) @ R(rz=-ex * 0.25), seg=4)
+            A.cyl(0.0, 0.03, 0.12, 0xf4ecd8, T(hx + ex * 0.08, hy - 0.24, hz + 0.45) @ R(rx=math.pi), seg=4)
+            A.box(0.08, 0.06, 0.04, 0xff8a2a, T(hx + ex * 0.11, hy + 0.04, hz + 0.25), flag='e0.9')
     return arena_palette(A)
 
 
@@ -957,8 +1005,8 @@ def orc_main_gate():
             slab([(x-0.36, y-0.50), (x, y-0.65), (x+0.36, y-0.50),
                   (x, y-0.86)], 2.37, 2.43, BASALT_LIGHT)
         A.cyl(0.52, 0.34, 0.65, DARK_IRON, T(x, 9.52, 1.4), seg=8)
-        A.cyl(0.02, 0.42, 0.95, FLAME, T(x, 10.25, 1.4), seg=6, flag='g0.9', smooth=False)
-        A.cyl(0.02, 0.24, 0.58, FLAME_CORE, T(x, 10.05, 1.4), seg=5, flag='g0.9', smooth=False)
+        A.cyl(0.02, 0.42, 0.95, FLAME, T(x, 10.25, 1.4), seg=6, flag='e0.9', smooth=False)
+        A.cyl(0.02, 0.24, 0.58, FLAME_CORE, T(x, 10.05, 1.4), seg=5, flag='e0.9', smooth=False)
 
     # 3. Lòng hầm đá có sàn, tường hai bên (sâu 5.6 m) + 2 đuốc tường hầm + cửa song sắt kéo lên một nửa
     A.box(6.6, 0.5, 6.2, BASALT_LIGHT, T(0, 0.25, -1.8))
@@ -967,7 +1015,7 @@ def orc_main_gate():
         A.box(0.8, 7.6, 6.0, BASALT_DARK, T(sx * 3.1, 3.8, -1.8))
         # Đuốc gắn tường bên trong hầm
         A.box(0.18, 0.45, 0.18, DARK_WOOD, T(sx * 2.55, 3.6, -0.4))
-        A.cyl(0.02, 0.18, 0.45, FLAME, T(sx * 2.55, 4.05, -0.4), seg=5, flag='g0.9', smooth=False)
+        A.cyl(0.02, 0.18, 0.45, FLAME, T(sx * 2.55, 4.05, -0.4), seg=5, flag='e0.9', smooth=False)
     # Cửa song sắt KÉO HẲN LÊN (vòng 36: cổng là lối vào thật, đáy song sắt ở y = 5.6 m, orc 2.7 m đi lọt)
     A.box(6.4, 0.36, 0.36, DARK_IRON, T(0, 5.75, 0.65))
     for k in range(11):
