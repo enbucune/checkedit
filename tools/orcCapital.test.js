@@ -462,9 +462,9 @@ test('tỉ lệ vòng 24 theo cây chung, đấu trường chuẩn anh-dau-truon
   geos.arena.computeBoundingBox();
   assert.ok(ARENA_WALL.rx >= ARENA_PIT.rx + 0.5 && ARENA_WALL.rz >= ARENA_PIT.rz + 0.5);
 
-  // Vòng 30: Cần cẩu khu rèn + Đầu lâu bò trên cổng pháo đài
+  // Vòng 30/43: Cần cẩu khu rèn + đúng 1 đầu lâu bò rời (chỉ Lô vua; pháo đài đã có 3 sọ trên mặt tiền)
   assert.ok(plan.statics.filter((s) => s.type === 'orcCrane').length >= 1, 'phải có cần cẩu orcCrane ở khu rèn');
-  assert.ok(plan.statics.filter((s) => s.type === 'orcBullSkull').length >= 2, 'phải có >= 2 orcBullSkull (Lô vua + Pháo đài)');
+  assert.equal(plan.statics.filter((s) => s.type === 'orcBullSkull').length, 1, 'phải có đúng 1 orcBullSkull (chỉ Lô vua)');
 
   // Dải đá vách cliffRocks dày (xếp liền 5 tầng) và mỗi phiến cao thế giới 1–4 đơn vị
   assert.ok(plan.cliffRocks.length >= 500, `dải tầng đá vách phải >= 500 phiến: ${plan.cliffRocks.length}`);

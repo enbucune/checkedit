@@ -230,8 +230,7 @@ export function place(ctx) {
   const baseY = ctx.foot(sx, sz, 16) - 1.2;
   ctx.put('fortress', sx, sz, fy, 0.92, 0xffffff, baseY); // cao ~57.7 (bảng tỉ lệ 40–60)
   ctx.put('fortressHall', sx, sz, fy, 0.92, 0xffffff, baseY); // đại sảnh bên trong, cùng gốc với vỏ ngoài
-  // Vòng 30: Gắn đầu lâu bò sừng khổng lồ (orcBullSkull scale 1.6) trên cổng pháo đài nhìn về đấu trường
-  ctx.put('orcBullSkull', sx + Math.sin(fy) * 16.5, sz + Math.cos(fy) * 16.5, fy, 1.6, 0xffffff, baseY + 13.5);
+  // vòng 43: bỏ sọ bò rời trước cổng (mặt tiền đã có 3 sọ)
 
   // Khói bốc nhẹ từ hai tháp lửa cạnh đại sảnh
   for (const [dx, dy, dz] of [[-12, 26, -6], [12, 26, -6]]) {
