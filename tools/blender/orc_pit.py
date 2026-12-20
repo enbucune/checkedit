@@ -205,8 +205,7 @@ def orc_pit_decor():
 
     # 1. Cột vật tổ có xích, trước cổng sắt lô vua (giữ tâm sân trống)
     totem(A, 0.5, 0)
-    # 2. Nắp sập lưới sắt góc dưới trái
-    grate(A, 0.6, -148)
+    # 2. (vòng 38b) Bỏ nắp sập lưới sắt theo ý anh: nhìn lạc lõng giữa sân
     # 3. Vết kéo xe trên cát
     tracks(A, 0.72, 25, 70)
     tracks(A, 0.7, -110, -150)

@@ -312,8 +312,22 @@ def orc_royal_box():
         # Da thú treo mép sàn
         A.box(2.6, 1.35, 0.09, FUR, T(sx * 6.4, 9.35, 5.35))
         A.box(1.8, 0.95, 0.09, 0x825b3a, T(sx * 8.9, 9.5, 5.38))
-    # Lan can giữa thấp hơn để vua ngồi lộ rõ
-    A.box(6.6, 0.18, 0.22, DARK_WOOD, T(0, 10.95, 5.15))
+    # (vòng 38b) Bỏ lan can giữa: thảm đỏ chạy thẳng ra mép ban công
+    # Trụ lan can có đầu lâu, da thú vắt qua tay vịn, khiên tròn treo mặt trước
+    for sx in (-1, 1):
+        for px in (3.4, 10.6):
+            A.box(0.5, 1.55, 0.5, 0x5a524b, T(sx * px, 11.25, 5.15))
+            A.box(0.62, 0.14, 0.62, 0x6b625a, T(sx * px, 12.05, 5.15))
+            A.sphere(0.24, BONE, T(sx * px, 12.35, 5.18) @ S(1, 0.95, 1.05), seg=8, rings=6)
+            A.box(0.24, 0.12, 0.2, BONE, T(sx * px, 12.2, 5.3))
+            for ex in (-1, 1):
+                A.box(0.08, 0.08, 0.05, SKULL_DARK, T(sx * px + ex * 0.08, 12.38, 5.42))
+        A.box(1.7, 0.1, 0.9, FUR, T(sx * 7.4, 11.58, 5.15))
+        A.box(1.5, 0.8, 0.08, FUR, T(sx * 7.4, 11.15, 5.6))
+        A.box(1.3, 0.6, 0.08, 0x4a3220, T(sx * 7.5, 11.2, 4.72))
+        A.cyl(0.72, 0.72, 0.1, 0x5e4733, T(sx * 8.9, 10.35, 5.62) @ R(rx=math.pi / 2), seg=10)
+        A.cyl(0.78, 0.78, 0.06, 0x6e7178, T(sx * 8.9, 10.35, 5.58) @ R(rx=math.pi / 2), seg=10)
+        A.sphere(0.16, 0x858990, T(sx * 8.9, 10.35, 5.7), seg=6, rings=4)
 
     # 3. 4 cột gỗ to Ø0.9 (r = 0.45) đỡ mái + dầm hạ thấp nằm DƯỚI mái (tuyệt đối không xuyên thủng mái đỏ!)
     for px, pz, h_top in ((-9.2, 4.1, 16.4), (9.2, 4.1, 16.4), (-9.2, -3.9, 16.4), (9.2, -3.9, 16.4)):
@@ -341,15 +355,59 @@ def orc_royal_box():
         A.cyl(0.01, 0.62, 0.65, DARK_RED, T(rx, ry - drop - 0.30, 6.22) @ R(rx=math.pi), seg=4)
     # Bờ nóc gỗ giữa chóp (y = 23.8 m)
     A.box(1.4, 0.72, 12.8, DARK_WOOD, T(0, 23.65, 0.1))
-    # Rèm vải đỏ sẫm GẮN SÁT vào tường đá hậu phía sau ngai (z = -4.02, hết lơ lửng!)
-    A.box(11.0, 6.4, 0.16, DARK_RED, T(0, 13.6, -4.02))
+    # (vòng 38b) Vách gỗ chạm sau ngai thay rèm đỏ trơn: ván dọc, dải chạm răng cưa, 4 cột đai sắt
+    A.box(18.2, 6.0, 0.3, 0x6b4a30, T(0, 13.45, -4.05))
+    for k in range(20):
+        A.box(0.06, 6.0, 0.05, 0x4a3220, T(-8.55 + k * 0.9, 13.45, -3.88))
+    A.box(18.2, 0.5, 0.2, 0x5a524b, T(0, 16.05, -3.85))
+    for k in range(24):
+        A.cyl(0.0, 0.26, 0.36, 0x8a7f72, T(-8.6 + k * 0.75, 15.95, -3.72) @ R(rx=math.pi), seg=3)
+    for px in (-7.8, -3.6, 3.6, 7.8):
+        A.cyl(0.32, 0.36, 6.1, DARK_WOOD, T(px, 13.5, -3.75), seg=7)
+        for by in (11.4, 13.5, 15.6):
+            A.cyl(0.37, 0.38, 0.2, IRON, T(px, by, -3.75), seg=7)
+    # Cờ lớn đầu lâu orc có sừng giữa vách
+    A.box(3.2, 4.4, 0.1, 0xa3261e, T(0, 14.1, -3.62))
+    for k, (tx, th) in enumerate(((-1.2, 0.8), (-0.4, 1.1), (0.4, 0.9), (1.2, 1.2))):
+        A.box(0.78, th, 0.1, 0xa3261e if k % 2 else DARK_RED, T(tx, 11.9 - th * 0.5, -3.62))
+    A.sphere(0.6, BONE, T(0, 14.5, -3.52) @ S(1.0, 1.0, 0.25), seg=9, rings=6)
+    A.box(0.7, 0.45, 0.12, BONE, T(0, 13.85, -3.52))
+    for ex in (-1, 1):
+        A.box(0.24, 0.2, 0.1, SKULL_DARK, T(ex * 0.24, 14.5, -3.4))
+        A.tube([(ex * 0.5, 14.8, -3.52), (ex * 1.0, 15.1, -3.5), (ex * 1.15, 15.6, -3.5)], [0.12, 0.08, 0.02], BONE, rseg=5, smooth=False, caps=True)
+    # 2 cụm khiên bát giác + rìu chéo trên vách
     for sx in (-1, 1):
-        A.box(0.55, 6.4, 0.22, 0x8a2a22, T(sx * 4.9, 13.6, -3.96))
-    # Cờ biểu tượng orc rách giữa ban công rủ xuống trên cổng sắt
-    A.box(3.2, 3.6, 0.12, 0x8a2a22, T(0, 8.7, 5.42))
-    A.sphere(0.62, SKULL_DARK, T(0, 9.1, 5.52) @ S(1.0, 1.15, 0.22), seg=9, rings=6)
-    for tx, th in ((-1.05, 0.9), (0.0, 1.2), (1.05, 0.8)):
-        A.box(0.75, th, 0.10, DARK_RED, T(tx, 6.9 - th * 0.5, 5.42))
+        cx = sx * 5.7
+        for d in (-1, 1):
+            rot = R(rz=d * 0.75)
+            A.cyl(0.05, 0.05, 2.6, DARK_WOOD, T(cx, 13.6, -3.7) @ rot, seg=5)
+            A.box(0.6, 0.5, 0.06, 0x8c9198, T(cx, 13.6, -3.68) @ rot @ T(0.25, 1.15, 0))
+        A.cyl(0.85, 0.85, 0.12, 0x5e4733, T(cx, 13.6, -3.6) @ R(rx=math.pi / 2), seg=8)
+        A.cyl(0.9, 0.9, 0.06, 0x5d6066, T(cx, 13.6, -3.63) @ R(rx=math.pi / 2), seg=8)
+        A.sphere(0.2, 0x8c9198, T(cx, 13.6, -3.5), seg=6, rings=4)
+    # Kèo gỗ chữ A dưới mái + 4 đèn lồng sắt treo
+    for zz in (4.1, -3.9):
+        for sx in (-1, 1):
+            A.tube([(sx * 9.0, 16.4, zz), (0, 22.2, zz)], 0.22, DARK_WOOD, rseg=6, smooth=False, caps=True)
+        A.box(9.0, 0.3, 0.3, DARK_WOOD, T(0, 19.4, zz))
+    for lx, lz in ((-4.2, 4.1), (4.2, 4.1), (-2.6, -3.9), (2.6, -3.9)):
+        A.cyl(0.03, 0.03, 1.4, DARK_IRON, T(lx, 15.4, lz), seg=4)
+        A.box(0.5, 0.08, 0.5, DARK_IRON, T(lx, 14.68, lz))
+        A.box(0.5, 0.08, 0.5, DARK_IRON, T(lx, 14.0, lz))
+        for ox in (-1, 1):
+            for oz in (-1, 1):
+                A.box(0.05, 0.7, 0.05, DARK_IRON, T(lx + ox * 0.22, 14.34, lz + oz * 0.22))
+        A.box(0.3, 0.5, 0.3, 0xffaa3b, T(lx, 14.34, lz), flag='g0.9')
+    # (vòng 38b) Thảm đỏ hoàng gia: từ bục ngai chạy ra mép ban công rồi rủ xuống mặt trước, mép rách răng cưa
+    A.box(2.5, 0.05, 3.6, 0xa3261e, T(0, 10.5, 3.7))
+    for sx in (-1, 1):
+        A.box(0.12, 0.06, 3.6, DARK_RED, T(sx * 1.2, 10.51, 3.7))
+    A.box(2.5, 0.3, 0.3, 0xa3261e, T(0, 10.4, 5.55))
+    A.box(2.5, 3.0, 0.1, 0xa3261e, T(0, 8.85, 5.72))
+    for sx in (-1, 1):
+        A.box(0.12, 3.0, 0.12, DARK_RED, T(sx * 1.2, 8.85, 5.74))
+    for k, th in enumerate((0.7, 1.0, 0.6, 0.9)):
+        A.box(0.6, th, 0.1, 0xa3261e, T(-0.93 + k * 0.62, 7.35 - th * 0.5, 5.72))
     for sx in (-1, 1):
         A.box(2.8, 1.65, 0.12, FUR, T(sx * 3.8, 9.25, 5.38))
 
@@ -368,15 +426,42 @@ def orc_royal_box():
                 rads.append(0.55 * (1.0 - t) ** 0.72 + 0.04)
             A.tube(pts, rads, IVORY, rseg=8, smooth=True, caps=True)
 
-    # 6. Ngai đá có lưng cao + 2 bậc giữa sàn (y = 10.45)
-    A.box(4.8, 0.45, 3.8, 0x3b3631, T(0, 10.65, 0.8))
-    A.box(3.8, 0.42, 2.8, 0x45403a, T(0, 11.05, 0.6))
-    # Bệ ghế + tay vịn + lưng ngai cao gắn xương
-    A.box(2.2, 0.85, 1.5, 0x34302c, T(0, 11.65, 0.4))
-    A.box(2.4, 3.4, 0.55, 0x2c2926, T(0, 13.0, -0.35))
+    # 6. (vòng 38b) Bục 3 bậc + ngai đá xương: lưng cao nhọn có ngà và sọ, tay vịn đầu thú, da lông phủ ghế
+    #    (giữ cao độ mặt bậc 10.875 / 11.26 và bệ ghế 11.65 để vua orc ngồi đúng chỗ cũ)
+    A.box(6.2, 0.3, 4.6, 0x3b3631, T(0, 10.6, 0.8))
+    A.box(4.8, 0.45, 3.8, 0x45403a, T(0, 10.65, 0.8))
+    A.box(3.8, 0.42, 2.8, 0x4f4943, T(0, 11.05, 0.6))
+    for w, y, d, z in ((6.3, 10.76, 4.7, 0.8), (4.9, 10.89, 3.9, 0.8), (3.9, 11.27, 2.9, 0.6)):
+        A.box(w, 0.06, d, 0x6b625a, T(0, y, z))
+    # thảm đỏ phủ trên các bậc
+    A.box(2.5, 0.05, 1.3, 0xa3261e, T(0, 10.92, 2.55))
+    A.box(2.5, 0.05, 0.6, 0xa3261e, T(0, 11.3, 1.85))
+    A.box(2.5, 0.45, 0.05, 0xa3261e, T(0, 11.07, 2.02))
+    A.box(2.5, 0.4, 0.05, 0xa3261e, T(0, 10.7, 3.2))
+    # bệ ghế + lưng cao
+    A.box(2.2, 0.85, 1.5, 0x4a4643, T(0, 11.65, 0.4))
+    A.box(2.6, 3.6, 0.55, 0x3e3934, T(0, 13.1, -0.35))
+    A.box(1.4, 0.9, 0.55, 0x3e3934, T(0, 15.3, -0.35))
+    # da lông thú phủ mặt ghế và lưng ngai
+    A.box(2.0, 0.12, 1.4, FUR, T(0, 12.12, 0.45))
+    A.box(1.8, 2.6, 0.12, FUR, T(0, 13.2, -0.02))
+    A.box(1.4, 0.5, 0.1, 0x4a3220, T(0, 11.75, 1.2))
+    # sọ giữa đỉnh lưng ngai + 4 ngà nhọn xòe
+    A.sphere(0.38, BONE, T(0, 15.95, -0.15) @ S(1, 0.95, 1.05), seg=9, rings=6)
+    A.box(0.4, 0.2, 0.32, BONE, T(0, 15.68, 0.05))
+    for ex in (-1, 1):
+        A.box(0.13, 0.12, 0.08, SKULL_DARK, T(ex * 0.13, 15.98, 0.2))
     for sx in (-1, 1):
-        A.box(0.45, 1.35, 1.5, 0x3e3934, T(sx * 1.1, 12.15, 0.4))
-        A.cyl(0.06, 0.16, 1.4, BONE, T(sx * 1.05, 14.9, -0.35) @ R(rz=-sx * 0.25), seg=6)
+        for k, (ox, h, lean) in enumerate(((0.75, 1.6, 0.22), (1.2, 1.2, 0.4))):
+            A.tube([(sx * ox, 14.8, -0.35), (sx * (ox + lean * 0.5), 14.8 + h * 0.6, -0.3), (sx * (ox + lean), 14.8 + h, -0.15)],
+                   [0.16, 0.1, 0.02], BONE, rseg=6, smooth=False, caps=True)
+        # tay vịn + đầu thú (sói) ở đầu tay vịn
+        A.box(0.45, 1.35, 1.5, 0x4a4643, T(sx * 1.1, 12.15, 0.4))
+        A.box(0.5, 0.45, 0.55, 0x5a524b, T(sx * 1.1, 13.0, 1.0))
+        A.box(0.3, 0.25, 0.4, 0x5a524b, T(sx * 1.1, 12.9, 1.4))
+        for ex in (-1, 1):
+            A.cyl(0.0, 0.1, 0.25, 0x5a524b, T(sx * 1.1 + ex * 0.16, 13.32, 0.95), seg=4)
+        A.box(0.08, 0.07, 0.05, 0xff8a2a, T(sx * 1.1, 13.08, 1.29), flag='g0.9')
     return arena_palette(A)
 
 
