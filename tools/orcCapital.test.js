@@ -98,8 +98,9 @@ test('địa hình Orc: vách bắc, gò đông bắc, gò đông, sườn mỏ 
   const base = 9;
   world.heights.fill(base);
   sculptCities(metaOnly, world.heights, world.mask0, world.mask1, W, H, sizeX, sizeZ);
-  const cx = ((cap.x + pad) / meta.srcWidth) * W - 0.5;
-  const cz = (cap.y / meta.srcHeight) * H - 0.5;
+  const { srcMinX = -pad, srcMinY = 0 } = meta; // khung lưới mới (lục địa bắc) bắt đầu ở srcMinX/srcMinY
+  const cx = ((cap.x - srcMinX) / meta.srcWidth) * W - 0.5;
+  const cz = ((cap.y - srcMinY) / meta.srcHeight) * H - 0.5;
   const L = ORC_LAYOUT * ORC_COMPACT;
   const sample = (dx, dz) => {
     const k = Math.max(0, Math.min(W - 1, Math.round(cx + (dx * L * W) / sizeX)));

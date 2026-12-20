@@ -144,7 +144,7 @@ export function createSettlements() {
   }
   // thuyền đánh cá rải rác ngoài khơi
   for (let i = 0, t = 0; i < 90 && t < 6000; t++) {
-    const x = (rnd() - 0.5) * world.sizeX * 0.92, z = (rnd() - 0.5) * world.sizeZ * 0.92;
+    const x = world.originX + (rnd() - 0.5) * world.sizeX * 0.92, z = world.originZ + (rnd() - 0.5) * world.sizeZ * 0.92;
     if (heightAt(x, z) > -2 || (heightAt(x + 90, z) < 0 && heightAt(x - 90, z) < 0 && heightAt(x, z + 90) < 0 && heightAt(x, z - 90) < 0)) continue;
     boatSpots.push({ x, z, rot: rnd() * Math.PI * 2, s: 1.1 + rnd() * 1.4, phase: rnd() * 10, c: rnd() < 0.5 ? 0xf0e6d0 : 0xb5543a });
     i++;
@@ -348,7 +348,7 @@ function createCountryside({ add, dry, chimneys, mills, sites }) {
   const LEN = { tiny: 8, small: 14, medium: 20, large: 26 };
   for (const v of [...plan.villages, ...plan.hamlets]) {
     const region = regionAt(v.x, v.z);
-    const st = STYLE[region ? region.id : 5];
+    const st = STYLE[region?.id] ?? STYLE[5];
     const h0 = heightAt(v.x, v.z);
     // trục phố: dọc đường cái nếu đường ở gần, không thì men theo sườn (vuông góc hướng dốc)
     const axis = v.road && v.road.d < 32 ? v.road.dir : v.hill ? v.hill.a + Math.PI / 2 : rnd() * Math.PI;
@@ -502,7 +502,7 @@ function createCoast({ add }) {
   }
   const lights = [];
   for (let t = 0; t < 60000 && lights.length < 34; t++) {
-    const x = (rnd() - 0.5) * world.sizeX * 0.94, z = (rnd() - 0.5) * world.sizeZ * 0.94;
+    const x = world.originX + (rnd() - 0.5) * world.sizeX * 0.94, z = world.originZ + (rnd() - 0.5) * world.sizeZ * 0.94;
     if (shore(x, z) === null || lights.some((p) => Math.hypot(p[0] - x, p[1] - z) < 380)) continue;
     lights.push([x, z]);
     add('lighthouse', x, heightAt(x, z) - 0.2, z, 0, 1.3, 1.3, 1.3, 0xffffff);

@@ -9,7 +9,7 @@ export const KM_PER_UNIT = 2;
 export const H_SCALE = 0.017; // đơn vị / mét
 export const NOISE_SIZE = 256;
 
-export const world = {};
+export const world = { originX: 0, originZ: 0 };
 
 function mulberry(seed) {
   return () => {
@@ -65,30 +65,23 @@ export async function loadWorld() {
   }
 
   const unitsPerSrcPx = meta.kmPerPx / KM_PER_UNIT;
+  const { originX = 0, originZ = 0 } = meta;
   const sizeX = meta.srcWidth * unitsPerSrcPx;
   const sizeZ = meta.srcHeight * unitsPerSrcPx;
 
   // mask0: rừng, sa mạc, đất đỏ, nền thành phố | mask1: lạnh, đường, sông, mã vùng
-  const mask0 = new Uint8Array(W * H * 4);
-  const mask1 = new Uint8Array(W * H * 4);
-  const STEP = meta.regionStep ?? 32; // mã vùng trong region.png = id × STEP
-  const regionIds = new Uint8Array(W * H * 4);
-  for (let i = 0; i < W * H; i++) {
-    const k = i * 4;
-    mask0[k] = biome[k];
-    mask0[k + 1] = biome[k + 1];
-    mask0[k + 2] = biome[k + 2];
-    mask0[k + 3] = region[k + 1];
-    mask1[k] = water[k];
-    mask1[k + 1] = water[k + 1];
-    mask1[k + 2] = water[k + 2];
-    mask1[k + 3] = 255;
-    regionIds[k] = Math.round(region[k] / STEP) * STEP;
-    regionIds[k + 3] = 255;
+  // Các PNG đã giải mã thành RGBA. Dùng lại ba buffer đó cho texture để tránh
+  // giữ thêm ba bản sao toàn lưới trong lúc nạp.
+  const mask0 = biome, mask1 = water, regionIds = region;
+  const STEP = meta.regionStep ?? 32;
+  for (let k = 0; k < regionIds.length; k += 4) {
+    mask0[k + 3] = regionIds[k + 1];
+    regionIds[k] = Math.round(regionIds[k] / STEP) * STEP;
+    regionIds[k + 1] = 0; // Terrain.setCities ghi chỉ số thành phố sau khi dựng
   }
 
   // nắn địa hình cho các kỳ cảnh và đô thị trước khi tính pháp tuyến, bóng và mọi thứ dựng sau
-  sculptWonders({ heights, mask0, mask1, W, H, sizeX, sizeZ });
+  sculptWonders({ heights, mask0, mask1, W, H, sizeX, sizeZ, originX, originZ });
   sculptCities(meta, heights, mask0, mask1, W, H, sizeX, sizeZ);
 
   // Nhiễu lặp dùng chung cho CPU và GPU
@@ -121,7 +114,7 @@ export async function loadWorld() {
   const shadow = new Uint8Array(SW * SH).fill(255);
 
   Object.assign(world, {
-    meta, W, H, heights, mask0, mask1, regionIds, noise, sizeX, sizeZ, unitsPerSrcPx, cell,
+    meta, W, H, heights, mask0, mask1, regionIds, noise, sizeX, sizeZ, originX, originZ, unitsPerSrcPx, cell,
     shadow, shadowW: SW, shadowH: SH,
     tex: {
       height: dataTex(heights, W, H, { type: THREE.FloatType, format: THREE.RedFormat, linear: false }),
@@ -201,7 +194,7 @@ const smooth = (a, b, x) => {
 export { smooth };
 
 export function uvAt(x, z) {
-  return [x / world.sizeX + 0.5, z / world.sizeZ + 0.5];
+  return [(x - world.originX) / world.sizeX + 0.5, (z - world.originZ) / world.sizeZ + 0.5];
 }
 
 function bilinear(arr, stride, off, u, v) {
@@ -308,11 +301,14 @@ export function regionAt(x, z) {
   const [u, v] = uvAt(x, z);
   if (u < 0 || u > 1 || v < 0 || v > 1) return null;
   if (bilinear(world.heights, 1, 0, u, v) <= 0) return null;
-  const i = (Math.floor(v * (world.H - 1)) * world.W + Math.floor(u * (world.W - 1))) * 4;
+  const i = (Math.min(world.H - 1, Math.floor(v * world.H)) * world.W + Math.min(world.W - 1, Math.floor(u * world.W))) * 4;
   return world.meta.regions.find((r) => r.id === world.regionIds[i] / (world.meta.regionStep ?? 32)) || null;
 }
 
 export function srcToWorld(px, py) {
-  // toạ độ theo ảnh bản đồ gốc; thế giới nới thêm srcPad px mỗi bên trái phải
-  return [(px + (world.meta.srcPad ?? 0) - world.meta.srcWidth / 2) * world.unitsPerSrcPx, (py - world.meta.srcHeight / 2) * world.unitsPerSrcPx];
+  const { srcMinX = -(world.meta.srcPad ?? 0), srcMinY = 0, srcWidth, srcHeight } = world.meta;
+  return [
+    world.originX + (px - srcMinX - srcWidth / 2) * world.unitsPerSrcPx,
+    world.originZ + (py - srcMinY - srcHeight / 2) * world.unitsPerSrcPx,
+  ];
 }

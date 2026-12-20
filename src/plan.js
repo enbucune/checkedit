@@ -37,7 +37,7 @@ export const hasRole = (c, role) => !c?.roles || c.roles.has(role);
 export const isVillage = (c) => !!c && !c.noFarm && !c.reserve && c.kind !== 'hamlet';
 
 function survey() {
-  const x0 = -world.sizeX / 2, z0 = -world.sizeZ / 2;
+  const x0 = world.originX - world.sizeX / 2, z0 = world.originZ - world.sizeZ / 2;
   const nx = Math.floor(world.sizeX / STEP), nz = Math.floor(world.sizeZ / STEP);
   const N = nx * nz;
   const h = new Float32Array(N), wet = new Uint8Array(N), sea = new Uint8Array(N);

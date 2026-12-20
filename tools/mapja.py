@@ -7,6 +7,8 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 from scipy import ndimage as nd
 
+from generate import BRIDGE, painted_north
+
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "public/data"
 NAMES = dict(re.findall(r'"([^"]+)": "([^"]+)"', (ROOT / "src/ja.js").read_text()))
@@ -328,7 +330,9 @@ def outer_frame(canvas, source):
     dx, dy = np.minimum(x, w - 1 - x), np.minimum(y, h - 1 - y)
     src_x = np.interp(np.arange(w), (0, 35, w - 36, w - 1),
                       (0, 35, source.width - 36, source.width - 1)).round().astype(int)
-    frame = np.asarray(source)[:, src_x]
+    src_y = np.interp(np.arange(h), (0, 35, h - 36, h - 1),
+                      (0, 35, source.height - 36, source.height - 1)).round().astype(int)
+    frame = np.asarray(source)[src_y[:, None], src_x]
     edge = np.maximum(smooth(10, 6, dx), np.where(y < h / 2, smooth(12, 8, dy), smooth(17, 12, dy)))
     corner = smooth(30, 18, np.hypot(dx, dy))
     canvas.paste(Image.fromarray(frame), mask=Image.fromarray(np.uint8(255 * np.maximum(edge, corner))))
@@ -338,7 +342,7 @@ def place_symbols(canvas, source, world):
     # Lift actual painted medallions using a soft circular matte. Their cream
     # rims and ink stay identical to the other capitals and cities at 1:1.
     for city in world["cities"]:
-        if 0 <= city["x"] < source.width:
+        if city["region"] <= 8 and 0 <= city["x"] < source.width:
             continue
         if city["kind"] == "capital":
             sx, sy, radius = 330, 321, 9.4
@@ -348,22 +352,23 @@ def place_symbols(canvas, source, world):
         y, x = np.ogrid[-half:half + 1, -half:half + 1]
         matte = np.uint8(smooth(radius + 0.4, radius - 0.65, np.hypot(x, y)) * 255)
         symbol = source.crop((sx - half, sy - half, sx + half + 1, sy + half + 1))
-        canvas.paste(symbol, (city["x"] + world["srcPad"] - half, city["y"] - half), Image.fromarray(matte))
+        canvas.paste(symbol, (city["x"] - world["srcMinX"] - half, city["y"] - world["srcMinY"] - half), Image.fromarray(matte))
 
 
-def place_labels(canvas, labels, pad):
+def place_labels(canvas, labels, left, top):
     draw = ImageDraw.Draw(canvas)
     fonts = {size: ImageFont.truetype(BOLD, size) for size in (13, 15, 22, 36)}
     for name, x, y, kind in labels:
-        x += pad
+        x += left
+        y += top
         if kind == "region":
             for i, char in enumerate(name):
                 draw.text((x + (i - (len(name) - 1) / 2) * 50, y), char, font=fonts[36],
                           fill=(40, 34, 48), stroke_width=3, stroke_fill=CREAM, anchor="mm")
         elif kind == "sea":
             # The eastern sea anchor in world.json lies beyond the final pixel.
-            left, _, right, _ = draw.textbbox((0, 0), name, font=fonts[22], anchor="mm", stroke_width=2)
-            x = np.clip(x, 20 - left, canvas.width - 20 - right)
+            ink_left, _, ink_right, _ = draw.textbbox((0, 0), name, font=fonts[22], anchor="mm", stroke_width=2)
+            x = np.clip(x, 20 - ink_left, canvas.width - 20 - ink_right)
             draw.text((x, y), name, font=fonts[22], fill=(238, 246, 250),
                       stroke_width=2, stroke_fill=(38, 78, 104), anchor="mm")
         else:
@@ -374,25 +379,83 @@ def place_labels(canvas, labels, pad):
 def main():
     world = json.loads((DATA / "world.json").read_text())
     source = Image.open(ROOT / "public/map.webp").convert("RGB")
-    w, h, pad = world["srcWidth"], world["srcHeight"], world["srcPad"]
-    if (w - 2 * pad, h) != source.size:
-        raise ValueError("Painted sheet and padded world have incompatible dimensions")
-    original, labels = localize_original(source, world)
-    canvas = Image.new("RGB", (w, h))
-    canvas.paste(original, (pad, 0))
+    w, h = world["srcWidth"], world["srcHeight"]
+    left, top = -world["srcMinX"], -world["srcMinY"]
+    nx, ny = left + world["westX0"], top + world["westY0"]
+    historic = {**world, "cities": [c for c in world["cities"] if c["region"] <= 8],
+                "regions": [r for r in world["regions"] if r["id"] <= 8]}
+    original, labels = localize_original(source, historic)
     terrain = load_terrain(world)
     rgb = np.asarray(source, dtype=np.float32)
     localized = np.asarray(original, dtype=np.float32)
-    origins = ocean_samples(rgb, world)
-    width = pad + 76
-    for right, start in [(False, 0), (True, w - width)]:
-        data = {k: v[:, start:start + width] for k, v in terrain.items()}
-        rng = np.random.default_rng(719 + int(right))
+    origins = ocean_samples(rgb, historic)
+    north = painted_north()
+    nh, nw = north.shape[:2]
+
+    # Lấy nét cọ thực của biển BẮC cho phần khung ở ngoài ảnh mới.
+    sea = north[:170, :380]
+    blue = (sea[...,2] > sea[...,0]+25) & (sea[...,1] > sea[...,0]+14)
+    samples = np.argwhere(nd.minimum_filter(blue, 19, mode="constant")) - 9
+    blend_rows = 96
+    background = quilt(sea, None, 19, (top+blend_rows, w), np.random.default_rng(702), samples)
+    canvas = Image.new("RGB", (w,h))
+    canvas.paste(as_image(background), (0,0))
+    canvas.paste(original, (left,top))
+    for right, pad in [(False, left), (True, w-left-source.width)]:
+        width = pad+76
+        start = w-width if right else 0
+        data = {k:v[top:top+source.height, start:start+width] for k,v in terrain.items()}
+        rng = np.random.default_rng(719+int(right))
         paint = paint_strip(rgb, data, origins, rng)
-        canvas.paste(join_strip(localized, paint, data["height"], right, pad, rng), (start, 0))
+        strip = join_strip(localized, paint, data["height"], right, pad, rng)
+        canvas.paste(strip, (start,top))
+
+    # Chuyển màu nước dần qua mép tờ giấy, giữ nguyên nét vẽ trên đất.
+    join = (0, top, w, top+blend_rows)
+    old_wash = np.asarray(canvas.crop(join), dtype=np.float32)
+    sea_blend = smooth(blend_rows, 15, np.arange(blend_rows)[:, None])
+    sea_blend = sea_blend * (1-terrain["coverage"][top:top+blend_rows])
+    old_wash = mix(old_wash, background[top:top+blend_rows], sea_blend)
+    canvas.paste(as_image(old_wash), (0,top))
+
+    # Đất cũ được ưu tiên ở phần chồng. ID và độ cao lấy từ chính lưới 3D.
+    window = np.s_[ny:ny+nh, nx:nx+nw]
+    coverage = terrain["coverage"][window]
+    ids = terrain["region"][window]
+    y, x = np.ogrid[:nh, :nw]
+    priority = (y+ny >= top) & (ids > 0) & (ids <= 8) & (coverage >= 0.5)
+    edge = np.minimum(np.minimum(x, nw-1-x), np.minimum(y, nh-1-y))
+    alpha = np.maximum(coverage, smooth(0, 16, edge)) * ~priority
+    canvas.paste(as_image(north), (nx,ny), Image.fromarray(np.uint8(alpha*255)))
+
+    # Vẽ phần sống núi mới bằng vật liệu tuyết của atlas, kể cả đoạn trước đây là nước.
+    points = [(x+left, y+top) for x,y in BRIDGE]
+    x0, y0 = min(x for x,_ in points)-45, min(y for _,y in points)-45
+    x1, y1 = max(x for x,_ in points)+45, max(y for _,y in points)+45
+    box = np.s_[y0:y1, x0:x1]
+    data = {k:v[box] for k,v in terrain.items()}
+    crest = Image.new("L", (x1-x0, y1-y0))
+    pen = ImageDraw.Draw(crest)
+    for line in [BRIDGE, [(480,0),(500,-35)], [(520,110),(478,124),(450,120)]]:
+        pen.line([(px+left-x0, py+top-y0) for px,py in line], fill=255)
+    dist = nd.distance_transform_edt(np.asarray(crest) == 0)
+    alpha = smooth(34, 20, dist) * data["coverage"] * data["water"][...,0]
+    paint = paint_strip(rgb, data, origins, np.random.default_rng(704))
+    canvas.paste(as_image(paint), (x0,y0), Image.fromarray(np.uint8(alpha*255)))
+
+    northern = [c for c in world["cities"] if c["region"] >= 9]
+    for c in northern:
+        cap = c["kind"] == "capital"
+        labels.append((NAMES.get(c["name"], c["name"]), c["x"]+(12 if cap else 2),
+                       c["y"]-(0 if cap else 16), "cap" if cap else "city"))
+    for region in world["regions"]:
+        if region["id"] < 9:
+            continue
+        capital = next(c for c in northern if c["region"] == region["id"] and c["kind"] == "capital")
+        labels.append((NAMES.get(region["name"], region["name"]), capital["x"], capital["y"]-43, "region"))
     outer_frame(canvas, source)
     place_symbols(canvas, source, world)
-    place_labels(canvas, labels, pad)
+    place_labels(canvas, labels, left, top)
     canvas.save(ROOT / "public/map-ja.webp", quality=90)
 
 

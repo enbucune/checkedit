@@ -362,11 +362,11 @@ export function distance(x, z, [a, b], [c, d]) {
 // Nắn nhẹ địa hình cho các trục phố, nền cung điện và đồn quân của từng thành
 export function sculptCities(meta, heights, mask0, mask1, W, H, sizeX, sizeZ) {
   const clamp = (x) => Math.min(1, Math.max(0, x));
-  const pad = meta.srcPad ?? 0;
+  const { srcMinX = -(meta.srcPad ?? 0), srcMinY = 0 } = meta;
   meta.cities.forEach((c, i) => {
     const { seat, army, routes, cap, bank } = layout(c, i);
-    const cx = ((c.x + pad) / meta.srcWidth) * W - 0.5;
-    const cz = (c.y / meta.srcHeight) * H - 0.5;
+    const cx = ((c.x - srcMinX) / meta.srcWidth) * W - 0.5;
+    const cz = ((c.y - srcMinY) / meta.srcHeight) * H - 0.5;
     const ri = Math.max(0, Math.min(H - 1, Math.round(cz))) * W + Math.max(0, Math.min(W - 1, Math.round(cx)));
     const base = Math.max(2, heights[ri]);
     const r = cap ? 40 : 24;

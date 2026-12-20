@@ -76,6 +76,7 @@ export function createOcean() {
       ...shared,
       uHeight: { value: world.tex.height },
       uShadow: { value: world.tex.shadow },
+      uWorldOrigin: { value: new THREE.Vector2(world.originX, world.originZ) },
       uWorldSize: { value: new THREE.Vector2(world.sizeX, world.sizeZ) },
       uTexSize: { value: new THREE.Vector2(world.W, world.H) },
     },
@@ -91,6 +92,7 @@ export function createOcean() {
       uniform sampler2D uShadow;
       uniform sampler2D uNoise;
       uniform vec2 uWorldSize;
+      uniform vec2 uWorldOrigin;
       uniform vec2 uTexSize;
       varying vec3 vWorld;
       ${atmosphereGLSL}
@@ -112,7 +114,7 @@ export function createOcean() {
       }
       void main() {
         vec2 p = vWorld.xz;
-        vec2 uv = p / uWorldSize + 0.5;
+        vec2 uv = (p - uWorldOrigin) / uWorldSize + 0.5;
         vec2 o = max(abs(uv - 0.5) - 0.5, 0.0);
         float bed = o.x + o.y > 0.0 ? -25.0 : seabed(uv);
         float depth = max(-bed, 0.0);
@@ -179,7 +181,7 @@ export class Clouds {
     const rnd = mulberry(42);
     this.puffs = [];
     for (let c = 0; c < 170; c++) {
-      const cx = (rnd() - 0.5) * world.sizeX * 1.5, cz = (rnd() - 0.5) * world.sizeZ * 1.5;
+      const cx = world.originX + (rnd() - 0.5) * world.sizeX * 1.5, cz = world.originZ + (rnd() - 0.5) * world.sizeZ * 1.5;
       const cy = 215 + rnd() * 70, s = 30 + rnd() * 60;
       const n = 8 + ((rnd() * 12) | 0);
       for (let i = 0; i < n; i++) {
@@ -199,7 +201,7 @@ export class Clouds {
     geo.setAttribute('iShade', this.shade);
     geo.instanceCount = this.puffs.length;
     const mat = new THREE.ShaderMaterial({
-      uniforms: { ...shared, uMap: { value: puffTexture() }, uWrap: { value: world.sizeX * 1.5 } },
+      uniforms: { ...shared, uMap: { value: puffTexture() }, uCenterX: { value: world.originX }, uWrap: { value: world.sizeX * 1.5 } },
       transparent: true,
       depthWrite: false,
       vertexShader: /* glsl */ `
@@ -207,13 +209,14 @@ export class Clouds {
         attribute float iShade;
         uniform float uTime;
         uniform float uWrap;
+        uniform float uCenterX;
         varying vec2 vUv;
         varying float vShade;
         varying vec3 vWorld;
         varying float vFade;
         void main() {
           vec3 c = iData.xyz;
-          c.x = mod(c.x + uTime * 4.0 + uWrap * 0.5, uWrap) - uWrap * 0.5;
+          c.x = uCenterX + mod(c.x - uCenterX + uTime * 4.0 + uWrap * 0.5, uWrap) - uWrap * 0.5;
           vec4 mv = viewMatrix * vec4(c, 1.0);
           mv.xy += position.xy * iData.w * vec2(1.5, 0.9);
           vUv = uv;
@@ -251,7 +254,7 @@ export class Clouds {
     const wrap = world.sizeX * 1.5, t = shared.uTime.value * 4;
     const cam = camera.position;
     for (const p of this.puffs) {
-      const x = ((((p.x + t + wrap / 2) % wrap) + wrap) % wrap) - wrap / 2;
+      const x = world.originX + ((((p.x - world.originX + t + wrap / 2) % wrap) + wrap) % wrap) - wrap / 2;
       p.d = (x - cam.x) ** 2 + (p.y - cam.y) ** 2 + (p.z - cam.z) ** 2;
     }
     this.puffs.sort((a, b) => b.d - a.d);

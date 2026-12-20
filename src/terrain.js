@@ -4,7 +4,6 @@ import { world } from './world.js';
 import { shared, noiseGLSL, atmosphereGLSL, cloudShadowGLSL } from './shaders.js';
 
 const GRID = 32;
-const ROOT = 8192;
 const MIN_SIZE = 32;
 const RANGE = 2.6;
 const MAX_NODES = 1400;
@@ -44,6 +43,7 @@ uniform sampler2D uHeight;
 uniform sampler2D uMask0;
 uniform sampler2D uMask1;
 uniform vec2 uWorldSize;
+uniform vec2 uWorldOrigin;
 uniform vec2 uTexSize;
 varying vec3 vWorld;
 varying float vBase;
@@ -67,7 +67,7 @@ float vnoiseExact(vec2 p) {
   return mix(mix(n00, n10, f.x), mix(n01, n11, f.x), f.y);
 }
 float heightFull(vec2 p, out float base) {
-  vec2 uv = p / uWorldSize + 0.5;
+  vec2 uv = (p - uWorldOrigin) / uWorldSize + 0.5;
   vec2 out2 = max(abs(uv - 0.5) - 0.5, 0.0);
   float h = baseHeight(clamp(uv, 0.0, 1.0));
   if (out2.x + out2.y > 0.0) h = -25.0;
@@ -125,6 +125,7 @@ uniform sampler2D uNoise;
 #define CITY_N 32
 uniform vec4 uCities[CITY_N];
 uniform vec2 uWorldSize;
+uniform vec2 uWorldOrigin;
 uniform vec2 uTexSize;
 uniform float uBorders;
 uniform float uHScale;
@@ -152,7 +153,7 @@ int regionAt(vec2 uv) { return int(texture(uRegion, uv).r * 255.0 / REGION_STEP 
 
 void main() {
   vec2 p = vWorld.xz;
-  vec2 uv = p / uWorldSize + 0.5;
+  vec2 uv = (p - uWorldOrigin) / uWorldSize + 0.5;
   bool inside = uv.x > 0.0 && uv.x < 1.0 && uv.y > 0.0 && uv.y < 1.0;
   vec4 m0 = texture(uMask0, uv);
   vec4 m1 = texture(uMask1, uv);
@@ -386,6 +387,7 @@ export class Terrain {
         uMask1: { value: world.tex.mask1 },
         uRegion: { value: world.tex.region },
         uShadow: { value: world.tex.shadow },
+        uWorldOrigin: { value: new THREE.Vector2(world.originX, world.originZ) },
         uWorldSize: { value: new THREE.Vector2(world.sizeX, world.sizeZ) },
         uTexSize: { value: new THREE.Vector2(world.W, world.H) },
         uHScale: { value: 0.017 },
@@ -413,7 +415,7 @@ export class Terrain {
       for (let x = 0; x < W; x++) {
         const k = (y * W + x) * 4;
         if (mask0[k + 3] < 40) continue;
-        const wx = ((x + 0.5) / W - 0.5) * sizeX, wz = ((y + 0.5) / H - 0.5) * sizeZ;
+        const wx = world.originX + ((x + 0.5) / W - 0.5) * sizeX, wz = world.originZ + ((y + 0.5) / H - 0.5) * sizeZ;
         let best = 1e9, bi = -1;
         list.forEach((s, i) => {
           const d = (s.wx - wx) ** 2 + (s.wz - wz) ** 2;
@@ -451,7 +453,8 @@ export class Terrain {
         count++;
       }
     };
-    visit(-ROOT / 2, -ROOT / 2, ROOT);
+    const root = 2 ** Math.ceil(Math.log2(Math.max(world.sizeX, world.sizeZ)));
+    visit(world.originX - root / 2, world.originZ - root / 2, root);
     this.mesh.geometry.instanceCount = count;
     this.nodes.needsUpdate = true;
     return count;

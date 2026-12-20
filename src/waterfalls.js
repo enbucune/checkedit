@@ -26,7 +26,7 @@ export function findFalls(max = 26) {
   const rnd = mulberry(555);
   const found = [];
   for (let t = 0; t < 90000 && found.length < max; t++) {
-    const x = (rnd() - 0.5) * world.sizeX * 0.9, z = (rnd() - 0.5) * world.sizeZ * 0.9;
+    const x = world.originX + (rnd() - 0.5) * world.sizeX * 0.9, z = world.originZ + (rnd() - 0.5) * world.sizeZ * 0.9;
     const h = heightAt(x, z);
     if (h < 28 || h > 75) continue;
     const m = masksAt(x, z);

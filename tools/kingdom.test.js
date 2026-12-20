@@ -45,7 +45,10 @@ test('không còn kinh đô hình tròn (đã xóa capital.js và bỏ lát nề
 
 test('cả 8 kinh đô đều có quy hoạch trong atlas và đại doanh nằm trong 120 đơn vị quanh phủ chúa', (t) => {
   const meta = JSON.parse(fs.readFileSync(path.join(ROOT, 'public/data/world.json'), 'utf8'));
-  const capitals = meta.cities.filter((c) => c.kind === 'capital');
+  // 8 kinh đô bản đồ cũ có quy hoạch riêng; 7 kinh đô lục địa BẮC (vùng 9–15) dùng quy hoạch mặc định của atlas
+  const all = meta.cities.filter((c) => c.kind === 'capital');
+  assert.equal(all.length, 15, 'phải có 8 kinh đô cũ + 7 kinh đô lục địa bắc');
+  const capitals = all.filter((c) => c.region <= 8);
   assert.equal(capitals.length, 8, 'phải có đủ 8 kinh đô');
 
   for (const cap of capitals) {

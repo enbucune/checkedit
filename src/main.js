@@ -222,7 +222,11 @@ async function main() {
 
   const overview = () => {
     leaveCave();
-    controls.place(0, 3900, 2900, 0, -0.94); // lùi xa để thấy cả đảo Đông Hoa và quần đảo tây
+    const tilt = 1.36;
+    const halfFov = THREE.MathUtils.degToRad(camera.fov / 2);
+    const distance = (Math.max(world.sizeZ * Math.sin(tilt), world.sizeX / camera.aspect) / Math.tan(halfFov)
+      + world.sizeZ * Math.cos(tilt)) * 0.53;
+    controls.place(world.originX, distance * Math.sin(tilt), world.originZ + distance * Math.cos(tilt), 0, -tilt);
   };
   overview();
 

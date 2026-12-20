@@ -39,11 +39,11 @@ export const WONDERS = [
   { key: 'tree', name: '雲頂の古木', x: -600, z: 1444, yaw: null, R: 80 },
 ];
 
-export function sculptWonders({ heights, mask0, mask1, W, H, sizeX, sizeZ }) {
+export function sculptWonders({ heights, mask0, mask1, W, H, sizeX, sizeZ, originX = 0, originZ = 0 }) {
   const orig = heights.slice();
   const H0 = (x, z) => {
-    const gx = Math.min(Math.max((x / sizeX + 0.5) * W - 0.5, 0), W - 1.001);
-    const gz = Math.min(Math.max((z / sizeZ + 0.5) * H - 0.5, 0), H - 1.001);
+    const gx = Math.min(Math.max(((x - originX) / sizeX + 0.5) * W - 0.5, 0), W - 1.001);
+    const gz = Math.min(Math.max(((z - originZ) / sizeZ + 0.5) * H - 0.5, 0), H - 1.001);
     const x0 = gx | 0, z0 = gz | 0, fx = gx - x0, fz = gz - z0, i = z0 * W + x0;
     return lerp(lerp(orig[i], orig[i + 1], fx), lerp(orig[i + W], orig[i + W + 1], fx), fz);
   };
@@ -78,11 +78,11 @@ export function sculptWonders({ heights, mask0, mask1, W, H, sizeX, sizeZ }) {
   // ---- ghi vào lưới độ cao và mặt nạ
   function apply(s) {
     const r = s.R;
-    const i0 = Math.max(0, Math.floor(((s.x - r) / sizeX + 0.5) * W - 1)), i1 = Math.min(W - 1, Math.ceil(((s.x + r) / sizeX + 0.5) * W + 1));
-    const j0 = Math.max(0, Math.floor(((s.z - r) / sizeZ + 0.5) * H - 1)), j1 = Math.min(H - 1, Math.ceil(((s.z + r) / sizeZ + 0.5) * H + 1));
+    const i0 = Math.max(0, Math.floor(((s.x - originX - r) / sizeX + 0.5) * W - 1)), i1 = Math.min(W - 1, Math.ceil(((s.x - originX + r) / sizeX + 0.5) * W + 1));
+    const j0 = Math.max(0, Math.floor(((s.z - originZ - r) / sizeZ + 0.5) * H - 1)), j1 = Math.min(H - 1, Math.ceil(((s.z - originZ + r) / sizeZ + 0.5) * H + 1));
     for (let j = j0; j <= j1; j++) {
       for (let i = i0; i <= i1; i++) {
-        const X = ((i + 0.5) / W - 0.5) * sizeX, Z = ((j + 0.5) / H - 0.5) * sizeZ;
+        const X = originX + ((i + 0.5) / W - 0.5) * sizeX, Z = originZ + ((j + 0.5) / H - 0.5) * sizeZ;
         const [lx, lz] = s.local(X, Z);
         const d = Math.hypot(lx, lz);
         if (d > r) continue;

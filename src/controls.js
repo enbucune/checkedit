@@ -185,9 +185,9 @@ export class FlyControls {
       this.apply();
       return;
     }
-    cam.x = THREE.MathUtils.clamp(cam.x, -world.sizeX, world.sizeX);
-    cam.z = THREE.MathUtils.clamp(cam.z, -world.sizeZ, world.sizeZ);
-    cam.y = THREE.MathUtils.clamp(cam.y, Math.max(heightAt(cam.x, cam.z), 0) + 1.6, 4200);
+    cam.x = THREE.MathUtils.clamp(cam.x, world.originX - world.sizeX, world.originX + world.sizeX);
+    cam.z = THREE.MathUtils.clamp(cam.z, world.originZ - world.sizeZ, world.originZ + world.sizeZ);
+    cam.y = THREE.MathUtils.clamp(cam.y, Math.max(heightAt(cam.x, cam.z), 0) + 1.6, Math.max(4200, world.sizeZ, world.sizeX / this.camera.aspect) * 1.1);
     this.speed = dt > 0 ? before.distanceTo(cam) / dt : 0;
     this.apply();
   }

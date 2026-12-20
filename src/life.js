@@ -172,7 +172,7 @@ export class Life {
     const rnd = mulberry(99);
     this.whales = [];
     for (let t = 0; t < 20000 && this.whales.length < 12; t++) {
-      const x = (rnd() - 0.5) * world.sizeX * 1.1, z = (rnd() - 0.5) * world.sizeZ * 1.1;
+      const x = world.originX + (rnd() - 0.5) * world.sizeX * 1.1, z = world.originZ + (rnd() - 0.5) * world.sizeZ * 1.1;
       if (heightAt(x, z) > -12 || heightAt(x + 60, z) > -4 || heightAt(x - 60, z) > -4) continue;
       this.whales.push({ x, z, p: rnd() * 30, r: 20 + rnd() * 30 });
     }
