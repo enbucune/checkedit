@@ -2,6 +2,17 @@
 import * as THREE from 'three';
 import { world, heightAt, srcToWorld } from './world.js';
 
+// Khoảng rỗng khoét trong địa hình (hầm, đại sảnh trong núi): mỗi hàm nhận vị trí camera,
+// trả { floor, ceil } (toạ độ thế giới) nếu camera đang ở trong, để không bị đẩy lên trên mặt núi.
+export const carvedSpaces = [];
+const carvedAt = (pos) => {
+  for (const f of carvedSpaces) {
+    const r = f(pos);
+    if (r) return r;
+  }
+  return null;
+};
+
 export class FlyControls {
   constructor(camera, dom) {
     this.camera = camera;
@@ -187,7 +198,9 @@ export class FlyControls {
     }
     cam.x = THREE.MathUtils.clamp(cam.x, world.originX - world.sizeX, world.originX + world.sizeX);
     cam.z = THREE.MathUtils.clamp(cam.z, world.originZ - world.sizeZ, world.originZ + world.sizeZ);
-    cam.y = THREE.MathUtils.clamp(cam.y, Math.max(heightAt(cam.x, cam.z), 0) + 1.6, Math.max(4200, world.sizeZ, world.sizeX / this.camera.aspect) * 1.1);
+    const carved = carvedAt(cam);
+    if (carved) cam.y = THREE.MathUtils.clamp(cam.y, carved.floor + 1.2, carved.ceil - 0.6);
+    else cam.y = THREE.MathUtils.clamp(cam.y, Math.max(heightAt(cam.x, cam.z), 0) + 1.6, Math.max(4200, world.sizeZ, world.sizeX / this.camera.aspect) * 1.1);
     this.speed = dt > 0 ? before.distanceTo(cam) / dt : 0;
     this.apply();
   }

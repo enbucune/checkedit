@@ -3,6 +3,7 @@
 // tạo ctx dùng chung, gọi lần lượt các khu, dựng InstancedMesh, dải đường bám địa hình và phần động.
 // Tọa độ cục bộ tính từ tâm kinh đô, -z là hướng bắc, +x là hướng đông.
 import * as THREE from 'three';
+import { carvedSpaces } from './controls.js';
 import { heightAt, masksAt, world, srcToWorld } from './world.js';
 import { layout, distance } from './atlas.js';
 import { instancedMaterial, merge, part } from './models.js';
@@ -457,6 +458,26 @@ export function createOrcCapital(realm, _ctx = {}) {
   root.position.set(rcx * (1 - S), rbase * (1 - S), rcz * (1 - S));
   root.scale.setScalar(S);
   group.add(root);
+
+  // Vòng 51: hầm + đại sảnh vua orc nằm trong núi địa hình — cho camera bay vào (sàn/trần theo mẫu fortress, local m)
+  const fort = plan.statics.find((s) => s.type === 'fortress');
+  if (fort) {
+    const fs = fort.s?.[0] ?? 0.92;
+    const toW = (yPlan) => rbase + (yPlan - rbase) * S;
+    const c = Math.cos(fort.yaw), sn = Math.sin(fort.yaw);
+    carvedSpaces.push((pos) => {
+      const dx = rcx + (pos.x - rcx) / S - fort.x;
+      const dz = rcz + (pos.z - rcz) / S - fort.z;
+      const lx = (dx * c - dz * sn) / fs;
+      const lz = (dx * sn + dz * c) / fs;
+      const ly = (rbase + (pos.y - rbase) / S - fort.y) / fs;
+      if (ly < 7.5) return null;
+      const inHall = Math.abs(lx) < 9.6 && lz > -17.6 && lz < 1.6 && ly < 26.5;
+      const inTunnel = Math.abs(lx) < 2.7 && lz >= 1.2 && lz < 9.5 && ly < 18.3;
+      if (!inHall && !inTunnel) return null;
+      return { floor: toW(fort.y + 9.7 * fs), ceil: toW(fort.y + (inHall ? 26.5 : 18.3) * fs) };
+    });
+  }
 
   const geos = orcModels();
   const mat = instancedMaterial({ build: true });

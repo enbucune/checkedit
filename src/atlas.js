@@ -410,6 +410,9 @@ export function sculptCities(meta, heights, mask0, mask1, W, H, sizeX, sizeZ) {
 // Kinh đô Orc 石州 theo ảnh chụp từ trên cao (anh-tren-cao.webp, -z bắc, +x đông):
 // vách đá bắc (z ≈ -150) khúc khuỷu lởm chởm nhiều tầng đá, sông chảy giữa cụm sảnh đông bắc và pháo đài đông bắc,
 // mỏm đá đông cho vòng đá dựng, sườn mỏ đá xám bậc thang phía tây nam.
+// Hướng mặt tiền lâu đài vua (yaw do fortress.js tính bằng ctx.face, đo trong game = -0.8034)
+const FORT_YAW = -0.8034;
+const FORT_C = Math.cos(FORT_YAW), FORT_S = Math.sin(FORT_YAW);
 export const ORC_CLIFF = { toe: -150, top: -166, rise: 22 };
 export const orcCliffZ = (x) =>
   ORC_CLIFF.toe -
@@ -474,6 +477,29 @@ function sculptOrcCapital(heights, mask0, mask1, W, H, cx, cz, sizeX, sizeZ, bas
       const crag = ss(1.42, 0.98, dCrag);
       if (crag > 0) target = Math.max(target, base + 24 * crag);
 
+      // 3b. Vòng 50: núi của lâu đài vua (khoét lỗ đẩy cung điện vào) — núi địa hình mọc sau mặt tiền.
+      // Toạ độ local của mẫu fortress (scale 0.92, yaw FORT_YAW); cao local ly ↔ thế giới ≈ base + 23.1 + 0.69·ly
+      let fortMtn = 0;
+      {
+        const dx = x - 155, dz = z + 112;
+        const lx = (dx * FORT_C - dz * FORT_S) / 0.92;
+        const lz = (dx * FORT_S + dz * FORT_C) / 0.92;
+        // phía trước vách (lz ≥ 8.5) là sân, sau vách (lz ≤ 2.1) là núi; dải giữa nằm trong khối vách của mẫu
+        // rãnh khoét trong vách dẫn vào cửa hầm (|lx| < 4, lz 2.5..8.5) — vách là địa hình tự nhiên, không thêm khối
+        const notch = ss(6.5, 4.0, Math.abs(lx)) * ss(0.5, 2.5, lz);
+        const behind = ss(8.5, 2.1, lz) * (1 - notch);
+        const ddz = lz < -12 ? (lz + 12) / 24 : (lz + 12) / 36;
+        const rr = Math.hypot(lx / 52, ddz);
+        const shell = ss(1.25, 0.9, rr) * behind;
+        if (shell > 0) {
+          const core = ss(0.85, 0.2, rr);
+          const crags = (Math.sin(lx * 0.31 + lz * 0.17) * 2.2 + Math.cos(lx * 0.12 - lz * 0.27) * 1.6) * core;
+          const ly = 32 + 30 * core + crags;
+          fortMtn = shell;
+          target = Math.max(target, base + 23.1 + 0.69 * ly * shell);
+        }
+      }
+
       // 4. Mỏm đá đông bên kia sông (x ≈ +150, z ≈ +15): cao ~12 đơn vị thế giới
       const eastHill = ss(32, 22, Math.hypot(x - 150, z - 15));
       if (eastHill > 0) target = Math.max(target, base + 12 * eastHill);
@@ -491,7 +517,7 @@ function sculptOrcCapital(heights, mask0, mask1, W, H, cx, cz, sizeX, sizeZ, bas
 
       if (target >= 0) {
         heights[n] = Math.max(heights[n], heights[n] + (target - heights[n]) * edge);
-        if ((cliff > 0.12 && cliff < 0.96) || (crag > 0.12 && crag < 0.94) || isMineSlope) {
+        if ((cliff > 0.12 && cliff < 0.96) || (crag > 0.12 && crag < 0.94) || fortMtn > 0.05 || isMineSlope) {
           mask0[m] = 0;
           mask0[m + 3] = 0;
         }
