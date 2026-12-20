@@ -1,6 +1,6 @@
 // Mô hình dựng trong Blender (public/models/*.glb): màu đỉnh đã nướng bóng đổ (AO).
 // Mỗi vật thể gốc trong tệp là một kiểu mô hình, tên trùng khoá trong wonders.js.
-// Tên vật liệu "<kiểu>__<cờ>": base, g0.35 (phát sáng 0.35 về đêm), t (nhuộm theo instance).
+// Tên vật liệu "<kiểu>__<cờ>": base, g0.35 (phát sáng 0.35 về đêm), t (nhuộm theo instance), f0.45 (bù sáng mặt khuất nắng).
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
@@ -12,6 +12,8 @@ function flagOf(name) {
   const f = (name || '').split('__')[1] || 'base';
   if (f === 't') return [0, 1];
   if (f[0] === 'g') return [parseFloat(f.slice(1)) || 0, 0];
+  // f0.45: ánh sáng bù cho mặt khuất nắng (ghi số âm vào kênh glow; shader đọc -glow làm mức sáng tối thiểu)
+  if (f[0] === 'f') return [-(parseFloat(f.slice(1)) || 0.4), 0];
   return [0, 0];
 }
 

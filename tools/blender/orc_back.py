@@ -6,16 +6,16 @@ import math
 from lib import T, R, S
 
 # Bảng màu đá bazan và gỗ/sắt/vải orc
-BASALT = 0x6a635d  # mặt sau quay về bắc, luôn trong bóng râm → tông sáng hơn mặt trước (vòng 37)
-BASALT_DARK = 0x504943
+BASALT = 0x5e5751  # mặt sau quay về bắc; bù sáng bằng cờ f0.45 (arena_palette), màu chỉ sáng hơn mặt trước một chút
+BASALT_DARK = 0x48423d
 TUNNEL_DARK = 0x14100e
-TRIM_DARK = 0x9a8f82
-TRIM_MID = 0xaa9e90
-TRIM_LIGHT = 0xbdb1a2
-DARK_WOOD = 0x7c3b28
-WOOD = 0x96583a
+TRIM_DARK = 0x8a7f72
+TRIM_MID = 0x998d7f
+TRIM_LIGHT = 0xa89b8b
+DARK_WOOD = 0x7a3826
+WOOD = 0x8e5236
 WOOD_TIP = 0x735237
-IRON = 0x5a5a5e
+IRON = 0x55555a
 DARK_IRON = 0x2b2b2e
 IVORY = 0xe8dcc0
 RED = 0xa3261e

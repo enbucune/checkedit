@@ -778,6 +778,10 @@ export function place(ctx) {
   for (let deg = -168; deg <= 180; deg += 12) {
     if (inWallGap(deg, ARENA_WALL.rx, ARENA_WALL.rz)) continue;
     const a = deg * DEG;
+    // Vòng 37: chừa khoảng quanh cửa hầm (ngà ±2,8 m + nửa bề rộng cờ) và cổng sắt dưới lô vua, để cờ không đè lên ngà/cổng
+    const nearGate = [...ARENA_GATE_ANGLES, 0].some((g) => Math.hypot(
+      (Math.sin(a) - Math.sin(g * DEG)) * ARENA_WALL.rx, (Math.cos(a) - Math.cos(g * DEG)) * ARENA_WALL.rz) < (g === 0 ? 5.8 : 4.4));
+    if (nearGate) continue;
     const bx = Math.sin(a) * (ARENA_WALL.rx - 0.15);
     const bz = Math.cos(a) * (ARENA_WALL.rz - 0.15);
     putLocal('orcBanner', bx, bz, Math.atan2(-bx, -bz), 1.0, 0xffffff, ay + ARENA_PIT_Y + 0.9);
@@ -832,7 +836,9 @@ export function place(ctx) {
     const outYaw = Math.atan2(tx * ARENA_OUTER.rz, tz * ARENA_OUTER.rx);
     putLocal('orcArcadeBay', pt.x, pt.z, outYaw, 1.0, 0xffffff, ay + ARENA_PIT_Y);
     if (bayIdx % 3 === 0) {
-      putLocal('orcBanner', pt.x * 1.035, pt.z * 1.035, outYaw, 1.2, 0xffffff, ay + 6.8);
+      // Vòng 37: treo sát mảng đá đặc trên vòm tầng 2 (y 11,2–14,6 m trên chân ô), giữa ô, không che cửa vòm
+      const fx = Math.sin(outYaw), fz = Math.cos(outYaw);
+      putLocal('orcBanner', pt.x + fx * 1.0, pt.z + fz * 1.0, outYaw, 1.2, 0xffffff, ay + ARENA_PIT_Y + 11.5);
     }
     bayIdx++;
   }

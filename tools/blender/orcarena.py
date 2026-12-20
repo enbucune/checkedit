@@ -33,7 +33,8 @@ ARENA_BRIGHT = {
 
 def arena_palette(A):
     """Đổi màu vật liệu của asset theo ARENA_BRIGHT (giữ nguyên cờ hiệu ứng như __g0.9)."""
-    A.mats = [(ARENA_BRIGHT.get(c, c), f) for c, f in A.mats]
+    # Mặt không có cờ riêng nhận cờ f0.45: bù sáng phía khuất nắng (src/blendModels.js, src/models.js)
+    A.mats = [(ARENA_BRIGHT.get(c, c), f or 'f0.45') for c, f in A.mats]
     return A
 
 def orc_tusk():
