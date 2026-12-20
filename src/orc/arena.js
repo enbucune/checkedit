@@ -391,10 +391,32 @@ export function models() {
         const zA = t === 0 ? T.zIn : -r0z(t);
         const zB = -r0z(t + 1);
         const top = yPit + (t + 1) * ARENA_TIER_RISE + 0.9;
+        const zm = (zA + zB) / 2, dz = zA - zB + 0.02;
+        // Vòng 37: tường hào đá xám có bù sáng (glow âm = cờ f), mạch đá ngang, gờ đá sáng thay tấm gỗ nâu thô
         arenaParts.push(
-          part(box(wt, top - yPit, zA - zB + 0.02), (t % 2) ? 0x3b3532 : 0x34302c, { x: xw, y: (top + yPit) / 2, z: (zA + zB) / 2 }),
-          part(box(wt + 0.2, 0.22, zA - zB + 0.02), 0x5c422c, { x: xw, y: top + 0.1, z: (zA + zB) / 2 }),
+          part(box(wt, top - yPit, dz), (t % 2) ? 0x5e5751 : 0x56504b, { x: xw, y: (top + yPit) / 2, z: zm, glow: -0.45 }),
+          part(box(wt + 0.06, 0.1, dz), 0x403a36, { x: xw, y: yPit + 1.1, z: zm, glow: -0.45 }),
+          part(box(wt + 0.3, 0.3, dz + 0.1), 0x6e665e, { x: xw, y: top + 0.15, z: zm, glow: -0.45 }),
+          part(box(wt + 0.4, 0.12, dz + 0.16), 0x4b4540, { x: xw, y: top - 0.02, z: zm, glow: -0.45 }),
         );
+        // trụ đá đầu mỗi bậc (che mép cắt bậc khán đài) + cọc nhọn nhỏ trên đỉnh
+        arenaParts.push(
+          part(box(wt + 0.5, top - yPit + 0.5, 0.5), 0x5a534c, { x: xw, y: (top + yPit + 0.5) / 2, z: zB + 0.25, glow: -0.45 }),
+          part(cone(0.2, 0.7, 5), 0x7e4a2e, { x: xw, y: top + 0.85, z: zB + 0.25 }),
+        );
+      }
+      // xà gỗ đai sắt bắc ngang hào ở bậc 3–4 (đủ cao cho orc đi dưới), thành khung cổng nhìn từ trên xuống
+      if (sx === 1) {
+        for (let t = 2; t < T.cutTiers; t++) {
+          const zB = -r0z(t + 1);
+          const top = yPit + (t + 1) * ARENA_TIER_RISE + 0.9;
+          const span = (hw + wt) * 2 + 0.6;
+          arenaParts.push(
+            part(box(span, 0.45, 0.5), 0x6a3324, { y: top + 0.5, z: zB + 0.25 }),
+            part(box(0.12, 0.5, 0.56), 0x4a4a4a, { x: -hw * 0.5, y: top + 0.5, z: zB + 0.25 }),
+            part(box(0.12, 0.5, 0.56), 0x4a4a4a, { x: hw * 0.5, y: top + 0.5, z: zB + 0.25 }),
+          );
+        }
       }
       // đoạn có trần (dưới bậc 5+) tới cổng ngoài
       {
@@ -798,6 +820,8 @@ export function place(ctx) {
     const ty = ay + ARENA_PIT_Y + (t + 1) * ARENA_TIER_RISE - 1.25;
     for (let deg = -160; deg <= 160; deg += 20) {
       if (inStandGap(deg)) continue;
+      // Vòng 37: không treo cờ lan can ngay trên đầu cửa hầm (cờ bậc thấp đè lên mái cổng hầm)
+      if (tier <= 4 && ARENA_GATE_ANGLES.some((g) => angDiff(deg, g) < 12)) continue;
       const a = deg * DEG;
       const bx = Math.sin(a) * rxT;
       const bz = Math.cos(a) * rzT;
