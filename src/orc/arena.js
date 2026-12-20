@@ -843,8 +843,9 @@ export function place(ctx) {
   // Vòng 27: Đặt Lô vua (K) + Đầu lâu bò (trên đỉnh mái vải) + Vua orc + 2 lính canh + Cổng sắt lớn (L) + 4 đuốc + 2 cờ tại +Z
   putLocal('orcRoyalBox', 0, 26.2, Math.PI, 1.0, 0xffffff, ay + ARENA_PIT_Y);
   // Vòng 38b: sọ bò gắn ở đầu sống nóc PHÍA TRƯỚC mép mái (trước đây nằm dưới chóp nên mái đỏ xuyên qua mặt sọ)
-  putLocal('orcBullSkull', 0, 18.0, Math.PI, 1.0, 0xffffff, ay + ARENA_PIT_Y + 20.0);
-  putLocal('orcKing', 0, 25.4, Math.PI, 1.0, 0xffffff, ay + ARENA_PIT_Y + 11.45);
+  putLocal('orcBullSkull', 0, 18.0, Math.PI, 1.0, 0xffffff, ay + ARENA_PIT_Y + 21.6); // vòng 38e: sọ dựng đứng, mõm chĩa xuống
+  // Vòng 38e: vua to 1,2 lần cho vừa ngai, mông đặt trên gối ghế (12,35), cẳng chân buông trước mép ghế
+  putLocal('orcKing', 0, 25.4, Math.PI, 1.2, 0xffffff, ay + ARENA_PIT_Y + 11.83);
   putLocal('orcIronGate', 0, 21.0, Math.PI, 1.0, 0xffffff, ay + ARENA_PIT_Y);
   putLocal('orcPitDecor', 0, 0, 0, 1.0, 0xffffff, ay + ARENA_PIT_Y); // vòng 38: toạ độ mẫu = toạ độ nội bộ sân
   for (const sx of [-1, 1]) {
