@@ -199,7 +199,8 @@ test('kinh đô Orc nằm trong ngân sách và mọi mẫu đều có hình', (
   assert.ok(plan.statics.length >= 900 && plan.statics.length < 4000, `số công trình vòng 31 phải gọn thoáng: ${plan.statics.length}`);
   const geos = orcModels();
   const types = new Set(plan.statics.map((s) => s.type));
-  assert.ok(types.size <= 46, `tối đa 46 loại mesh (gồm mẫu Blender vòng 26–30): ${types.size}`);
+  // vòng 42: +1 loại cho đại sảnh bên trong lâu đài vua (fortressHall)
+  assert.ok(types.size <= 47, `tối đa 47 loại mesh (gồm mẫu Blender vòng 26–42): ${types.size}`);
   for (const type of types) assert.ok(geos[type]?.attributes.position.count > 0, `mẫu ${type} rỗng`);
   for (const s of plan.statics) assert.ok(Number.isFinite(s.x + s.y + s.z + s.yaw), `${s.type} có tọa độ hỏng`);
 });

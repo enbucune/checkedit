@@ -7,6 +7,8 @@ from lib import Asset, T, R, S, TAU
 from orc_back import royal_back
 from orc_pit import orc_pit_decor
 from orc_fx import flame
+from orc_fortress_out import fortress_outer
+from orc_fortress_hall import fortress_hall
 
 # Bảng màu theo kế hoạch đấu trường
 IVORY = 0xe8dcc0
@@ -1352,6 +1354,9 @@ def orc_main_gate():
 
 
 BUILDERS = {
+    # Vòng 42: lâu đài vua orc (Anti dựng) — vỏ ngoài thay mẫu code 'fortress', đại sảnh bên trong mẫu riêng
+    'fortress': lambda: arena_palette(fortress_outer()),
+    'fortressHall': lambda: arena_palette(fortress_hall()),
     'orcTusk': orc_tusk,
     'orcTunnelGate': orc_tunnel_gate,
     'orcIronGate': orc_iron_gate,
