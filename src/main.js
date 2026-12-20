@@ -26,6 +26,7 @@ import { createEcosystems } from './ecosystems.js';
 import { createWonders, reserveWonders } from './wonders.js';
 import { loadBlendModels } from './blendModels.js';
 import { LodSwitch } from './lodSwitch.js';
+import { applyWorldSize } from './worldScale.js';
 import { Outline } from './outline.js';
 import { HallSystem } from './hall.js';
 import { TownClutter } from './townClutter.js';
@@ -265,6 +266,7 @@ async function main() {
     controls.place(eye.x, eye.y, eye.z, Math.atan2(-d.x, -d.z), Math.atan2(d.y, Math.hypot(d.x, d.z)));
   }
   scene.add(waterfalls.group);
+  window.__worldSize = applyWorldSize(scene); // cỡ chung cây / công trình / giống loài (worldScale.SIZE)
   const sound = new Soundscape();
   weather.onThunder = (d) => sound.thunder(d);
   const soundButton = $('sound');

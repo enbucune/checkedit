@@ -192,14 +192,14 @@ export class Pasture extends CellScatter {
           if (type === 'egretFlight') {
             const [x, y, z, dir] = circling(px, py, pz, yaw * 6, time);
             const flap = Math.sin(time * 4 + yaw * 20) * 0.12;
-            m.compose(v.set(x, y, z), q.setFromEuler(e.set(flap * 0.3, dir, -0.25 + flap)), sc.set(1, 1, 1));
+            m.compose(v.set(x, y, z), q.setFromEuler(e.set(flap * 0.3, dir, -0.25 + flap)), sc.setScalar(p[k + 4]));
           } else if (type === 'kiteFlyer') {
             // cả dây diều đung đưa quanh tay em bé
-            m.compose(v.set(px, py, pz), q.setFromEuler(e.set(Math.sin(time * 0.7 + ph) * 0.05, yaw + Math.sin(time * 0.4 + ph) * 0.12, Math.sin(time * 0.9 + ph) * 0.08)), sc.set(1, 1, 1));
+            m.compose(v.set(px, py, pz), q.setFromEuler(e.set(Math.sin(time * 0.7 + ph) * 0.05, yaw + Math.sin(time * 0.4 + ph) * 0.12, Math.sin(time * 0.9 + ph) * 0.08)), sc.setScalar(p[k + 4]));
           } else {
             // trâu đứng gặm cỏ, thỉnh thoảng nhích bước và quay đầu chậm
             const step = Math.sin(time * 0.05 + ph) * 0.6;
-            m.compose(v.set(px + Math.sin(yaw) * step, py, pz + Math.cos(yaw) * step), q.setFromEuler(e.set(0, yaw + Math.sin(time * 0.03 + ph) * 0.4, 0)), sc.set(1, 1, 1));
+            m.compose(v.set(px + Math.sin(yaw) * step, py, pz + Math.cos(yaw) * step), q.setFromEuler(e.set(0, yaw + Math.sin(time * 0.03 + ph) * 0.4, 0)), sc.setScalar(p[k + 4]));
           }
           m.toArray(mesh.instanceMatrix.array, i * 16);
         }

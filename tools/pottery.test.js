@@ -1,3 +1,4 @@
+import { sizeOf } from '../src/worldScale.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as THREE from 'three';
@@ -251,12 +252,12 @@ test('lò rồng bậc thang leo dọc sườn dốc nhẹ: mỗi khoang cao hơ
         );
         close(cur.y - prev.y, plane.heightAt(cur.x, cur.z) - plane.heightAt(prev.x, prev.z), 1e-6);
         const stepUp = (cur.x - prev.x) * upX + (cur.z - prev.z) * upZ;
-        assert.ok(stepUp > 0.75 && stepUp < 1.10, `khoảng nối tiếp lên dốc ${stepUp}`);
+        assert.ok(stepUp > 0.75 * sizeOf('kilnChamber') && stepUp < 1.10 * sizeOf('kilnChamber'), `khoảng nối tiếp lên dốc ${stepUp}`);
       }
     }
 
     // Khói đặt đúng miệng ống khói gạch cuối lò (y cục bộ = 1.96)
-    const flueTop = at(0, 1.96, 0, pose(chimney));
+    const flueTop = at(0, 1.96 * sizeOf('kilnChimney'), 0, pose(chimney));
     for (const sm of smokes) {
       close(flueTop.distanceTo(new THREE.Vector3(sm.x, sm.y, sm.z)), 0, 1e-4);
     }
@@ -317,8 +318,8 @@ test('một ô mẫu có đủ 18 loại chi tiết, gốm 4 dáng 3 màu men nh
   const wheel = of(items, 'potterWheel')[0];
   const wheelPot = of(items, 'wheelPot')[0];
   assert.ok(dist2D(potter, shed) < 0.9 && dist2D(wheel, shed) < 0.9, 'thợ và bàn xoay nằm dưới mái lán tre');
-  close(dist2D(potter, wheel), 0.48, 0.03);
-  const wheelTopPos = at(0, 0.50, 0, pose(wheel));
+  close(dist2D(potter, wheel), 0.48 * sizeOf('potter'), 0.03);
+  const wheelTopPos = at(0, 0.50 * sizeOf('potterWheel'), 0, pose(wheel));
   close(wheelTopPos.distanceTo(new THREE.Vector3(wheelPot.x, wheelPot.y, wheelPot.z)), 0, 1e-4);
 
   // Bánh trước và hai chân sau của xe cút kít, cùng 4 chân cột lán tre đều chạm đúng mặt dốc
@@ -379,13 +380,13 @@ test('một ô mẫu có đủ 18 loại chi tiết, gốm 4 dáng 3 màu men nh
     const colliders = [];
     for (const p of cluster) {
       if (solidRadii[p.type]) {
-        colliders.push({ label: p.type, x: p.x, z: p.z, r: solidRadii[p.type] * (p.s ?? 1) });
+        colliders.push({ label: p.type, x: p.x, z: p.z, r: solidRadii[p.type] * (p.s ?? 1) * sizeOf(p.type) });
       } else if (p.type === 'bambooShed') {
-        const sm = pose(p);
+        const sm = pose(p).scale(new THREE.Vector3().setScalar(sizeOf(p.type)));
         for (const sx of [-1.05, 1.05]) {
           for (const sz of [-0.78, 0.78]) {
             const post = at(sx, 0, sz, sm);
-            colliders.push({ label: 'shedPost', x: post.x, z: post.z, r: 0.08 });
+            colliders.push({ label: 'shedPost', x: post.x, z: post.z, r: 0.08 * sizeOf(p.type) });
           }
         }
       }
@@ -521,8 +522,8 @@ test('Pottery.update anim theo time: bàn xoay và bình cùng quay, khói bay l
 
   const maxWheelSweep = Math.max(...wheelRimTrack.map((p) => p.distanceTo(wheelRimTrack[0])));
   const maxPotSweep = Math.max(...potHandleTrack.map((p) => p.distanceTo(potHandleTrack[0])));
-  assert.ok(maxWheelSweep > 0.40, `mép bàn xoay phải quay tròn (${maxWheelSweep})`);
-  assert.ok(maxPotSweep > 0.20, `chiếc bình trên bàn xoay phải quay tròn (${maxPotSweep})`);
+  assert.ok(maxWheelSweep > 0.40 * sizeOf('potterWheel'), `mép bàn xoay phải quay tròn (${maxWheelSweep})`);
+  assert.ok(maxPotSweep > 0.20 * sizeOf('wheelPot'), `chiếc bình trên bàn xoay phải quay tròn (${maxPotSweep})`);
 
   assert.ok(
     Math.max(...smokeHeights) - Math.min(...smokeHeights) > 1.0,

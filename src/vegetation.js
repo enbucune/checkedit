@@ -4,9 +4,10 @@ import { world, heightAt, masksAt, regionAt, mulberry, farmAt } from './world.js
 import { clearings, inField } from './settlements.js';
 import { treeModels, treeModelsFar, instancedMaterial, swapBlend } from './models.js';
 import { TieredInstances } from './lodSwitch.js';
+import { SIZE } from './worldScale.js';
 
 const CELL = 64;
-const SPACING = 1.62;
+const SPACING = 1.62 * Math.sqrt(SIZE.tree) * 0.85; // cây to lên thì thưa ra theo (tán không chồng kín nhau)
 const RADIUS = 440;
 const NEAR = 100; // trong khoảng này dùng mô hình chi tiết
 const CLOSE = 62; // ô gần hơn nữa dùng cây anime dựng trên khung cành TreeGen (public/models/treegen.glb)
@@ -43,6 +44,7 @@ export class Vegetation {
     const mat = instancedMaterial({ fadeStart: RADIUS * 0.68, fadeEnd: RADIUS * 0.95, sway: 1 });
     const rockMat = instancedMaterial({ fadeStart: RADIUS * 0.45, fadeEnd: RADIUS * 0.7 });
     this.group = new THREE.Group();
+    this.group.userData.sized = true; // cỡ cây áp trong buildCell (worldScale.SIZE.tree)
     const near = treeModels();
     if (assets.elderOak) near.giant = assets.elderOak;
     const ref = { ...near, birch: near.broad, willow: near.broad, rockBare: near.rock };
@@ -115,7 +117,13 @@ export class Vegetation {
           else if (meters > 1800) type = 'pine';
           else if (coastal && h < 4 && pick < 0.5) type = 'palm';
           else if (region && region.id === 7) type = pick < 0.65 ? 'pine' : 'broad';
-          else type = pick < 0.22 ? 'pine' : 'broad';
+          else {
+            // rừng hỗn giao: mỗi khoảnh một loài trội (nhiễu tần số thấp), 30% cây xen loài khác
+            const mix = Math.sin(x * 0.011 + Math.sin(z * 0.008) * 2.2) * Math.sin(z * 0.013 + Math.sin(x * 0.007) * 2.2);
+            if (pick < 0.7) type = mix > 0.45 ? 'pine' : mix > 0.3 ? 'birch' : mix > -0.25 ? 'broad' : mix > -0.45 ? 'cypress' : 'maple';
+            else type = ['broad', 'pine', 'birch', 'cypress', 'broad', 'pine'][Math.min(5, Math.floor(((pick - 0.7) / 0.3) * 6))];
+            if (type === 'maple' && (region?.id ?? 0) !== 4 && size < 0.88) type = 'broad'; // phong đỏ ngoài vùng 4: lác đác, không phủ cả khoảnh
+          }
           if (cold <= 0.45 && meters < 1800) {
             const id = region ? region.id : 0;
             if (id === 4 && (patch > 0.25 || pick > 0.82)) type = 'maple';
@@ -154,6 +162,7 @@ export class Vegetation {
           if (m.river > 0.12 && hash < 0.55) type = 'willow'; // liễu rủ ven sông
           else if (hash > 0.8 && !(m.red > 0.5)) type = 'birch';
         }
+        if (type !== 'rock' && type !== 'rockBare') scale *= SIZE.tree;
         items.push({ type, x, y: h - 0.08, z, s: scale, rot, color });
       }
     }

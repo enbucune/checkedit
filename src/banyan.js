@@ -1,6 +1,7 @@
 // Cây đa đầu làng: ở chỗ đường đất đi vào xóm, một cây đa cổ thụ thân nhiều gốc xoắn, rễ phụ buông thõng, tán rộng
 // xanh thẫm; dưới gốc miếu nhỏ mái cong có bát hương khói nghi ngút; bên kia đường là quán nước lá dừa với chõng tre,
 // ấm trà, chum nước, cụ già ngồi uống trà và người dắt xe đạp dừng chân.
+import { sizeOf } from './worldScale.js';
 import * as THREE from 'three';
 import { hasRole, isVillage } from './plan.js';
 import { inField } from './settlements.js';
@@ -13,6 +14,7 @@ export const CELL = 40;
 export const LAND = { heightAt, masksAt };
 export const GATE_R = 30; // khoảng cách từ tâm làng ra đầu làng
 
+const SEAT_Y = 0.42;
 export const CAPS = { banyanTree: 60, banyanShrine: 60, teaStall: 60, teaBench: 120, elder: 120, cyclist: 60, incense: 60 };
 
 const BARK = 0x7a6450, BARK_DARK = 0x5e4a3a, ROOT = 0x8a7458, LEAF = [0x3e7a32, 0x4a8a38, 0x56983e, 0x336a2c];
@@ -95,7 +97,7 @@ export function banyanModels() {
   ];
   const teaStall = merge(stall);
   const teaBench = merge([
-    part(box(1.6, 0.05, 0.4), 0xc8a868, { y: 0.42 }),
+    part(box(1.6, 0.05, 0.4), 0xc8a868, { y: SEAT_Y }),
     ...[[-0.7, -0.15], [0.7, -0.15], [-0.7, 0.15], [0.7, 0.15]].map(([x, z]) => limb([x, 0, z], [x, 0.4, z], 0.025, 0.025, BAMBOO)),
   ]);
   // cụ già ngồi uống trà: áo nâu, khăn xếp, râu bạc, tay cầm chén
@@ -202,7 +204,8 @@ export function planBanyanCell(cx, cz, ctx = {}, land = ctx.land ?? LAND) {
     const ex = qx + Math.sin(qYaw) * 1.3, ez = qz + Math.cos(qYaw) * 1.3;
     if (ok(ex, ez)) {
       out.push({ type: 'teaBench', x: ex, y: y(ex, ez), z: ez, yaw: qYaw + Math.PI / 2 });
-      out.push({ type: 'elder', x: ex, y: y(ex, ez), z: ez, yaw: qYaw + Math.PI });
+      const seatLift = SEAT_Y * (sizeOf('teaBench') - sizeOf('elder'));
+      out.push({ type: 'elder', x: ex, y: y(ex, ez) + seatLift, z: ez, yaw: qYaw + Math.PI });
       if (rnd() < 0.6) {
         const vx = qx + Math.sin(qYaw + 1.2) * 2.6, vz = qz + Math.cos(qYaw + 1.2) * 2.6;
         if (ok(vx, vz)) out.push({ type: 'cyclist', x: vx, y: y(vx, vz), z: vz, yaw: qYaw + Math.PI / 2 });

@@ -2,6 +2,7 @@
 // mái ngói chạy quanh mép thành, hai lầu góc yagura, cổng lầu phía trước có cầu gỗ và bậc đá qua hào, thiên thủ các
 // bốn tầng tường trắng chân ván đen, mái xanh xám có đầu hồi tam giác chidori, mái cong kara ở tầng hai, cá chép vàng
 // shachihoko trên nóc; võ sĩ giáp đỏ cầm giáo gác cổng, cờ nobori dọc hào, anh đào ở bốn góc, một ninja ngồi trên mái.
+import { sizeOf } from './worldScale.js';
 import * as THREE from 'three';
 import { hasRole, isVillage } from './plan.js';
 import { inField } from './settlements.js';
@@ -330,7 +331,8 @@ export function planCastleCell(cx, cz, ctx = {}, land = ctx.land ?? LAND) {
       const y = land.heightAt(x, z);
       out.push({ type: 'castleSakura', x, y, z, yaw: ry, s }, { type: 'castlePetals', x, y, z, yaw: ry, s });
     }
-    put('ninja', 0.2, -2.4, 0.5, { y: y0 + H + 0.1 + 12.2 + 2.9 + 2.0 + 0.25 });
+    const keepSize = sizeOf('tenshu');
+    put('ninja', -1.2 + 1.4 * keepSize, -2.4, 0.5, { y: y0 + H + 0.1 + (12.2 + 2.9 + 2.0 + 0.25) * keepSize });
   }
   return out;
 }

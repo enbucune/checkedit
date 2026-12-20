@@ -1,3 +1,4 @@
+import { sizeOf } from './worldScale.js';
 import * as THREE from 'three';
 import { merge, part } from './models.js';
 import { CellScatter, TAU } from './scatter.js';
@@ -239,7 +240,7 @@ export function planRuinCell(cx, cz, ctx = {}, land = ctx.land ?? LAND) {
   const seat = foundation(0, -3.45, 1.42, 0.97), approach = foundation(0, -1.76, 1.18, 0.78);
   seat.y = Math.max(seat.y, approach.y);
   items.push({ type: 'stairs', ...seat }, { type: 'altar', ...seat },
-    { type: 'crystal', ...seat, y: seat.y + ALTAR_TOP + 0.09 });
+    { type: 'crystal', ...seat, y: seat.y + (ALTAR_TOP + 0.09) * sizeOf('altar') });
   const phase = rnd() * TAU;
   for (let i = 0; i < 5; i++) {
     const a = phase + i * TAU / 5, r = 0.78 + 0.42 * rnd();

@@ -1,3 +1,4 @@
+import { sizeOf } from './worldScale.js';
 import * as THREE from 'three';
 import { merge, part } from './models.js';
 import { CellScatter, RING8, TAU } from './scatter.js';
@@ -371,7 +372,7 @@ function campItems(seats) {
   for (const { p, x, y, z, q } of seats) {
     e.setFromQuaternion(q);
     function put(type, local = [0, 0, 0], color) {
-      offset.fromArray(local).multiplyScalar(p.s).applyQuaternion(q);
+      offset.fromArray(local).multiplyScalar(p.s * sizeOf(p.type)).applyQuaternion(q);
       const it = { type, x: x + offset.x, y: y + offset.y, z: z + offset.z,
         rx: e.x, yaw: e.y, rz: e.z, s: p.s };
       if (color !== undefined) it.color = color;
@@ -428,7 +429,7 @@ const MOVING = ['sheepHead', 'horseTail', 'flag', 'smoke'];
 export class Steppe extends CellScatter {
   constructor(settlements = {}, blend = {}) {
     super({ name: 'Steppe', geos: steppeModels(), blend, swap: Object.fromEntries(Object.keys(CAPS).map(t => [t, t])),
-      cell: CELL, caps: CAPS, range: 76, fade: 55 });
+      cell: CELL, caps: CAPS, moving: MOVING, range: 76, fade: 55 });
     this.ctx = settlements;
     this.motion = new THREE.Matrix4();
   }

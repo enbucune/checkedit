@@ -1,3 +1,4 @@
+import { sizeOf } from '../src/worldScale.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as THREE from 'three';
@@ -323,7 +324,7 @@ test('một ô mẫu có đủ mọi loại chi tiết, người cấy và trâu
   // Tia nước nối đúng từ miệng ống tre bậc trên xuống mặt nước bậc dưới
   pipes.forEach((pipe, i) => {
     close(pipe.y, paddies[i].y);
-    const mouth = at(0, -0.10, 0.44, pose(pipe));
+    const mouth = at(0, -0.10 * sizeOf('bambooPipe'), 0.44 * sizeOf('bambooPipe'), pose(pipe));
     const jet = jets[i];
     close(jet.y, paddies[i + 1].y);
     close(jet.x, mouth.x);
@@ -362,7 +363,7 @@ test('một ô mẫu có đủ mọi loại chi tiết, người cấy và trâu
       for (let j = i + 1; j < props.length; j++) {
         const a = props[i], b = props[j];
         const d = Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
-        assert.ok(d >= a.r + b.r - 0.05, `seed=${s}: ${a.type} đè lên ${b.type} (d=${d})`);
+        assert.ok(d >= a.r * sizeOf(a.type) + b.r * sizeOf(b.type) - 0.05, `seed=${s}: ${a.type} đè lên ${b.type} (d=${d})`);
       }
     }
   }
@@ -465,7 +466,7 @@ test('Terraces.update anim theo time: lúa đung đưa, người cấy cúi lệ
     const harPos = at(0, 0, 0, harM);
     assert.ok(bufPos.y >= plowLevel - 1e-4 && bufPos.y <= plowLevel + 0.025);
     close(harPos.y, plowLevel, 1e-4);
-    close(Math.hypot(bufPos.x - harPos.x, bufPos.z - harPos.z), 0.92 * staticPad1.elements[5], 0.01);
+    close(Math.hypot(bufPos.x - harPos.x, bufPos.z - harPos.z), 0.92 * sizeOf('buffalo') * staticPad1.elements[5], 0.01);
     // Càng bừa luôn hướng thẳng về phía trâu phía trước
     const harNose = at(0, 0, 1, harM).sub(harPos).normalize();
     const toBuf = bufPos.clone().setY(harPos.y).sub(harPos).normalize();
@@ -487,7 +488,7 @@ test('Terraces.update anim theo time: lúa đung đưa, người cấy cúi lệ
     egretPositions.push(at(0, 0, 0, matAt('egretFlying', 0)));
   }
 
-  assert.ok(riceTips.some((p) => p.distanceTo(riceTips[0]) > 0.03), 'lúa phải đung đưa theo time');
+  assert.ok(riceTips.some((p) => p.distanceTo(riceTips[0]) > 0.03 * sizeOf('riceClump')), 'lúa phải đung đưa theo time');
   assert.ok(Math.max(...hat0Y) - Math.min(...hat0Y) > 0.14, 'người cấy phải cúi lên xuống rõ rệt');
   const minIdx = (arr) => arr.indexOf(Math.min(...arr));
   assert.notEqual(minIdx(hat0Y), minIdx(hat1Y), 'hai người cấy phải cúi lên xuống lệch pha');

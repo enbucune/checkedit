@@ -1,5 +1,6 @@
 // Ruộng bậc thang lúa trên sườn đồi thoải ấm áp quanh làng: bậc cong theo đường đồng mức,
 // ba mùa (nước đổ, lúa non, lúa chín), người cấy đội nón lá, trâu kéo bừa, ống tre dẫn nước, chòi canh, bù nhìn và cò trắng.
+import { sizeOf } from './worldScale.js';
 import * as THREE from 'three';
 import { merge, part } from './models.js';
 import { CellScatter, RING8, TAU } from './scatter.js';
@@ -414,19 +415,19 @@ const buffaloTrack = (theta) => {
   return [u, vMid(u) + 0.13 * Math.cos(theta)];
 };
 
-function trailAngle(theta) {
+function trailAngle(theta, gap) {
   const [ub, vb] = buffaloTrack(theta);
   let hi = theta, lo = theta - 0.08;
   while (lo > theta - Math.PI) {
     const [uh, vh] = buffaloTrack(lo);
-    if (Math.hypot(ub - uh, vb - vh) >= HARROW_GAP) break;
+    if (Math.hypot(ub - uh, vb - vh) >= gap) break;
     hi = lo;
     lo -= 0.08;
   }
   for (let i = 0; i < 10; i++) {
     const mid = (lo + hi) * 0.5;
     const [uh, vh] = buffaloTrack(mid);
-    if (Math.hypot(ub - uh, vb - vh) > HARROW_GAP) lo = mid;
+    if (Math.hypot(ub - uh, vb - vh) > gap) lo = mid;
     else hi = mid;
   }
   return (lo + hi) * 0.5;
@@ -574,9 +575,9 @@ export function planTerraceCell(cx, cz, ctx = {}, land = ctx.land ?? LAND) {
     {
       const plowStep = steps[1];
       const uB = BUFFALO_U0 * plowStep.s, vB = vMid(BUFFALO_U0) * plowStep.s;
-      const uH = -BUFFALO_U0 * plowStep.s, vH = vMid(-BUFFALO_U0) * plowStep.s;
+      const uH = uB - HARROW_GAP * plowStep.s * sizeOf('buffalo');
       const pB = plowStep.toWorld(uB, vB);
-      const pH = plowStep.toWorld(uH, vH);
+      const pH = plowStep.toWorld(uH, vB);
       const plowYaw = plowStep.yaw + Math.PI / 2;
       items.push(
         { type: 'buffalo', x: pB.x, y: plowStep.y, z: pB.z, yaw: plowYaw, s: plowStep.s, step: 1 },
@@ -617,8 +618,9 @@ export function planTerraceCell(cx, cz, ctx = {}, land = ctx.land ?? LAND) {
       const pipeScale = 0.95;
       items.push({ type: 'bambooPipe', x: pPipe.x, y: upper.y, z: pPipe.z, yaw: upper.yaw, s: pipeScale });
 
-      const mouth = upper.toWorld(uRaw * upper.s, vFront(uRaw) * upper.s + 0.44 * pipeScale);
-      const mouthY = upper.y - 0.10 * pipeScale;
+      const pipeSize = pipeScale * sizeOf('bambooPipe');
+      const mouth = upper.toWorld(uRaw * upper.s, vFront(uRaw) * upper.s + 0.44 * pipeSize);
+      const mouthY = upper.y - 0.10 * pipeSize;
       const drop = Math.max(0.08, mouthY - lower.y);
       items.push({
         type: 'waterJet',
@@ -748,7 +750,7 @@ export class Terraces extends CellScatter {
       blend,
       swap: Object.fromEntries(Object.keys(CAPS).map((t) => [t, t])),
       cell: CELL,
-      caps: CAPS,
+      caps: CAPS, moving: ANIMATED,
       range: 84,
       fade: 60,
       sway: 0.65,
@@ -771,7 +773,8 @@ export class Terraces extends CellScatter {
       if (!mesh?.count) continue;
       let index = 0;
       for (const key of this.wanted) {
-        const batch = this.cache.get(key)?.[type];
+        const cell = this.cache.get(key);
+        const batch = cell?.[type];
         if (!batch) continue;
         for (let j = 0; j < batch.n && index < mesh.count; j++, index++) {
           const m = this._m.fromArray(batch.mats, j * 16);
@@ -799,34 +802,38 @@ export class Terraces extends CellScatter {
             const ly = 0.22 * Math.sin(1.85 * time + phase);
             const lz = EGRET_ORBIT * Math.sin(theta);
             this._e.set(0.05 * Math.cos(1.85 * time + phase), -theta, 0.16);
-            motion.compose(this._v.set(lx, ly, lz), this._q.setFromEuler(this._e), this._s.set(1, 1, 1));
+            motion.compose(this._v.set(lx, ly, lz).divideScalar(this.sizes[type]), this._q.setFromEuler(this._e), this._s.set(1, 1, 1));
             mesh.setMatrixAt(index, m.multiply(motion));
           } else {
             // Trâu và bừa đi chậm qua lại dọc đường cong bậc ruộng thứ hai ở đúng độ cao mặt ruộng py
-            const restYaw = Math.atan2(m.elements[8], m.elements[10]);
+            const root = cell.buffalo.mats;
+            const restYaw = Math.atan2(root[8], root[10]);
             const stepYaw = restYaw - Math.PI / 2;
             const cs = Math.cos(stepYaw), sn = Math.sin(stepYaw);
             const s = m.elements[5];
-            const u0 = (type === 'buffalo' ? BUFFALO_U0 : -BUFFALO_U0) * s;
-            const v0 = vMid(BUFFALO_U0) * s;
-            const tx = px - (cs * u0 + sn * v0);
-            const tz = pz - (-sn * u0 + cs * v0);
+            // Quỹ đạo nằm trên mặt ruộng; chỉ khoảng cách từ bừa đến trâu co theo ách.
+            const fieldScale = root[5] / this.sizes.buffalo;
+            const gap = HARROW_GAP * this.sizes.buffalo;
+            const u0 = BUFFALO_U0 * fieldScale;
+            const v0 = vMid(BUFFALO_U0) * fieldScale;
+            const tx = root[12] - (cs * u0 + sn * v0);
+            const tz = root[14] - (-sn * u0 + cs * v0);
             const stepPhase = tx * 0.41 + tz * 0.67;
             const theta = THETA0 + stepPhase + 0.34 * time;
             const [ub, vb] = buffaloTrack(theta);
             let u, v, heading, bob = 0;
             if (type === 'buffalo') {
-              u = ub * s;
-              v = vb * s;
+              u = ub * fieldScale;
+              v = vb * fieldScale;
               const [ub2, vb2] = buffaloTrack(theta + 0.02);
               const du = ub2 - ub, dv = vb2 - vb;
               heading = Math.atan2(cs * du + sn * dv, -sn * du + cs * dv);
               bob = 0.018 * Math.abs(Math.sin(4.2 * time + stepPhase));
             } else {
-              const thetaH = trailAngle(theta);
+              const thetaH = trailAngle(theta, gap);
               const [uh, vh] = buffaloTrack(thetaH);
-              u = uh * s;
-              v = vh * s;
+              u = uh * fieldScale;
+              v = vh * fieldScale;
               const du = ub - uh, dv = vb - vh;
               heading = Math.atan2(cs * du + sn * dv, -sn * du + cs * dv);
             }

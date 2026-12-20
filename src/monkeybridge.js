@@ -201,7 +201,7 @@ export class MonkeyBridge extends CellScatter {
         const [x, y, z] = along(span, u);
         const back = Math.cos(time * 0.12 + phase) < 0;
         m.compose(v.set(x, y + 0.06 + Math.abs(Math.sin(time * 5 + phase)) * 0.03, z),
-          q.setFromEuler(e.set(0, p[k + 3] + (back ? Math.PI : 0) + Math.PI / 2, Math.sin(time * 2.3 + phase) * 0.08)), sc.set(1, 1, 1));
+          q.setFromEuler(e.set(0, p[k + 3] + (back ? Math.PI : 0) + Math.PI / 2, Math.sin(time * 2.3 + phase) * 0.08)), sc.setScalar(p[k + 4]));
         m.toArray(mesh.instanceMatrix.array, i * 16);
       }
     }

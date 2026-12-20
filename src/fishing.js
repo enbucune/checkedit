@@ -1,3 +1,4 @@
+import { sizeOf } from './worldScale.js';
 import * as THREE from 'three';
 import { merge, part } from './models.js';
 import { WET } from './riverside.js';
@@ -256,7 +257,9 @@ function planAtBank(ox, oz, yaw, ctx, land, rnd) {
   if (facesOpenSea(point, land)) return [];
 
   const boatY = patch(-2.72, 2.72, 1.37, 1.10, true, 0.064);
-  const floatU = GRIP[0] + TIP[0], floatV = ANGLER_Z + GRIP[2] + TIP[2];
+  const rodSize = sizeOf('rod'), anglerSize = sizeOf('angler');
+  const gripU = GRIP[0] * anglerSize, gripV = ANGLER_Z + GRIP[2] * anglerSize;
+  const floatU = gripU + TIP[0] * rodSize, floatV = gripV + TIP[2] * rodSize;
   const floatY = patch(floatU, floatV, 0.08, 0.08, true, 0.022);
   const impactU = 2.10, impactV = 3.95;
   const impactY = patch(impactU, impactV, 0.79, 0.79, true, 0.022);
@@ -277,12 +280,13 @@ function planAtBank(ox, oz, yaw, ctx, land, rnd) {
   }
   put('dock', 0, 1, deckY);
   put('stool', 0, ANGLER_Z, deckY);
-  put('angler', 0, ANGLER_Z, deckY + SEAT);
+  const seatY = deckY + SEAT * sizeOf('stool');
+  put('angler', 0, ANGLER_Z, seatY);
   put('bucket', -0.43, ANGLER_Z - 0.12, deckY);
-  const gripY = deckY + SEAT + GRIP[1], gripV = ANGLER_Z + GRIP[2];
-  put('rod', GRIP[0], gripV, gripY);
-  put('dragonfly', GRIP[0] + PERCH[0], gripV + PERCH[2], gripY + PERCH[1] + 0.015);
-  put('line', floatU, floatV, floatY - 0.055, { sy: gripY + TIP[1] - floatY + 0.055 });
+  const gripY = seatY + GRIP[1] * anglerSize;
+  put('rod', gripU, gripV, gripY);
+  put('dragonfly', gripU + PERCH[0] * rodSize, gripV + PERCH[2] * rodSize, gripY + PERCH[1] * rodSize + 0.015);
+  put('line', floatU, floatV, floatY - 0.055, { sy: gripY + TIP[1] * rodSize - floatY + 0.055 });
   put('float', floatU, floatV, floatY);
   put('boat', -2.72, 2.72, boatY, { yaw: yaw + (rnd() < 0.5 ? 1 : -1) * Math.PI / 2 });
   put('fishingHut', 3.25, -1.36, hutY);
@@ -417,7 +421,7 @@ export class Fishing extends CellScatter {
             } else {
               const u = THREE.MathUtils.clamp((age - AIR_TIME) / RIPPLE_TIME, 0, 1);
               const visible = age >= AIR_TIME && u < 1;
-              s = visible ? 0.105 + 0.67 * u : 0;
+              s *= visible ? 0.105 + 0.67 * u : 0;
               y += 0.027;
               mesh.instanceColor.setX(index, visible ? 0.83 * (1 - u) ** 2 : 0);
             }

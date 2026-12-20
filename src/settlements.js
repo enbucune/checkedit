@@ -179,6 +179,7 @@ export function createSettlements() {
     if (!items.length) continue;
     const build = (list, material) => {
       const mesh = new THREE.InstancedMesh(geo, material, list.length);
+      mesh.name = type; // tên loại → hệ số cỡ chung (worldScale.applyWorldSize)
       list.forEach((it, i) => {
         mesh.setMatrixAt(i, it.m);
         mesh.setColorAt(i, it.c);
@@ -264,6 +265,7 @@ export function createSettlements() {
       const geo = blend[MOVING_DETAIL[type]];
       if (!far || !geo) continue;
       const near = new THREE.InstancedMesh(geo, plain, far.count);
+      near.name = type;
       near.setColorAt(0, new THREE.Color());
       near.frustumCulled = false;
       near.count = 0;
@@ -283,6 +285,7 @@ export function createSettlements() {
       }
       for (const list of chunks.values()) {
         const mesh = new THREE.InstancedMesh(geo, type === 'crop' || type === 'tent' ? plain : dmat, list.length);
+        mesh.name = type;
         list.forEach((it, i) => {
           mesh.setMatrixAt(i, it.m);
           mesh.setColorAt(i, it.c);

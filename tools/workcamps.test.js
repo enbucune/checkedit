@@ -1,3 +1,4 @@
+import { sizeOf } from '../src/worldScale.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as THREE from 'three';
@@ -209,7 +210,7 @@ test('update bằng dữ liệu world thực thi CellScatter, lắc tải quanh 
       const tip = matrix => new THREE.Vector3(0, -1.43, 0).applyMatrix4(matrix);
       const swing = tip(m).distanceTo(tip(load[i]));
       assert.ok(swing > 0.00001 && swing < 0.19);
-      close(tip(m).distanceTo(origin(m)), 1.43);
+      close(tip(m).distanceTo(origin(m)), 1.43 * sizeOf('hangingStone'));
     });
     const risen = matrices('smoke').filter((m, i) => origin(m).y - origin(smoke[i]).y > 0.15);
     assert.ok(risen.length >= smoke.length * 2 / 3);

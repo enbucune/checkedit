@@ -1,3 +1,4 @@
+import { sizeOf } from '../src/worldScale.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as THREE from 'three';
@@ -120,15 +121,15 @@ test('ô mẫu đủ chi tiết, người ngồi trên ghế ở đầu cầu, d
   }
   close(angler.x, stool.x);
   close(angler.z, stool.z);
-  close(angler.y, stool.y + geos.stool.boundingBox.max.y);
+  close(angler.y, stool.y + geos.stool.boundingBox.max.y * sizeOf('stool'));
   const rod = of(items, 'rod'), line = of(items, 'line'), float = of(items, 'float');
   const fly = of(items, 'dragonfly');
   function distanceToRod(p) {
     const pos = geos.rod.attributes.position;
     let nearest = Infinity;
     for (let i = 0; i < pos.count; i++) {
-      const vertex = offset(rod, pos.getX(i), pos.getZ(i));
-      nearest = Math.min(nearest, Math.hypot(vertex.x - p.x, vertex.z - p.z, rod.y + pos.getY(i) - p.y));
+      const vertex = offset(rod, pos.getX(i) * sizeOf('rod'), pos.getZ(i) * sizeOf('rod'));
+      nearest = Math.min(nearest, Math.hypot(vertex.x - p.x, vertex.z - p.z, rod.y + pos.getY(i) * sizeOf('rod') - p.y));
     }
     return nearest;
   }

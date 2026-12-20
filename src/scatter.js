@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { heightAt } from './world.js';
 import { instancedMaterial, swapBlend } from './models.js';
+import { sizeOf } from './worldScale.js';
 
 export const TAU = Math.PI * 2;
 export const RING8 = Array.from({ length: 8 }, (_, i) => [Math.sin((i * TAU) / 8), Math.cos((i * TAU) / 8)]);
@@ -25,6 +26,8 @@ export class CellScatter {
     this.live = {};
     this.group = new THREE.Group();
     this.group.name = name;
+    this.group.userData.sized = true; // cỡ chung áp theo từng loại trong buildCell (worldScale.SIZE)
+    this.sizes = {};
     this.cell = cell;
     this.range = range;
     this.caps = caps;
@@ -104,14 +107,14 @@ export class CellScatter {
     for (const [type, list] of Object.entries(out)) {
       const mats = new Float32Array(list.length * 16), cols = new Float32Array(list.length * 3);
       list.forEach((it, i) => {
-        const s = it.s ?? 1;
+        const s = (it.s ?? 1) * (this.sizes[type] ??= sizeOf(type));
         this._e.set(it.rx || 0, it.yaw || 0, it.rz || 0);
         this._m.compose(this._v.set(it.x, it.y, it.z), this._q.setFromEuler(this._e), this._s.set(s, s * (it.sy ?? 1), s));
         this._m.toArray(mats, i * 16);
         this._c.set(it.color ?? 0xffffff).multiplyScalar(it.tint ?? 1).toArray(cols, i * 3);
       });
       // vật chuyển động: giữ vị trí, hướng, cỡ để dựng lại ma trận mỗi khung hình
-      const params = this.anim[type] ? new Float32Array(list.flatMap((it) => [it.x, it.y, it.z, it.yaw || 0, it.s ?? 1])) : null;
+      const params = this.anim[type] ? new Float32Array(list.flatMap((it) => [it.x, it.y, it.z, it.yaw || 0, (it.s ?? 1) * this.sizes[type]])) : null;
       batches[type] = { mats, cols, n: list.length, params };
     }
     return batches;

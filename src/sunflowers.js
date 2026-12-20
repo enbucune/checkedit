@@ -806,7 +806,7 @@ export class Sunflowers extends CellScatter {
       blend,
       swap: Object.fromEntries(Object.keys(CAPS).map((t) => [t, t])),
       cell: CELL,
-      caps: CAPS,
+      caps: CAPS, moving: ANIMATED,
       range: 86,
       fade: 62,
     });

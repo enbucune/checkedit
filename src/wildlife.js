@@ -222,6 +222,7 @@ export class Wildlife {
       m.count = 0;
       m.frustumCulled = false;
       m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      m.name = name; // tên loại → hệ số cỡ chung (worldScale.applyWorldSize)
       this.meshes[name] = m;
       this.group.add(m);
     }

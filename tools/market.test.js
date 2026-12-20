@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Matrix4 } from 'three';
+import { sizeOf } from '../src/worldScale.js';
 import { CAPS, CELL, LAND, Market, marketModels, planMarketCell } from '../src/market.js';
 import { farmAt, heightAt, masksAt, world } from '../src/world.js';
 
@@ -190,7 +191,7 @@ test('update déplace les instances au sol et les retourne en bout d’allée sa
   function pose(type, index = 0) {
     market.meshes[type].getMatrixAt(index, matrix);
     const e = matrix.elements;
-    return { x: e[12], y: e[13], z: e[14], dx: e[8], dz: e[10] };
+    return { x: e[12], y: e[13], z: e[14], dx: e[8] / sizeOf(type), dz: e[10] / sizeOf(type) };
   }
   for (const [type, mesh] of Object.entries(market.meshes)) {
     assert.ok(mesh.isInstancedMesh);

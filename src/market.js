@@ -1,4 +1,5 @@
 // Chợ quê. Trong hệ trục của chợ, +Z đi từ cổng vào cuối chợ, X đi ngang hai dãy.
+import { sizeOf } from './worldScale.js';
 import * as THREE from 'three';
 import { hasRole, isVillage } from './plan.js';
 import { inField } from './settlements.js';
@@ -287,7 +288,7 @@ function cage() {
 }
 
 function awning() {
-  const span = ROW - FRONT, sag = 0.26;
+  const span = ROW / sizeOf('aisleAwning') - FRONT, sag = 0.26;
   const parts = [];
   // Hai nửa võng xuống giữa lối đi, bốn góc buộc vào đầu cột của cặp sạp.
   for (const s of [-1, 1]) {
@@ -450,19 +451,20 @@ function populate(plot, types, rnd, land) {
     const stall = put(type, u, v, heading);
     if (type === 'fishStall' || type === 'phoStall') {
       // Cánh tay xoay quanh khuỷu, cùng hệ toạ độ với chõng và người bán.
-      const pho = type === 'phoStall';
-      const arm = put(pho ? 'ladlingArm' : 'choppingArm', u - side * (SELLER_Z + 0.11), v + side * 0.18, heading);
-      arm.y = stall.y + (pho ? 0.695 : 0.53);
+      const pho = type === 'phoStall', s = sizeOf(type);
+      const arm = put(pho ? 'ladlingArm' : 'choppingArm', u - side * (SELLER_Z + 0.11) * s, v + side * 0.18 * s, heading);
+      arm.y = stall.y + (pho ? 0.695 : 0.53) * s;
       if (pho) {
-        const steam = put('stoveSteam', u - side * 0.10, v + side * 0.20, heading);
-        steam.y = stall.y + 1.0;
+        const steam = put('stoveSteam', u - side * 0.10 * s, v + side * 0.20 * s, heading);
+        steam.y = stall.y + s;
       }
     }
   }
   const cross = put('aisleAwning', 0, -lastBay);
   const left = items.find(it => it.type === types[0]), right = items.find(it => it.type === types[1]);
-  cross.y = EAVE + (left.y + right.y) / 2;
-  cross.rz = Math.atan2(right.y - left.y, 2 * (ROW - FRONT));
+  const stallSize = sizeOf(left.type);
+  cross.y = EAVE * stallSize + (left.y + right.y) / 2;
+  cross.rz = Math.atan2(right.y - left.y, 2 * (ROW - FRONT * stallSize));
 
   const crowd = ['mother', 'bikePusher', 'shoulderCarrier', 'basketShopper'];
   const extra = Math.floor(rnd() * 5);
@@ -558,13 +560,13 @@ export class Market extends CellScatter {
       let index = 0;
       for (const data of batches) {
         for (let k = 0; k < data.length; k += 5) {
-          let x = data[k], y = data[k + 1], z = data[k + 2], yaw = data[k + 3], pitch = 0, scale = 1;
+          let x = data[k], y = data[k + 1], z = data[k + 2], yaw = data[k + 3], pitch = 0, scale = data[k + 4];
           if (type === 'choppingArm' || type === 'ladlingArm') {
             pitch = type === 'choppingArm' ? -0.22 + 0.36 * Math.sin(time * 4.8 + x) : -0.15 + 0.30 * Math.sin(time * 2.4 + x);
           } else if (type === 'stoveSteam') {
             const age = THREE.MathUtils.euclideanModulo(time * 0.65 + x * 0.37 + z * 0.19, 1);
             y += age * 0.51;
-            scale = Math.sin(Math.PI * age);
+            scale *= Math.sin(Math.PI * age);
           } else {
             const child = type === 'runningChild';
             const p = walkPose(data[k], data[k + 1], data[k + 2], data[k + 3], time, child);

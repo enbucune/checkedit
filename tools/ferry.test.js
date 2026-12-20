@@ -1,3 +1,4 @@
+import { sizeOf } from '../src/worldScale.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as THREE from 'three';
@@ -133,7 +134,7 @@ test('hai bến đủ đồ, không chồng lấn trên bờ, dây võng nối �
   }
   const cable = of(items, 'cable'), posts = of(items, 'bollard'), floats = of(items, 'buoy');
   const tip = p => new THREE.Vector3(0, 1, 0).applyMatrix4(matrix(p));
-  const tie = p => vector(p).add(new THREE.Vector3(0, 0.58, 0));
+  const tie = p => vector(p).add(new THREE.Vector3(0, 0.58 * sizeOf('bollard'), 0));
   close(vector(cable[0]).distanceTo(tie(posts[0])), 0);
   close(tip(cable.at(-1)).distanceTo(tie(posts[1])), 0);
   for (let i = 1; i < cable.length; i++) close(tip(cable[i - 1]).distanceTo(vector(cable[i])), 0);
@@ -183,12 +184,13 @@ for (const level of [0, 5.5]) {
       assert.equal(mesh.instanceMatrix.count, CAPS[type]);
     }
     const aboard = ['ferryman', 'basketCarrier', 'passenger', 'goat'];
-    const home = matrix(of(planned, 'ferryBoat')[0]).invert();
-    const locals = aboard.map(type => home.clone().multiply(matrix(of(planned, type)[0])));
+    const sized = type => matrix(of(planned, type)[0]).scale(new THREE.Vector3().setScalar(sizeOf(type)));
+    const home = sized('ferryBoat').invert();
+    const locals = aboard.map(type => home.clone().multiply(sized(type)));
     const fixed = read('ferryDock'), direction = new THREE.Vector3(Math.sin(dock.yaw), 0, Math.cos(dock.yaw));
     const origin = vector(dock), positions = [], pauses = [0, 0], motion = new Set(), angles = new Set();
     const tips = of(planned, 'gangplank').map(p => new THREE.Vector3(0, 1, 0).applyMatrix4(matrix(p)));
-    const ends = tips.map((p, i) => p.sub(origin).dot(direction) + (i ? -1 : 1) * 1.40);
+    const ends = tips.map((p, i) => p.sub(origin).dot(direction) + (i ? -1 : 1) * 1.40 * sizeOf('ferryBoat'));
     let held = 0, bobLo = Infinity, bobHi = -Infinity, poleLo = Infinity, poleHi = -Infinity;
     for (let tick = 0; tick <= 480; tick++) {
       layer.update(camera, tick / 8);
@@ -232,7 +234,7 @@ for (const level of [0, 5.5]) {
         if (spread > 0.1) {
           const dir = Math.sign(delta);
           motion.add(dir);
-          assert.ok(foam.clone().sub(boat).dot(direction) * dir < -1.3);
+          assert.ok(foam.clone().sub(boat).dot(direction) * dir < -1.3 * sizeOf('ferryBoat'));
           const tail = new THREE.Vector3(0, 0, -0.6).applyMatrix4(wake);
           assert.ok(tail.sub(foam).dot(direction) * dir < 0);
           close(foam.y, Math.max(0, land.heightAt(foam.x, foam.z)) + 0.035);

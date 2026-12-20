@@ -1,3 +1,4 @@
+import { sizeOf } from '../src/worldScale.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as THREE from 'three';
@@ -104,7 +105,7 @@ test('sân mẫu có nền nứt, hàng cột, vòm hoa, đầu tượng nửa c
   const [altar] = ofType(items, 'altar'), [stairs] = ofType(items, 'stairs'), [crystal] = ofType(items, 'crystal');
   assert.ok(atSamePose(altar, stairs));
   assert.equal(distance(altar, crystal), 0);
-  assert.ok(crystal.y > altar.y + models.altar.boundingBox.max.y);
+  assert.ok(crystal.y > altar.y + models.altar.boundingBox.max.y * sizeOf('altar'));
   const steps = new THREE.Mesh(models.stairs);
   const treads = [2.25, 1.75, 1.15].map(z => {
     const ray = new THREE.Raycaster(new THREE.Vector3(0, 3, z), new THREE.Vector3(0, -1, 0));

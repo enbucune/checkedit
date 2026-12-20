@@ -1,4 +1,5 @@
 // Bến đò dây kéo. Trục +Z của đò hướng từ bến thứ nhất sang bến thứ hai.
+import { sizeOf } from './worldScale.js';
 import * as THREE from 'three';
 import { hasRole, isVillage } from './plan.js';
 import { inField } from './settlements.js';
@@ -11,7 +12,8 @@ export const CELL = 64;
 export const LAND = { heightAt, masksAt, farmAt };
 const WET = 0.45, MIN_WIDTH = 8, MAX_WIDTH = 40;
 const DOCK_BACK = 0.85, RAMP_TIP = 1.05, HULL_HALF = 1.40;
-const STOP = RAMP_TIP + HULL_HALF + 0.06, DECK = 0.29;
+const DECK = 0.29;
+const stopDistance = hullSize => RAMP_TIP + HULL_HALF * hullSize + 0.06;
 const ROPE_SIDE = 1.32, TIE_HEIGHT = 0.58, LINKS = 12;
 const onboard = ['ferryBoat', 'ferryman', 'puntingPole', 'basketCarrier', 'passenger', 'goat'];
 
@@ -278,6 +280,8 @@ function landingPlan(cross, land, village, nearby, home) {
       if (!usable(p) || !wet(land, p.x, p.z)) return null;
     }
   }
+  const hullSize = sizeOf('ferryBoat'), stop = stopDistance(hullSize);
+  const deck = DECK * hullSize;
   const items = [], ties = [];
   for (const end of [0, 1]) {
     const sign = end ? -1 : 1, heading = end ? yaw + Math.PI : yaw;
@@ -319,10 +323,10 @@ function landingPlan(cross, land, village, nearby, home) {
         if (!usable(atBank(inland, side))) return null;
       }
     }
-    items.push(span('gangplank', { ...lip, y: dock.y + 0.27 }, { ...tip, y: waterY(land, tip.x, tip.z) + DECK + 0.05 }, heading));
+    items.push(span('gangplank', { ...lip, y: dock.y + 0.27 }, { ...tip, y: waterY(land, tip.x, tip.z) + deck + 0.05 }, heading));
     const piles = atBank(-RAMP_TIP + 0.15, 0);
     items.push({ type: 'pierPiles', ...piles, y: waterY(land, piles.x, piles.z), yaw: heading });
-    ties.push({ x: post.x, y: post.y + TIE_HEIGHT, z: post.z });
+    ties.push({ x: post.x, y: post.y + TIE_HEIGHT * sizeOf('bollard'), z: post.z });
   }
   // Dây chùng dần từ cọc đến phao, ba phao tựa sát mặt nước.
   let prev = ties[0];
@@ -337,15 +341,15 @@ function landingPlan(cross, land, village, nearby, home) {
     if (i % 3 === 0 && i < LINKS) items.push({ type: 'buoy', ...p });
     prev = next;
   }
-  const start = point(STOP, 0), y = waterY(land, start.x, start.z) + 0.04;
+  const start = point(stop, 0), y = waterY(land, start.x, start.z) + 0.04;
   items.push({ type: 'ferryBoat', ...start, y, yaw });
-  const helm = point(STOP - 0.78, -0.43);
-  items.push({ type: 'ferryman', ...helm, y: y + DECK, yaw },
-    { type: 'puntingPole', ...helm, y: y + DECK + 0.60, yaw });
+  const helm = point(stop - 0.78 * hullSize, -0.43 * hullSize);
+  items.push({ type: 'ferryman', ...helm, y: y + deck, yaw },
+    { type: 'puntingPole', ...helm, y: y + deck + 0.60 * sizeOf('ferryman'), yaw });
   for (const [type, across, side, turn] of [
     ['basketCarrier', 0.26, -0.27, 0], ['passenger', -0.57, 0.30, Math.PI], ['goat', 0.75, 0.32, Math.PI],
-  ]) items.push({ type, ...point(STOP + across, side), y: y + DECK, yaw: yaw + turn });
-  const stern = point(STOP - HULL_HALF, 0);
+  ]) items.push({ type, ...point(stop + across * hullSize, side * hullSize), y: y + deck, yaw: yaw + turn });
+  const stern = point(stop - HULL_HALF * hullSize, 0);
   items.push({ type: 'wake', ...stern, y: waterY(land, stern.x, stern.z) + 0.038, yaw });
   return { cx, cz, items };
 }
@@ -393,7 +397,7 @@ export function planFerryCell(cx, cz, ctx = {}, land = ctx.land ?? LAND) {
 
 export class Ferry extends CellScatter {
   constructor(settlements = {}, blend = {}) {
-    super({ name: 'Ferry', geos: ferryModels(), blend, caps: CAPS, cell: CELL, range: 104, fade: 76,
+    super({ name: 'Ferry', geos: ferryModels(), blend, caps: CAPS, moving: [...onboard, 'wake'], cell: CELL, range: 104, fade: 76,
       swap: Object.fromEntries(Object.keys(CAPS).map(type => [type, type])) });
     this.ctx = settlements;
     this.layouts = new WeakMap();
@@ -414,7 +418,7 @@ export class Ferry extends CellScatter {
     const docks = batches.ferryDock.mats;
     const vx = docks[28] - docks[12], vz = docks[30] - docks[14], span = Math.hypot(vx, vz);
     boat.route = { x: boat.mats[12], z: boat.mats[14], dx: vx / span, dz: vz / span,
-      length: span - 2 * (DOCK_BACK + STOP), yaw: Math.atan2(vx, vz) };
+      length: span - 2 * (DOCK_BACK + stopDistance(this.sizes.ferryBoat)), yaw: Math.atan2(vx, vz) };
     const inverse = new THREE.Matrix4().fromArray(boat.mats).invert();
     for (const type of onboard) {
       batches[type].onDeck = new THREE.Matrix4().fromArray(batches[type].mats).premultiply(inverse);
@@ -444,7 +448,7 @@ export class Ferry extends CellScatter {
       const crossSlope = Math.atan(waterY(land, x + dz * 0.5, z - dx * 0.5) - waterY(land, x - dz * 0.5, z + dx * 0.5));
       this.heel.set(pitch + 0.009 * swell, yaw, crossSlope + 0.023 * Math.sin(time * 1.6 + phase));
       this.boatMatrix.compose(this._v.set(x, waterY(land, x, z) + 0.04 + 0.016 * swell, z),
-        this._q.setFromEuler(this.heel), this._s.setScalar(1));
+        this._q.setFromEuler(this.heel), this._s.setScalar(this.sizes.ferryBoat));
       const speed = 4 * t * (1 - t);
       this.stroke.makeRotationX(dir * speed * 0.52 * Math.sin(time * 2.7 + phase));
       for (const type of onboard) {
@@ -453,11 +457,11 @@ export class Ferry extends CellScatter {
         this.meshes[type].setMatrixAt(index, this._m);
       }
       // Vệt chữ V đổi đầu theo chiều chạy; nhỏ dần khi đò áp bến.
-      const wx = x - dir * dx * HULL_HALF, wz = z - dir * dz * HULL_HALF;
+      const wx = x - dir * dx * HULL_HALF * this.sizes.ferryBoat, wz = z - dir * dz * HULL_HALF * this.sizes.ferryBoat;
       const spread = speed * (0.88 + 0.12 * swell);
       this.heel.set(dir * pitch, yaw + (dir < 0 ? Math.PI : 0), dir * crossSlope);
       this._m.compose(this._v.set(wx, waterY(land, wx, wz) + 0.035, wz),
-        this._q.setFromEuler(this.heel), this._s.setScalar(spread));
+        this._q.setFromEuler(this.heel), this._s.setScalar(spread * this.sizes.wake));
       this.meshes.wake.setMatrixAt(index, this._m);
       if (++index === this.meshes.ferryBoat.count) break;
     }

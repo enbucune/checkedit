@@ -1,4 +1,5 @@
 // Trại thợ ở vòng ngoài làng. Các mẫu ghép cùng một điểm tựa dùng chung vị trí và hướng.
+import { sizeOf } from './worldScale.js';
 import * as THREE from 'three';
 import { merge, part } from './models.js';
 import { CellScatter, RING8, TAU } from './scatter.js';
@@ -294,14 +295,14 @@ export function planWorkcampCell(cx, cz, ctx = {}, land = ctx.land ?? LAND) {
       }
       const base = { x, y: ground, z, yaw, color };
       if (type === 'stoneCart' || type === 'buffaloCart') alignCart(base, lx, lz);
-      if (type === 'crane') base.y += PULLEY_Y;
+      if (type === 'crane') base.y += PULLEY_Y * sizeOf(type);
       if (type === 'stoneDust') base.y += 0.34;
       items.push({ type, ...base });
       if (type === 'crane') items.push({ type: 'hangingStone', ...base });
       if (type === 'stoneStack') items.push({ type: 'stoneTools', ...base });
       if (type === 'ringedStump' && v < 0) items.push({ type: 'axe', ...base });
       if (type === 'campfire') {
-        for (let i = 0; i < 3; i++) items.push({ type: 'smoke', ...base, y: ground + 0.69, yaw: yaw + i * TAU / 3 });
+        for (let i = 0; i < 3; i++) items.push({ type: 'smoke', ...base, y: ground + 0.69 * sizeOf(type), yaw: yaw + i * TAU / 3 });
       }
     }
     return items;

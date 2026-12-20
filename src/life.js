@@ -116,6 +116,7 @@ export class Life {
     this.meshes = {};
     for (const [name, geo] of Object.entries(models())) {
       const m = new THREE.InstancedMesh(geo, mat, CAPS[name]);
+      m.name = `life_${name}`; // tên loại → hệ số cỡ chung (worldScale.applyWorldSize)
       m.setColorAt(0, new THREE.Color(1, 1, 1));
       m.count = 0;
       m.frustumCulled = false;

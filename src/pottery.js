@@ -1,6 +1,7 @@
 // Xưởng gốm làng nghề ven sông: lò rồng bậc thang 4-6 khoang vòm gạch đỏ leo sườn dốc nhẹ,
 // cửa lò rực cam, ống khói cuối lò bốc khói xám, sân đất nện phơi hàng chục chum vại bình chậu,
 // lán tre mái rạ có thợ ngồi bàn xoay quay bình, kệ phơi, đống củi, đất sét, xe cút kít và người gánh gốm.
+import { sizeOf } from './worldScale.js';
 import * as THREE from 'three';
 import { merge, part } from './models.js';
 import { CellScatter, RING8, TAU } from './scatter.js';
@@ -577,22 +578,23 @@ export function planPotteryCell(cx, cz, ctx = {}, land = ctx.land ?? LAND) {
     }
 
     // 1. Lò gốm bậc thang (lò rồng) leo dốc dọc u = -3.1: cửa lò -> 4..6 khoang vòm -> ống khói + khói
-    const halfKiln = ((nChambers - 1) * CHAMBER_STEP) / 2;
-    const mouthPlaced = place('kilnMouth', -3.1, -halfKiln - 0.82, 0.42, 0, 1);
+    const kilnSize = sizeOf('kilnChamber');
+    const halfKiln = ((nChambers - 1) * CHAMBER_STEP * kilnSize) / 2;
+    const mouthPlaced = place('kilnMouth', -3.1, -halfKiln - 0.82 * kilnSize, 0.42, 0, 1);
     if (!mouthPlaced) return null;
 
     let prevH = mouthPlaced.it.y;
     for (let i = 0; i < nChambers; i++) {
-      const v = -halfKiln + i * CHAMBER_STEP;
+      const v = -halfKiln + i * CHAMBER_STEP * kilnSize;
       const ch = place('kilnChamber', -3.1, v, 0.47, 0, 1);
       if (!ch || !(ch.it.y > prevH + 0.025)) return null;
       prevH = ch.it.y;
     }
 
-    const chimneyPlaced = place('kilnChimney', -3.1, halfKiln + 0.84, 0.42, 0, 1);
+    const chimneyPlaced = place('kilnChimney', -3.1, halfKiln + 0.84 * kilnSize, 0.42, 0, 1);
     if (!chimneyPlaced || !(chimneyPlaced.it.y > prevH + 0.025)) return null;
 
-    offsetVec.set(0, CHIMNEY_TOP, 0).applyQuaternion(chimneyPlaced.frame.q);
+    offsetVec.set(0, CHIMNEY_TOP * kilnSize, 0).applyQuaternion(chimneyPlaced.frame.q);
     for (let k = 0; k < 4; k++) {
       items.push({
         type: 'kilnSmoke',
@@ -625,11 +627,12 @@ export function planPotteryCell(cx, cz, ctx = {}, land = ctx.land ?? LAND) {
 
     // 3. Lán tre mái rạ, thợ gốm ngồi bên bàn xoay có bình quay, kệ gỗ bày bình phơi
     if (!place('bambooShed', 1.85, 2.45, 1.15, 0, 1)) return null;
-    if (!place('potter', 1.55, 2.72, 0.24, Math.PI, 1)) return null;
-    const wheelPlaced = place('potterWheel', 1.55, 2.24, 0.24, 0, 1);
+    const wheelV = 2.24;
+    if (!place('potter', 1.55, wheelV + 0.48 * sizeOf('potter'), 0.24, Math.PI, 1)) return null;
+    const wheelPlaced = place('potterWheel', 1.55, wheelV, 0.24, 0, 1);
     if (!wheelPlaced) return null;
 
-    offsetVec.set(0, WHEEL_TOP * wheelPlaced.it.s, 0).applyQuaternion(wheelPlaced.frame.q);
+    offsetVec.set(0, WHEEL_TOP * wheelPlaced.it.s * sizeOf('potterWheel'), 0).applyQuaternion(wheelPlaced.frame.q);
     items.push({
       type: 'wheelPot',
       x: wheelPlaced.it.x + offsetVec.x,
@@ -699,7 +702,7 @@ export class Pottery extends CellScatter {
       blend,
       swap: Object.fromEntries(Object.keys(CAPS).map((t) => [t, t])),
       cell: CELL,
-      caps: CAPS,
+      caps: CAPS, moving: ANIMATED,
       range: 84,
       fade: 60,
     });
