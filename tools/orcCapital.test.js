@@ -419,8 +419,7 @@ test('tỉ lệ vòng 24 theo cây chung, đấu trường chuẩn anh-dau-truon
   const pitY = plan.statics.find((s) => s.type === 'arena').y + ARENA_PIT_Y;
   geos.orcBullSkull.computeBoundingBox();
   const skullTop = (skull.y + geos.orcBullSkull.boundingBox.max.y) - pitY;
-  // vòng 38e: sọ bò dựng đứng, mõm chĩa xuống nên đặt cao hơn 1,6 m → đỉnh sừng tới ~30 m
-  assert.ok(skullTop >= 23 && skullTop <= 31, `đỉnh đầu lâu bò phải ~26–30 m trên mặt sân: ${skullTop.toFixed(2)}`);
+  assert.ok(skullTop >= 23 && skullTop <= 28.5, `đỉnh đầu lâu bò phải ~26 m trên mặt sân: ${skullTop.toFixed(2)}`);
   for (const g of gates) {
     const nt = tusks.filter((tk) => Math.hypot(tk.x - g.x, tk.z - g.z) < 4).length;
     const nb = braziers.filter((bz) => Math.hypot(bz.x - g.x, bz.z - g.z) < 4).length;
