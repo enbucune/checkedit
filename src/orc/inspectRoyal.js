@@ -4,12 +4,13 @@ import { createRoyal } from './royal.js';
 import { mainView, seatView } from './royalPlan.js';
 async function start() {
   const renderer = new T.WebGLRenderer({ antialias: true });
+  renderer.setClearColor(0x171417);
   document.body.appendChild(renderer.domElement);
   const camera = new T.PerspectiveCamera(46, 1, 0.06, 145),
     orbit = new OrbitControls(camera, renderer.domElement);
   const room = await createRoyal(),
     render = () => room.render(renderer, camera, 1.4);
-  const views = { door: mainView, seat: seatView, detail:[.72,8.02,-40.2,0,8.05,-45.5,58],guard:[-2.34,1.9,-5.05,-5.27,1.82,-8.14,54], loft: [-6.95, 10.4, -14, 1, 4.32, -35, 61] };
+  const views = { door: mainView, seat: seatView, detail:[.72,8.02,-40.2,0,8.05,-45.5,58],guard:[-3.4,1.15,-6.1,-5.27,.95,-8.14,54], loft: [-6.95, 10.4, -14, 1, 4.32, -35, 61] };
   let key = 'door';
   function place(id) {
     key = id;

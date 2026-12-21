@@ -1,7 +1,7 @@
 // All positions are local. Generate once, ship only the compressed hall to the renderer.
 import * as T from 'three';
 import { surface, shade, writeKeep } from './geometry/fortressIO.js';
-import { fires, stairs } from '../src/orc/royalPlan.js';
+import { fires, stairs, guards, door, HALL_SCALE } from '../src/orc/royalPlan.js';
 let seed = 19812;
 const R = () => (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296;
 const pick = (a) => a[Math.floor(R() * a.length)];
@@ -21,7 +21,10 @@ const wood = 0x693d23,
   ink = 0x211b1a;
 const g = surface(),
   em = surface();
+// Quay nửa vòng quanh trục đứng qua z = turnZ (đồ treo trên tường cửa nhìn vào trong sảnh).
+let turnZ = null;
 function face(a, c, k = 1, hot = false) {
+  if (turnZ !== null) a = a.map(([x, y, z]) => [-x, y, 2 * turnZ - z]);
   (hot ? em : g).face(a, new T.Color(c).multiplyScalar(k).toArray());
 }
 function skin(a, b, c, hot = false, cap = true) {
@@ -257,7 +260,7 @@ function pave(x1, x2, z1, z2, y) {
     }
   }
 }
-pave(-18, 18, -42, 5, 0);
+pave(-18, 18, -42, door.z, 0);
 for (const s of S) {
   box(s * 2.98, 0.01, -14, 0.57, 0.027, 36, iron);
   for (const a of S) box(s * 2.98 + a * 0.247, 0.027, -14, 0.045, 0.023, 36, gold);
@@ -306,7 +309,35 @@ for (const s of S) {
 // A solid stone shell with projecting ribs and two timber galleries.
 box(0, 14, -52.48, 38, 30, 1.2, ink);
 box(0, 27, 0 - 24, 38, 1, 58, log);
-box(0, 13, 5.43, 38, 28, 0.9, iron);
+// Tường cửa chừa lối thông thẳng ra hầm cổng thành.
+for (const s of S) box(s * (door.half + 19) / 2, 13, 5.43, 19 - door.half, 28, 0.9, iron);
+box(0, (door.height + 27) / 2, 5.43, door.half * 2, 27 - door.height, 0.9, iron);
+for (let i = -9; i <= 9; i++) {
+  const x = i * 1.97;
+  let y = abs(x) < 3 ? 7.6 : 0;
+  while (y < 27) {
+    const h = 3 + R() * 6;
+    // không lấn quá mặt cửa z = door.z: phía ngoài đó là hầm của thành
+    beam([x, y, 4.55], [x + R() * 0.5 - 0.25, y + h, 4.55], 1.1 + R() * 0.2, pick(stone), 7, 1.1 + R() * 0.2);
+    y += h - 0.32;
+  }
+}
+for (const s of S) {
+  const w = door.half + 0.52;
+  for (let j = 0; j < 7; j++) box(s * w, 0.5 + j * 0.98, 4.7, 1 + (j % 2) * 0.24, 0.95, 1.2, pick(stone));
+  box(s * w, 0.2, 4.55, 1.5, 0.4, 1.6, iron);
+  box(s * w, 6.95, 4.55, 1.5, 0.3, 1.5, gold);
+}
+box(0, 6.45, 4.75, door.half * 2 + 0.1, 1.5, 1.05, stone[1]);
+box(0, 7.4, 4.6, door.half * 2 + 2.6, 0.6, 1.45, pick(stone));
+turnZ = 4.1;
+bound([-3.4, 11.4, 5], [3.4, 11.4, 5], 0.3);
+skull(0, 10.4, 5.35, 1.5);
+for (const s of S) {
+  medallion(s * 1.05, 6.42, 4.06, 0.42);
+  banner(s * 5.6, 14.2, 5.35, 2.4, 8.2);
+}
+turnZ = null;
 for (let i = -9; i <= 9; i++) {
   const x = i * 1.97;
   let y = 0;
@@ -551,8 +582,9 @@ for (const s of S)
     }
   }
 // Static sentries and equipment at the edge of the aisle
-function orc(x, z, k, rot) {
-  const p = (u, y, v) => [x + k * (u * cos(rot) + v * sin(rot)), k * y, z + k * (-u * sin(rot) + v * cos(rot))];
+function orc(x, z, k, rot, fine = false, y0 = 0) {
+  k /= HALL_SCALE;
+  const p = (u, y, v) => [x + k * (u * cos(rot) + v * sin(rot)), y0 + k * y, z + k * (-u * sin(rot) + v * cos(rot))];
   const b = (a, d, r, c, t = r, n = 8) => beam(p(...a), p(...d), r * k, c, n, t * k);
   const hide = 0x69603b,
     leather = 0x46281c,
@@ -587,7 +619,7 @@ function orc(x, z, k, rot) {
     b([0.04 * s, 2.53, 0.348], [0.19 * s, 2.558, 0.32], 0.033, ink, 0.041);
     b([0.052 * s, 2.565, 0.348], [0.2 * s, 2.627, 0.292], 0.035, hide, 0.056);
   }
-  if(k>1){
+  if(fine){
     // Layered lamellar armour, brows, helmet bands and grip on the axe.
     for(const s of S){
       for(let j=0;j<4;j++){
@@ -628,23 +660,14 @@ function orc(x, z, k, rot) {
     0xc5bdb2,
   );
 }
+for (const [x, z, k, rot, fine] of guards) orc(x, z, k, rot, fine, z < -41.6 ? H : 0);
 for (const s of S) {
-  orc(5.28 * s, -8.12, 1.026, -s * 0.97);
-  for (const [x, z, a] of [
-    [4.25, -26, 0.73],
-    [5.38, -26.8, 1.7],
-    [5.1, -33, 0.4],
-    [8.18, -19, 1.12],
-    [9.31, -19.75, 2.1],
-    [13.1, -26, 0.36],
-  ])
-    orc(x * s, z + (s === 1 ? -0.86 : 0), 0.8 + R() * 0.13, -s * a);
   for (const z of [-15, -28]) {
-    box(8.37 * s, 1, z, 2.51, 0.17, 2.6, wood);
-    for (const u of S) for (const t of S) box(8.37 * s + u, 0.47, z + 1.07 * t, 0.19, 1, 0.19, log);
+    box(8.37 * s, 0.62, z, 2.51, 0.13, 2.6, wood); // ngang hông lính
+    for (const u of S) for (const t of S) box(8.37 * s + u, 0.29, z + 1.07 * t, 0.16, 0.6, 0.16, log);
     for (let i = 0; i < 5; i++) {
       let x = 8.37 * s + R() * 1.76 - 0.88;
-      drum(x, 1.08, z + R() - 0.5, 0.163, 0.28, iron, 7, 0.198);
+      drum(x, 0.68, z + R() - 0.5, 0.1, 0.17, iron, 7, 0.12);
     }
     medallion(s * 7.76, 0.58, z + 1.52, 0.57);
     for (let i = -2; i <= 2; i++) {
@@ -654,15 +677,6 @@ for (const s of S) {
     }
   }
 }
-// Return portal.
-box(0, 3.6, 4.84, 6, 7.3, 0.3, ink);
-for (let i = -6; i <= 6; i++) box(i * 0.411, 3.5, 4.55, 0.394, 7, 0.34, wood);
-for (const s of S) {
-  box(s * 3, 3.5, 4.41, 0.48, 7, 0.61, log);
-  medallion(s * 0.57, 2.51, 4.02, 0.36);
-}
-for (const y of [0.5, 2, 4, 6, 7]) box(0, y, 4.31, 5.62, 0.193, 0.22, iron);
-
 for (const s of S) {
   // Iron bosses and lintels, irregular rock spires surrounding the banner
   for (let i = 0; i < 9; i++) {

@@ -180,7 +180,12 @@ async function main() {
   const outline = new Outline();
   // vẽ cảnh ngoài trời: phong cách anime đi qua lớp viền nét
   const lodSwitch = new LodSwitch(scene); // đổi bản giảm đa giác đã duyệt theo khoảng cách
-  const drawWorld = () => (settings.style === 'anime' ? outline.render(renderer, scene, camera) : renderer.render(scene, camera));
+  const drawWorld = () => {
+    const ink = settings.style === 'anime' ? outline : null;
+    if (enableRoyal && royal.draw(renderer, scene, camera, time, ink)) return; // đại sảnh orc thấy qua cổng
+    if (ink) ink.render(renderer, scene, camera);
+    else renderer.render(scene, camera);
+  };
 
   const controls = new FlyControls(camera, renderer.domElement);
   const goCity = (s) => controls.flyTo(s.wx, s.wz, s.kind === 'capital' ? 34 : 24, s.kind === 'capital' ? 52 : 38);
@@ -196,7 +201,7 @@ async function main() {
   const royal = new OrcHall(orcCapital.group);
   const enableRoyal = new URLSearchParams(location.search).get("hall") !== "old";
   // cảnh trong nhà đang mở (hang động hoặc chính điện)
-  const inside = () => (caves.active ? caves : hall.active ? hall : royal.active ? royal : null);
+  const inside = () => (caves.active ? caves : hall.active ? hall : null);
   const leaveCave = () => inside()?.leave(camera, controls);
   const goPlace = (s) => {
     leaveCave();
@@ -253,7 +258,7 @@ async function main() {
     }
   }
 
-  if (bookmark === "orc-hall" && enableRoyal && await royal.preload()) royal.enter(camera,controls);
+  if (bookmark === "orc-hall" && enableRoyal && (await royal.preload(renderer, outline.rt))) royal.goIn(camera, controls);
   let weather = null;
 
   // ---- thời gian trong ngày
@@ -459,7 +464,7 @@ async function main() {
   function updateScene(dt, viewH) {
     // mặt phẳng gần thay đổi theo độ cao để tránh z-fighting ở bờ biển
     const above = camera.position.y - Math.max(heightAt(camera.position.x, camera.position.z), 0);
-    const near = THREE.MathUtils.clamp(above * 0.06, 0.5, 40);
+    const near = royal.active ? 0.15 : THREE.MathUtils.clamp(above * 0.06, 0.5, 40);
     if (Math.abs(near - camera.near) > camera.near * 0.1) {
       camera.near = near;
       camera.updateProjectionMatrix();
@@ -531,10 +536,10 @@ async function main() {
     time += dt;
     shared.uTime.value = time;
     controls.update(dt);
+    if (enableRoyal) royal.update(camera, controls, renderer, outline.rt);
 
     // bay sát cửa hang thì vào trong; trong hang chỉ vẽ cảnh hang
     if (!inside() && !controls.jump && !controls.tour) {
-      if (enableRoyal) royal.approach(camera,controls);
       const mouth = landmarks.places.cave.find((s) => s.mouth.distanceTo(camera.position) < 2.6);
       if (!inside() && mouth) enterCave(mouth);
       const d = wonders.door;
@@ -554,8 +559,11 @@ async function main() {
       }
     }
 
-    updateScene(dt, renderer.domElement.height);
-    lodSwitch.update(camera);
+    // quay lưng với cửa trong đại sảnh orc: bên ngoài không thấy nên khỏi tính
+    if (!royal.blind(camera)) {
+      updateScene(dt, renderer.domElement.height);
+      lodSwitch.update(camera);
+    }
     drawWorld();
 
     labels.update(camera);

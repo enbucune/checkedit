@@ -3,6 +3,23 @@
 import * as THREE from 'three';
 import { shared } from './shaders.js';
 
+/** Giới hạn vùng vẽ (điểm ảnh, gốc dưới trái) trên bộ đệm hoặc trên canvas (target = null). */
+export function setScissor(renderer, target, rect) {
+  if (target) {
+    target.scissorTest = !!rect;
+    if (rect) target.scissor.set(...rect);
+    else target.scissor.set(0, 0, target.width, target.height);
+    renderer.setRenderTarget(target);
+    return;
+  }
+  renderer.setRenderTarget(null);
+  renderer.setScissorTest(!!rect);
+  if (rect) {
+    const k = 1 / renderer.getPixelRatio();
+    renderer.setScissor(rect[0] * k, rect[1] * k, rect[2] * k, rect[3] * k);
+  }
+}
+
 export class Outline {
   constructor() {
     this.rt = new THREE.WebGLRenderTarget(2, 2, { samples: Outline.samples });
@@ -16,6 +33,10 @@ export class Outline {
         uNear: { value: 0.1 },
         uFar: { value: 1000 },
         uWidth: { value: 1 },
+        // hàng z và w của ma trận chiếu ngược; w hàng z = 0 nghĩa là phép chiếu thường
+        uRowZ: { value: new THREE.Vector4() },
+        uRowW: { value: new THREE.Vector4() },
+        uSkewed: { value: false },
         uNight: shared.uNight,
       },
       vertexShader: /* glsl */ `
@@ -26,9 +47,15 @@ export class Outline {
         uniform sampler2D tDepth;
         uniform vec2 uTexel;
         uniform float uNear, uFar, uWidth, uNight;
+        uniform vec4 uRowZ, uRowW;
+        uniform bool uSkewed;
         varying vec2 vUv;
         float lin(vec2 uv) {
           float z = texture2D(tDepth, uv).r * 2.0 - 1.0;
+          if (uSkewed) {
+            vec4 p = vec4(uv * 2.0 - 1.0, z, 1.0);
+            return min(uFar, -dot(uRowZ, p) / max(dot(uRowW, p), 1e-7));
+          }
           return 2.0 * uNear * uFar / (uFar + uNear - z * (uFar - uNear));
         }
         void main() {
@@ -71,7 +98,11 @@ export class Outline {
     this.size = new THREE.Vector2();
   }
 
-  render(renderer, scene, camera) {
+  /**
+   * under(renderer, rt): vẽ lót trước thế giới, để lại độ sâu cho thế giới che đúng (cửa đại sảnh orc).
+   * rect: chỉ vẽ trong ô [x, y, w, h] điểm ảnh; skewed: phép chiếu đã bị nghiêng mặt cắt gần.
+   */
+  render(renderer, scene, camera, { under = null, rect = null, skewed = false } = {}) {
     renderer.getDrawingBufferSize(this.size);
     if (this.rt.width !== this.size.x || this.rt.height !== this.size.y) this.rt.setSize(this.size.x, this.size.y);
     const u = this.mat.uniforms;
@@ -80,11 +111,25 @@ export class Outline {
     u.uFar.value = camera.far;
     // nét khoảng 1 điểm màn hình khi xem; khi chụp siêu lấy mẫu thì to theo số mẫu
     u.uWidth.value = Math.max(renderer.getPixelRatio(), 1) * shared.uPixelScale.value;
+    u.uSkewed.value = skewed;
+    if (skewed) {
+      const e = camera.projectionMatrixInverse.elements;
+      u.uRowZ.value.set(e[2], e[6], e[10], e[14]);
+      u.uRowW.value.set(e[3], e[7], e[11], e[15]);
+    }
     const prev = renderer.getRenderTarget();
-    renderer.setRenderTarget(this.rt);
+    const auto = renderer.autoClear;
+    setScissor(renderer, this.rt, rect);
+    if (under) {
+      under(renderer, this.rt);
+      renderer.autoClear = false;
+    }
     renderer.render(scene, camera);
-    renderer.setRenderTarget(prev);
+    renderer.autoClear = auto;
+    setScissor(renderer, this.rt, null);
+    setScissor(renderer, prev, rect);
     renderer.render(this.scene, this.cam);
+    if (rect) setScissor(renderer, prev, null);
   }
 }
 // số mẫu khử răng cưa của bộ đệm (đổi khi cần thử hiệu năng)
