@@ -6,12 +6,21 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "world": "python3 tools/generate.py"
+    "world": "python3 tools/generate.py",
+    "bake:orc": "node tools/bake-orc-gate.js",
+    "test:orc": "node --test tools/manifoldGate.test.js tools/orcCapital.test.js tools/court.test.js tools/royal.test.js",
+    "bake:citadel": "node tools/bake-citadel.js",
+    "bake:royal": "node tools/bake-royal.js"
   },
   "dependencies": {
     "three": "^0.187.0"
   },
   "devDependencies": {
+    "@gltf-transform/core": "4.2.1",
+    "@gltf-transform/extensions": "4.2.1",
+    "draco3d": "1.5.7",
+    "manifold-3d": "4.0.0",
+    "three-mesh-bvh": "0.9.8",
     "vite": "^8.4.1"
   }
 }

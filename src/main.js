@@ -1,3 +1,4 @@
+import { OrcHall } from './orc/royal.js';
 import * as THREE from 'three';
 import './style.css';
 import { loadWorld, updateShadows, srcToWorld, world, heightAt } from './world.js';
@@ -192,8 +193,10 @@ async function main() {
 
   const caves = new CaveSystem(grotto);
   const hall = new HallSystem();
+  const royal = new OrcHall(orcCapital.group);
+  const enableRoyal = new URLSearchParams(location.search).get("hall") !== "old";
   // cảnh trong nhà đang mở (hang động hoặc chính điện)
-  const inside = () => (caves.active ? caves : hall.active ? hall : null);
+  const inside = () => (caves.active ? caves : hall.active ? hall : royal.active ? royal : null);
   const leaveCave = () => inside()?.leave(camera, controls);
   const goPlace = (s) => {
     leaveCave();
@@ -230,7 +233,27 @@ async function main() {
     controls.place(world.originX, distance * Math.sin(tilt), world.originZ + distance * Math.cos(tilt), 0, -tilt);
   };
   overview();
+  // Optional camera bookmark for reviewing the gate, including on a subdirectory deployment.
+  const bookmark = new URLSearchParams(location.search).get('view');
+  if (bookmark === 'orc-hall' || bookmark === 'orc-gate' || bookmark === 'orc-court') {
+    const fort = orcCapital.group.getObjectByName('orcFortress');
+    if (fort?.count) {
+      fort.updateWorldMatrix(true, false);
+      const transform = new THREE.Matrix4();
+      fort.getMatrixAt(0, transform);
+      transform.premultiply(fort.matrixWorld);
+      const wide = bookmark === 'orc-court';
+      if (wide) {
+        camera.fov = 35;
+        camera.updateProjectionMatrix();
+      }
+      const eye = (wide ? new THREE.Vector3(68, 65, 150) : new THREE.Vector3(0, 14, 22.3)).applyMatrix4(transform);
+      const dir = (wide ? new THREE.Vector3(0, 6, 18) : new THREE.Vector3(0, 14.7, 9)).applyMatrix4(transform).sub(eye);
+      controls.place(eye.x, eye.y, eye.z, Math.atan2(-dir.x, -dir.z), Math.atan2(dir.y, Math.hypot(dir.x, dir.z)));
+    }
+  }
 
+  if (bookmark === "orc-hall" && enableRoyal && await royal.preload()) royal.enter(camera,controls);
   let weather = null;
 
   // ---- thời gian trong ngày
@@ -511,10 +534,11 @@ async function main() {
 
     // bay sát cửa hang thì vào trong; trong hang chỉ vẽ cảnh hang
     if (!inside() && !controls.jump && !controls.tour) {
+      if (enableRoyal) royal.approach(camera,controls);
       const mouth = landmarks.places.cave.find((s) => s.mouth.distanceTo(camera.position) < 2.6);
-      if (mouth) enterCave(mouth);
+      if (!inside() && mouth) enterCave(mouth);
       const d = wonders.door;
-      if (d && Math.hypot(d.x - camera.position.x, d.y - camera.position.y, d.z - camera.position.z) < 2.6) {
+      if (!inside() && d && Math.hypot(d.x - camera.position.x, d.y - camera.position.y, d.z - camera.position.z) < 2.6) {
         $('sanctuary').hidden = true;
         hall.enter(d, camera, controls);
         $('caveName').textContent = `${d.name} · Chính điện`;
@@ -542,7 +566,7 @@ async function main() {
   $('loading').remove();
 
   // tiện cho việc kiểm tra từ console
-  window.__world = { realm, army, trade, crowds, orcCapital, odori, castle, temple, garden, torii, market, ferry, pasture, monkeyBridge, banyan, coracles, bamboo, saltFields, sunflowers, pottery, terraces, steppe, fishing, ruins, onsen, camps, orchard, nightSky, sacred, critters, festival, roadside, wetlands, riverside, shore, highlands, yards, desert, forestFloor, countryside, wonders, hall, inside, shoot, captureFrame, updateScene, ecosystems, wildlife, races, landmarks, caves, enterCave, waterfalls, sound, weather, effects, life, cover, renderer, camera, controls, terrain, vegetation, settlements, frame, srcToWorld, heightAt, scene };
+  window.__world = { realm, army, trade, crowds, orcCapital, odori, castle, temple, garden, torii, market, ferry, pasture, monkeyBridge, banyan, coracles, bamboo, saltFields, sunflowers, pottery, terraces, steppe, fishing, ruins, onsen, camps, orchard, nightSky, sacred, critters, festival, roadside, wetlands, riverside, shore, highlands, yards, desert, forestFloor, countryside, wonders, hall, royal, inside, shoot, captureFrame, updateScene, ecosystems, wildlife, races, landmarks, caves, enterCave, waterfalls, sound, weather, effects, life, cover, renderer, camera, controls, terrain, vegetation, settlements, frame, srcToWorld, heightAt, scene };
 }
 
 main().catch((err) => {

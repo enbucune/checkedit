@@ -10,6 +10,9 @@ import { instancedMaterial, merge, part } from './models.js';
 import { critterAvoid } from './critters.js';
 import { VIEW_DIST, ANIM_DIST, ORC_SCALE, ORC_LAYOUT, ORC_K, ORC_COMPACT, yawOf, orcRiverX } from './orc/common.js';
 import * as fortress from './orc/fortress.js';
+import { floorAt } from './orc/courtPlan.js';
+import { addCourtLights } from './orc/courtLights.js';
+import { attachGate } from './orc/gate.js';
 import * as barracks from './orc/barracks.js';
 import * as arena from './orc/arena.js';
 import * as market from './orc/market.js';
@@ -461,6 +464,7 @@ export function createOrcCapital(realm, _ctx = {}) {
 
   // Vòng 51: hầm + đại sảnh vua orc nằm trong núi địa hình — cho camera bay vào (sàn/trần theo mẫu fortress, local m)
   const fort = plan.statics.find((s) => s.type === 'fortress');
+  let expandedCourt = false;
   if (fort) {
     const fs = fort.s?.[0] ?? 0.92;
     const toW = (yPlan) => rbase + (yPlan - rbase) * S;
@@ -471,6 +475,10 @@ export function createOrcCapital(realm, _ctx = {}) {
       const lx = (dx * c - dz * sn) / fs;
       const lz = (dx * sn + dz * c) / fs;
       const ly = (rbase + (pos.y - rbase) / S - fort.y) / fs;
+      if (expandedCourt && lz >= 9.45) {
+        const deck = floorAt(lx,lz);
+        if (deck !== null) return {floor:toW(fort.y + deck*fs),ceil:Infinity};
+      }
       if (ly < 7.5) return null;
       const inHall = Math.abs(lx) < 9.6 && lz > -17.6 && lz < 1.6 && ly < 26.5;
       const inTunnel = Math.abs(lx) < 2.7 && lz >= 1.2 && lz < 9.5 && ly < 18.3;
@@ -502,13 +510,14 @@ export function createOrcCapital(realm, _ctx = {}) {
       mesh.setColorAt(i, color.set(it.color));
     });
     mesh.computeBoundingSphere();
+    if (type === 'fortress') mesh.name = 'orcFortress';
     meshesByType[type] = mesh;
     root.add(mesh);
   }
   // Nạp bất đồng bộ mẫu Blender orcarena.glb (dynamic import để Node test không chạm lodApproved.json)
   if (typeof document !== 'undefined') {
     import('./blendModels.js').then(({ loadBlendModels }) =>
-      loadBlendModels('models/orcarena.glb').then((blend) => {
+      loadBlendModels('models/orcarena.glb').then(async (blend) => {
         for (const [type, geo] of Object.entries(blend)) {
           if (!geo?.attributes?.position?.count) continue;
           if (meshesByType[type]) {
@@ -522,8 +531,25 @@ export function createOrcCapital(realm, _ctx = {}) {
             }
           }
         }
+        const query = new URLSearchParams(location.search);
+        const keep = meshesByType.fortress;
+        if (!keep || !blend.fortress?.attributes?.position?.count) return;
+        const original = keep.geometry;
+        if (query.get('citadel') !== 'old') {
+          const expanded = await loadBlendModels('models/orc-citadel.glb', {raw:true});
+          if (expanded.fortress?.attributes?.position?.count) {
+            keep.geometry = expanded.fortress;
+            keep.material = instancedMaterial({ roofLines:false });
+            keep.material.defines.ORC_CITADEL = 1;
+            addCourtLights(keep);
+            keep.computeBoundingSphere();
+            keep.userData.expandedCourt = expandedCourt = true;
+            original.dispose();
+          }
+        }
+        if (query.get('orcGate') !== '0') await attachGate(keep);
       }),
-    ).catch(() => {});
+    ).catch(error => console.warn('Giữ mẫu Orc hiện có vì không tải được chi tiết bổ sung', error));
   }
 
   // Phần động chung: khói lò, khói bếp, khói núi lửa và hơi suối nóng dùng billboard mềm bán trong suốt

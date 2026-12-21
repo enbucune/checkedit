@@ -531,6 +531,23 @@ export function instancedMaterial({ fadeStart = 1e6, fadeEnd = 2e6, sway = 0, bu
           }
           albedo *= mix(1.0, k, nearK);
         }
+        #ifdef ORC_CITADEL
+          // Weathering is local to the new exterior. Fine detail fades before it aliases.
+          if (vGlow > -1.0) {
+            float distanceToEye = length(cameraPosition - vWorld);
+            float grain = leafNoise(vLocal * 3.7) - .5;
+            float coarse = leafNoise(vLocal * .84) - .5;
+            float stain = leafNoise(vLocal * .29) - .5;
+            float detail = 1.0 - smoothstep(70.,205.,distanceToEye);
+            float rock = max(smoothstep(19.,26.,abs(vLocal.x)) * (1.-smoothstep(9.3,12.,vLocal.z)),1.-smoothstep(-3.,0.,vLocal.y));
+            rock *= 1.-smoothstep(.4,.96,N.y);
+            float stratum = fract(vLocal.y*.58+vLocal.x*.14+vLocal.z*.08+stain*.23+coarse*.13);
+            float split = 1.-smoothstep(.025,.069,abs(stratum-.5));
+            albedo *= (.69 + .28*stain + .29*coarse + .38*grain*detail);
+            albedo *= 1. + rock*(.41*coarse+.27*stain-.45*split*detail);
+            albedo = mix(albedo,albedo*vec3(.81,1.12,.42),rock*smoothstep(.15,.38,stain+.52*coarse));
+          }
+        #endif
         vec3 col = albedo * (uSunColor * (cel(min(diff, 1.0)) + max(diff - 1.0, 0.0)) + uAmbient * (0.65 + 0.35 * N.y));
         // glow < 0.5: vật tự phát đúng màu của nó (đèn lồng đỏ); còn lại: ánh vàng của cửa sổ, đèn
         col += (vGlow > 0.5 ? vec3(1.5, 0.72, 0.24) * vGlow * vLit : vColor * max(vGlow, 0.0) * 4.0) * uNight;
@@ -540,7 +557,11 @@ export function instancedMaterial({ fadeStart = 1e6, fadeEnd = 2e6, sway = 0, bu
           col = albedo * flick * (1.1 + uNight * min(-vGlow - 1.0, 1.0) * 2.2);
         }
         // kênh alpha 0.5 = vật có viền nét chi tiết (nhà, đá, người, thú); lớp viền nét đọc lại
-        gl_FragColor = vec4(finalColor(applyFog(col, vWorld)), uAnime > 0.5 && uSway == 0.0 ? 0.5 : 1.0);
+        vec3 fogged = applyFog(col,vWorld);
+        #ifdef ORC_CITADEL
+          fogged = mix(col,fogged,.21+.79*smoothstep(145.,390.,distance(vWorld,cameraPosition)));
+        #endif
+        gl_FragColor = vec4(finalColor(fogged), uAnime > 0.5 && uSway == 0.0 ? 0.5 : 1.0);
       }`,
     side: THREE.DoubleSide,
   });
