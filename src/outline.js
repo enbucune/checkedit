@@ -96,6 +96,7 @@ export class Outline {
     this.scene.add(quad);
     this.cam = new THREE.Camera();
     this.size = new THREE.Vector2();
+    this.shade = null; // SoftShade khi bật bóng khe góc
   }
 
   /**
@@ -127,6 +128,8 @@ export class Outline {
     renderer.render(scene, camera);
     renderer.autoClear = auto;
     setScissor(renderer, this.rt, null);
+    // cảnh thấy qua ô cửa dùng phép chiếu nghiêng nên bỏ qua bóng khe góc
+    u.tColor.value = this.shade && !rect && !skewed ? this.shade.apply(renderer, this.rt, camera) : this.rt.texture;
     setScissor(renderer, prev, rect);
     renderer.render(this.scene, this.cam);
     if (rect) setScissor(renderer, prev, null);

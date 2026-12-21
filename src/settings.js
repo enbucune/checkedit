@@ -10,6 +10,11 @@ export const STYLES = [
   { key: 'anime', label: 'Anime: tô mảng, viền nét' },
   { key: 'real', label: 'Tự nhiên (đổ bóng mượt)' },
 ];
+export const SHADES = [
+  { key: 'capture', label: 'Chỉ khi chụp ảnh (khuyên dùng)' },
+  { key: 'always', label: 'Luôn bật (nặng hơn)' },
+  { key: 'off', label: 'Tắt' },
+];
 export const ASPECTS = [
   { key: '16:9', label: '16:9 (phim, YouTube)', value: 16 / 9 },
   { key: '2.39:1', label: '2.39:1 (màn ảnh rộng điện ảnh)', value: 2.39 },
@@ -32,7 +37,7 @@ export const FORMATS = [
   { key: 'jpeg', label: 'JPEG 95% (file nhẹ)' },
 ];
 
-const DEFAULTS = { style: 'anime', preview: 'auto', aspect: '16:9', size: 3840, ss: 2, format: 'png', borders: true };
+const DEFAULTS = { style: 'anime', preview: 'auto', shade: 'capture', aspect: '16:9', size: 3840, ss: 2, format: 'png', borders: true };
 
 export const settings = { ...DEFAULTS };
 try {
@@ -72,6 +77,7 @@ export function createSettingsPanel({ onChange, status }) {
     <h4>Khi xem</h4>
     ${select('style', 'Phong cách hình ảnh', STYLES)}
     ${select('preview', 'Độ nét', PREVIEW_MODES)}
+    ${select('shade', 'Bóng khe góc (anime)', SHADES)}
     <label class="check"><input type="checkbox" data-k="borders" /> Hiện biên giới quốc gia (B)</label>
     <div class="note" data-status></div>
     <h4>Chụp ảnh làm phim (P)</h4>
@@ -95,7 +101,9 @@ export function createSettingsPanel({ onChange, status }) {
     const { width, height } = captureSize();
     const px = width * height;
     // đo trên M1: ~33 triệu mẫu/giây; RAM: bộ cộng 16 bit + ảnh ra + canvas
-    const secs = Math.max(0.3, (px * settings.ss * settings.ss) / 30e6);
+    // bật bóng khe góc phải vẽ tràn rộng nên lâu hơn khoảng 4 lần
+    const slow = settings.shade !== 'off' && settings.style === 'anime' ? 4 : 1;
+    const secs = Math.max(0.3, (px * settings.ss * settings.ss * slow) / 30e6);
     const mb = Math.round((px * 14) / 1e6);
     estimate.textContent = `Ảnh ra ${width}×${height}, vẽ ở ${width * settings.ss}×${height * settings.ss}. Khoảng ${secs.toLocaleString("vi", { maximumFractionDigits: 1 })} giây, cần thêm khoảng ${mb} MB RAM.`;
   };

@@ -5,7 +5,8 @@ import * as THREE from 'three';
 import { shared } from './shaders.js';
 
 const TILE = 1024;
-const MARGIN = 96; // vẽ tràn ra ngoài ô để hạt/khói lớn nằm ở mép ô không bị cắt
+// vẽ tràn ra ngoài ô để hạt/khói lớn nằm ở mép ô không bị cắt; bóng khe góc cần tràn rộng hơn để không lộ đường ráp
+const MARGIN = 96, SHADE_MARGIN = 0.21; // tỉ lệ theo chiều cao khung vẽ
 
 // sRGB 8 bit <-> tuyến tính
 const toLin = new Float32Array(256);
@@ -28,12 +29,14 @@ for (let i = 0; i <= ENC; i++) {
  * @param {() => void} o.draw vẽ cảnh một lần lên canvas
  * @param {number} [o.width] @param {number} [o.height] kích thước ảnh ra
  * @param {number} [o.ss] hệ số siêu lấy mẫu (2 = 4 mẫu/điểm, cộng thêm MSAA)
+ * @param {boolean} [o.wide] vẽ tràn rộng quanh mỗi ô (khi bật bóng khe góc)
  * @param {(done: number) => void} [o.onProgress]
  * @returns {Promise<HTMLCanvasElement>}
  */
-export async function captureFrame({ renderer, camera, prepare, draw, width = 3840, height = 2160, ss = 2, onProgress }) {
+export async function captureFrame({ renderer, camera, prepare, draw, width = 3840, height = 2160, ss = 2, wide = false, onProgress }) {
   const fullW = width * ss, fullH = height * ss;
-  const side = TILE + MARGIN * 2;
+  const margin = wide ? Math.max(MARGIN, Math.ceil(fullH * SHADE_MARGIN)) : MARGIN;
+  const side = TILE + margin * 2;
   const gl = renderer.getContext();
   const buf = new Uint8Array(TILE * TILE * 4);
   // cộng dồn ss*ss mẫu tuyến tính vào số nguyên 16 bit (một nửa bộ nhớ so với Float32)
@@ -59,10 +62,10 @@ export async function captureFrame({ renderer, camera, prepare, draw, width = 38
         const x = tx * TILE, y = ty * TILE;
         const tw = Math.min(TILE, fullW - x), th = Math.min(TILE, fullH - y);
         // ô luôn vẽ đủ side x side; phần ra ngoài khung ảnh bị bỏ khi đọc
-        camera.setViewOffset(fullW, fullH, x - MARGIN, y - MARGIN, side, side);
+        camera.setViewOffset(fullW, fullH, x - margin, y - margin, side, side);
         draw();
         // đọc ngay trong cùng tác vụ, trước khi trình duyệt xoá bộ đệm vẽ; gốc toạ độ ở góc dưới
-        gl.readPixels(MARGIN, side - MARGIN - th, tw, th, gl.RGBA, gl.UNSIGNED_BYTE, buf);
+        gl.readPixels(margin, side - margin - th, tw, th, gl.RGBA, gl.UNSIGNED_BYTE, buf);
         for (let r = 0; r < th; r++) {
           const oy = ((y + th - 1 - r) / ss) | 0;
           let k = r * tw * 4;

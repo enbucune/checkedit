@@ -2,6 +2,7 @@
 // Tìm tâm kinh đô, dựng đồ thị mạng đường có thứ bậc (chính / nhánh / ngõ chợ / cầu),
 // tạo ctx dùng chung, gọi lần lượt các khu, dựng InstancedMesh, dải đường bám địa hình và phần động.
 // Tọa độ cục bộ tính từ tâm kinh đô, -z là hướng bắc, +x là hướng đông.
+import { createArenaProps } from './orc/arenaProps.js';
 import * as THREE from 'three';
 import { carvedSpaces } from './controls.js';
 import { heightAt, masksAt, world, srcToWorld } from './world.js';
@@ -532,6 +533,22 @@ export function createOrcCapital(realm, _ctx = {}) {
           }
         }
         const query = new URLSearchParams(location.search);
+        // Đấu trường nướng sẵn bóng kẽ (tools/bake-arena.js); ?arenaShade=0 để so với bản cũ
+        if (query.get('arenaShade') !== '0') {
+          const shaded = await loadBlendModels('models/orc-arena.glb', { raw: true });
+          for (const [type, geo] of Object.entries(shaded)) {
+            const mesh = meshesByType[type];
+            if (!mesh || !geo?.attributes?.position?.count) continue;
+            mesh.geometry.dispose();
+            mesh.geometry = geo;
+            mesh.computeBoundingSphere();
+          }
+        }
+        if (meshesByType.arena && query.get('arenaProps') !== '0') {
+          const at = new THREE.Matrix4();
+          meshesByType.arena.getMatrixAt(0, at);
+          root.add(createArenaProps(await loadBlendModels('models/orc-props.glb', { raw: true }), mat, at));
+        }
         const keep = meshesByType.fortress;
         if (!keep || !blend.fortress?.attributes?.position?.count) return;
         const original = keep.geometry;

@@ -552,7 +552,8 @@ function sculptOrcCapital(heights, mask0, mask1, W, H, cx, cz, sizeX, sizeZ, bas
           mask0[m + 3] = Math.max(mask0[m + 3], Math.round(255 * edge));
         }
         const dPit = Math.hypot(x / (ARENA_PIT_RX * ORC_WORLD_SCALE / L), (z - AZ) / (ARENA_PIT_RZ * ORC_WORLD_SCALE / L));
-        const pitBlend = ss(1.06, 0.90, dPit) * edge;
+        // vùng hạ lấn dưới khán đài hơn một ô lưới (~4 m) để đất không trồi lên che mép cát sát chân tường
+        const pitBlend = ss(1.62, 1.32, dPit) * edge;
         if (pitBlend > 0) {
           // san PHẲNG lòng sân ở một độ cao (mặt nền tại tâm đấu trường − 0,78), không bám dốc chung
           // −1,05: đất nằm dưới mặt cát ≥ 0,25 để không giành điểm ảnh với cát (lỗi nền lát lộ nửa sân khi nhìn xa)

@@ -29,6 +29,7 @@ import { loadBlendModels } from './blendModels.js';
 import { LodSwitch } from './lodSwitch.js';
 import { applyWorldSize } from './worldScale.js';
 import { Outline } from './outline.js';
+import { SoftShade } from './softShade.js';
 import { HallSystem } from './hall.js';
 import { TownClutter } from './townClutter.js';
 import { DesertDetail } from './desertDetail.js';
@@ -178,6 +179,7 @@ async function main() {
   scene.add(cover.group, life.group, effects.group, landmarks.group, races.group);
   scene.add(createSky(), terrain.mesh, ocean, vegetation.group, settlements.group, birds.mesh, clouds.mesh);
   const outline = new Outline();
+  const softShade = new SoftShade(); // bóng khe góc: lúc chụp phim, hoặc cả lúc xem
   // vẽ cảnh ngoài trời: phong cách anime đi qua lớp viền nét
   const lodSwitch = new LodSwitch(scene); // đổi bản giảm đa giác đã duyệt theo khoảng cách
   const drawWorld = () => {
@@ -341,6 +343,11 @@ async function main() {
   button('Z Kỳ cảnh', '#ffd27a', () => nextPlace('wonder'));
 
 
+  const applyShade = () => {
+    outline.shade = settings.shade === 'always' ? softShade : null;
+    if (outline.shade) softShade.load().catch((err) => console.warn('Không tải được bóng khe góc', err));
+  };
+
   // ---- chụp ảnh 4K siêu nét (P)
   let capturing = false;
   const shotButton = document.createElement('button');
@@ -352,11 +359,16 @@ async function main() {
     shotButton.blur();
     renderer.setAnimationLoop(null); // dừng thời gian để mọi ô cùng một khoảnh khắc
     try {
+      if (settings.shade !== 'off') {
+        await softShade.load().catch((err) => console.warn('Không tải được bóng khe góc', err));
+        outline.shade = softShade;
+      }
       const canvas = await captureFrame({
         renderer,
         camera,
         ...captureSize(),
         ss: settings.ss,
+        wide: !!outline.shade && settings.style === 'anime',
         prepare: (viewH) => {
           camera.updateMatrixWorld();
           if (!inside()) updateScene(0, viewH);
@@ -373,6 +385,7 @@ async function main() {
     } finally {
       shotButton.textContent = captureLabel();
       capturing = false;
+      applyShade();
       renderer.setAnimationLoop(frame);
     }
   };
@@ -388,6 +401,7 @@ async function main() {
   const applySettings = () => {
     terrain.material.uniforms.uBorders.value = settings.borders ? 1 : 0;
     shared.uAnime.value = settings.style === 'anime' ? 1 : 0;
+    applyShade();
     shotButton.textContent = captureLabel();
     ratio = settings.preview === 'saver' ? minRatio : maxRatio;
     acc = samples = 0;
@@ -574,7 +588,7 @@ async function main() {
   $('loading').remove();
 
   // tiện cho việc kiểm tra từ console
-  window.__world = { realm, army, trade, crowds, orcCapital, odori, castle, temple, garden, torii, market, ferry, pasture, monkeyBridge, banyan, coracles, bamboo, saltFields, sunflowers, pottery, terraces, steppe, fishing, ruins, onsen, camps, orchard, nightSky, sacred, critters, festival, roadside, wetlands, riverside, shore, highlands, yards, desert, forestFloor, countryside, wonders, hall, royal, inside, shoot, captureFrame, updateScene, ecosystems, wildlife, races, landmarks, caves, enterCave, waterfalls, sound, weather, effects, life, cover, renderer, camera, controls, terrain, vegetation, settlements, frame, srcToWorld, heightAt, scene };
+  window.__world = { outline, softShade, realm, army, trade, crowds, orcCapital, odori, castle, temple, garden, torii, market, ferry, pasture, monkeyBridge, banyan, coracles, bamboo, saltFields, sunflowers, pottery, terraces, steppe, fishing, ruins, onsen, camps, orchard, nightSky, sacred, critters, festival, roadside, wetlands, riverside, shore, highlands, yards, desert, forestFloor, countryside, wonders, hall, royal, inside, shoot, captureFrame, updateScene, ecosystems, wildlife, races, landmarks, caves, enterCave, waterfalls, sound, weather, effects, life, cover, renderer, camera, controls, terrain, vegetation, settlements, frame, srcToWorld, heightAt, scene };
 }
 
 main().catch((err) => {

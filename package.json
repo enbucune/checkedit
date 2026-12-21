@@ -8,11 +8,14 @@
     "preview": "vite preview",
     "world": "python3 tools/generate.py",
     "bake:orc": "node tools/bake-orc-gate.js",
-    "test:orc": "node --test tools/manifoldGate.test.js tools/orcCapital.test.js tools/court.test.js tools/royal.test.js",
+    "test:orc": "node --test tools/manifoldGate.test.js tools/orcCapital.test.js tools/court.test.js tools/royal.test.js tools/arenaShade.test.js",
     "bake:citadel": "node tools/bake-citadel.js",
-    "bake:royal": "node tools/bake-royal.js"
+    "bake:royal": "node tools/bake-royal.js",
+    "bake:arena": "node tools/bake-arena.js"
   },
   "dependencies": {
+    "n8ao": "2.1.2",
+    "postprocessing": "6.39.6",
     "three": "^0.187.0"
   },
   "devDependencies": {

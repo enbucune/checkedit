@@ -65,3 +65,7 @@ Nguồn anh gửi (20/12/2026), phân theo loại. Cách dùng, xếp theo tộc
 | Nguồn | Nội dung | Giấy phép | Ghi chú |
 |---|---|---|---|
 | [Poly Haven](https://polyhaven.com/) | vân PBR, HDRI, mẫu chụp thật | ✅ CC0 | ảnh thật, không hợp kiểu màu đỉnh; chỉ lấy màu tham khảo |
+
+## Bổ sung 2026-12-21
+
+- **KayKit Dungeon Remastered** (https://github.com/KayKit-Game-Assets/KayKit-Dungeon-Remastered-1.0): hơn 200 món hầm ngục (thùng, rương, bàn ghế, cờ, tường, cầu thang), CC0, có sẵn glTF, bảng màu phẳng nên đổi sang màu đỉnh rất hợp. Đã dùng 13 món quanh đấu trường Orc.
