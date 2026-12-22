@@ -101,6 +101,8 @@ function keyBar() {
   // Auto-key đứng cạnh nút lưu: đây là công tắc "lưu tự động khi chỉnh", cùng nhóm với lưu tay.
   const auto = $('autoKey')?.closest('label');
   if (auto) { auto.classList.add('wfAuto'); auto.lastChild.textContent = ' Auto-key'; bar.append(auto) }
+  // RC21.129 · Gộp & làm mượt: dùng cho cả key nhân vật lẫn key camera, nên luôn hiện.
+  if ($('mergeSmooth')) bar.append($('mergeSmooth'));
   anchor.before(bar);
   // Tên nút cũ (vẫn dùng qua menu chuột phải / trợ năng) cho đúng nghĩa.
   $('delKey').textContent = 'Xoá mọi key tại mốc';

@@ -280,6 +280,9 @@ export function moveKeys(p,frames,delta,{copy=false,layer}={}){let F=new Set(fra
  if(locks?.length&&locks.some(l=>!(F.has(l.frame)&&!copy)&&keyAt(l.actor,l.frame)&&[...F].some(f=>Math.max(0,f+df)===l.frame&&keyAt(l.actor,f))))throw Error('Đích có key đang được bảo vệ · mở khoá trước');
  eachKeyList(p,keys=>{let sel=keys.filter(k=>F.has(frameOf(p,k[0])));if(!sel.length)return keys;n+=sel.length;let moved=sel.map(k=>{let c=k.slice();c[0]=Math.max(0,(frameOf(p,k[0])+df)/p.fps);return c}),dest=new Set(moved.map(k=>frameOf(p,k[0])));let rest=(copy?keys:keys.filter(k=>!F.has(frameOf(p,k[0])))).filter(k=>!dest.has(frameOf(p,k[0])));let out=[...rest,...moved].sort((a,b)=>a[0]-b[0]);return out.filter((k,i)=>i===out.length-1||frameOf(p,k[0])!==frameOf(p,out[i+1][0]))},layer);
  if(locks?.length&&!copy){let seen=new Set();p.studio={...p.studio,manualLocks:locks.map(l=>F.has(l.frame)?{...l,frame:Math.max(0,l.frame+df)}:l).filter(l=>{let id=l.actor+'|'+l.frame;return !seen.has(id)&&seen.add(id)})}}
+ // RC21.129 · mép khối (keyframe lớn) đi theo key; Alt+kéo cả khối thì có thêm một khối mới
+ if(Array.isArray(p.studio?.keyBlocks)){let list=p.studio.keyBlocks,add=[],go=t=>Math.max(0,(frameOf(p,t)+df)/p.fps);for(let b of list){if(layer&&(b.layer||'motion')!==layer)continue;let a=F.has(frameOf(p,b.from)),z=F.has(frameOf(p,b.to));
+  if(copy){if(a&&z){let i=1;while([...list,...add].some(x=>x.id==='k'+i))i++;add.push({...b,id:'k'+i,from:go(b.from),to:go(b.to)})}continue}if(a)b.from=go(b.from);if(z)b.to=go(b.to);if(b.from>b.to)[b.from,b.to]=[b.to,b.from]}if(add.length)p.studio={...p.studio,keyBlocks:[...list,...add]}}
  let mx=maxOf(sceneKeyTimes(p));if(mx>p.duration)p.duration=Math.ceil(mx);return n}
 // RC21.18 · Sao chép vùng (C) chụp lại key ngay lúc sao chép; dán (V) lấy từ bản chụp.
 // Trước đây V đọc lại key hiện tại của vùng nguồn, nên lần dán đầu đè lên vùng nguồn thì lần dán sau ra chuyển động khác.
@@ -304,6 +307,8 @@ export function scaleRange(p,t1,t2,factor,{layer}={}){if(!(factor>0))throw Error
  let move=t=>{if(t<t1-E)return t;if(t>t2+E)return r6(t+shift/p.fps);if(t<=t1+E)return t1;if(t>=t2-E)return r6(end);let u=t1+(t-t1)*(end-t1)/(t2-t1),f=t*p.fps;return Math.abs(f-Math.round(f))<1e-6?Math.round(u*p.fps)/p.fps:r6(u)};
  eachKeyList(p,keys=>{let out=keys.map(k=>{let c=k.slice();c[0]=move(k[0]);return c});return out.filter((k,i)=>i===out.length-1||!(inSeg(keys[i][0])&&inSeg(keys[i+1][0])&&frameOf(p,k[0])===frameOf(p,out[i+1][0])))},layer);
  if(layer!=='motion'&&p.cameraRig){const mapKeys=keys=>{let out=(keys||[]).map(k=>{let c=k.slice();c[0]=move(k[0]);return c});return out.filter((k,i)=>i===out.length-1||!(inSeg(keys[i][0])&&inSeg(keys[i+1][0])&&frameOf(p,k[0])===frameOf(p,out[i+1][0])))};for(let c of p.cameraRig.cams||[])if(c.id!==p.cameraRig.edit&&Array.isArray(c.keys))c.keys=mapKeys(c.keys);if(Array.isArray(p.cameraRig.cuts)){let orig=p.cameraRig.cuts,out=orig.map(c=>[move(c[0]),c[1]]);p.cameraRig.cuts=out.filter((c,i)=>i===out.length-1||!(inSeg(orig[i][0])&&inSeg(orig[i+1][0])&&frameOf(p,c[0])===frameOf(p,out[i+1][0])))}}
+ // RC21.129 · khối (keyframe lớn) giãn / dời theo key của nó
+ if(Array.isArray(p.studio?.keyBlocks))for(let b of p.studio.keyBlocks)if(!layer||(b.layer||'motion')===layer){b.from=move(b.from);b.to=move(b.to)}
  if(layer!=='camera'){for(let n of p.notes||[]){n.t=move(n.t);if(n.until!==undefined)n.until=move(n.until)}
   // RC21.18 · Ghim chân / tay, tiếp xúc dự kiến, key khoá và mục tiêu IK đã lưu cũng đi theo chuyển động (trước đây ở lại mốc cũ).
   for(let c of p.intendedContacts||[]){c.from=move(c.from);c.to=move(c.to)}
@@ -311,7 +316,7 @@ export function scaleRange(p,t1,t2,factor,{layer}={}){if(!(factor>0))throw Error
   }
  let mx=maxOf([...sceneKeyTimes(p),...(layer!=='camera'?[...(p.livePins||[]).map(c=>c.to),...(p.intendedContacts||[]).map(c=>c.to)]:[])]);if(mx>p.duration)p.duration=Math.ceil(mx);
  // RC21.18 · mở rộng thời lượng TRƯỚC khi dời khoá / mục tiêu IK: trước đây giãn qua cuối cảnh thì khoá và mục tiêu bị kẹp lại ở mốc cuối cũ.
- if(before)remapStudioKeys(before,p,move);
+ if(before)remapStudioKeys(before,p,move,{blocks:false});
  return {shift:shift/p.fps}}
 export function deleteFrames(p,frames,{layer}={}){let F=new Set(frames),n=0;if(layer!=='camera'&&p.studio?.manualLocks?.some(l=>F.has(l.frame)&&p.tracks.some(t=>t.actor===l.actor&&t.keys.some(k=>frameOf(p,k[0])===l.frame))))throw Error('Vùng có key đang được bảo vệ · mở khoá trước khi xoá');eachKeyList(p,keys=>{let out=keys.filter(k=>!F.has(frameOf(p,k[0])));n+=keys.length-out.length;return out},layer);if(layer!=='motion'&&p.cameraRig)for(let c of p.cameraRig.cams||[])if(c.id!==p.cameraRig.edit&&Array.isArray(c.keys)){let out=c.keys.filter(k=>!F.has(frameOf(p,k[0])));if(out.length||!c.keys.length){n+=c.keys.length-out.length;c.keys=out}}p.tracks=p.tracks.filter(t=>t.keys.length);return n}
 
