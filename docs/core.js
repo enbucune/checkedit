@@ -344,7 +344,45 @@ export function terrainLift(p,id,t,local){let e=actorTracks(p,id),w=null,raw=()=
  let b=value(ev[k+1]);if(!Number.isFinite(b))b=a;let u=(t-ev[k])/Math.max(1e-6,ev[k+1]-ev[k]);u=Math.min(1,Math.max(0,u));u=u*u*(3-2*u);return {lift:a+(b-a)*u,L,R}}
 // Vị trí khoá chân: chân đặt sát sàn (≤ 2 cm) thì hạ / nâng đúng lên mặt đất dưới nó.
 export function lockSnapY(p,t,lw,s,ankle){let y=lw.pos[s+'_ankle'][1];if(!hasTerrain(p))return y<ankle+.02?ankle:y;let h=footHit(p,t,lw,s),g=h.y+ankleOver(ankle,h.n);return y<ankle+.02?g:Math.max(y,g)}
-export function footLock(p,id,t,local){if(!hasTerrain(p))return footLockCore(p,id,t,local);let outer=_tm;_tm={p,boxes:new Map(),fk:new Map()};try{return footLockCore(p,id,t,local)}finally{_tm=outer}}
+export function footLock(p,id,t,local){if(!hasTerrain(p)){let ch=footLockCore(p,id,t,local);return footPlantOn(p)?Object.assign(ch,footPlant(p,id,t,local)):ch}let outer=_tm;_tm={p,boxes:new Map(),fk:new Map()};try{return footLockCore(p,id,t,local)}finally{_tm=outer}}
+// RC21.131 · Chân bám sàn (p.studio.footPlant === true): giữa hai key tự tạo, chân đang đặt trên sàn ở CẢ hai key thì không bị thân kéo lê.
+//  - chân không đổi chỗ: đứng yên tại chỗ;  - chân đổi chỗ: nhấc lên bước qua, hai chân luân phiên, đường dài thì chia nhiều bước.
+// Tính lúc hiển thị nên không ghi thêm key; tư thế ĐÚNG tại key giữ nguyên tuyệt đối. Hông chỉ hạ nhẹ khi chân duỗi thẳng không với tới sàn.
+// Không đụng tới: chân đang có khoá chân (contact), chân nhấc khỏi sàn ở một trong hai key, đoạn thu từng frame, sàn địa hình.
+export const footPlantOn=p=>p.studio?.footPlant===true&&!hasTerrain(p);
+const LEG_CHAIN=/^(\$root|hips|[LR]_(hip|knee|ankle))$/,STRIDE=.62,ease3=u=>u*u*(3-2*u),clamp01=u=>u<0?0:u>1?1:u,/* nhấc khỏi sàn trước rồi mới đưa đi, đặt xuống sau khi tới nơi */carry=v=>ease3(clamp01((v-.13)/.74));
+// Hai mốc key sát t nhất của phần thân dưới.
+function legSpan(p,id,t){let lo=-Infinity,hi=Infinity;for(let tr of actorTracks(p,id).tracks){if(!LEG_CHAIN.test(tr.joint))continue;let ks=tr.keys,a=0,b=ks.length;while(a<b){let m=(a+b)>>1;if(ks[m][0]<=t+1e-7)a=m+1;else b=m}if(a>0&&ks[a-1][0]>lo)lo=ks[a-1][0];if(a<ks.length&&ks[a][0]<hi)hi=ks[a][0]}return Number.isFinite(lo)&&Number.isFinite(hi)?[lo,hi]:null}
+// Tên các khớp thân dưới do phần bám sàn quyết định tại t (null = tại key, hoặc không áp dụng).
+export const LEG_NODES=['$root','hips',...['L','R'].flatMap(s=>[s+'_hip',s+'_knee',s+'_ankle'])];
+export const footPlantActive=(p,id,t)=>{if(!footPlantOn(p))return false;let l=evalLocal(p,id,t);return !!l&&!!footPlant(p,id,t,l)};
+export function footPlant(p,id,t,local){
+ let span=legSpan(p,id,t);if(!span)return null;let [a,b]=span;if(t-a<1e-6||b-t<1e-6||(b-a)*(p.fps||30)<2.5)return null;
+ let e=actorTracks(p,id),free=s=>{let ks=e.contacts[s]?.keys;return !ks?.length||!contactAt(ks,t).on&&ks.every(k=>k[0]<=a-FOOT_BLEND||k[0]>=b-1e-9)},held=activeLocks(p,id,t).map(l=>l.joint),sides=['L','R'].filter(s=>free(s)&&!held.some(j=>j.startsWith(s+'_')&&/_(ankle|toe\d_\d|knee)$/.test(j)));if(!sides.length)return null;
+ let sc=local.bodyScale||1,ah=ankleHeight(local),la=evalLocal(p,id,a),lb=evalLocal(p,id,b),wa=fk(la),wb=fk(lb),w=fk(local),flat=v=>[v[0],0,v[2]],down=(x,s)=>{let y=x.pos[s+'_ankle'][1];return y<=ah+.035*sc||y<=ah+.14*sc&&x.pos[s+'_toe2_0'][1]<=.02*sc};
+ let feet=[];for(let s of sides){if(!down(wa,s)||!down(wb,s))continue;let j=s+'_ankle',A=wa.pos[j],B=wb.pos[j],qa=wa.q[j],qb=wb.q[j],fa=V.norm(flat(Q.rot(qa,[0,0,1]))),fb=V.norm(flat(Q.rot(qb,[0,0,1]))),d=V.len(flat(V.sub(B,A))),ang=Math.acos(Math.max(-1,Math.min(1,V.dot(fa,fb))))/R;feet.push({s,j,A,B,qa,qb,d,ang,go:d>.015*sc||ang>8})}
+ if(!feet.length)return null;
+ let u=(t-a)/(b-a),go=feet.filter(f=>f.go),along=(X,Y,x)=>{let d=flat(V.sub(Y,X)),n=V.dot(d,d);return n>(.03*sc)**2?clamp01(V.dot(flat(V.sub(x,X)),d)/n):null};
+ // tiến độ q đi theo đúng nhịp nhanh / chậm của thân, không theo đồng hồ
+ if(go.length===2){let mid=x=>V.mul(V.add(x.pos.L_ankle,x.pos.R_ankle),.5),ma=mid(wa),mb=mid(wb),turn=lb.yaw+(lb.rot.hips?.[1]||0)-la.yaw-(la.rot.hips?.[1]||0),q=along(ma,mb,mid(w));if(q===null)q=Math.abs(turn)>5?clamp01((local.yaw+(local.rot.hips?.[1]||0)-la.yaw-(la.rot.hips?.[1]||0))/turn):ease3(u);
+  let k=Math.max(1,Math.ceil(Math.max(go[0].d,go[1].d)/(STRIDE*sc)-1e-6),Math.ceil(Math.max(go[0].ang,go[1].ang)/75-1e-6)),dir=flat(V.sub(mb,ma)),D=V.len(dir),first;
+  if(D>.03*sc){dir=V.mul(dir,1/D);let lat=V.dot(dir,Q.rot(wa.q.hips,[1,0,0]));if(Math.abs(lat)>.7)first=lat>0?'L':'R';/* đi ngang: chân phía đó bước trước, khỏi vắt chéo */else{let gap=V.dot(V.sub(wa.pos.L_ankle,wa.pos.R_ankle),dir);first=gap<-.03*sc?'L':'R'/* chân ở sau bước trước */}}else first=turn>0?'L':'R';
+  for(let f of go){let o=f.s===first?0:1,x=q*2*k-o,n=Math.floor(x/2),v=x<0?0:x-2*n;if(x<0)n=0;f.v=v<1&&x>=0?v:0;f.g=Math.min(1,(n+(x<0?0:v<1?carry(v):1))/k);f.stride=f.d/k}}
+ else for(let f of go){let q=along(f.A,f.B,w.pos[f.j]);if(q===null)q=ease3(u);f.v=clamp01((q-.06)/.88);if(f.v>=1)f.v=0,f.g=1;else f.g=carry(f.v);f.stride=f.d}
+ let L={},hipOf=s=>w.pos[s+'_hip'],rear=-Infinity,drop=0;
+ for(let f of feet){let up=0;if(f.go){let h=Math.max(.03,Math.min(.11,f.stride*.28/sc))*sc;up=h*Math.sin(Math.PI*f.v)**2;/* bình phương: nhấc / đặt êm, gối đang duỗi thẳng không bật gắt */f.q=Q.slerp(f.qa,f.qb,f.g);if(up>0)f.q=Q.mul(f.q,Q.euler(up*(1-f.v)*2.2/sc,0,0))}else{f.g=ease3(u);f.q=Q.slerp(f.qa,f.qb,f.g)}
+  f.T=V.lerp(f.A,f.B,f.g);f.T=[f.T[0],f.T[1]+up,f.T[2]];f.up=up;
+  let K=w.pos[f.s+'_knee'],H=hipOf(f.s);f.len=(V.len(V.sub(K,H))+V.len(V.sub(w.pos[f.j],K)))-1.1e-5;f.ball=Q.rot(Q.inv(wa.q[f.j]),V.sub(wa.pos[f.s+'_toe2_0'],f.A));
+  // nhón gót quanh ức bàn chân một góc th: mũi chân vẫn nằm yên trên sàn
+  f.heel=(th,T=f.T)=>{if(!th)return {T,q:f.q};let q=Q.mul(f.q,Q.euler(th,0,0)),ball=V.add(T,Q.rot(f.q,f.ball));return {T:V.sub(ball,Q.rot(q,f.ball)),q}};
+  f.need=T=>{let dx=Math.hypot(T[0]-H[0],T[2]-H[2]);return dx>=f.len?.14*sc:H[1]-T[1]-Math.sqrt(f.len*f.len-dx*dx)};
+  f.back=V.dot(V.sub(f.T,H),Q.rot(w.q.hips,[0,0,1]))<0;/* hông hạ dần theo chỗ sắp đặt chân (bỏ qua độ nhấc), không sụp lúc chân chạm sàn */let G=[f.T[0],f.T[1]-up,f.T[2]];drop=Math.max(drop,f.need(f.back?f.heel(.6,G).T:G))}
+ drop=Math.max(0,Math.min(.14*sc,drop));if(drop>1e-7){local.pos=[local.pos[0],local.pos[1]-drop,local.pos[2]];w=fk(local)}
+ for(let f of feet){let th=0;if(f.back&&f.need(f.T)>drop+1e-7){let lo=0,hi=.6;for(let i=0;i<14;i++){let m=(lo+hi)/2;if(f.need(f.heel(m).T)>drop)lo=m;else hi=m}th=hi}let {T,q}=f.heel(th),s=f.s,H=w.pos[s+'_hip'],K=w.pos[s+'_knee'],ax=V.norm(V.sub(w.pos[f.j],H)),off=V.sub(V.sub(K,H),V.mul(ax,V.dot(V.sub(K,H),ax)));
+  // gối giữ hướng của tư thế gốc
+  let r=solveHinge(w,local,s+'_hip',s+'_knee',f.j,T,q,V.add(off,V.mul(Q.rot(w.q[s+'_hip'],[0,0,1]),.02)),1);if(!r)continue;for(let j in r)if(r[j].every(Number.isFinite)){local.rot[j]=r[j];L[j]=r[j]}
+  if(th>1e-4)for(let i=0;i<5;i++){let j=`${s}_toe${i}_0`,v=(local.rot[j]||[0,0,0]).slice();v[0]=Math.max(-70,v[0]-th/R);local.rot[j]=v;L[j]=v}}
+ return L}
 function footLockCore(p,id,t,local){let e=actorTracks(p,id),changed={},ankle=ankleHeight(local),terr=hasTerrain(p),raise={L:0,R:0},done={};if(terr){let tl=terrainLift(p,id,t,local);if(tl.lift>1e-6)local.pos=[local.pos[0],local.pos[1]+tl.lift,local.pos[2]];raise.L=tl.L-tl.lift;raise.R=tl.R-tl.lift}for(let s of ['L','R']){let tr=e.contacts[s];if(!tr)continue;let st=contactAt(tr.keys,t);if(!st)continue;let w=1;if(!st.on){let dt=t-st.release;if(!(dt<FOOT_BLEND))continue;let u=dt/FOOT_BLEND;w=1-u*u*(3-2*u)}
   let lm=terr?poseMemo(p,id,st.start):null,lockLocal=lm?lm.l:evalLocal(p,id,st.start),lw=lm?lm.w:fk(lockLocal),lockPos=lw.pos[s+'_ankle'].slice(),lockQ=lw.q[s+'_ankle'];lockPos[1]=lockSnapY(p,st.start,lw,s,ankle);let tilt=null;if(terr&&lw.pos[s+'_ankle'][1]<ankle+.02){tilt=tiltQ(footHit(p,st.start,lw,s).n);if(tilt)lockQ=Q.mul(tilt,lockQ)}/* RC21.21 · chân đặt trên dốc: lòng bàn chân nằm theo mặt dốc */
   let turn=Math.abs((((local.yaw+(local.rot.hips?.[1]||0))-(lockLocal.yaw+(lockLocal.rot.hips?.[1]||0)))%360+540)%360-180),ow=st.mode===2?0:Math.min(1,Math.max(0,1-(turn-15)/25));
@@ -362,6 +400,31 @@ function footLockCore(p,id,t,local){let e=actorTracks(p,id),changed={},ankle=ank
  // RC21.21 · mũi chân không cắm vào mặt nghiêng (xoay trên mũi chân lúc đẩy gót): đẩy cổ chân lên đúng phần lún, chừa 1 cm như trên sàn
  if(terr)for(let s of ['L','R']){let w2=fk(local),tip=w2.pos[s+'_toe2_1'];if(!tip)continue;let h=groundHit(p,t,tip[0],tip[2]);if(h.n[1]>.9999)continue;let d=(tip[1]-h.y)*h.n[1];if(d>=-.01)continue;let a=w2.pos[s+'_ankle'],r=solveHinge(w2,local,s+'_hip',s+'_knee',s+'_ankle',[a[0],a[1]+(-.01-d)/h.n[1],a[2]],w2.q[s+'_ankle'],Q.rot(w2.q.hips,[0,0,1]),1);if(r)for(let j in r){local.rot[j]=r[j];changed[j]=r[j]}}
  return changed}
+// ---------- RC21.132 · Khoá khớp ----------
+// p.studio.locks = [{actor, joint, from, to|null, pos:[x,y,z], rot:[[t,[x,y,z,w]],…]}]. Khớp khoá đứng im đúng chỗ (cả vị trí lẫn hướng) từ lúc khoá
+// tới lúc mở (to = null: chưa mở), ở MỌI thời điểm: tại key, giữa key, lúc phát, lúc xuất. Tay / chân gập duỗi theo; hết tầm thì thân bị giữ lại, khớp khoá không nhúc nhích.
+const goodLock=l=>l&&typeof l.joint==='string'&&Number.isFinite(l.from)&&Array.isArray(l.pos)&&l.pos.length===3&&l.pos.every(Number.isFinite);
+export const locksOf=(p,id)=>Array.isArray(p.studio?.locks)?p.studio.locks.filter(l=>goodLock(l)&&l.actor===id):[];
+export const actorKeyTimes=(p,id)=>{let e=actorTracks(p,id),s=new Set();for(let tr of [...e.tracks,...e.presets])for(let k of tr.keys)s.add(k[0]);return [...s].sort((a,b)=>a-b)};
+// Mở khoá ở một key rồi dời khớp ngay tại key đó: khoá phải thôi từ key TRƯỚC, để đoạn giữa là lúc khớp di chuyển.
+export function lockEnd(p,l){if(l.to==null)return Infinity;let to=l.to,ks=null;for(let i=0;i<50&&to>=l.from-1e-6;i++){let at=fk(evalLocal(p,l.actor,to)).pos[l.joint];if(!at||V.len(V.sub(at,l.pos))<.02)return to;ks=ks||actorKeyTimes(p,l.actor);let prev=ks.filter(k=>k<to-1e-6).at(-1);if(prev===undefined)break;to=prev}return -Infinity}
+export function activeLocks(p,id,t){let L=locksOf(p,id);return L.length?L.filter(l=>l.from<=t+1e-6&&(l.to==null||t<=l.to+1e-6)&&t<=lockEnd(p,l)+1e-6):L}
+export function lockRot(l,t){let r=Array.isArray(l.rot)?l.rot.filter(x=>Array.isArray(x?.[1])&&x[1].length===4):[];if(!r.length)return null;let i=r.findIndex(x=>x[0]>t);if(i<0)return r.at(-1)[1];if(!i)return r[0][1];let a=r[i-1],b=r[i];return Q.slerp(a[1],b[1],(t-a[0])/(b[0]-a[0]))}
+// các khớp được xoay để giữ khớp n đúng chỗ (từ gốc ra ngọn)
+function lockChain(n){let m=/^([LR])_(.+)$/.exec(n),s=m?.[1],b=m?m[2]:n;if(b==='elbow')return [s+'_clavicle',s+'_shoulder'];if(b==='forearm')return [s+'_clavicle',s+'_shoulder',s+'_elbow'];if(b==='knee')return [s+'_hip'];if(b==='shoulder')return [s+'_clavicle'];if(n==='head')return ['spine','chest','neck'];if(n==='neck')return ['spine','chest'];if(n==='chest')return ['spine'];return []}
+const lockDepth=n=>{let d=0;for(let j=n;j;j=PARENT_OF[j])d++;return d};
+export function lockHold(p,id,t,local){let L=activeLocks(p,id,t),ch={};if(!L.length)return ch;L=L.filter(l=>PARENT_OF[l.joint]!==undefined||l.joint==='hips').sort((a,b)=>lockDepth(a.joint)-lockDepth(b.joint));
+ const put=(j,v)=>{if(v.every(Number.isFinite)){local.rot[j]=v;ch[j]=v}},face=(w,j,q)=>put(j,Q.toEuler(Q.mul(Q.inv(PARENT_OF[j]?w.q[PARENT_OF[j]]:w.q.$root),q)).map(v=>v/R));
+ for(let it=0;it<12;it++){let worst=0;
+  for(let l of L){let j=l.joint,q=lockRot(l,t),w=fk(local),m=/^([LR])_(wrist|ankle|finger\d_\d|toe\d_\d)$/.exec(j);
+   if(j==='hips'){if(q)face(w,j,q)}
+   else if(m){let s=m[1],leg=/^(ankle|toe)/.test(m[2]),end=s+(leg?'_ankle':'_wrist'),up=s+(leg?'_hip':'_shoulder'),mid=s+(leg?'_knee':'_elbow'),tip=j!==end,goal=tip?V.sub(l.pos,V.sub(w.pos[j],w.pos[end])):l.pos,U=w.pos[up];
+    let r=solveHinge(w,local,up,mid,end,goal,tip||!q?w.q[end]:q,V.add(V.sub(w.pos[mid],U),V.mul(Q.rot(w.q[up],[0,0,leg?1:-1]),.02)),leg?1:-1);if(r)for(let k in r)put(k,r[k])}
+   else{let c=lockChain(j);for(let n=0;n<10;n++)for(let k of [...c].reverse()){let x=fk(local),a=V.sub(x.pos[j],x.pos[k]),b=V.sub(l.pos,x.pos[k]);if(V.len(a)<1e-6||V.len(b)<1e-6)continue;face(x,k,Q.mul(Q.fromUnit(V.norm(a),V.norm(b)),x.q[k]))}if(q&&!/_(knee|elbow)$/.test(j))face(fk(local),j,q)}
+   // với không tới: thân bị giữ lại đúng phần thiếu
+   let miss=V.sub(l.pos,fk(local).pos[j]),d=V.len(miss);worst=Math.max(worst,d);if(d>1e-6)local.pos=V.add(local.pos,miss)}
+  if(worst<2e-5)break}
+ return ch}
 // Runtime world-space wrist/ankle constraints, evaluated identically by viewport and exporters.
 // Live reference targets. Cyclic references fall back to the stored world anchor.
 export function pinTarget(p,c,t,stack=new Set([c.actor])){let r=c.reference;if(!r)return {pos:c.target,q:c.rotation};let w;if(r.kind==='actor'){if(stack.has(r.actor)||!p.characters.some(x=>x.id===r.actor))return {pos:c.target,q:c.rotation};let f=fk(evalPose(p,r.actor,t,stack));w={pos:f.pos[r.joint],q:f.q[r.joint]}}else{if(!p.objects?.[r.index]||stack.has(attachAt(p,r.index,t)?.to))return {pos:c.target,q:c.rotation};w=propTransform(p,r.index,t,stack)}if(!w.pos||!w.q)return {pos:c.target,q:c.rotation};return {pos:V.add(w.pos,Q.rot(w.q,r.offset)),q:r.rotation?Q.mul(w.q,r.rotation):null}}
@@ -399,7 +462,7 @@ export function livePinLock(p,id,t,local,stack=new Set([id])){
  }
  const changed={};for(let [j,v] of Object.entries(best.l.rot)){let b=local.rot[j]||[0,0,0];if(v.some((x,i)=>Math.abs(x-b[i])>1e-10)){local.rot[j]=v;changed[j]=v;}}local.pos=best.l.pos;return changed;
 }
-export function evalPose(p,id,t,stack=new Set()){let l=evalLocal(p,id,t);if(l){footLock(p,id,t,l);if(!stack.has(id)){let next=new Set(stack);next.add(id);livePinLock(p,id,t,l,next)}_poseFilter?.(p,id,t,l)}return l}
+export function evalPose(p,id,t,stack=new Set()){let l=evalLocal(p,id,t);if(l){footLock(p,id,t,l);if(!stack.has(id)){let next=new Set(stack);next.add(id);livePinLock(p,id,t,l,next)}_poseFilter?.(p,id,t,l);if(p.studio?.locks)lockHold(p,id,t,l)}return l}
 // Lowest point of the body (sole/head/hands) for auto-grounding. Returns y of the lowest surface.
 // RC20 Xbot: heel sole is XBOT_ANKLE below the ankle; toe bones sit on the sole itself.
 const TOE_SOLE=Math.max(0,XBOT_ANKLE+XBOT_RIG.find(r=>r[0]==='L_toe2_0')[2][1]);

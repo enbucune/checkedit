@@ -103,6 +103,7 @@ function keyBar() {
   if (auto) { auto.classList.add('wfAuto'); auto.lastChild.textContent = ' Auto-key'; bar.append(auto) }
   // RC21.129 · Gộp & làm mượt: dùng cho cả key nhân vật lẫn key camera, nên luôn hiện.
   if ($('mergeSmooth')) bar.append($('mergeSmooth'));
+  if ($('footPlantLabel')) { $('footPlantLabel').classList.add('wfAuto'); bar.append($('footPlantLabel')) } // RC21.131 · ẩn trong Camera Studio như Auto-key
   anchor.before(bar);
   // Tên nút cũ (vẫn dùng qua menu chuột phải / trợ năng) cho đúng nghĩa.
   $('delKey').textContent = 'Xoá mọi key tại mốc';

@@ -283,6 +283,7 @@ export function moveKeys(p,frames,delta,{copy=false,layer}={}){let F=new Set(fra
  // RC21.129 · mép khối (keyframe lớn) đi theo key; Alt+kéo cả khối thì có thêm một khối mới
  if(Array.isArray(p.studio?.keyBlocks)){let list=p.studio.keyBlocks,add=[],go=t=>Math.max(0,(frameOf(p,t)+df)/p.fps);for(let b of list){if(layer&&(b.layer||'motion')!==layer)continue;let a=F.has(frameOf(p,b.from)),z=F.has(frameOf(p,b.to));
   if(copy){if(a&&z){let i=1;while([...list,...add].some(x=>x.id==='k'+i))i++;add.push({...b,id:'k'+i,from:go(b.from),to:go(b.to)})}continue}if(a)b.from=go(b.from);if(z)b.to=go(b.to);if(b.from>b.to)[b.from,b.to]=[b.to,b.from]}if(add.length)p.studio={...p.studio,keyBlocks:[...list,...add]}}
+ if(layer!=='camera'&&!copy&&Array.isArray(p.studio?.locks)){const go=t=>F.has(frameOf(p,t))?Math.max(0,(frameOf(p,t)+df)/p.fps):t;for(let l of p.studio.locks){l.from=go(l.from);if(l.to!=null)l.to=Math.max(l.from,go(l.to));if(Array.isArray(l.rot)){for(let r of l.rot)r[0]=go(r[0]);l.rot.sort((a,b)=>a[0]-b[0])}}}/* RC21.132 · khoá đi theo key của nó */
  let mx=maxOf(sceneKeyTimes(p));if(mx>p.duration)p.duration=Math.ceil(mx);return n}
 // RC21.18 · Sao chép vùng (C) chụp lại key ngay lúc sao chép; dán (V) lấy từ bản chụp.
 // Trước đây V đọc lại key hiện tại của vùng nguồn, nên lần dán đầu đè lên vùng nguồn thì lần dán sau ra chuyển động khác.
@@ -309,6 +310,7 @@ export function scaleRange(p,t1,t2,factor,{layer}={}){if(!(factor>0))throw Error
  if(layer!=='motion'&&p.cameraRig){const mapKeys=keys=>{let out=(keys||[]).map(k=>{let c=k.slice();c[0]=move(k[0]);return c});return out.filter((k,i)=>i===out.length-1||!(inSeg(keys[i][0])&&inSeg(keys[i+1][0])&&frameOf(p,k[0])===frameOf(p,out[i+1][0])))};for(let c of p.cameraRig.cams||[])if(c.id!==p.cameraRig.edit&&Array.isArray(c.keys))c.keys=mapKeys(c.keys);if(Array.isArray(p.cameraRig.cuts)){let orig=p.cameraRig.cuts,out=orig.map(c=>[move(c[0]),c[1]]);p.cameraRig.cuts=out.filter((c,i)=>i===out.length-1||!(inSeg(orig[i][0])&&inSeg(orig[i+1][0])&&frameOf(p,c[0])===frameOf(p,out[i+1][0])))}}
  // RC21.129 · khối (keyframe lớn) giãn / dời theo key của nó
  if(Array.isArray(p.studio?.keyBlocks))for(let b of p.studio.keyBlocks)if(!layer||(b.layer||'motion')===layer){b.from=move(b.from);b.to=move(b.to)}
+ if(layer!=='camera'&&Array.isArray(p.studio?.locks))for(let l of p.studio.locks){l.from=move(l.from);if(l.to!=null)l.to=move(l.to);if(Array.isArray(l.rot))for(let r of l.rot)r[0]=move(r[0])}/* RC21.132 · khoá khớp */
  if(layer!=='camera'){for(let n of p.notes||[]){n.t=move(n.t);if(n.until!==undefined)n.until=move(n.until)}
   // RC21.18 · Ghim chân / tay, tiếp xúc dự kiến, key khoá và mục tiêu IK đã lưu cũng đi theo chuyển động (trước đây ở lại mốc cũ).
   for(let c of p.intendedContacts||[]){c.from=move(c.from);c.to=move(c.to)}

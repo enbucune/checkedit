@@ -8,5 +8,6 @@ test('RC21.74 · kéo hông trong IK giữ bàn chân, không dời cả nhân v
   assert.match(e, /if\(ik\.root\)\{moveHipIK\(ik,hit\);return\}/);
   assert.doesNotMatch(e, /ik\.root\.position\.add\(d\)/);
   // hông và hai chân đều vào phần chỉnh để ghi key
-  assert.match(e, /rememberNode\(root\);for\(const l of legs\)\[l\.upper,l\.mid,l\.end\]\.forEach\(rememberNode\)/);
+  assert.match(e, /rememberNode\(root\);for\(const g of legs\)for\(const j of \[g\.up,g\.mid,g\.end,/);
+  assert.match(e, /g\.lifted=true;rememberNode\(n\)/);
 });

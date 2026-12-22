@@ -40,7 +40,7 @@ const denseOf=(F,fps)=>{let gap=Math.max(1,Math.floor(fps/25)),d=F.slice(1).map(
 const switches=(p,cam,a,b)=>cam?0:new Set(p.tracks.filter(t=>isContactTrack(t)||isAttachTrack(t)).flatMap(t=>t.keys.map(k=>Math.round(k[0]*p.fps))).filter(f=>f>a&&f<b)).size;
 // Dời giờ xong thì khử sai số làm tròn để key nằm đúng frame.
 function tidy(p){let near=t=>Math.abs(t*p.fps-Math.round(t*p.fps))<1e-3?Math.round(t*p.fps)/p.fps:t;for(let ks of [...p.tracks.map(t=>t.keys),p.cameraKeys||[],...(p.cameraRig?.cams||[]).map(c=>c.keys||[]),p.cameraRig?.cuts||[]])for(let k of ks)k[0]=near(k[0]);
- for(let o of [...p.notes||[],...p.intendedContacts||[],...p.livePins||[],...p.studio?.keyBlocks||[]])for(let k of ['t','until','from','to'])if(Number.isFinite(o[k]))o[k]=near(o[k])}
+ for(let o of [...p.notes||[],...p.intendedContacts||[],...p.livePins||[],...p.studio?.keyBlocks||[],...p.studio?.locks||[]])for(let k of ['t','until','from','to'])if(Number.isFinite(o[k]))o[k]=near(o[k])}
 
 // Các khâu của khối: [{a, b (frame), dist (m), baked}]. Đoạn thu sẵn liền nhau tính là một khâu.
 export function stages(p,{layer='motion',from=0,to=p.duration,measure=true}={}){let cam=layer==='camera',fps=p.fps,F=markers(p,cam,Math.round(from*fps),Math.round(to*fps)),d=denseOf(F,fps),out=[];
@@ -110,7 +110,7 @@ export function mergeSmooth(p,{layer='motion',from=0,to=p.duration,even=false}={
  const raw=dense(),baked=(k,a,b)=>k==='linear'&&F.every((f,s)=>!(f>=a&&F[s+1]<=b)||raw[s]);
  // Khớp không có key riêng ở một mốc thì ghim giá trị đang có tại đó, để cả tư thế ở mọi mốc giữ đúng khi đổi đường cong và dời giây.
  if(!cam){let add=[],n=0;for(let [ks,,who] of lists(p,cam)){if(ks.length<2||!ks.every(k=>Number.isFinite(k[1])))continue;let pins=[];
-   for(let j=1;j<ks.length;j++){let a=fr(ks[j-1][0]),b=fr(ks[j][0]);if(!inside(a)||!inside(b)||ks[j-1][1]===ks[j][1]||ks[j][2]==='hold'||EFFECT.has(ks[j][2])||own(ks[j][2],who,b)||baked(ks[j][2],a,b))continue;for(let f of F)if(f>a&&f<b)pins.push([f/fps,+sample(ks,f/fps).toFixed(6),'flow'])}
+   for(let j=1;j<ks.length;j++){let a=fr(ks[j-1][0]),b=fr(ks[j][0]);if(!inside(a)||!inside(b)||ks[j-1][1]===ks[j][1]||ks[j][2]==='hold'||EFFECT.has(ks[j][2])||own(ks[j][2],who,b)||baked(ks[j][2],a,b)||!even&&flowBias(ks[j][2])!==null/* đã liền sẵn: đường cong không đổi, khỏi ghim (kẻo chân phải đặt thêm bước ở mốc chỉ chỉnh tay) */)continue;for(let f of F)if(f>a&&f<b)pins.push([f/fps,+sample(ks,f/fps).toFixed(6),'flow'])}
    if(pins.length){add.push([ks,pins]);n+=pins.length}}
   checkBudget(p,'keys',n+p.tracks.reduce((x,t)=>x+t.keys.length,0));for(let [ks,pins] of add){ks.push(...pins);ks.sort((x,y)=>x[0]-y[0])}}
 

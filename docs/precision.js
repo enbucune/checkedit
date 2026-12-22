@@ -54,8 +54,9 @@ function fingerprint(p,id,t,joint){let l=evalLocal(p,id,t);if(!l)return null;let
 function validGoal(g){return g&&vec(g.target)&&vec(g.pole)&&V.len(g.pole)>1e-8&&vec(g.rotation,4)&&Math.abs(Math.hypot(...g.rotation)-1)<1e-4}
 // RC21.18 · Đổi tốc độ / cắt cảnh: dời mục tiêu IK đã lưu và khoá key theo thời gian mới. mapT(t) → t mới, hoặc null = bỏ.
 // Mục tiêu IK chỉ giữ khi còn khớp tư thế ở cảnh cũ, rồi tính lại dấu tư thế ở cảnh mới (q) để Studio vẫn nhận ra.
-export function remapStudioKeys(p,q,mapT,{blocks=true}={}){if(!p.studio||(!p.studio.ikKeys&&!p.studio.manualLocks&&!(blocks&&p.studio.keyBlocks)))return q;let s={...q.studio};
+export function remapStudioKeys(p,q,mapT,{blocks=true}={}){if(!p.studio||(!p.studio.ikKeys&&!p.studio.manualLocks&&!(blocks&&(p.studio.keyBlocks||p.studio.locks))))return q;let s={...q.studio};
  if(blocks&&Array.isArray(p.studio.keyBlocks))s.keyBlocks=p.studio.keyBlocks.map(b=>({...b,from:mapT(b.from),to:mapT(b.to)})).filter(b=>b.from!=null&&b.to!=null);/* RC21.129 · khối keyframe lớn */
+ if(blocks&&Array.isArray(p.studio.locks))s.locks=p.studio.locks.map(l=>({...l,from:mapT(l.from),to:l.to==null?null:mapT(l.to)??undefined,rot:(l.rot||[]).map(r=>[mapT(r[0])??0,r[1]])})).filter(l=>l.from!=null&&l.to!==undefined);/* RC21.132 · khoá khớp */
  if(p.studio.ikKeys){let out=[];for(const k of p.studio.ikKeys){if(k.pose!==fingerprint(p,k.actor,k.t,effectorOf(k.joint)))continue;let t=mapT(k.t);if(t==null)continue;t=snapTime(q,t);let pose=fingerprint(q,k.actor,t,effectorOf(k.joint));if(!pose)continue;out=out.filter(x=>!(x.actor===k.actor&&x.joint===k.joint&&frameIndex(q,x.t)===frameIndex(q,t)));out.push({...k,t,pose})}s.ikKeys=out}
  if(p.studio.manualLocks){let seen=new Set(),out=[];for(const l of p.studio.manualLocks){let t=mapT(l.frame/p.fps);if(t==null)continue;let f=frameIndex(q,Math.min(q.duration,Math.max(0,t))),id=l.actor+'|'+f;if(seen.has(id))continue;seen.add(id);out.push({...l,frame:f})}s.manualLocks=out}
  q.studio=s;return q}
