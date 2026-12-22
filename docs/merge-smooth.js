@@ -4,18 +4,21 @@
 // Giờ của từng key do người dựng quyết định nên giữ nguyên; tư thế cả người tại từng mốc cũng không đổi.
 // Nhanh / chậm từng khâu: stages() + setStage() (bảng merge-ui.js). even:true = tự chia lại giây cho tốc độ đều (như "Rove Across Time"),
 // khi đó đoạn cố ý đứng yên, đoạn cắt cảnh, đòn đánh / nảy và dữ liệu thu từng frame (mocap, vật lý) vẫn giữ nguyên độ dài.
-import {sample,sampleCamera,evalLocal,fk,isContactTrack,isAttachTrack} from './core.js';
+import {flowBias,flowSoft,flowEase,jointLimit,sample,sampleCamera,evalLocal,fk,isContactTrack,isAttachTrack} from './core.js';
 import {scaleRange} from './library.js';
 import {checkBudget} from './work-budget.js';
 
 const EFFECT=new Set(['strike','overshoot','anime:outBounce','anime:springSoft','anime:springFirm']);
+// Đoạn bật nhảy / rơi / ngồi xuống: độ cao thân dùng easeIn / easeOut có chủ ý (trọng lực). Giữ nguyên kiểu của CẢ nhân vật trong đoạn đó,
+// không thì thân lệch vị trí giữa hai key và chân lún sàn. Đoạn 'flow' kề bên tự nối theo vận tốc của nó.
+const OWN=new Set(['easeIn','easeOut']);
 const POINTS=['hips','chest','head',...['L','R'].flatMap(s=>['_elbow','_wrist','_knee','_ankle'].map(j=>s+j))];
 const STILL=.005/* m · dưới mức này coi như đứng yên */,LEVER=.1/* m · quy đổi góc xoay ra quãng đường */,REST=1.5/* đoạn khởi động / hãm lại đi chậm hơn đoạn giữa */;
 const rad=Math.PI/180,CAM=[1,2,3,5,6,7,8];
 
 const same=(a,b,i)=>i===4?CAM.every(c=>Math.abs((a[c]??0)-(b[c]??0))<1e-9):a[1]===b[1];
 // Các dãy key được làm mượt: [keys, vị trí ô ease]. Khoá chân và cầm vật là công tắc bật / tắt, không nội suy.
-const lists=(p,cam)=>cam?[[p.cameraKeys||[],4]]:p.tracks.filter(t=>!isContactTrack(t)&&!isAttachTrack(t)).map(t=>[t.keys,2]);
+const lists=(p,cam)=>cam?[[p.cameraKeys||[],4]]:p.tracks.filter(t=>!isContactTrack(t)&&!isAttachTrack(t)).map(t=>[t.keys,2,t.actor]);
 
 // Quãng đường nhìn thấy được giữa hai frame liền nhau (mét), cộng mọi nhân vật và vật thể có chuyển động.
 function meter(p,cam){
@@ -60,15 +63,16 @@ export function blocksOf(p,{layer='motion'}={}){return readBlocks(p).filter(b=>m
 export function syncBlocks(p,{layer='motion'}={}){for(let b of readBlocks(p)){if(!mine(p,b,layer))continue;let s=span(p,b,layer);if(s){b.from=s.a/p.fps;b.to=s.b/p.fps}}}
 export function removeBlock(p,id){if(p.studio?.keyBlocks)p.studio={...p.studio,keyBlocks:p.studio.keyBlocks.filter(b=>b.id!==id)}}
 export function renameBlock(p,id,name){let b=readBlocks(p).find(b=>b.id===id);if(b){name=String(name||'').trim().slice(0,40);if(name)b.name=name;else delete b.name}}
-// Gộp key thành khối rồi làm mượt. Có from/to = gộp đúng vùng đó (chạm khối nào thì nhập luôn khối đó).
-// Không có = gộp những key CHƯA thuộc khối nào: mỗi nhóm key liền nhau thành một khối; lẻ một key thì nhập vào khối đứng cạnh.
+// Gộp key thành khối rồi làm mượt. Có from/to = gộp đúng vùng đó (chạm khối nào thì nhập luôn khối đó), dùng khi muốn hành động đứng riêng một khối.
+// Không có = key chưa gộp được nối tiếp vào khối đứng trước (không có thì khối đứng sau), để mọi khâu đều nằm trong một bảng;
+// không còn key rời mà có nhiều khối thì nối tất cả thành một.
 export function mergeBlock(p,{layer='motion',from,to}={}){
  const cam=layer==='camera',fps=p.fps,F=markers(p,cam,0,Math.round(p.duration*fps)),old=blocksOf(p,{layer}),res={id:null,made:0,keys:0,eased:0,merged:0,from:0,to:0};if(F.length<2)return res;
  let plan=[]/* {ids: khối cũ nhập vào, a, b} */;
  if(from!==undefined){let a=Math.round(from*fps),b=Math.round(to*fps),hit=old.filter(x=>x.a<=b&&x.b>=a);a=Math.min(a,...hit.map(x=>x.a));b=Math.max(b,...hit.map(x=>x.b));plan.push({ids:hit.map(x=>x.id),a,b})}
- else{let owner=f=>old.find(x=>f>=x.a&&f<=x.b),run=[],flush=()=>{if(!run.length)return;let prev=old.filter(x=>x.b<run[0]).at(-1),next=old.find(x=>x.a>run.at(-1));
-   if(run.length>1)plan.push({ids:[],a:run[0],b:run.at(-1)});else if(prev||next){let x=prev||next,q=plan.find(y=>y.ids.includes(x.id));if(q){q.a=Math.min(q.a,run[0]);q.b=Math.max(q.b,run[0])}else plan.push({ids:[x.id],a:Math.min(x.a,run[0]),b:Math.max(x.b,run[0])})}run=[]};
-  for(let f of F)owner(f)?flush():run.push(f);flush()}
+ else{let free=F.some(f=>!old.some(x=>f>=x.a&&f<=x.b)),run=[];const flush=()=>{if(run.length>1)plan.push({ids:[],a:run[0],b:run.at(-1)});run=[]};
+  if(!free&&old.length>1||!old.length)plan.push({ids:old.map(x=>x.id),a:F[0],b:F.at(-1)});
+  else if(free){let q=null;for(let f of F){let x=old.find(x=>f>=x.a&&f<=x.b);if(x){if(q?.ids[0]!==x.id){q={ids:[x.id],a:x.a,b:x.b,grown:false};plan.push(q);if(run.length){q.a=run[0];q.grown=true;run=[]}}continue}if(q){q.b=f;q.grown=true}else run.push(f)}flush();plan=plan.filter(x=>x.grown||!x.ids.length)}}
  // làm mượt cả đoạn nối từ key đứng ngay trước / ngay sau, để chỗ chuyển giữa hai khối cũng không khựng
  for(let x of plan.length?plan:old.map(x=>({a:x.a,b:x.b}))){let lo=F.filter(f=>f<x.a).at(-1)??x.a,hi=F.find(f=>f>x.b)??x.b,r=mergeSmooth(p,{layer,from:lo/fps,to:hi/fps});res.eased+=r.eased;res.merged+=r.merged}
  if(!plan.length)return res;
@@ -76,6 +80,15 @@ export function mergeBlock(p,{layer='motion',from,to}={}){
  for(let x of plan){let first=all.find(b=>b.id===x.ids[0]),id=first?.id;if(!id){while(used.has('k'+n))n++;id='k'+n;used.add(id)}
   let b={id,...(first?.name?{name:first.name}:{}),layer,...(cam&&camOf(p)?{cam:camOf(p)}:{}),from:x.a/fps,to:x.b/fps};keep.push(b);res.id=id;res.made++;let s=span(p,b,layer);res.keys+=s?.frames.length||0;res.from=b.from;res.to=b.to}
  p.studio={...p.studio,keyBlocks:keep};return res}
+
+// Nhịp bên trong khâu [a, b]: s từ -1 (chậm trước) tới 1 (nhanh trước). Giờ, tư thế của mọi key và mọi khâu khác giữ nguyên.
+export function setPace(p,{layer='motion',a,b,s}){let fr=t=>Math.round(t*p.fps),n=0;
+ for(let [ks,i] of lists(p,layer==='camera')){let j=ks.findIndex(k=>fr(k[0])>=b);if(j<1||ks[j][i]==='hold')continue;
+  // khớp có key bắc ngang qua khâu này: ghim giá trị đang có ở hai đầu khâu rồi mới đổi nhịp
+  if(fr(ks[j-1][0])!==a||fr(ks[j][0])!==b){if(i!==2||flowBias(ks[j][2])===null||ks[j-1][1]===ks[j][1]||!Number.isFinite(ks[j][1])||fr(ks[j-1][0])>a)continue;let e=ks[j][2],pins=[a,b].filter(f=>f!==fr(ks[j-1][0])&&f!==fr(ks[j][0])).map(f=>[f/p.fps,+sample(ks,f/p.fps).toFixed(6),e]);ks.splice(j,0,...pins);j=ks.findIndex(k=>fr(k[0])===b)}
+  while(ks[j].length<i)ks[j].push(0);ks[j][i]=flowEase(s,flowSoft(ks[j][i]));n++}
+ return n}
+export function paceOf(p,{layer='motion',a,b}){let fr=t=>Math.round(t*p.fps),c=new Map();for(let [ks,i] of lists(p,layer==='camera')){let j=ks.findIndex(k=>fr(k[0])===b);if(j<1||same(ks[j-1],ks[j],i))continue;let s=flowBias(ks[j][i])??0;c.set(s,(c.get(s)||0)+1)}return [...c].sort((x,y)=>y[1]-x[1])[0]?.[0]??0}
 
 export function mergeSmooth(p,{layer='motion',from=0,to=p.duration,even=false}={}){
  const cam=layer==='camera',fps=p.fps,fr=t=>Math.round(t*fps),lo=fr(from),hi=fr(to),inside=f=>f>=lo&&f<=hi;
@@ -90,19 +103,41 @@ export function mergeSmooth(p,{layer='motion',from=0,to=p.duration,even=false}={
    for(let [ks] of L){let k=ks.findIndex(x=>fr(x[0])===b);if(k<0)continue;if(ks.some(x=>fr(x[0])===a))ks.splice(k,1);else ks[k][0]=a/fps}
    F.splice(i,1);packed.splice(i,1);i--;res.merged++}}
 
+ // Khi tự chia lại giây thì phải ghim tư thế ở mọi mốc, nên lúc đó kiểu có chủ ý cũng được tách ra.
+ const lift=new Set();if(!cam&&!even)for(let t of p.tracks)if(t.joint==='$root'&&(t.axis==='y'||t.axis==='py'))t.keys.forEach((k,j)=>{if(j&&OWN.has(k[2])&&Math.abs(k[1]-t.keys[j-1][1])>.01)lift.add(t.actor+'|'+fr(k[0]))});
+ const own=(e,actor,b)=>OWN.has(e)&&lift.has(actor+'|'+b);
  // Đoạn thẳng nằm gọn trong vùng thu từng frame: để nguyên, khỏi ghim thừa.
  const raw=dense(),baked=(k,a,b)=>k==='linear'&&F.every((f,s)=>!(f>=a&&F[s+1]<=b)||raw[s]);
  // Khớp không có key riêng ở một mốc thì ghim giá trị đang có tại đó, để cả tư thế ở mọi mốc giữ đúng khi đổi đường cong và dời giây.
- if(!cam){let add=[],n=0;for(let [ks] of lists(p,cam)){if(ks.length<2||!ks.every(k=>Number.isFinite(k[1])))continue;let pins=[];
-   for(let j=1;j<ks.length;j++){let a=fr(ks[j-1][0]),b=fr(ks[j][0]);if(!inside(a)||!inside(b)||ks[j-1][1]===ks[j][1]||ks[j][2]==='hold'||EFFECT.has(ks[j][2])||baked(ks[j][2],a,b))continue;for(let f of F)if(f>a&&f<b)pins.push([f/fps,+sample(ks,f/fps).toFixed(6),'flow'])}
+ if(!cam){let add=[],n=0;for(let [ks,,who] of lists(p,cam)){if(ks.length<2||!ks.every(k=>Number.isFinite(k[1])))continue;let pins=[];
+   for(let j=1;j<ks.length;j++){let a=fr(ks[j-1][0]),b=fr(ks[j][0]);if(!inside(a)||!inside(b)||ks[j-1][1]===ks[j][1]||ks[j][2]==='hold'||EFFECT.has(ks[j][2])||own(ks[j][2],who,b)||baked(ks[j][2],a,b))continue;for(let f of F)if(f>a&&f<b)pins.push([f/fps,+sample(ks,f/fps).toFixed(6),'flow'])}
    if(pins.length){add.push([ks,pins]);n+=pins.length}}
   checkBudget(p,'keys',n+p.tracks.reduce((x,t)=>x+t.keys.length,0));for(let [ks,pins] of add){ks.push(...pins);ks.sort((x,y)=>x[0]-y[0])}}
 
  // 2 · mọi đoạn nằm trọn trong vùng: đi xuyên qua key
  const fixed=raw.map(x=>x?'dense':null),segs=F.length-1;
- for(let [ks,i] of lists(p,cam))for(let j=1;j<ks.length;j++){let a=fr(ks[j-1][0]),b=fr(ks[j][0]),e=ks[j][i]||'smooth';if(!inside(a)||!inside(b))continue;
+ for(let [ks,i,who] of lists(p,cam))for(let j=1;j<ks.length;j++){let a=fr(ks[j-1][0]),b=fr(ks[j][0]),e=ks[j][i]||'smooth';if(!inside(a)||!inside(b))continue;
   if(e==='hold'||EFFECT.has(e)){if(!same(ks[j-1],ks[j],i))for(let s=0;s<segs;s++)if(F[s]>=a&&F[s+1]<=b)fixed[s]=e==='hold'?'cut':'effect';continue}
-  if(e==='flow'||baked(e,a,b))continue;while(ks[j].length<i)ks[j].push(0);ks[j][i]='flow';res.eased++}
+  if(flowBias(e)!==null||own(e,who,b)||baked(e,a,b))continue;while(ks[j].length<i)ks[j].push(0);ks[j][i]='flow';res.eased++}
+
+ // 2b · gối động tác: tại key mà cả người đang chạy ở CẢ hai phía, khớp cũ lướt qua key trong lúc khớp mới bắt đầu, khỏi dừng hết cả người.
+ // Không gối khi: phía sau cố ý đứng yên, chân + độ cao thân (kẻo lún sàn), ngón tay, hoặc lướt qua sẽ vượt giới hạn khớp.
+ {let at=meter(p,cam),pose=F.map(f=>at(f/fps)),D=F.slice(1).map((f,s)=>fixed[s]?0:moved(pose[s],pose[s+1])),go=D.map((d,s)=>d>=STILL&&!fixed[s]),pace=D.reduce((a,d)=>a+d,0)/Math.max(1,F.slice(1).reduce((a,f,s)=>a+(go[s]?f-F[s]:0),0));
+  for(let s=0;s<segs;s++)if(D[s]/(F[s+1]-F[s])<.12*pace&&F[s+1]-F[s]>=.3*fps)go[s]=false;
+  const live=f=>{let i=F.indexOf(f);return i>0&&i<segs&&go[i-1]&&go[i]},tracks=cam?[null]:p.tracks.filter(t=>!isContactTrack(t)&&!isAttachTrack(t)&&t.keys.every(k=>Number.isFinite(k[1])));
+  // đường đi của người / vật: chỉ gối khi còn đi tiếp, đi tới nơi rồi dừng thì không trôi lố
+  const goes=(actor,ax,a,b)=>p.tracks.some(t=>t.actor===actor&&t.joint==='$root'&&ax.includes(t.axis)&&Math.abs(sample(t.keys,a/fps)-sample(t.keys,b/fps))>.01),PATH=['x','z','px','pz'];
+  const soft=(t,v0,v,v1,m)=>{let f=F[m],d=.08*Math.max(Math.abs(v-v0),Math.abs(v1-v)),L=jointLimit(t.joint,t.axis);if(!d)return 0;
+   if(/^[LR]_(hip|knee|ankle|toe|finger|hand)/.test(t.joint)||t.axis==='y'&&t.joint==='$root'||t.axis==='py'||/^s[xyz]$/.test(t.axis))return 0;
+   if(t.joint==='$root'&&PATH.includes(t.axis))return goes(t.actor,PATH,F[m-1],f)&&goes(t.actor,PATH,f,F[m+1])?1:0;
+   return L&&(v-d<L[0]&&v-d<Math.min(v0,v1)||v+d>L[1]&&v+d>Math.max(v0,v1))?0:1};
+  for(let t of tracks){let ks=t?t.keys:p.cameraKeys,i=t?2:4,add=[],n=ks.length;
+   for(let j=0;j<n;j++){let f=fr(ks[j][0]),e=ks[j][i],s=flowBias(e),prev=ks[j-1],next=ks[j+1];if(!inside(f)||!t&&(!prev||!next)||prev&&s===null||next&&flowBias(next[i])===null)continue;
+    let m=F.indexOf(f),on=live(f),k=!on?0:t?soft(t,prev?prev[1]:ks[j][1],ks[j][1],next?next[1]:ks[j][1],m):1;
+    // khớp đứng yên trước / sau key này (kể cả khớp mới bắt đầu, khớp vừa xong): chốt ở mốc kế để phần lướt chỉ nằm trong một khâu
+    if(k&&t){if(!next||fr(next[0])>F[m+1])add.push([F[m+1]/fps,+sample(ks,F[m+1]/fps).toFixed(6),'flow']);if(!prev||fr(prev[0])<F[m-1])add.push([F[m-1]/fps,+sample(ks,F[m-1]/fps).toFixed(6),'flow'])}
+    if(flowSoft(e)!==k){while(ks[j].length<i)ks[j].push(0);ks[j][i]=flowEase(s||0,k);res.eased++}}
+   for(let k of add)if(!ks.some(x=>fr(x[0])===fr(k[0])))ks.push(k);if(add.length)ks.sort((x,y)=>x[0]-y[0])}}
 
  Object.assign(res,{steps:segs,kept:fixed.filter(Boolean).length,times:F.map(f=>f/fps),from:F[0]/fps,to:F.at(-1)/fps});if(!even)return res;
 

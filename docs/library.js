@@ -10,7 +10,7 @@ import {hit,evade,expect} from './choreo.js';
 import {isValidUnit,defaultObjectUnit,objectUnit,formatDimensions,metersToUnit} from './metric.js';
 // AI Motion Studio library: poses, motion clips, timeline ops, notes, prompt, agent API.
 // Pure data functions on the project JSON. Used by the UI (engine.js), the CLI and AI agents alike.
-import {SEG,segDist,attachAt,propTransform,propLowest,isAttachTrack,objectName,characterName,ANKLE_HEIGHT as ANK,evalPose,solveTwoBone,solveHinge,jointLimit,cameraChannel,cameraLens,flattenCameraRig,checkMotion,limbHit,Q as QT,APP_VERSION,SCHEMA_VERSION,JOINTS,BODY_JOINTS,OFFSET,HAND_PRESETS,presetAngles,fingerJoints,isPresetTrack,isContactTrack,sample,migrate,validate,optimize,fullReport,stringifyProject,evalLocal,fk,lowestPoint,contactAt,DEFAULT_CAMERA,parseAccJoint,charHasAccJoint} from './core.js';
+import {flowBias,SEG,segDist,attachAt,propTransform,propLowest,isAttachTrack,objectName,characterName,ANKLE_HEIGHT as ANK,evalPose,solveTwoBone,solveHinge,jointLimit,cameraChannel,cameraLens,flattenCameraRig,checkMotion,limbHit,Q as QT,APP_VERSION,SCHEMA_VERSION,JOINTS,BODY_JOINTS,OFFSET,HAND_PRESETS,presetAngles,fingerJoints,isPresetTrack,isContactTrack,sample,migrate,validate,optimize,fullReport,stringifyProject,evalLocal,fk,lowestPoint,contactAt,DEFAULT_CAMERA,parseAccJoint,charHasAccJoint} from './core.js';
 
 const R=Math.PI/180;
 const snap=(p,t)=>Math.round(t*p.fps)/p.fps;
@@ -258,7 +258,7 @@ export function applyClip(p,actor,t0,clip,{speed=1,direction=0,face=false}={}){t
 export function clipRangeKeys(keys,t1,t2,dt){let out=[],eps=1e-9,at=m=>t1+m*dt;if(!keys?.length)return out;
  for(let n=0;n<keys.length;n++){let k=keys[n],a=keys[n-1],to=k[0];if(to<=t1+eps)continue;if(a&&a[0]>=t2-eps)break;
   if(!a){if(to<=t2+eps)out.push([to,k[1],k[2]||'smooth']);continue}
-  let cutStart=a[0]<t1-eps,cutEnd=to>t2+eps,flowCut=k[2]==='flow'&&(keys[n-2]?.[0]<t1-eps||keys[n+1]?.[0]>t2+eps)/* RC21.128 · 'flow' cần key kề nằm ngoài vùng */;if(!cutStart&&!cutEnd&&!flowCut){out.push([to,k[1],k[2]||'smooth']);continue}
+  let cutStart=a[0]<t1-eps,cutEnd=to>t2+eps,flowCut=flowBias(k[2])!==null&&(keys[n-2]?.[0]<t1-eps||keys[n+1]?.[0]>t2+eps)/* RC21.128 · 'flow' cần key kề nằm ngoài vùng */;if(!cutStart&&!cutEnd&&!flowCut){out.push([to,k[1],k[2]||'smooth']);continue}
   let lo=Math.max(a[0],t1),hi=Math.min(to,t2);if(a[1]!==k[1])for(let m=Math.max(1,Math.ceil((lo-t1)/dt-1e-6));at(m)<hi-eps;m++)out.push([at(m),sample(keys,at(m)),'linear']);
   out.push(cutEnd?[t2,sample(keys,t2),'linear']:[to,k[1],'linear'])}
  return out}

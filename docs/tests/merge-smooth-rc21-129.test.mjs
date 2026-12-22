@@ -2,10 +2,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {evalLocal,fk,migrate,validate,sampleCamera,isContactTrack} from '../core.js';
+import {flowBias,jointLimit,evalLocal,fk,migrate,validate,sampleCamera,isContactTrack} from '../core.js';
 import {newProject,scaleRange,moveKeys,deleteFrames} from '../library.js';
 import {retimeScene} from '../editorial.js';
-import {mergeSmooth,stages,setStage,mergeBlock,blocksOf,syncBlocks,removeBlock,renameBlock} from '../merge-smooth.js';
+import {independentEdits} from '../independent-keys.js';
+import {mergeSmooth,stages,setStage,setPace,paceOf,mergeBlock,blocksOf,syncBlocks,removeBlock,renameBlock} from '../merge-smooth.js';
 const src=f=>readFileSync(new URL('../'+f,import.meta.url),'utf8');
 const scene=(tracks,more={})=>({...newProject({duration:4}),fps:30,characters:[{id:'A',name:'A',position:[0,0,0],yaw:0,color:'#ffffff'}],tracks,...more});
 const tr=(joint,axis,vals,ts,es)=>({actor:'A',joint,axis,keys:vals.map((v,i)=>[ts[i],v,es?.[i]||'smooth'])});
@@ -82,13 +83,39 @@ test('nút Gộp & làm mượt có ở hai trang, nằm cạnh nút ghi key, kh
 
 const walk=(ts,more)=>scene([tr('$root','z',ts.map(t=>t*.5),ts)],{duration:10,...more}),B=(p,layer)=>blocksOf(p,{layer}).map(b=>[b.id,b.a/30,b.b/30,b.frames.length]),near=(a,b)=>assert.deepEqual(JSON.parse(JSON.stringify(a),(k,v)=>typeof v==='number'?+v.toFixed(4):v),b);
 
-test('khối: gộp key thành keyframe lớn; hành động mới gộp thành khối riêng; lẻ một key thì nhập vào khối cạnh',()=>{
-  const p=walk([0,1,2]);let r=mergeBlock(p);assert.equal(r.made,1);near(B(p),[['k1',0,2,3]]);assert.ok(p.tracks[0].keys.slice(1).every(k=>k[2]==='flow'));
-  assert.equal(mergeBlock(p).made,0,'không còn key rời');
-  for(const t of [4,5,6])p.tracks[0].keys.push([t,t*.5,'smooth']);r=mergeBlock(p);near(B(p),[['k1',0,2,3],['k2',4,6,3]]);assert.equal(p.tracks[0].keys[3][2],'flow','đoạn nối giữa hai khối cũng liền');
-  p.tracks[0].keys.push([7,3.5,'flow']);r=mergeBlock(p);assert.equal(r.id,'k2');near(B(p),[['k1',0,2,3],['k2',4,7,4]]);
-  renameBlock(p,'k1','  Cúi chào ');r=mergeBlock(p,{from:1,to:5});near(B(p),[['k1',0,7,7]]);assert.equal(blocksOf(p)[0].name,'Cúi chào');
+test('khối: key mới nối tiếp vào khối đứng cạnh; kéo chọn vùng thì ra khối riêng; bấm lần nữa nối tất cả',()=>{
+  const p=walk([0,1]);let r=mergeBlock(p);assert.equal(r.made,1);near(B(p),[['k1',0,1,2]]);assert.equal(mergeBlock(p).made,0,'không còn gì để gộp');
+  for(const t of [2,3])p.tracks[0].keys.push([t,t*.5,'smooth']);r=mergeBlock(p);assert.equal(r.id,'k1');near(B(p),[['k1',0,3,4]]);assert.ok(p.tracks[0].keys.slice(1).every(k=>flowBias(k[2])!==null));
+  for(const t of [5,6])p.tracks[0].keys.push([t,t*.5,'smooth']);r=mergeBlock(p,{from:5,to:6});near(B(p),[['k1',0,3,4],['k2',5,6,2]]);assert.ok(flowBias(p.tracks[0].keys[4][2])!==null,'đoạn nối giữa hai khối cũng liền');
+  p.tracks[0].keys.push([7,3.5,'flow']);r=mergeBlock(p);assert.equal(r.id,'k2');near(B(p),[['k1',0,3,4],['k2',5,7,3]]);
+  renameBlock(p,'k1','  Cúi chào ');r=mergeBlock(p);near(B(p),[['k1',0,7,7]]);assert.equal(blocksOf(p)[0].name,'Cúi chào');
   removeBlock(p,'k1');near(B(p),[]);assert.equal(p.tracks[0].keys.length,7,'tách khối không mất key');assert.deepEqual(validate(p).errors,[]);
+});
+
+const body=(p,t)=>{const w=fk(evalLocal(p,'A',t)).pos;return ['hips','head','L_wrist','R_wrist','L_ankle','R_ankle'].flatMap(j=>w[j])};
+const pace=(p,t)=>{const a=body(p,t-.01),b=body(p,t+.01);return Math.hypot(...a.map((v,i)=>v-b[i]))/.02};
+const edit=(p,t,e)=>({...p,tracks:independentEdits(p,t,Object.entries(e).map(([k,value])=>({actor:'A',joint:k.split('.')[0],axis:k.split('.')[1],value})),'flow',{skipUnchanged:true}).tracks});
+const twoSteps=()=>{let p=scene([]);p=edit(p,0,{'R_shoulder.x':0,'$root.z':0});p=edit(p,1,{'R_shoulder.x':-60,'$root.z':.5});mergeBlock(p);p=edit(p,2,{'L_shoulder.x':-60,'$root.x':.5});p=edit(p,3,{'chest.y':30,'$root.z':1});return p};
+
+test('gộp 1-2, tạo 3-4, gộp tiếp: một khối 1-2-3-4, không khựng ở key 2 và 3 dù key sau chỉnh khớp khác, đổi hướng',()=>{
+  const raw=twoSteps(),p=structuredClone(raw);assert.ok(pace(raw,1)<.03*pace(raw,1.5),'trước khi gộp: cả người dừng hẳn ở key 2');mergeBlock(p);near(B(p),[['k1',0,3,4]]);
+  for(const t of [1,2])assert.ok(pace(p,t)>.35*pace(p,1.5),`key ${t}s: ${pace(p,t)} so với ${pace(p,1.5)}`);
+  for(const t of [0,1,2,3])body(p,t).forEach((v,i)=>assert.ok(Math.abs(v-body(raw,t)[i])<1e-6,'tư thế tại key không đổi'));
+  assert.equal(mergeBlock(p).eased,0,'bấm lần nữa không đổi gì');assert.deepEqual(validate(p).errors,[]);
+});
+
+test('chỉnh nhanh chậm giữa key 2 và 3: chỉ bên trong đoạn đó đổi, giờ và tư thế mọi key đứng yên',()=>{
+  const p=twoSteps();mergeBlock(p);const times=p.tracks.map(t=>t.keys.map(k=>k[0]));
+  for(const s of [1,-1,.4]){const q=structuredClone(p);assert.ok(setPace(q,{a:30,b:60,s})>0);assert.equal(paceOf(q,{a:30,b:60}),s);assert.equal(paceOf(q,{a:0,b:30}),0);assert.deepEqual(q.tracks.map(t=>t.keys.map(k=>k[0])),times);assert.deepEqual(validate(q).errors,[]);
+    for(let f=0;f<=120;f++)if(f<=30||f>=60)body(q,f/30).forEach((v,i)=>assert.ok(Math.abs(v-body(p,f/30)[i])<1e-9,'frame '+f));
+    const go=x=>Math.hypot(...body(x,1.5).map((v,i)=>v-body(x,1)[i]));assert.ok(s>0?go(q)>go(p)*1.1:go(q)<go(p)*.9,'nửa đầu đi '+(s>0?'nhanh':'chậm')+' hơn');
+    for(let u=1.02;u<2;u+=.04)assert.ok(pace(q,u)>.02,'không đứng yên giữa đoạn');mergeBlock(q);assert.equal(paceOf(q,{a:30,b:60}),s,'gộp lại vẫn nhớ nhịp đã chỉnh')}
+  const c=scene([],{cameraKeys:[0,1,2,3].map(t=>[t,t*30,10,5,'flow',0,1,0])}),d=structuredClone(c);setPace(d,{layer:'camera',a:30,b:60,s:.8});for(let t=0;t<=3;t+=.1)if(t<=1||t>=2)assert.ok(Math.abs(sampleCamera(d.cameraKeys,t,1)-sampleCamera(c.cameraKeys,t,1))<1e-9);assert.ok(sampleCamera(d.cameraKeys,1.5,1)>sampleCamera(c.cameraKeys,1.5,1)+5);
+});
+
+test('gộp không làm thân người lệch chỗ trong đoạn nhảy / rơi; đi tới nơi rồi dừng thì không trôi lố; không vượt giới hạn khớp',()=>{
+  const p=migrate(JSON.parse(src('samples/hanh-lang-pha-le.json'))),q=structuredClone(p);mergeBlock(q);for(let t=0;t<=p.duration;t+=1/15)for(const c of p.characters){const a=fk(evalLocal(p,c.id,t)).pos.hips,b=fk(evalLocal(q,c.id,t)).pos.hips;assert.ok(dist(a,b)<.06,`${c.id} ${t.toFixed(2)}s lệch ${dist(a,b)}`)}
+  let w=scene([]);w=edit(w,0,{'$root.z':0,'R_elbow.x':-40});w=edit(w,1,{'$root.z':1,'R_elbow.x':0});w=edit(w,2,{'chest.y':30});w=edit(w,3,{'chest.y':0});mergeBlock(w);for(let t=0;t<=3;t+=.02){const l=evalLocal(w,'A',t);assert.ok(l.pos[2]<=1+1e-9);assert.ok((l.rot.R_elbow?.[0]||0)<=1e-9||(l.rot.R_elbow[0]<=jointLimit('R_elbow','x')[1]))}
 });
 
 test('khối đi theo key: dời cả khối, sao chép, đổi nhanh chậm, đổi tốc độ cảnh, xoá key mép',()=>{

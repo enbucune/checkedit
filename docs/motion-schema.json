@@ -953,9 +953,13 @@
         {
           "type": "string",
           "pattern": "^cubic-bezier\\(\\s*[0-9.]+\\s*,\\s*-?[0-9.]+\\s*,\\s*[0-9.]+\\s*,\\s*-?[0-9.]+\\s*\\)$"
+        },
+        {
+          "type": "string",
+          "pattern": "^flow\\(-?[0-9.]+(,[0-9.]+)?\\)$"
         }
       ],
-      "description": "Ease of the segment ENDING at this key. smooth = stops at every key; flow = passes through the key without stopping (tangent from the neighbouring keys, never overshoots; still rests at reversals); strike = accelerates into the key (impacts); overshoot = passes the target then settles; hold = jump at key. RC14 supports eight anime:* curves; spring is normalized to the existing segment duration."
+      "description": "Ease of the segment ENDING at this key. smooth = stops at every key; flow = passes through the key without stopping (tangent from the neighbouring keys, never overshoots; still rests at reversals); flow(s) with s in [-1,1] = same but re-paced inside the segment only (s>0 fast first, s<0 slow first; key times, key poses and other segments unchanged); strike = accelerates into the key (impacts); overshoot = passes the target then settles; hold = jump at key. RC14 supports eight anime:* curves; spring is normalized to the existing segment duration."
     },
     "handPreset": {
       "enum": [
