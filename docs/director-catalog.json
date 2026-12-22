@@ -815,6 +815,7 @@
  },
  "eases": [
   "smooth",
+  "flow",
   "linear",
   "easeIn",
   "easeOut",

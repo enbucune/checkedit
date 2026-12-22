@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "ai-motion-studio/motion-schema.json",
   "title": "AI Motion Studio project (schemaVersion 2, app 1.0 RC1)",
-  "description": "Units: meters, degrees, seconds. Character faces +Z when yaw=0. Each track animates ONE channel. Key = [time, value, ease?]; ease belongs to the segment ENDING at this key (smooth = smoothstep, linear, hold = jump at key). Before the first key the first value holds; after the last key the last value holds. A channel without a track stays at rest (joint rotation 0, root = character position/yaw). Joint sign convention: shoulder/hip forward = negative X, elbow flex = negative X, knee flex = positive X, finger curl = positive X. Files without schemaVersion are schema 1 (v0.11 and older) and load unchanged. v0.13: eases smooth|linear|easeIn|easeOut|easeInOut|hold|strike|overshoot|cubic-bezier(x1,y1,x2,y2). Foot contact tracks lock planted feet (no sliding); feet of actors with contact tracks never sink below the floor. Prefer the high-level commands (node ams-cli.mjs catalog / build) over writing joint angles by hand.",
+  "description": "Units: meters, degrees, seconds. Character faces +Z when yaw=0. Each track animates ONE channel. Key = [time, value, ease?]; ease belongs to the segment ENDING at this key (smooth = smoothstep, linear, hold = jump at key). Before the first key the first value holds; after the last key the last value holds. A channel without a track stays at rest (joint rotation 0, root = character position/yaw). Joint sign convention: shoulder/hip forward = negative X, elbow flex = negative X, knee flex = positive X, finger curl = positive X. Files without schemaVersion are schema 1 (v0.11 and older) and load unchanged. v0.13: eases smooth|flow|linear|easeIn|easeOut|easeInOut|hold|strike|overshoot|cubic-bezier(x1,y1,x2,y2). Foot contact tracks lock planted feet (no sliding); feet of actors with contact tracks never sink below the floor. Prefer the high-level commands (node ams-cli.mjs catalog / build) over writing joint angles by hand.",
   "type": "object",
   "required": [
     "fps",
@@ -932,6 +932,7 @@
         {
           "enum": [
             "smooth",
+            "flow",
             "linear",
             "easeIn",
             "easeOut",
@@ -954,7 +955,7 @@
           "pattern": "^cubic-bezier\\(\\s*[0-9.]+\\s*,\\s*-?[0-9.]+\\s*,\\s*[0-9.]+\\s*,\\s*-?[0-9.]+\\s*\\)$"
         }
       ],
-      "description": "Ease of the segment ENDING at this key. strike = accelerates into the key (impacts); overshoot = passes the target then settles; hold = jump at key. RC14 supports eight anime:* curves; spring is normalized to the existing segment duration."
+      "description": "Ease of the segment ENDING at this key. smooth = stops at every key; flow = passes through the key without stopping (tangent from the neighbouring keys, never overshoots; still rests at reversals); strike = accelerates into the key (impacts); overshoot = passes the target then settles; hold = jump at key. RC14 supports eight anime:* curves; spring is normalized to the existing segment duration."
     },
     "handPreset": {
       "enum": [

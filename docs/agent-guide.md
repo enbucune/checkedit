@@ -90,7 +90,7 @@ Trong trình duyệt có sẵn `window.ams.run([...])`, `ams.inspect(t)`, `ams.r
 ```
 
 - Key có dạng `[t, giá trị, ease?]`. Ease thuộc về đoạn **kết thúc tại** key đó. Trước key đầu giữ giá trị key đầu; sau key cuối giữ giá trị key cuối.
-- Ease hợp lệ: `smooth` (mặc định), `linear`, `easeIn`, `easeOut`, `easeInOut`, `hold`, `strike` (tăng tốc dồn vào cú chạm), `overshoot` (nảy quá đà), `cubic-bezier(x1,y1,x2,y2)`.
+- Ease hợp lệ: `smooth` (mặc định, vận tốc về 0 ở mỗi key), `flow` (đi xuyên qua key không khựng, chỉ dừng ở chỗ đổi chiều; dùng cho key trung gian), `linear`, `easeIn`, `easeOut`, `easeInOut`, `hold`, `strike` (tăng tốc dồn vào cú chạm), `overshoot` (nảy quá đà), `cubic-bezier(x1,y1,x2,y2)`.
 - Vật thể dùng actor `@object:<chỉ số>` (có `@`), joint `$root`, axis `px py pz rx ry rz sx sy sz`.
 - **Bàn (`shape:"table"`) và ghế (`shape:"chair"`) va chạm theo từng khối**, giống mô hình 3D: bàn = mặt bàn (dày 4 cm, mặt trên ở đỉnh hộp) + 4 chân; ghế = mặt ghế ở giữa chiều cao + lưng tựa phía −Z + 4 chân. Nên ngồi lên ghế, để chân dưới gầm bàn không bị báo chạm; đụng mặt bàn / chân bàn thì báo kèm `part` (`"mặt bàn"`, `"chân ghế"`…). Người ngồi quay mặt +Z (yaw ghế = yaw người). Vật khác vẫn là một khối hộp đặc.
 - Mọi số vị trí / kích thước trong JSON là **mét**, kể cả khi vật thể có `unit:"cm"` hay `"mm"`. `metricScene(p,t).objects[i]` trả số đo của từng vật thể (`sizeM`, `sizeInUnit`, `dimensionsText` như `"75×155×9 mm"`, `bottomM` = đáy cách sàn, `topM`).
@@ -280,7 +280,7 @@ Sau `world`, kết quả lệnh có `objects:[{index,name}]`. Tên mặc định
 - Trục: `px py pz` (vị trí tâm, m), `rx ry rz` (góc, độ), `sx sy sz` (hệ số co giãn, 1 = nguyên cỡ).
 - Lệnh: `{"op":"key","actor":"@object:4","joint":"$root","axis":"ry","at":2.5,"value":-100,"ease":"easeOut"}`.
 - Đặt **key giữ ở đầu chuyển động** (giá trị cũ, tại lúc bắt đầu), rồi key đích. Trước key đầu vật thể giữ nguyên giá trị key đầu.
-- Ease: `smooth`, `linear`, `easeIn`, `easeOut`, `easeInOut`, `hold` (nhảy cóc), `strike`, `overshoot`.
+- Ease: `smooth`, `flow` (không khựng ở key trung gian), `linear`, `easeIn`, `easeOut`, `easeInOut`, `hold` (nhảy cóc), `strike`, `overshoot`.
 - Xoay quanh **tâm** khối. Cửa xoay quanh bản lề: thêm key `px`/`pz` để tâm cửa đi theo cung tròn (bản lề ở mép −X của cửa, tâm cửa cách bản lề `rộng/2`; góc `ry = a` → tâm dịch `(rộng/2)·(cos a − 1)` theo X, `−(rộng/2)·sin a` theo Z), hoặc cho cửa trượt.
 - Vật thể bị nhân vật cầm / ném thì dùng `grab` / `release` / `drop` (mục 5c), đừng tự keyframe.
 - Ví dụ — cổng xoay giữa (quanh tâm) mở lúc 1–2,5 s, thùng gỗ bị đẩy trượt 3 m từ giây 3:

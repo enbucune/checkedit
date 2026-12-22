@@ -69,7 +69,7 @@ const P = () => E()?.project;
 const cur = () => P()?.nulls?.find(n => n.id === curId) || null;
 function edit(msg, fn) { const e = E(); if (!e?.project || !e.tweenBegin()) return false; e.tweenLive(p => { p.nulls ||= []; fn(p); }); e.tweenEnd(msg); return true; }
 function frameT() { const e = E(); return Math.round(e.time * e.project.fps) / e.project.fps; }
-function setKey(n, ch, t, v) { const ks = (n.keys[ch] ||= []), f = Math.round(t * P().fps), i = ks.findIndex(k => Math.round(k[0] * P().fps) === f); if (i >= 0) ks[i][1] = v; else { ks.push([t, v, 'smooth']); ks.sort((a, b) => a[0] - b[0]); } }
+function setKey(n, ch, t, v) { const ks = (n.keys[ch] ||= []), f = Math.round(t * P().fps), i = ks.findIndex(k => Math.round(k[0] * P().fps) === f); if (i >= 0) ks[i][1] = v; else { ks.push([t, v, 'flow']); ks.sort((a, b) => a[0] - b[0]); } }
 // Đổi một kênh ở mốc hiện tại: nếu null chưa có key nào thì đổi luôn vị trí gốc (không tạo key) — giống đặt null tĩnh
 function writeChannel(n, ch, val, t) {
   const hasKeys = CH.some(c => n.keys[c]?.length);

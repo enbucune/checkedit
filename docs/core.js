@@ -5,7 +5,7 @@ import {bodyOffset,rigBodyOffsets,validBody,bodyMargin} from './body-proportions
 // AI Motion Studio core: pure data logic (no DOM, no Three.js). Runs in browser and Node.
 export const APP_VERSION='1.0.0-rc.21';
 export const SCHEMA_VERSION=2;
-export const EASES=['smooth','linear','easeIn','easeOut','easeInOut','hold','strike','overshoot',...ANIME_PRESETS.map(([id])=>id)];
+export const EASES=['smooth','flow','linear','easeIn','easeOut','easeInOut','hold','strike','overshoot',...ANIME_PRESETS.map(([id])=>id)];
 // Also accepted: "cubic-bezier(x1,y1,x2,y2)" (CSS syntax). Unknown/missing ease = smooth (v0.11 behaviour).
 const BEZ=/^cubic-bezier\(\s*(-?[\d.]+)\s*,\s*(-?[\d.]+)\s*,\s*(-?[\d.]+)\s*,\s*(-?[\d.]+)\s*\)$/,bezCache=new Map();
 export function bezierEase(str){if(bezCache.has(str))return bezCache.get(str);let m=BEZ.exec(str),f=null;if(m){let [x1,y1,x2,y2]=m.slice(1).map(Number);if(x1>=0&&x1<=1&&x2>=0&&x2<=1){let c=(a,b,s)=>3*a*s*(1-s)*(1-s)+3*b*s*s*(1-s)+s*s*s;f=u=>{if(u<=0)return 0;if(u>=1)return 1;let s=u;for(let i=0;i<8;i++){let x=c(x1,x2,s)-u,d=3*(1-s)*(1-s)*x1+6*(1-s)*s*(x2-x1)+3*s*s*(1-x2);if(Math.abs(x)<1e-7||Math.abs(d)<1e-6)break;s-=x/d}if(!(s>=0&&s<=1)||Math.abs(c(x1,x2,s)-u)>1e-6){let lo=0,hi=1;for(let i=0;i<40;i++){s=(lo+hi)/2;if(c(x1,x2,s)<u)lo=s;else hi=s}}return c(y1,y2,s)}}}bezCache.set(str,f);return f}
@@ -78,10 +78,24 @@ export const isContactTrack=t=>t.axis==='contact'&&/^[LR]_foot$/.test(t.joint);
 
 // ---------- Sampling (identical maths to v0.11) ----------
 export function easeValue(u,mode){if(isAnimeEase(mode))return animeEase(u,mode);switch(mode){case 'linear':return u;case 'hold':return u>=1?1:0;case 'easeIn':return u*u*u;case 'easeOut':{let v=1-u;return 1-v*v*v}case 'easeInOut':return u<.5?4*u*u*u:1-Math.pow(2-2*u,3)/2;case 'strike':return Math.pow(u,2.5);case 'overshoot':{let c=1.70158,v=u-1;return 1+(c+1)*v*v*v+c*v*v}}if(typeof mode==='string'&&mode.charCodeAt(0)===99){let f=bezierEase(mode);if(f)return f(u)}return u*u*(3-2*u)}
+// RC21.128 · 'flow' (Liền mạch): đường cong đi XUYÊN QUA key, không phanh về 0 ở từng key như 'smooth'.
+// Độ dốc tại key = trung bình độ dốc hai đoạn kề, chặn ở 3 lần đoạn thoải hơn nên không bao giờ vọt quá giá trị key
+// (chân không lún sàn, khớp không vượt giới hạn). Đổi chiều, đứng yên, key đầu / cuối: dốc = 0, tức vẫn dừng đúng chỗ cần dừng.
+// Đoạn kề dùng kiểu khác thì nối theo vận tốc của đoạn đó (vẫn trong mức chặn trên), nên không giật ở chỗ nối.
+const EDGE={smooth:[0,0],linear:[1,1],easeIn:[0,3],easeOut:[3,0],easeInOut:[0,0],hold:[0,0],strike:[0,2.5],overshoot:[4.70158,0]},edgeCache=new Map(),KEY_VALUE=k=>k[1];
+function edgeSlope(mode='smooth',end){if(Object.hasOwn(EDGE,mode))return EDGE[mode][end];let e=edgeCache.get(mode);if(!e){const h=.01;e=[easeValue(h,mode)/h,(1-easeValue(1-h,mode))/h];edgeCache.set(mode,e)}return e[end]}
+function flowTangent(keys,i,read,ei){let p=keys[i-1],k=keys[i],n=keys[i+1];if(!p||!n)return 0;let h0=k[0]-p[0],h1=n[0]-k[0];if(!(h0>0&&h1>0))return 0;
+ let v=read(k),d0=(v-read(p))/h0,d1=(read(n)-v)/h1;if(!(d0*d1>0))return 0;let before=k[ei]==='flow',after=n[ei]==='flow';
+ let m=before&&after?(h1*d0+h0*d1)/(h0+h1):before?d1*edgeSlope(n[ei],0):d0*edgeSlope(k[ei],1),lim=3*(before&&after?Math.min(Math.abs(d0),Math.abs(d1)):Math.abs(before?d0:d1));
+ return Math.max(-lim,Math.min(lim,m))}
+// Giá trị trong đoạn [i-1, i] kiểu 'flow'. read = cách đọc giá trị của key, ei = vị trí ô ease trong key (track 2, camera 4).
+function flowValue(keys,i,u,read,ei){let a=keys[i-1],b=keys[i],h=b[0]-a[0],va=read(a),w=1-u;return va+(read(b)-va)*(u*u*(3-2*u))+h*u*w*(flowTangent(keys,i-1,read,ei)*w-flowTangent(keys,i,read,ei)*u)}
+// Đoạn 'flow' viết thành 4 số cubic-bezier (làm tròn 3 số lẻ) để vẽ và kéo tiếp bằng 2 chấm đỏ.
+export function flowBezier(keys,i,read=KEY_VALUE,ei=2){let a=keys[i-1],b=keys[i],h=b[0]-a[0],d=read(b)-read(a);if(!d)return [.333,0,.667,1];let r=v=>+v.toFixed(3);return [.333,r(flowTangent(keys,i-1,read,ei)*h/d/3),.667,r(1-flowTangent(keys,i,read,ei)*h/d/3)]}
 export function sample(keys,t){let n=keys.length;if(!n)return 0;if(t<=keys[0][0])return keys[0][1];if(t>keys[n-1][0])return keys[n-1][1];
  // first index i with t<=keys[i][0] (same key the v0.11 linear scan picks)
  let lo=1,hi=n-1;while(lo<hi){let m=(lo+hi)>>1;if(t<=keys[m][0])hi=m;else lo=m+1}
- let a=keys[lo-1],b=keys[lo],u=(t-a[0])/(b[0]-a[0]);u=easeValue(u,b[2]);return a[1]+(b[1]-a[1])*u}
+ let a=keys[lo-1],b=keys[lo],u=(t-a[0])/(b[0]-a[0]);if(b[2]==='flow')return flowValue(keys,lo,u,KEY_VALUE,2);u=easeValue(u,b[2]);return a[1]+(b[1]-a[1])*u}
 // Preset track -> numeric keys per finger joint/axis (cached per keys content without per-frame JSON.stringify).
 const presetCache=new WeakMap(),AX_IDX={x:0,y:1,z:2};
 function samePresetSnap(keys,snap){if(!Array.isArray(keys)||keys.length*3!==snap.length)return false;for(let i=0,j=0;i<keys.length;i++,j+=3){let k=keys[i];if(!k||k[0]!==snap[j]||k[1]!==snap[j+1]||k[2]!==snap[j+2])return false}return true}
@@ -92,7 +106,7 @@ export function presetChannels(track){let c=presetCache.get(track);if(c&&samePre
  presetCache.set(track,{snap,ch,entries});return ch}
 function presetEntries(track){presetChannels(track);return presetCache.get(track).entries}
 // Binary search directly in camera keys, avoiding per-frame allocation of dense channels.
-export function sampleCamera(keys,t,i){let fallback=i===8?DEFAULT_LENS:DEFAULT_CAMERA[[1,2,3,5,6,7].indexOf(i)],read=k=>i===8?(Number.isFinite(k[8])?k[8]:fallback):(k[i]??fallback);if(!keys?.length)return fallback;let n=keys.length;if(t<=keys[0][0])return read(keys[0]);if(t>keys[n-1][0])return read(keys[n-1]);let lo=1,hi=n-1;while(lo<hi){let m=(lo+hi)>>1;if(t<=keys[m][0])hi=m;else lo=m+1}let a=keys[lo-1],b=keys[lo],u=easeValue((t-a[0])/(b[0]-a[0]),b[4]);let v=read(a)+(read(b)-read(a))*u;if(isAnimeEase(b[4])){if(i===2)v=Math.max(-89.5,Math.min(89.5,v));if(i===3||i===8)v=Math.max(.01,v)}return v}
+export function sampleCamera(keys,t,i){let fallback=i===8?DEFAULT_LENS:DEFAULT_CAMERA[[1,2,3,5,6,7].indexOf(i)],read=k=>i===8?(Number.isFinite(k[8])?k[8]:fallback):(k[i]??fallback);if(!keys?.length)return fallback;let n=keys.length;if(t<=keys[0][0])return read(keys[0]);if(t>keys[n-1][0])return read(keys[n-1]);let lo=1,hi=n-1;while(lo<hi){let m=(lo+hi)>>1;if(t<=keys[m][0])hi=m;else lo=m+1}let a=keys[lo-1],b=keys[lo];if(b[4]==='flow')return flowValue(keys,lo,(t-a[0])/(b[0]-a[0]),read,4);let u=easeValue((t-a[0])/(b[0]-a[0]),b[4]);let v=read(a)+(read(b)-read(a))*u;if(isAnimeEase(b[4])){if(i===2)v=Math.max(-89.5,Math.min(89.5,v));if(i===3||i===8)v=Math.max(.01,v)}return v}
 // RC21.66 · Nhiều camera: project.cameraRig={cams:[{id,name,keys}],cuts:[[t,camId]],edit}. cameraKeys = key của cam đang sửa (rig.edit);
 // bản dựng (program) = cam đang BẬT theo từng đoạn cắt, gộp thành 1 dãy cameraKeys phẳng cho phát / xuất video / GLB / AI.
 export function rigCams(p){let r=p?.cameraRig;if(!r||!Array.isArray(r.cams))return null;return r.cams.map(c=>c.id===r.edit?{...c,keys:p.cameraKeys||[]}:c)}
@@ -109,7 +123,7 @@ export function flatCameraKeys(p,{compact=false}={}){let cams=rigCams(p);if(!cam
  const fill=(k,from,to)=>{if(compact)return;let f0=Math.floor(from*fps+1e-6)+1;for(let f=f0;f/fps<to-1e-6;f++){let s=camSample(k,f/fps);if(!same(s,out.at(-1)))push(s)}};
  for(let [a,b,id] of segs){let k=byId.get(id),isKey=t=>k.some(x=>Math.abs(x[0]-t)<1e-6),first=camSample(k,a);first[4]=a>0?'hold':'smooth';push(first);
   let endT=b<dur?b-1e-4:b,pts=[a,...k.filter(x=>x[0]>a+1e-6&&x[0]<endT-1e-6).map(x=>x[0]),endT];
-  for(let n=1;n<pts.length;n++){let u=pts[n-1],v=pts[n];if(!(isKey(u)&&isKey(v)))fill(k,u,v);let kv=k.find(x=>Math.abs(x[0]-v)<1e-6);push(kv?kv.slice():camSample(k,v))}}
+  for(let n=1;n<pts.length;n++){let u=pts[n-1],v=pts[n],kv=k.find(x=>Math.abs(x[0]-v)<1e-6),flow=!compact&&kv?.[4]==='flow'/* RC21.128 · dốc của 'flow' phụ thuộc key kề, mà key kề có thể nằm ngoài đoạn cắt: lấy mẫu từng frame */;if(flow||!(isKey(u)&&isKey(v)))fill(k,u,v);let kk=kv?kv.slice():camSample(k,v);if(flow)kk[4]='linear';push(kk)}}
  return out}
 export function flattenCameraRig(p,o){if(!p?.cameraRig)return p;let q={...p,cameraKeys:flatCameraKeys(p,o)};delete q.cameraRig;return q}
 export function cameraChannel(cameraKeys,i){let j=[1,2,3,5,6,7].indexOf(i);return cameraKeys.map(v=>[v[0],v[i]??DEFAULT_CAMERA[j],v[4]])}

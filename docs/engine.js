@@ -29,7 +29,7 @@ import {scopeFrames,removeScopedFrame,writeChannel,snapTime} from './editing.js'
 import * as T from 'three';
 import {TransformControls} from 'three/addons/controls/TransformControls.js';
 import {bodyCollide,collideOpts,objectPush} from './collide.js';
-import {flatCameraKeys,liveCamAt,rigCams,hasTerrain,APP_VERSION,Q,HAND_PRESETS,IDLE_STAND,IDLE_HANDS,presetAngles,presetChannels,isPresetTrack,fingerJoints,sample,migrate,validate,optimize,stringifyProject,actorTracks,footLock,livePinLock,fullReport,RIG,objectName,easeValue,attachAt,fk,solveHinge,evalPose,evalLocal,V,propTransform,jointLimit,cameraLens,sampleCamera,lensToFov,DEFAULT_LENS,OFFSET,parseAccJoint,charHasAccJoint,objHasBone,evalAccessories,evalObjectBones,shoulderTwist as coreShoulderTwist,twistLimitOf,twistSpec,wrapDeg} from './core.js';
+import {flatCameraKeys,liveCamAt,rigCams,hasTerrain,APP_VERSION,Q,HAND_PRESETS,IDLE_STAND,IDLE_HANDS,presetAngles,presetChannels,isPresetTrack,fingerJoints,sample,migrate,validate,optimize,stringifyProject,actorTracks,footLock,livePinLock,fullReport,RIG,objectName,easeValue,flowBezier,attachAt,fk,solveHinge,evalPose,evalLocal,V,propTransform,jointLimit,cameraLens,sampleCamera,lensToFov,DEFAULT_LENS,OFFSET,parseAccJoint,charHasAccJoint,objHasBone,evalAccessories,evalObjectBones,shoulderTwist as coreShoulderTwist,twistLimitOf,twistSpec,wrapDeg} from './core.js';
 import {framingReport} from './framing.js';
 import {makeBVH,makeGLB,makeFlowPack,zipStore,poseKeypoints,drawOpenPose,cameraAt,frameTimes,videoFrames} from './exporters.js';
 import {POSES,TOPVIEW_POSES,TOPVIEW_CATS,TOPVIEW_CREDIT,MOTIONS,listMotions,applyPose,mirrorPose,applyMotion,extractClip,moveKeys,captureKeys,pasteKeys,scaleRange,deleteFrames,addNote,makePrompt,runCommands,fixProjectLogic,catalog,inspect,bakeProject,addObject,removeCharacter,removeObject,duplicateObject,makeAiBrief,stringifyBrief,grabObject,equipObject,addEquippedProp,AUTO_GRIP_FRACTION,handOccupied,releaseObject,dropObject,snapToHand,propHolds,HOLD_JOINTS,newLibrary,normLibrary,libPut,mergeLibrary,capturePose,useLibMotion,PROP_SHAPES} from './library.js';
@@ -1441,7 +1441,7 @@ CAM_HINT.orbit+=' · bấm khớp để chỉnh';
 // Ease của một đoạn nằm ở key đích (key tại t1) của từng track, nên đổi đoạn = đổi ease của các key tại t1.
 {
  $('animeSource').textContent=ANIME_SOURCE.startsWith('native fallback')?'Nội suy dự phòng · không tải được Anime.js từ CDN; tải lại trang để thử lại':'Nguồn: '+ANIME_SOURCE;
- const EASE_UI=[['smooth','Mượt'],['linear','Đều'],['easeIn','Tăng tốc'],['easeOut','Giảm tốc'],['easeInOut','Chậm–nhanh–chậm'],['strike','Lực đánh'],['overshoot','Nảy quá đà'],['hold','Giữ / cắt'],['cubic-bezier(0.9,0,0.9,0.15)','Khựng rồi lao'],['cubic-bezier(0.05,0.8,0.1,1)','Lao rồi khựng'],...ANIME_PRESETS];
+ const EASE_UI=[['flow','Liền mạch'],['smooth','Mượt (dừng ở key)'],['linear','Đều'],['easeIn','Tăng tốc'],['easeOut','Giảm tốc'],['easeInOut','Chậm–nhanh–chậm'],['strike','Lực đánh'],['overshoot','Nảy quá đà'],['hold','Giữ / cắt'],['cubic-bezier(0.9,0,0.9,0.15)','Khựng rồi lao'],['cubic-bezier(0.05,0.8,0.1,1)','Lao rồi khựng'],...ANIME_PRESETS];
  const BEZ_OF={smooth:[.4,0,.6,1],linear:[.33,.33,.67,.67],easeIn:[.55,0,.9,.35],easeOut:[.1,.65,.45,1],easeInOut:[.65,0,.35,1],strike:[.6,0,.95,.55],overshoot:[.34,1.56,.64,1],hold:[1,0,1,0]};
  const cv=$('segCurve'),ctx=cv.getContext('2d'),W=cv.width,H=cv.height,YMIN=-.35,YMAX=1.35,PAD=10;
  const px=x=>PAD+x*(W-2*PAD),py=y=>H-PAD-(y-YMIN)/(YMAX-YMIN)*(H-2*PAD),ux=X=>(X-PAD)/(W-2*PAD),uy=Y=>YMIN+(H-PAD-Y)/(H-2*PAD)*(YMAX-YMIN);
@@ -1457,7 +1457,12 @@ CAM_HINT.orbit+=' · bấm khớp để chỉnh';
  function currentEase(){let c=new Map();for(let {k,i} of endKeys()){let e=k[i]||'smooth';c.set(e,(c.get(e)||0)+1)}return [...c.entries()].sort((a,b)=>b[1]-a[1])[0]?.[0]||null}
  const easeName=e=>!e?'—':EASE_UI.find(x=>x[0]===e)?.[1]||(e.startsWith('cubic-bezier')?'Tuỳ chỉnh':e);
  function setEase(e,{save=true}={}){if(recording||workspace()==='character')return false;let ks=endKeys();if(!ks.length){$('status').textContent='Đoạn này không có key nào ở mốc cuối trong phạm vi đã chọn';return false}for(let {k,i} of ks){if(i===4){while(k.length<5)k.push(0);k[4]=e}else k[2]=e}revision++;if(save){autoSave();$('status').textContent=`Đoạn ${seg.t0.toFixed(2)}→${seg.t1.toFixed(2)}s: ${easeName(e)} · ${ks.length} key · Ctrl+Z để hoàn tác`}invalidate();return true}
- function drawCurve(e){ctx.clearRect(0,0,W,H);ctx.fillStyle='#0f1722';ctx.fillRect(0,0,W,H);ctx.strokeStyle='#2a3a4e';ctx.lineWidth=1;ctx.setLineDash([3,3]);for(let y of [0,1]){ctx.beginPath();ctx.moveTo(PAD,py(y));ctx.lineTo(W-PAD,py(y));ctx.stroke()}ctx.setLineDash([]);
+ // RC21.128 · Liền mạch: đường cong đi xuyên qua key. Các dãy key trong phạm vi: [keys, vị trí ô ease].
+ function easeLists(){return useCam()?[[project.cameraKeys,4]]:scopeTracks().map(t=>[t.keys,2])}
+ function toFlow(k,i){if((k[i]||'smooth')!=='smooth')return false;while(k.length<i)k.push(0);k[i]='flow';return true}
+ // Mỗi kênh có độ dốc riêng: vẽ kênh đổi nhiều nhất trong đoạn làm đại diện.
+ function flowShape(){let best=null,d=0;for(let [ks,i] of easeLists()){let n=ks.findIndex(k=>atFrame(k[0],seg.t1));if(n<1||ks[n][i]!=='flow')continue;for(let c of i===4?[1,2,3,5,6,7]:[1]){let x=Math.abs((ks[n][c]??0)-(ks[n-1][c]??0));if(x>d){d=x;best=flowBezier(ks,n,k=>k[c]??0,i)}}}return best||[.333,0,.667,1]}
+ function drawCurve(e){let fb=e==='flow'&&seg?flowShape():null;if(fb)e=`cubic-bezier(${fb.join(',')})`;ctx.clearRect(0,0,W,H);ctx.fillStyle='#0f1722';ctx.fillRect(0,0,W,H);ctx.strokeStyle='#2a3a4e';ctx.lineWidth=1;ctx.setLineDash([3,3]);for(let y of [0,1]){ctx.beginPath();ctx.moveTo(PAD,py(y));ctx.lineTo(W-PAD,py(y));ctx.stroke()}ctx.setLineDash([]);
   ctx.fillStyle='#8da0b6';ctx.font='10px system-ui';ctx.fillText('nhanh',W-PAD-30,PAD+8);ctx.fillText('thời gian →',PAD+2,H-2);
   if(!e)return;ctx.strokeStyle='#4cb3ff';ctx.lineWidth=2.5;ctx.beginPath();for(let s=0;s<=80;s++){let u=s/80,v=easeValue(u,e);s?ctx.lineTo(px(u),py(v)):ctx.moveTo(px(u),py(v))}ctx.stroke();
   // chấm = vị trí của từng frame: chấm thưa là nhanh, chấm dày là chậm
@@ -1469,11 +1474,19 @@ CAM_HINT.orbit+=' · bấm khớp để chỉnh';
   if(!s){$('segInfo').textContent=partOf(sc)?'Bộ phận này cần ít nhất 2 keyframe (chọn bộ phận khác hoặc cả nhân vật).':'Cần ít nhất 2 keyframe.';drawCurve(null);return}
   let e=currentEase();$('segInfo').textContent=`${s.t0.toFixed(2)}s → ${s.t1.toFixed(2)}s · ${(s.t1-s.t0).toFixed(2)}s · ${easeName(e)}${endKeys().length?'':' · không có key ở mốc cuối'}`;
   if(document.activeElement!==$('segDur'))$('segDur').value=(s.t1-s.t0).toFixed(2);
-  for(let b of $('segEases').children)b.classList.toggle('on',b.dataset.e===e);drawCurve(e)}
+  for(let b of $('segEases').children)b.classList.toggle('on',b.dataset.e===e);$('segFlow').classList.toggle('on',e==='flow');drawCurve(e)}
  const SEG_PARTS=[['@sel','Khớp đang chọn'],['rightArm','Tay phải'],['leftArm','Tay trái'],['arms','Hai tay'],['legs','Hai chân'],['rightLeg','Chân phải'],['leftLeg','Chân trái'],['torso','Thân + đầu'],['head','Đầu + cổ'],['upper','Thân trên + tay'],['root','Di chuyển (vị trí, hướng)']];
  function fillScope(){let sel=$('segScope'),v=sel.value,opts=[['all','Chuyển động cả cảnh (nhân vật + vật thể)'],...actors.flatMap(a=>{let id=a.spec.id,nm=id+(a.spec.name&&a.spec.name!==id?' · '+a.spec.name:'');return [[id,'Chỉ nhân vật '+nm],...SEG_PARTS.map(([k,l])=>[id+'|'+k,'   '+nm+' › '+l])]}),['@camera','🎥 Camera quay (key camera)']].filter(([id])=>workspace()==='film'?id==='@camera':id!=='@camera');
   if(sel.options.length===opts.length&&[...sel.options].every((o,i)=>o.value===opts[i][0]))return;sel.replaceChildren(...opts.map(([k,l])=>new Option(l,k)));sel.value=opts.some(o=>o[0]===v)?v:opts[0][0]}
  for(let [e,l] of EASE_UI){let b=document.createElement('button');b.textContent=l;b.dataset.e=e;b.onclick=()=>{if(!seg)return;snapshot();if(!setEase(e))dropSnapshot();sync(true);b.blur()};$('segEases').append(b)}
+ // Bật cho 1 đoạn thì hai đoạn kề đang 'Mượt' cũng đổi theo, nếu không nửa bên kia vẫn phanh về 0 tại key.
+ $('segFlow').onclick=ev=>{ev.currentTarget.blur();if(!seg||recording)return;let on=currentEase()!=='flow';snapshot();if(!setEase(on?'flow':'smooth',{save:false})){dropSnapshot();return}
+  if(on)for(let [ks,i] of easeLists()){let n=ks.findIndex(k=>atFrame(k[0],seg.t1));if(n<1)continue;if(n>1)toFlow(ks[n-1],i);if(ks[n+1])toFlow(ks[n+1],i)}
+  autoSave();$('status').textContent=`Đoạn ${seg.t0.toFixed(2)}→${seg.t1.toFixed(2)}s: ${on?'liền mạch, không dừng ở 2 đầu':'mượt, có dừng ở key'} · Ctrl+Z để hoàn tác`;sync(true)};
+ $('segFlowAll').onclick=ev=>{ev.currentTarget.blur();if(!project||recording||workspace()==='character')return;snapshot();let n=0,own=0;
+  for(let [ks,i] of easeLists())ks.forEach((k,j)=>{if(!j)return;if(toFlow(k,i))n++;else if(!['flow','linear','hold'].includes(k[i]))own++});
+  let rest=own?` · ${own} key có đường cong riêng giữ nguyên`:'';if(!n){dropSnapshot();$('status').textContent='Phạm vi này không còn key kiểu Mượt'+rest;return}
+  revision++;autoSave();$('status').textContent=`Liền mạch: đã đổi ${n} key${rest} · Ctrl+Z để hoàn tác`;sync(true);invalidate()};
  $('segScope').onchange=()=>{$('segScope').blur();sync(true)};
  const hit=ev=>{let r=cv.getBoundingClientRect();return [(ev.clientX-r.left)*W/r.width,(ev.clientY-r.top)*H/r.height]};
  cv.addEventListener('pointerdown',ev=>{if(!seg||!bez||recording)return;let [X,Y]=hit(ev),d0=Math.hypot(X-px(bez[0]),Y-py(bez[1])),d1=Math.hypot(X-px(bez[2]),Y-py(bez[3]));dragH=d0<=d1?0:1;if(Math.min(d0,d1)>40){dragH=-1;return}cv.setPointerCapture(ev.pointerId);dragSnap=false;ev.preventDefault()});
@@ -1961,7 +1974,7 @@ globalThis.__amsEdit=Object.defineProperties(globalThis.__amsEdit||{},Object.get
  get rigProgram(){return rigProgram},
  // RC21.66 · nút "Ghi key" của từng cam: lấy góc đang nhìn (kể cả đang kéo dở) ghi thành key của cam đó tại mốc hiện tại
  keyCam(id){let r=project?.cameraRig,c=r?.cams.find(x=>x.id===id);if(!c||recording)return false;let v=viewState().slice(),t=Math.min(project.duration,Math.round(time*project.fps)/project.fps);camDraft=null;snapshot();
-  let keys=id===r.edit?project.cameraKeys:c.keys,old=keys.find(k=>frameOf(k[0])===frameOf(t)),k=[t,v[0],v[1],v[2],old?.[4]||'smooth',v[3],v[4],v[5],v[6]];
+  let keys=id===r.edit?project.cameraKeys:c.keys,old=keys.find(k=>frameOf(k[0])===frameOf(t)),k=[t,v[0],v[1],v[2],old?.[4]||'flow',v[3],v[4],v[5],v[6]];
   keys=keys.filter(x=>frameOf(x[0])!==frameOf(t));keys.push(k);keys.sort((a,b)=>a[0]-b[0]);if(id===r.edit)project.cameraKeys=keys;else c.keys=keys;afterEdit('Đã ghi key '+c.name+' · '+t.toFixed(2)+' s');return true},camBoxInfo:()=>{camBoxesShow();let r=[...camBoxMap].map(([id,b])=>({id,visible:b.g.visible,pos:b.g.position.toArray().map(v=>+v.toFixed(2)),label:b.name}));let shown=camBoxes.visible;camBoxes.visible=false;return {shown,boxes:r}},rigSwap:id=>{if(camDraft){$('status').textContent='Ghi key K hoặc bỏ chỉnh sửa camera đang dở trước';return false}return rigSwap(id)},set rigProgram(v){rigProgram=!!v;invalidate()},liveCam:(t=time)=>project?liveCamAt(project,t):null,viewNow:()=>viewState().slice(),
  mutate(fn,msg){if(!project||recording)return false;if(camDraft){$('status').textContent='Ghi key K hoặc bỏ chỉnh sửa camera đang dở trước';return false}snapshot();fn(project);afterEdit(msg);return true},
  setLoop(w){loopWin=w&&project?[Math.max(0,w[0]),Math.min(project.duration,w[1])]:null;if(loopWin&&(time<loopWin[0]||time>loopWin[1]))time=loopWin[0];invalidate()},

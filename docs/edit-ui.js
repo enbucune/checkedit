@@ -239,7 +239,7 @@ body[data-workspace=film] #camRigGroup{display:block}
   const fr = t => Math.round(t * E.fps);
   const sameFrame = (a, b) => fr(a) === fr(b);
   const rig = () => E.project?.cameraRig;
-  const keyOf = (t, v) => [t, v[0], v[1], v[2], 'smooth', v[3], v[4], v[5], v[6]];
+  const keyOf = (t, v) => [t, v[0], v[1], v[2], 'flow', v[3], v[4], v[5], v[6]];
   const camName = id => rig()?.cams.find(c => c.id === id)?.name || id;
   const nextId = r => { let n = 1; while (r.cams.some(c => c.id === 'cam' + n)) n++; return 'cam' + n; };
 

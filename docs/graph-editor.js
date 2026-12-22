@@ -7,7 +7,7 @@ import {editGraphKey} from './animation-tools.js';
 
 const $ = id => document.getElementById(id), E = () => globalThis.__amsEdit;
 const COL = { x: '#ff5f5f', y: '#5fdc6a', z: '#57a6ff', yaw: '#ffc04d' };
-const EASES = [['smooth', 'Mượt'], ['linear', 'Đều'], ['easeIn', 'Tăng tốc'], ['easeOut', 'Giảm tốc'], ['easeInOut', 'Chậm–nhanh–chậm'], ['strike', 'Lực đánh'], ['overshoot', 'Nảy quá đà'], ['hold', 'Giữ / cắt']];
+const EASES = [['flow', 'Liền mạch'], ['smooth', 'Mượt (dừng ở key)'], ['linear', 'Đều'], ['easeIn', 'Tăng tốc'], ['easeOut', 'Giảm tốc'], ['easeInOut', 'Chậm–nhanh–chậm'], ['strike', 'Lực đánh'], ['overshoot', 'Nảy quá đà'], ['hold', 'Giữ / cắt']];
 
 function css() {
   const s = document.createElement('style');

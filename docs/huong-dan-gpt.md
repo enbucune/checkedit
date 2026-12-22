@@ -69,7 +69,7 @@ Mỗi câu trả lời của bạn phải:
 
 `target` (cho `approach`, `face`, `hit`) có thể là `"B"` (hông của B), `[x,z]`, hoặc `[x,y,z]`.
 
-Ease: `smooth` (mặc định), `linear`, `easeIn`, `easeOut`, `easeInOut`, `hold` (nhảy cóc), `strike`, `overshoot`.
+Ease: `smooth` (mặc định, dừng lại ở key), `flow` (đi xuyên qua key không khựng, dùng khi có 3 key trở lên nối tiếp), `linear`, `easeIn`, `easeOut`, `easeInOut`, `hold` (nhảy cóc), `strike`, `overshoot`.
 
 ### B3a. RC21.56 — AI Choreography Director (ưu tiên cho tay đôi)
 
