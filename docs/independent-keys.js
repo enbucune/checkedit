@@ -43,12 +43,15 @@ function holdOutside(old,keys,done){const same=(x,y)=>x===undefined?y===undefine
   const flat=n=>n&&n[1]===k[1],p=keys[i-1],n=keys[i+1],keepL=p&&(left||flat(p))&&flowBias(k[2])!==null,keepR=n&&(right||flat(n))&&flowBias(n[2])!==null;
   if(keepL||keepR)pin(keys,i,keySlope(old,o),keepR?'n':'p');else if(keyPin(k))keys[i]=k.slice(0,3)}}
 // RC21.18 · skipUnchanged: kênh chưa có track mà giá trị không đổi thì bỏ qua (auto-key chỉnh 1 trục vật thể không tạo thêm 8 track).
-export function independentEdits(p,time,edits,ease='smooth',{skipUnchanged=false}={}){
+// RC21.143 · marks (Set khung hình, tuỳ chọn): chỉ bảo vệ tư thế tại các mốc này thay vì mọi mốc của nhân vật. Đường chuyển động của tay dùng key của riêng tay:
+// không thì key của chân nằm ngay cạnh cũng ghim tay lại, tay giật về trong một khung.
+export function independentEdits(p,time,edits,ease='smooth',{skipUnchanged=false,marks=null}={}){
  const t=snapTime(p,time),frame=frameIndex(p,t),index=new Map(p.tracks.map((tr,i)=>[sig(tr.actor,tr.joint,tr.axis),i])),markerCache=new Map();
  // RC21.18 · Mốc cần bảo vệ = mốc key của CHÍNH nhân vật / vật thể đang chỉnh (cộng giây 0), không phải mọi mốc của cả cảnh.
  // Trước đây chỉnh vật thể ở giây 2 thì key nhân vật khác ở 1,97 s và 2,03 s cũng bị "bảo vệ" → vật thể chỉ nháy lên đúng 1 frame.
  const markersOf=actor=>{if(markerCache.has(actor))return markerCache.get(actor);const times=new Map([[0,0]]);for(const tr of p.tracks)if(tr.actor===actor)for(const k of tr.keys){let f=frameIndex(p,k[0]);if(!times.has(f))times.set(f,k[0])}
-  const m=[...times].filter(([f])=>f!==frame).sort((a,b)=>a[0]-b[0]).map(([f,at])=>[at,f]);markerCache.set(actor,m);return m};
+  if(marks)for(const f of marks)if(!times.has(f))times.set(f,f/p.fps);
+  const m=[...times].filter(([f])=>f!==frame&&(!marks||f===0||marks.has(f))).sort((a,b)=>a[0]-b[0]).map(([f,at])=>[at,f]);markerCache.set(actor,m);return m};
  if(edits.some(e=>(p.studio?.manualLocks||[]).some(l=>l.actor===e.actor&&l.frame===frame)))throw Error('Key đang được bảo vệ; mở bảo vệ trước khi chỉnh');
  const tracks=p.tracks.slice(),unique=new Map(edits.map(e=>[sig(e.actor,e.joint,e.axis),e]));let writes=0,guards=0;
  for(const [id,e] of unique){const {actor,joint,axis,value}=e;if(!Number.isFinite(value))throw Error('Giá trị key không hợp lệ');
@@ -76,6 +79,9 @@ export function independentEdits(p,time,edits,ease='smooth',{skipUnchanged=false
   // RC21.139 · Key 'giữ nguyên' app tự đặt cho khớp chưa cử động: đoạn đó vốn đứng yên nên kiểu 'giữ' chưa có tác dụng gì. Nay giá trị ở giữa đã đổi,
   // để nguyên 'giữ' thì khớp đứng im tới key sau rồi nhảy phắt một cái. Đổi sang kiểu của lần chỉnh này. Key 'giữ' có chủ ý (hai đầu khác giá trị) thì không đụng.
   if(R&&rightConst&&(R[2]==='hold')&&!same(value,R[1]))keys[at]=[R[0],R[1],e.ease||ease,...R.slice(3)];
+  // RC21.143 · Chèn key vào giữa đoạn kiểu chậm dần hai đầu (smooth, easeInOut…): nửa sau giữ kiểu cũ thì khớp khựng lại đúng ở key mới rồi vọt đi.
+  // Đổi nửa sau sang 'flow' để đi qua key mới liền mạch; vận tốc tới key sau vẫn do kiểu của đoạn kế quyết định nên bên ngoài không đổi.
+  if(R&&!exact&&flowBias(e.ease||ease)!==null&&['smooth','easeInOut','easeIn','easeOut',undefined].includes(keys[at][2]))keys[at]=[R[0],R[1],'flow',...keys[at].slice(3)];
   added.push([t,value,e.ease||ease]);writes++;checkBudget(p,'keys',guards+writes);
   const sorted=[...keys,...added].sort((a,b)=>a[0]-b[0]);if(old.length)holdOutside(old,sorted,done);
   const next={...(tr||{actor,joint,axis}),keys:sorted};

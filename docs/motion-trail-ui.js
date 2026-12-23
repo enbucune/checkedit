@@ -22,7 +22,7 @@ function build() {
   bar = document.createElement('div'); bar.id = 'mtBar'; bar.hidden = true;
   bar.innerHTML = Object.entries(TRAILS).map(([k, p]) => `<button type="button" data-p="${k}"><i style="background:${p.color}"></i>${p.label}</button>`).join('') +
     `<label title="Hiện đường đi trước và sau mốc đang đứng">Hiện<select id="mtSpan"><option value="0.75">0,75 giây</option><option value="1.5">1,5 giây</option><option value="3">3 giây</option><option value="0">Cả cảnh</option></select></label>
-<label title="Kéo một điểm thì các keyframe hai bên mềm theo tới đâu. Tự động: đoạn nhiều key (đi bộ) thì mềm, đoạn ít key thì chỉ sửa đúng key đó">Mềm theo<select id="mtReach"><option value="auto">Tự động</option><option value="0">Chỉ key này</option><option value="0.15">0,15 giây</option><option value="0.3">0,3 giây</option><option value="0.6">0,6 giây</option></select></label><button type="button" id="mtOff" title="Tắt đường chuyển động (T)">✕</button>`;
+<label title="Kéo một điểm thì các keyframe hai bên mềm theo tới đâu. Tự động: kéo càng xa thì càng nhiều khung mềm theo, key ở xa đứng yên. Chỉ key này: không key nào khác đổi, tay có thể giật nếu key kề nằm sát">Mềm theo<select id="mtReach"><option value="auto">Tự động</option><option value="0">Chỉ key này</option><option value="0.15">0,15 giây</option><option value="0.3">0,3 giây</option><option value="0.6">0,6 giây</option></select></label><button type="button" id="mtOff" title="Tắt đường chuyển động (T)">✕</button>`;
   view.append(bar); $('mtSpan').value = String(st.span); $('mtReach').value = String(st.reach); box.checked = st.on;
   const tools = document.querySelector('.toolbar'), ik = tools?.querySelector('[data-tool="ik"]'), seg = ik?.closest('.seg') || ik?.parentElement;
   if (seg && !$('mtBtn')) { const b = document.createElement('button'); b.type = 'button'; b.id = 'mtBtn'; b.textContent = 'Đường chuyển động'; b.title = 'Hiện đường chuyển động của đầu, hông, tay, chân và kéo thẳng trên đường để sửa (T)'; seg.after(b); b.onclick = () => { b.blur(); toggle(); }; }
@@ -91,7 +91,7 @@ function wire() {
 function begin() {
   const e = E(), id = e.selected.actor; if (!guard()) return false; e.seek(drag.f / e.fps); if (!e.tweenBegin()) return false; const p = e.project, at = trailPoint(p, id, drag.f)[drag.part];
   if (drag.time) { Object.assign(drag, { on: true, id, f0: drag.f, base: p.tracks, snap: { ...p } }); hover = null; $('view').classList.add('mtDrag'); return true; }
-  const K = trailKeys(p, id, drag.part), reach = st.reach === 'auto' ? autoReach(p, id, drag.part, drag.f) : st.reach; Object.assign(drag, { on: true, id, at, base: p.tracks, snap: { ...p }, reach, from: e.planePoint({ clientX: drag.x, clientY: drag.y }, at), K, far: 0, n: 1, missed: 0 }); hover = null; $('view').classList.add('mtDrag'); return !!drag.from;
+  const K = trailKeys(p, id, drag.part), reach = st.reach; Object.assign(drag, { on: true, id, at, base: p.tracks, snap: { ...p }, reach, from: e.planePoint({ clientX: drag.x, clientY: drag.y }, at), K, far: 0, n: 1, missed: 0 }); hover = null; $('view').classList.add('mtDrag'); return !!drag.from;
 }
 function step() {
   raf = 0; const d = drag; if (!d?.on || !d.ev) return; if (d.time) return slide(d); const e = E(), to = e.planePoint(d.ev, d.at); if (!to) return; let delta = to.map((v, i) => v - d.from[i]); if (d.ev.shiftKey) delta = [0, delta[1], 0];
@@ -107,4 +107,4 @@ function slide(d) { // 7 px = một khung hình
   paint();
 }
 css();
-if (E() && build()) { wire(); sync(); globalThis.__amsTrail = { paint, toggle, get marks() { return marks; } }; if (st.on) redraw(); }
+if (E() && build()) { wire(); sync(); globalThis.__amsTrail = { paint, toggle, get marks() { return marks; }, get reach() { return st.reach; } }; if (st.on) redraw(); }

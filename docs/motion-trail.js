@@ -37,27 +37,61 @@ export function retimeTrail(p, id, part, frame, df) {
   return { to, lo, hi, tracks: to === frame ? p.tracks : p.tracks.map(tr => tr.actor !== id || !isPose(tr) || !T.keys.test(tr.joint) || !tr.keys.some(k => frameOf(p, k[0]) === frame) ? tr : { ...tr, keys: tr.keys.map(k => frameOf(p, k[0]) === frame ? [to / p.fps, ...k.slice(1, 3)] : k).sort((a, b) => a[0] - b[0]) }) };
 }
 /** Kéo mềm tự động: key dày (đi bộ, mocap) thì 0,25 giây, key thưa thì chỉ đúng key đang kéo. */
-export function autoReach(p, id, part, frame) { const K = trailKeys(p, id, part), near = K.filter(k => k !== frame && Math.abs(k - frame) <= p.fps * .17).length; return near >= 2 ? .25 : 0; }
+export function autoReach(p, id, part, frame) { const K = trailKeys(p, id, part), near = K.filter(k => k !== frame && Math.abs(k - frame) <= p.fps * .2 + 1e-6).length; return near >= 3 ? .25 : 0; }
+// Bán kính mềm (khung hình) khi để Tự động, tuỳ quãng kéo (m, tính theo người cỡ chuẩn): kéo xa thì cần nhiều khung hơn mới không giật.
+// Đoạn dày key (đi bộ, mocap): mềm rộng. Đoạn thưa: key kề đứng yên, trừ khi nó sát quá (dưới 0,15 giây) làm tay phải bay về nhanh hơn 1,6 m/giây.
+const dense = (K, fps, frame) => K.filter(k => k !== frame && Math.abs(k - frame) <= fps * .2 + 1e-6).length >= 3;
+export const softRadius = (K, fps, frame, dist) => fps * (dense(K, fps, frame) ? Math.max(.2, Math.min(.5, .12 + .6 * dist)) : Math.min(.15, dist / 1.6));
 /**
- * Dời điểm của `part` tại `frame` một đoạn delta (m). reach = số giây hai bên cùng mềm theo (0 = chỉ khung này).
+ * Vùng tắt dần quanh [a, b]: K = các khung có key, R = bán kính mềm (khung), stop(k) = key phải đứng yên (bàn chân đã đặt).
+ * fade(f) = phần độ dời còn lại ở khung f (1 tại chỗ kéo, 0 từ key đứng yên trở đi). keys = các key cùng mềm theo. anchors = mốc trả về tư thế cũ khi phía đó hết key.
+ */
+export function softZone(K, a, b, R, last, stop = () => false) {
+  const sides = [-1, 1].map(s => {
+    const list = s < 0 ? K.filter(k => k < a).reverse() : K.filter(k => k > b), from = s < 0 ? a : b; let end = list.find(k => Math.abs(k - from) >= R || stop(k)), back = false;
+    // sau key sát bên không còn key nào nữa: đặt một mốc trả về tư thế cũ, không thì độ dời kéo dài tới hết cảnh. Hết chỗ đặt (giây 0, cuối cảnh) thì key đó đứng yên.
+    if (end === undefined && R > 0 && list.length) { const far = Math.abs(list.at(-1) - from), e = from + s * Math.max(Math.ceil(R), far + 2); if (e >= 0 && e <= last) { end = e; back = true; } else end = list.at(-1); }
+    return { list, from, end, back, span: end === undefined ? 1 : Math.abs(end - from) };
+  });
+  const fade = f => { if (f >= a && f <= b) return 1; const S = sides[f < a ? 0 : 1], d = Math.abs(f - S.from) / S.span; return d >= 1 ? 0 : (1 - d * d) ** 2; }, keys = [];
+  if (R > 0) for (const S of sides) for (const k of S.list) { if (k === S.end || Math.abs(k - S.from) >= S.span) break; keys.push(k); }
+  return { fade, keys, anchors: sides.filter(S => S.back).map(S => S.end), lo: sides[0].end, hi: sides[1].end };
+}
+/**
+ * Dời điểm của `part` tại `frame` một đoạn delta (m). reach = 'auto', hoặc số giây hai bên cùng mềm theo (0 = chỉ khung này).
  * body = tay không với tới thì thân nghiêng rồi hông nhích theo. Trả về {tracks, frames: các khung đã sửa, missed: còn thiếu bao nhiêu mét vì tay / chân không với tới}.
+ * RC21.143 · 'auto' và reach > 0: từ chỗ kéo tới key đứng yên kế tiếp, độ dời tắt dần đều từng khung; chỗ nào nối key bị lệch khỏi đó thì tự thêm key.
  */
 export function moveTrail(p, id, part, frame, delta, { reach = 0, ease = 'flow', floor = false, body = false } = {}) {
   const P = TRAILS[part]; if (!P) throw Error('Không có đường ' + part); if (!p.characters.some(c => c.id === id)) throw Error('Không tìm thấy nhân vật'); if (!delta.every(Number.isFinite)) throw Error('Vị trí không hợp lệ');
-  const K = trailKeys(p, id, part), R = Math.round(reach * p.fps), foot = footStep(p, id, part, frame), a = foot ? foot[0] : frame, b = foot ? foot[1] : frame, w = new Map();
+  const K = trailKeys(p, id, part), foot = footStep(p, id, part, frame), a = foot ? foot[0] : frame, b = foot ? foot[1] : frame, w = new Map(), scale = p.characters.find(c => c.id === id).bodyScale || 1, spot = (q, f) => fk(evalLocal(q, id, f / p.fps)).pos[P.joint];
   // không kéo bàn chân, bàn tay chui xuống sàn (chỗ đang đứng thấp sẵn thì không thấp hơn nữa)
   if (floor && /_(foot|hand)$/.test(part)) { const l = evalLocal(p, id, frame / p.fps), y = fk(l).pos[P.joint][1], low = part.endsWith('_foot') ? ankleHeight(l) : .03 * (l.bodyScale || 1); delta = [delta[0], Math.max(delta[1], Math.min(0, low - y)), delta[2]]; }
+  const dist = V.len(delta), R = reach === 'auto' ? softRadius(K, p.fps, frame, dist / scale) : reach * p.fps;
   // chân đang bám đất: dời cả chỗ đặt chân (mọi key trong lần đặt đó) chứ không kéo lê một khung
   if (foot) { w.set(a, 1); for (const k of K) if (k >= a && k <= b) w.set(k, 1); } else w.set(frame, 1);
-  if (R > 0) for (const side of [-1, 1]) { const list = side < 0 ? K.filter(k => k < a).reverse() : K.filter(k => k > b); for (const k of list) { const d = (side < 0 ? a - k : k - b) / R; if (d >= 1) break; if (part.endsWith('_foot') && footStep(p, id, part, k)) break; /* chân đã đặt xuống ở bước khác thì đứng yên */ w.set(k, (1 - d * d) ** 2); } }
-  let q = p; const before = fk(evalLocal(p, id, frame / p.fps)).pos[P.joint], solve = (goal, t, d) => { const g = readGoal(q, id, goal, t); q = { ...q, tracks: setPrecisionGoal(q, id, goal, t, { ...g, target: V.add(g.target, d) }, { ease, keepFeet: true }).project.tracks }; };
-  const frames = [...w.keys()].sort((x, y) => x - y);
-  for (const f of frames) { const t = f / p.fps, d = V.mul(delta, w.get(f)); if (V.len(d) < 1e-6 && f !== frame) continue; const at = part === 'head' || body && part.endsWith('_hand') ? V.add(fk(evalLocal(q, id, t)).pos[P.joint], d) : null, rest = () => V.sub(at, fk(evalLocal(q, id, t)).pos[P.joint]); solve(P.goal, t, d);
-    // đầu: lưng cong theo trước, còn thiếu bao nhiêu thì hông nhích theo (kéo đầu lên / xuống thì cả thân nhún)
-    if (at && part === 'head') for (let n = 0; n < 2; n++) { const r = rest(); if (V.len(r) > .003) solve('hips', t, r); }
+  // chân đã đặt xuống ở bước khác thì đứng yên, độ dời tắt hết trước lúc đó
+  const zone = softZone(K, a, b, R, frameOf(p, p.duration), part.endsWith('_foot') ? k => !!footStep(p, id, part, k) : undefined), { fade, anchors } = zone; for (const k of zone.keys) w.set(k, fade(k));
+  let q = p; const marks = /_hand$/.test(part) ? new Set([...K, ...anchors]) : anchors.length ? new Set([...anchors, ...p.tracks.filter(tr => tr.actor === id).flatMap(tr => tr.keys.map(k => frameOf(p, k[0])))]) : null, solve = (goal, t, aim, base) => { const g = readGoal(base, id, goal, t); q = { ...q, tracks: setPrecisionGoal(q, id, goal, t, { ...g, target: aim(g.target) }, { ease, keepFeet: true, marks: goal === P.goal || anchors.length ? marks : null }).project.tracks }; };
+  // đích luôn tính từ cảnh GỐC: đọc lại từ cảnh đang sửa thì khung nằm giữa hai key vừa dời bị cộng độ dời hai lần
+  const put = f => {
+    const t = f / p.fps, at = V.add(spot(p, f), V.mul(delta, fade(f))), add = r => v => V.add(v, r), rest = () => V.sub(at, spot(q, f)); marks?.add(f);
+    if (part === 'head') { solve(P.goal, t, add(rest()), q); for (let n = 0; n < 2; n++) { const r = rest(); if (V.len(r) > .003) solve('hips', t, add(r), q); } return; } // lưng cong theo trước, còn thiếu bao nhiêu thì hông nhích theo
+    if (part === 'hips') { solve(P.goal, t, add(rest()), q); return; }
+    solve(P.goal, t, () => at, p);
     // tay: quá tầm thì lưng vươn theo (tối đa 18 cm), rồi hông (tối đa 15 cm), sau đó tay với lại
-    else if (at) for (const [g, most] of [['spine', .18], ['hips', .15]]) for (let n = 0; n < 2; n++) { const r = rest(), L = V.len(r); if (L < .01) break; solve(g, t, V.mul(r, Math.min(1, most / 2 / L))); solve(P.goal, t, rest()); } }
-  // các key vừa cùng dời: bỏ vận tốc ghim giữa chúng để đường cong nối mượt lại; key đứng ngoài vẫn giữ vận tốc cũ
-  if (frames.length > 1) { const moved = new Set(frames), old = new Map(p.tracks.map(t => [t.actor + '|' + t.joint + '|' + t.axis, t])); q = { ...q, tracks: q.tracks.map(tr => tr.actor !== id || !isPose(tr) || old.get(tr.actor + '|' + tr.joint + '|' + tr.axis) === tr ? tr : { ...tr, keys: tr.keys.map(k => k.length > 3 && moved.has(frameOf(p, k[0])) ? k.slice(0, 3) : k) }) }; }
-  const after = fk(evalLocal(q, id, frame / p.fps)).pos[P.joint]; return { tracks: q.tracks, frames, missed: V.len(V.sub(V.add(before, delta), after)) };
+    if (body && part.endsWith('_hand')) for (const [g, most] of [['spine', .18], ['hips', .15]]) for (let n = 0; n < 2; n++) { const r = rest(), L = V.len(r); if (L < .01) break; solve(g, t, add(V.mul(r, Math.min(1, most / 2 / L))), q); solve(P.goal, t, () => at, p); }
+  };
+  // chỗ kéo làm trước, các key hai bên sau
+  const order = [...w.keys()].sort((x, y) => Math.abs(x - frame) - Math.abs(y - frame)); for (const f of order) if (f === frame || dist * fade(f) > 1e-6) put(f);
+  const frames = [...w.keys()], touched = () => { if (frames.length < 2) return; const moved = new Set(frames), old = new Map(p.tracks.map(t => [t.actor + '|' + t.joint + '|' + t.axis, t])); // các key vừa cùng dời: bỏ vận tốc ghim giữa chúng để đường cong nối mượt lại; key đứng ngoài vẫn giữ vận tốc cũ
+    q = { ...q, tracks: q.tracks.map(tr => tr.actor !== id || !isPose(tr) || old.get(tr.actor + '|' + tr.joint + '|' + tr.axis) === tr ? tr : { ...tr, keys: tr.keys.map(k => k.length > 3 && moved.has(frameOf(p, k[0])) ? k.slice(0, 3) : k) }) }; }; touched();
+  // soi từng khung giữa hai key: lệch khỏi độ dời tắt dần quá nhiều (tay quay vòng, vọt quá) thì thêm một key đúng chỗ lệch nhất
+  if (reach !== 0 && dist > .02 * scale && !foot) {
+    const got = V.sub(spot(q, frame), spot(p, frame)), tol = Math.max(.025 * scale, .16 * V.len(got)), skip = new Set(frames), cache = new Map(), orig = f => cache.get(f) || cache.set(f, spot(p, f)).get(f);
+    const lo = zone.lo ?? Math.min(...frames), hi = zone.hi ?? Math.max(...frames);
+    for (let n = 0; n < 14; n++) { let bad = tol, at = null; for (let f = lo + 1; f < hi; f++) { if (skip.has(f)) continue; const e = V.len(V.sub(V.sub(spot(q, f), orig(f)), V.mul(got, fade(f)))); if (e > bad) { bad = e; at = f; } } if (at === null) break; skip.add(at); put(at); frames.push(at); touched(); }
+  }
+  const seen = (r, f) => foot ? fk(evalPose(r, id, f / p.fps)).pos[P.joint] : spot(r, f); // chân đang khoá: đo chỗ nhìn thấy
+  return { tracks: q.tracks, frames: frames.sort((x, y) => x - y), missed: V.len(V.sub(V.add(seen(p, frame), delta), seen(q, frame))) };
 }
