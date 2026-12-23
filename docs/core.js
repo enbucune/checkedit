@@ -68,15 +68,21 @@ export function limitTwist(joint,r){const sp=twistSpec(joint);if(!sp)return r;co
 // ---------- Hand presets (degrees per segment, X = curl, Z = thumb opposition) ----------
 // Finger index f = 0…4 ordered along the hand (the mannequin has no anatomical thumb; finger0 is the outer finger, given a small extra Z spread). Values: [[x0,x1,x2] per finger…, z0].
 const curl=(t,i,m,r,p,tz=0)=>[t,i,m,r,p,tz];
+// RC21.141 · Ngón cái không gập cùng trục với bốn ngón kia: đốt giữa và đốt cuối gập quanh trục riêng (chéo qua lòng bàn tay), đốt gốc áp vào.
+// thumb = tay phải: base = góc đốt gốc [x, y, z], flex = độ gập đốt giữa (đốt cuối = 0,75 lần). Tay trái lấy đối xứng.
+// Trước đây ngón cái gập quanh trục X như ngón thường nên quặt ngược ra ngoài khi nắm. Góc được giải để chạm sát mặt trước ngón trỏ / giữa mà không xuyên.
+export const THUMB_HINGE=[.2661017,.5925776,-.7602906];
+export function thumbFlex(side,deg){let m=side==='L'?-1:1,s=Math.sin(deg*Math.PI/360),q=[THUMB_HINGE[0]*s,THUMB_HINGE[1]*m*s,THUMB_HINGE[2]*m*s,Math.cos(deg*Math.PI/360)];return Q.toEuler(q).map(v=>+(v*180/Math.PI).toFixed(3))}
+export function thumbFlexOf(side,rot){let m=side==='L'?-1:1,q=Q.euler(...(rot||[0,0,0]).map(v=>v*Math.PI/180)),d=q[0]*THUMB_HINGE[0]+q[1]*THUMB_HINGE[1]*m+q[2]*THUMB_HINGE[2]*m;return 2*Math.atan2(d,q[3])*180/Math.PI}
 export const HAND_PRESETS={
  open:   {label:'Mở tay',    pose:curl([0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0],0)},
  relaxed:{label:'Thả lỏng',  pose:curl([10,12,8],[12,18,12],[15,20,14],[18,22,15],[20,25,16],10)},
- fist:   {label:'Nắm đấm',   pose:curl([35,45,35],[85,95,70],[85,95,70],[85,95,70],[85,95,70],35)},
- sword:  {label:'Cầm kiếm',  pose:curl([30,25,20],[60,70,45],[70,80,55],[75,85,60],[80,90,62],30)},
- point:  {label:'Chỉ tay',   pose:curl([35,45,35],[0,0,0],[85,95,70],[85,95,70],[85,95,70],35)},
+ fist:   {label:'Nắm đấm',   thumb:{base:[-1.4,39.5,27.7],flex:58}, pose:curl([35,45,35],[85,95,70],[85,95,70],[85,95,70],[85,95,70],35)},
+ sword:  {label:'Cầm kiếm',  thumb:{base:[12.7,52.2,27.7],flex:58}, pose:curl([30,25,20],[60,70,45],[70,80,55],[75,85,60],[80,90,62],30)},
+ point:  {label:'Chỉ tay',   thumb:{base:[-5.4,8.9,-10.6],flex:54}, pose:curl([35,45,35],[0,0,0],[85,95,70],[85,95,70],[85,95,70],35)},
 };
 // Joint-local rotation {joint:{x,y,z}} for a preset, mirrored so both hands curl the same way.
-export function presetAngles(name,side){let p=HAND_PRESETS[name];if(!p)return null;let out={};for(let f=0;f<5;f++)for(let b=0;b<3;b++)out[`${side}_finger${f}_${b}`]={x:p.pose[f][b],y:0,z:f===0&&b===0?(side==='L'?-1:1)*p.pose[5]:0};return out}
+export function presetAngles(name,side){let p=HAND_PRESETS[name];if(!p)return null;let out={};for(let f=0;f<5;f++)for(let b=0;b<3;b++)out[`${side}_finger${f}_${b}`]={x:p.pose[f][b],y:0,z:f===0&&b===0?(side==='L'?-1:1)*p.pose[5]:0};if(p.thumb){let m=side==='L'?-1:1,B=p.thumb.base,set=(b,v)=>{out[`${side}_finger0_${b}`]={x:v[0],y:v[1],z:v[2]}};set(0,[B[0],B[1]*m,B[2]*m]);set(1,thumbFlex(side,p.thumb.flex));set(2,thumbFlex(side,p.thumb.flex*.75))}return out}
 // RC21.14 · Dáng đứng mặc định thả lỏng (thay cho đứng thẳng đơ tay): ngực hơi ưỡn, vai hơi mở, khuỷu chùng, lòng bàn tay quay vào đùi (cẳng tay xoay 65°), chân mở nhẹ, ngón tay thả lỏng.
 // Độ, theo quy ước rig: vai đưa trước = −X, gập khuỷu = −X, L vai Z+ / R vai Z− = dang ngang.
 export const IDLE_STAND={chest:[-2,0,0],head:[2,0,0],L_shoulder:[2,0,5],R_shoulder:[2,0,-5],L_elbow:[-16,0,0],R_elbow:[-16,0,0],L_forearm:[0,65,0],R_forearm:[0,-65,0],L_hip:[0,0,2],R_hip:[0,0,-2],L_ankle:[0,0,-2],R_ankle:[0,0,2]};

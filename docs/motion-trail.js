@@ -30,6 +30,12 @@ export function footStep(p, id, part, f) {
   for (let n = 0; n < most && b < last; n++) { const s = sole(p, id, side, b + 1); if (flat(s.toe, s0.toe) > .02 * s0.sc || s.toe[1] > .035 * s0.sc) break; b++; } for (let n = 0; n < most && a > 0; n++) { const s = sole(p, id, side, a - 1); if (flat(s.heel, s0.heel) > .02 * s0.sc || s.heel[1] > .035 * s0.sc) break; a--; }
   return [a, b];
 }
+/** Đổi GIỜ của một keyframe trên đường (df khung, âm = sớm hơn), tư thế giữ nguyên. Chỉ key của phần thân đó dời, và không vượt qua key kề. */
+export function retimeTrail(p, id, part, frame, df) {
+  const T = TRAILS[part], K = trailKeys(p, id, part), i = K.indexOf(frame); if (i < 0) throw Error('Chỗ này chưa có keyframe để đổi giờ'); if (footStep(p, id, part, frame)) throw Error('Chân đang đặt trên sàn ở khung này nên không đổi giờ riêng được');
+  const lo = i ? K[i - 1] + 1 : 0, hi = i < K.length - 1 ? K[i + 1] - 1 : frameOf(p, p.duration), to = Math.max(lo, Math.min(hi, frame + df));
+  return { to, lo, hi, tracks: to === frame ? p.tracks : p.tracks.map(tr => tr.actor !== id || !isPose(tr) || !T.keys.test(tr.joint) || !tr.keys.some(k => frameOf(p, k[0]) === frame) ? tr : { ...tr, keys: tr.keys.map(k => frameOf(p, k[0]) === frame ? [to / p.fps, ...k.slice(1, 3)] : k).sort((a, b) => a[0] - b[0]) }) };
+}
 /** Kéo mềm tự động: key dày (đi bộ, mocap) thì 0,25 giây, key thưa thì chỉ đúng key đang kéo. */
 export function autoReach(p, id, part, frame) { const K = trailKeys(p, id, part), near = K.filter(k => k !== frame && Math.abs(k - frame) <= p.fps * .17).length; return near >= 2 ? .25 : 0; }
 /**

@@ -195,7 +195,7 @@ export function createRig(model, opts = {}) {
       // xoè: quanh pháp tuyến lòng bàn tay; xoắn: quanh trục ngón. Đổi dấu tay phải để hai tay đối xứng.
       const mirror = S === 'Right' ? -1 : 1;
       const entry = { bone: b, ams: `${s}_finger${f}_${seg}`, axis: axisW.clone().applyQuaternion(inv),
-        spread: BACK.clone().multiplyScalar(mirror).applyQuaternion(inv), twist: dir.clone().multiplyScalar(mirror).applyQuaternion(inv) };
+        M: thumb ? worldQ(b) : null, spread: BACK.clone().multiplyScalar(mirror).applyQuaternion(inv), twist: dir.clone().multiplyScalar(mirror).applyQuaternion(inv) };
       if (thumb && seg === 0 && c) {
         // trục áp = trục dọc bàn tay; chọn chiều sao cho đầu ngón cái đi về phía lòng tay (-Z)
         const hand = B(S + 'Hand'), long = handTip(S) ? worldP(handTip(S)).sub(worldP(hand)).normalize() : DOWN.clone();
@@ -387,6 +387,8 @@ export function applyPose(rig, w, fingerCurl, opts = {}) {
     setWorldQ(m.bone, qa(q).multiply(m.M));
   }
   for (const f of rig.native ? [] : rig.fingers) {
+    // RC21.141 · ngón cái: xoay đúng như trên khung xương của app (gập chéo qua lòng bàn tay), không quy về gập một trục
+    if (f.M && w.q[f.ams]) { setWorldQ(f.bone, qa(w.q[f.ams]).multiply(f.M)); continue; }
     const r = fingerCurl?.(f.ams); if (r == null) continue;
     const num = typeof r === 'number', curl = num ? r : r[0], tw = num ? 0 : r[1] || 0, z = num ? 0 : r[2] || 0, R = Math.PI / 180;
     if (![curl, tw, z].every(Number.isFinite)) continue;

@@ -3,7 +3,7 @@
 // - 👁 Nhìn vào đây: dừng ở giây nào thì bấm chỗ cần nhìn ở giây đó. Bấm vào nhân vật khác = nhìn theo người đó.
 // Đường và mũi tên là lớp phủ trên màn hình nên không lọt vào video xuất ra.
 import { simplifyStroke } from './walk-path.js';
-import { gaitNoteAt, gaitEdited, retuneGait, applyMotion, pathLine } from './library.js';
+import { gaitNoteAt, gaitHand, retuneGait, applyMotion, pathLine } from './library.js';
 import { evalPose, fk, Q } from './core.js';
 
 const $ = id => document.getElementById(id), E = () => globalThis.__amsEdit, NS = 'http://www.w3.org/2000/svg', KINDS = { walk: 'Đi bộ', run: 'Chạy' };
@@ -35,10 +35,8 @@ function build() {
 
 // ---------- sửa cảnh ----------
 const guard = () => { const e = E(); if (e.unsaved && $('autoKey')?.checked) e.commit(); if (e.unsaved) { say('Bấm K để ghi key phần đang chỉnh trước đã'); return false; } return true; };
-// Đoạn đã sửa key bằng tay: chỉ dựng lại khi người dùng đã bấm "Vẫn chỉnh dáng" ở bảng bên phải.
-const locked = n => { const box = $('gtBox'), no = box.offsetParent ? box.classList.contains('off') : gaitEdited(E().project, n); if (no) say('Đoạn này đã sửa key bằng tay · mở tab Chuyển động và bấm "Vẫn chỉnh dáng" trước'); return no; };
 function change(note, what, msg) { // một lần sửa = một bước hoàn tác; lỗi thì cảnh giữ nguyên
-  if (locked(note) || !guard()) return false; const e = E(); try { const q = structuredClone({ ...e.project }), m = twin(q, note); retuneGait(q, m, m.gait.set, what); e.mutate(p => { p.tracks = q.tracks; p.notes = q.notes; p.duration = q.duration; }, msg); return true; } catch (err) { say(err.message); return false; }
+  if (!guard()) return false; const e = E(); try { const q = structuredClone({ ...e.project }), m = twin(q, note); retuneGait(q, m, m.gait.set, what); e.mutate(p => { p.tracks = q.tracks; p.notes = q.notes; p.duration = q.duration; }, msg); return true; } catch (err) { say(err.message); return false; }
 }
 const twin = (q, n) => q.notes.find(m => m.gait && m.actor === n.actor && m.t === n.t && m.until === n.until && m.motion === n.motion);
 function finishStroke(points) {
@@ -107,13 +105,13 @@ function wire() {
     if (ev.button !== 0 || !E()?.project) return; const t = ev.target;
     if (mode) { if (t.closest?.('.toolbar,button,input,select')) return; ev.preventDefault(); ev.stopImmediatePropagation(); if (mode === 'look') { lookFrom(ev); setMode(null); return; }
       const c = actorOf(E().project), y = evalPose(E().project, c.id, noteNow(true)?.t ?? E().time).pos[1], q = E().floorAt(ev, y); if (!q) { say('Chỗ đó không phải sàn · vẽ trên mặt sàn'); return; } stroke = [q]; stroke.y = y; view.setPointerCapture?.(ev.pointerId); return; }
-    const n = noteNow(); if (!n || t.ownerSVGElement !== svg) return; ev.preventDefault(); ev.stopImmediatePropagation(); if (locked(n)) return;
+    const n = noteNow(); if (!n || t.ownerSVGElement !== svg) return; ev.preventDefault(); ev.stopImmediatePropagation();
     if (!guard()) return; const y = evalPose(E().project, n.actor, n.t).pos[1];
     if (t.dataset.look !== undefined) { const k = n.gait.look[+t.dataset.look]; if (k.actor) return; drag = { kind: 'look', i: +t.dataset.look, look: looks(n), y: k.to[1] }; }
     else { const path = n.gait.path.map(q => q.slice()); let i = +t.dataset.i; if (t.dataset.i === undefined) { const q = E().floorAt(ev, y); if (!q) return; const near = v => line.reduce((a, r, j) => dist(r, v) < dist(line[a], v) ? j : a, 0), s = near(q); i = path.findIndex(v => near(v) > s); if (i < 0) i = path.length - 1; path.splice(i, 0, q); } drag = { kind: 'path', i, path, y }; }
-    if (!E().tweenBegin()) { drag = null; return; } Object.assign(drag, { n: { actor: n.actor, t: n.t, until: n.until, motion: n.motion }, base: structuredClone({ tracks: E().project.tracks, notes: E().project.notes, duration: E().project.duration }), moved: false }); view.setPointerCapture?.(ev.pointerId);
+    if (!E().tweenBegin()) { drag = null; return; } Object.assign(drag, { n: { actor: n.actor, t: n.t, until: n.until, motion: n.motion }, base: structuredClone({ tracks: E().project.tracks, notes: E().project.notes, duration: E().project.duration }), hand: gaitHand(E().project, n), moved: false }); view.setPointerCapture?.(ev.pointerId);
   }, true);
-  const live = () => { timer = 0; if (!drag) return; const d = drag; E().tweenLive(p => { const q = { ...p, ...structuredClone(d.base) }; try { const m = twin(q, d.n); retuneGait(q, m, m.gait.set, d.kind === 'path' ? { path: d.path } : { look: d.look }); Object.assign(p, { tracks: q.tracks, notes: q.notes, duration: q.duration }); d.ok = true; } catch (err) { say(err.message); } }); };
+  const live = () => { timer = 0; if (!drag) return; const d = drag; E().tweenLive(p => { const q = { ...p, ...structuredClone(d.base) }; try { const m = twin(q, d.n); retuneGait(q, m, m.gait.set, { hand: d.hand, ...d.kind === 'path' ? { path: d.path } : { look: d.look } }); Object.assign(p, { tracks: q.tracks, notes: q.notes, duration: q.duration }); d.ok = true; } catch (err) { say(err.message); } }); };
   view.addEventListener('pointermove', ev => {
     if (stroke) { ev.stopImmediatePropagation(); const q = E().floorAt(ev, stroke.y); if (q && dist(q, stroke.at(-1)) > .03 && dist(q, stroke[0]) < 80) { stroke.push(q); paint(); } return; }
     if (!drag) return; ev.stopImmediatePropagation(); const q = E().floorAt(ev, drag.y); if (!q) return; drag.moved = true; if (drag.kind === 'path') drag.path[drag.i] = q.map(v => +v.toFixed(3)); else drag.look[drag.i].to = [q[0], drag.y, q[1]]; paint(); if (!timer) timer = setTimeout(live, 90);

@@ -14,7 +14,7 @@ test('độ nắm 0 = mở tay, 100 = nắm đấm, 50 = nửa chừng; đọc l
     for (const j in fist) {
       assert.deepEqual(a1[j], [fist[j].x, fist[j].y, fist[j].z].map(v => v || 0));
       assert.deepEqual(a0[j], [open[j].x, open[j].y, open[j].z].map(v => v || 0));
-      assert.ok(Math.abs(h[j][0] - (fist[j].x + open[j].x) / 2) < 1e-6);
+      if (!/finger0_/.test(j)) assert.ok(Math.abs(h[j][0] - (fist[j].x + open[j].x) / 2) < 1e-6); // RC21.141 · ngón cái khép sau bốn ngón
     }
     for (const v of [0, .25, .6, 1]) assert.ok(Math.abs(gripAmount(gripAngles(side, v), side) - v) < 1e-6);
   }

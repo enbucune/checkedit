@@ -1,7 +1,8 @@
 // RC21.139 · Đường chuyển động trên khung 3D (phím T): mỗi chấm nhỏ = một khung hình, hình thoi trắng = keyframe.
 // Bấm vào một điểm = tới khung đó. Kéo điểm = sửa dáng ngay tại khung đó (kéo vào chấm nhỏ thì tự thêm keyframe). Giữ Shift = chỉ lên / xuống.
+// RC21.142 · Giữ Alt (Option) kéo ngang một hình thoi = đổi giờ của keyframe đó: sang phải trễ hơn, sang trái sớm hơn, tư thế giữ nguyên.
 // Vẽ bằng lớp phủ 2D nên không lọt vào ảnh và video xuất ra.
-import { TRAILS, trailKeys, trailPoint, moveTrail, autoReach } from './motion-trail.js';
+import { TRAILS, trailKeys, trailPoint, moveTrail, autoReach, retimeTrail } from './motion-trail.js';
 
 const $ = id => document.getElementById(id), E = () => globalThis.__amsEdit, KEY = 'ams-trail', say = t => { $('status').textContent = t; };
 let st = { on: false, parts: Object.keys(TRAILS), span: 1.5, reach: 'auto' }; try { st = { ...st, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; st.parts = st.parts.filter(p => TRAILS[p]); } catch { }
@@ -74,10 +75,11 @@ function wire() {
   }, true);
   view.addEventListener('pointerdown', ev => {
     if (ev.button !== 0 || !live() || busy() || ev.target.closest?.('#mtBar,button,select,input')) return; const h = hit(ev); if (!h) return; ev.preventDefault(); ev.stopImmediatePropagation(); const e = E(); if (e.playing) e.play();
-    drag = { ...h, x: ev.clientX, y: ev.clientY, on: false }; view.setPointerCapture?.(ev.pointerId);
+    drag = { ...h, x: ev.clientX, y: ev.clientY, on: false, time: ev.altKey && h.key }; view.setPointerCapture?.(ev.pointerId);
   }, true);
   const up = ev => { if (!drag) return; ev.stopImmediatePropagation(); if (raf) { cancelAnimationFrame(raf); step(); } const d = drag; drag = null; cacheKey = ''; view.classList.remove('mtDrag');
-    if (!d.on) { E().seek(d.f / E().fps); E().pickJoint(E().selected.actor, TRAILS[d.part].joint); say(`${TRAILS[d.part].label} · khung ${d.f}${d.key ? ' · keyframe' : ''} · kéo điểm này để sửa`); return; }
+    if (!d.on) { E().seek(d.f / E().fps); E().pickJoint(E().selected.actor, TRAILS[d.part].joint); say(`${TRAILS[d.part].label} · khung ${d.f}${d.key ? ' · keyframe' : ''} · kéo điểm này để sửa${d.key ? ', giữ Alt kéo ngang để đổi giờ' : ''}`); return; }
+    if (d.time) { const e = E(), a = (d.f0 / e.fps).toFixed(2), b = (d.f / e.fps).toFixed(2); e.tweenEnd(d.f === d.f0 ? (d.stuck || 'Giờ của key không đổi') : `${TRAILS[d.part].label}: đã dời key từ ${a}s sang ${b}s · Ctrl+Z để hoàn tác`); e.seek(d.f / e.fps); redraw(); return; }
     E().tweenEnd(`${TRAILS[d.part].label} tại ${(d.f / E().fps).toFixed(2)}s: đã dời ${(d.far * 100).toFixed(1)} cm${d.n > 1 ? ` · ${d.n} key mềm theo` : ''}${d.missed > .01 ? ` · còn thiếu ${(d.missed * 100).toFixed(0)} cm vì không với tới` : ''} · Ctrl+Z để hoàn tác`); redraw(); };
   view.addEventListener('pointerup', up, true); view.addEventListener('pointercancel', up, true);
   bar.addEventListener('click', ev => { const b = ev.target.closest('button'); if (!b) return; b.blur(); if (b.id === 'mtOff') return toggle(false); const p = b.dataset.p; st.parts = st.parts.includes(p) ? st.parts.filter(x => x !== p) : Object.keys(TRAILS).filter(x => x === p || st.parts.includes(x)); save(); cacheKey = ''; sync(); paint(); });
@@ -88,15 +90,21 @@ function wire() {
 }
 function begin() {
   const e = E(), id = e.selected.actor; if (!guard()) return false; e.seek(drag.f / e.fps); if (!e.tweenBegin()) return false; const p = e.project, at = trailPoint(p, id, drag.f)[drag.part];
+  if (drag.time) { Object.assign(drag, { on: true, id, f0: drag.f, base: p.tracks, snap: { ...p } }); hover = null; $('view').classList.add('mtDrag'); return true; }
   const K = trailKeys(p, id, drag.part), reach = st.reach === 'auto' ? autoReach(p, id, drag.part, drag.f) : st.reach; Object.assign(drag, { on: true, id, at, base: p.tracks, snap: { ...p }, reach, from: e.planePoint({ clientX: drag.x, clientY: drag.y }, at), K, far: 0, n: 1, missed: 0 }); hover = null; $('view').classList.add('mtDrag'); return !!drag.from;
 }
 function step() {
-  raf = 0; const d = drag; if (!d?.on || !d.ev) return; const e = E(), to = e.planePoint(d.ev, d.at); if (!to) return; let delta = to.map((v, i) => v - d.from[i]); if (d.ev.shiftKey) delta = [0, delta[1], 0];
+  raf = 0; const d = drag; if (!d?.on || !d.ev) return; if (d.time) return slide(d); const e = E(), to = e.planePoint(d.ev, d.at); if (!to) return; let delta = to.map((v, i) => v - d.from[i]); if (d.ev.shiftKey) delta = [0, delta[1], 0];
   try {
     const r = moveTrail({ ...d.snap, tracks: d.base }, d.id, d.part, d.f, delta, { reach: d.reach, floor: e.floorOn, body: $('fullIK')?.checked !== false }); d.far = Math.hypot(...delta); d.n = r.frames.length; d.missed = r.missed; e.tweenLive(p => { p.tracks = r.tracks; });
     const lo = Math.min(...r.frames), hi = Math.max(...r.frames), all = [...new Set(Object.keys(TRAILS).flatMap(k => trailKeys(e.project, d.id, k)))].sort((a, b) => a - b), a = Math.min(d.lo ?? 1e9, all.filter(k => k < lo).at(-1) ?? 0), b = Math.max(d.hi ?? 0, all.find(k => k > hi) ?? 1e9); d.lo = a; d.hi = b; for (const f of [...cache.keys()]) if (f >= a && f <= b) cache.delete(f); cacheKey = '';
     say(`${TRAILS[d.part].label} · khung ${d.f} · dời ${(d.far * 100).toFixed(1)} cm${d.missed > .01 ? ` · không với tới thêm ${(d.missed * 100).toFixed(0)} cm` : ''}`); paint();
   } catch (err) { say(err.message); }
+}
+function slide(d) { // 7 px = một khung hình
+  const e = E(), df = Math.round((d.ev.clientX - d.x) / 7);
+  try { const r = retimeTrail({ ...d.snap, tracks: d.base }, d.id, d.part, d.f0, df); d.f = r.to; d.stuck = r.lo === r.hi ? 'Key ở đây sát nhau, không còn chỗ để đổi giờ · muốn nhanh chậm cả đoạn thì kéo mép khối trên timeline' : ''; e.tweenLive(p => { p.tracks = r.tracks; }); cache.clear(); cacheKey = ''; say(`${TRAILS[d.part].label} · key ${(d.f0 / e.fps).toFixed(2)}s sang ${(r.to / e.fps).toFixed(2)}s${r.to !== d.f0 + df ? ' · chạm key bên cạnh' : ''}`); } catch (err) { d.stuck = err.message; say(err.message); }
+  paint();
 }
 css();
 if (E() && build()) { wire(); sync(); globalThis.__amsTrail = { paint, toggle, get marks() { return marks; } }; if (st.on) redraw(); }

@@ -3,13 +3,14 @@
 //   Giờ bắt đầu, giờ kết thúc và điểm đến đứng yên, những gì ở sau không bị dời.
 // - Chưa có đoạn nào ở đó: thông số được giữ lại cho lần bấm "Thêm tại mốc này" kế tiếp.
 import { GAIT_CONTROLS, GAIT_STYLES, gaitRange, resolveGait } from './gait.js';
-import { gaitNoteAt, gaitEdited, retuneGait } from './library.js';
+import { gaitHand, retuneGait } from './library.js';
+import { clipAt, chainEnd, groupOf, clipName } from './clips.js';
 
 const $ = id => document.getElementById(id), E = () => globalThis.__amsEdit, KINDS = { walk: 'Đi bộ', run: 'Chạy' };
 const GROUPS = [['arm', 'Tay'], ['leg', 'Chân'], ['body', 'Tư thế']];
 const next = { walk: {}, run: {} }; // thông số cho lần thêm kế tiếp
 let group = localStorage.getItem('ams-gait-group') || 'arm', linked = localStorage.getItem('ams-gait-link') !== '0';
-let mode = { kind: null, note: null, locked: false }, sig = '', editing = null, frame = 0, loop = null, checked = { key: '', edited: false }, force = false, adding = false, fineFor = '';
+let mode = { kind: null, note: null, hand: false }, sig = '', editing = null, frame = 0, loop = null, checked = { key: '', hand: null }, fineFor = '';
 const say = t => { $('status').textContent = t; };
 const same = (a, b) => JSON.stringify(Object.entries(a).sort()) === JSON.stringify(Object.entries(b).sort());
 
@@ -23,7 +24,7 @@ function css() {
 .gtRow>span:last-of-type{display:flex;align-items:center;gap:3px}.gtRow input[type=number]{width:58px;min-height:24px;padding:2px 4px;text-align:right;color:var(--text)}.gtRow i{font-style:normal;width:16px;font-size:11px}
 .gtRow input[type=range]{grid-column:1/-1;width:100%;margin:0;accent-color:var(--accent)}#gtLinkL{display:flex;gap:6px;align-items:center;font-size:12px;color:var(--muted)}#gtLinkL input{width:auto;margin:0}
 #gtFine>summary{cursor:pointer;font-size:12.5px;font-weight:600;color:var(--text);padding:3px 0}#gtFine[open]>summary{margin-bottom:7px}#gtIn{display:grid;gap:8px}.stack.gtTune>#motionSel,.stack.gtTune>.grid2,.stack.gtTune>#addMotion,.stack.gtTune>#motionHint{display:none}#gtOther{border-style:dashed;background:transparent;color:var(--muted)}#gtOther[hidden]{display:none}
-#gtBox.off #gtTabs,#gtBox.off #gtRows,#gtBox.off #gtStyleL{opacity:.45;pointer-events:none}`;
+`;
   document.head.append(s);
 }
 function build() {
@@ -35,7 +36,7 @@ function build() {
 <details id="gtFine"><summary>Chỉnh chi tiết Tay, Chân, Tư thế</summary><div id="gtIn"><div id="gtTabs">${GROUPS.map(([k, n]) => `<button type="button" data-g="${k}">${n}</button>`).join('')}</div>
 <label id="gtLinkL"><input type="checkbox" id="gtLink"> Hai tay như nhau</label><div id="gtRows"></div></div></details>`;
   add.before(box); $('gtLink').checked = linked;
-  const other = document.createElement('button'); other.type = 'button'; other.id = 'gtOther'; other.textContent = '＋ Thêm động tác khác'; other.hidden = true; other.onclick = () => { other.blur(); adding = true; sig = ''; refresh(); }; box.after(other); return true;
+  const other = document.createElement('button'); other.type = 'button'; other.id = 'gtOther'; other.textContent = '＋ Thêm động tác nối tiếp'; other.title = 'Đưa đầu phát tới cuối động tác này để chọn động tác kế tiếp'; other.hidden = true; other.onclick = () => { other.blur(); const e = E(), n = clipAt(e.project, e.selected?.actor, e.time); if (e.playing) e.play(); if (n) { e.seek(chainEnd(e.project, n)); say('Chọn động tác kế tiếp rồi bấm Thêm'); } refresh(); }; box.after(other); return true;
 }
 const values = () => mode.note ? mode.note.gait.set : next[mode.kind];
 const controls = () => GAIT_CONTROLS.filter(c => c.group === group);
@@ -57,47 +58,49 @@ function paint() {
   $('gtLinkL').style.display = group === 'arm' ? '' : 'none';
   for (const r of $('gtRows').children) { const c = GAIT_CONTROLS.find(x => x.key === r.dataset.k), x = shown(c, v); r.classList.toggle('on', Math.abs(x - c[kind]) > .05); for (const i of r.querySelectorAll('input')) if (i !== document.activeElement || i.type === 'range') i.value = x; }
   $('gtPlay').style.display = n ? '' : 'none'; $('gtPlay').textContent = loop && E().playing ? '■ Dừng' : '▶ Xem lặp';
-  $('gtBox').classList.toggle('off', mode.locked);
 }
 function info() {
-  const el = $('gtInfo'), d = parseFloat($('mDistance')?.value); el.className = mode.locked || mode.old ? 'warn' : ''; el.textContent = '';
-  if (mode.locked) {
-    el.textContent = 'Đoạn này đã được sửa key bằng tay. Chỉnh dáng sẽ dựng lại cả đoạn, phần sửa tay trong đó sẽ mất (Ctrl+Z lấy lại được). ';
-    const b = document.createElement('button'); b.type = 'button'; b.textContent = 'Vẫn chỉnh dáng'; b.onclick = () => { force = checked.key; sig = ''; refresh(); }; el.append(document.createElement('br'), b);
-  } else if (mode.old) el.textContent = 'Đoạn đi / chạy ở mốc này được tạo từ bản cũ hoặc là kiểu bước cơ bản nên chưa nhớ thông số. Muốn chỉnh dáng thì xoá đoạn đó rồi thêm lại.';
+  const el = $('gtInfo'), d = parseFloat($('mDistance')?.value); el.className = mode.old ? 'warn' : ''; el.textContent = '';
+  const over = mode.note ? groupOf(E().project, mode.note).items.filter(n => n !== mode.note).map(clipName) : [];
+  if (over.length) el.textContent = `${over.join(', ')} đang chồng lên đoạn này. Đổi dáng hay nắn lối đi vẫn giữ nguyên phần đó.`;
+  else if (mode.note && mode.hand) {
+    el.textContent = 'Có chỗ sửa tay trong đoạn này. Đổi dáng hay nắn lối đi vẫn giữ nguyên chỗ đó. ';
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = 'Bỏ phần sửa tay'; b.title = 'Đưa đoạn này về đúng dáng của các thanh bên dưới'; b.onclick = () => clean(); el.append(document.createElement('br'), b);
+  } else if (mode.old) el.textContent = 'Đoạn đi / chạy ở mốc này được tạo từ bản cũ hoặc là kiểu bước cơ bản nên chưa nhớ thông số. Muốn chỉnh dáng thì xoá động tác đó rồi thêm lại.';
   else if (mode.note) el.textContent = 'Kéo thanh là nhân vật đổi ngay. Giờ và điểm đến giữ nguyên.';
   else if (!(d >= .45)) el.textContent = 'Đi lùi hoặc nhích dưới 45 cm dùng bước cơ bản, chưa chỉnh dáng được.';
   else el.textContent = 'Chọn nhân vật, chỉnh trước rồi bấm Thêm. Hoặc thêm xong kéo tiếp, nhân vật đổi ngay.';
 }
 function refresh() {
   if (editing) return; const e = E(), p = e.project; if (!p || !$('gtBox')) return;
-  const actor = e.selected?.actor, sel = $('motionSel').value, note = actor ? gaitNoteAt(p, actor, e.time) : null, kind = note?.motion || (KINDS[sel] ? sel : null);
+  const actor = e.selected?.actor, sel = $('motionSel').value, clip = actor ? clipAt(p, actor, e.time) : null, note = clip?.gait && KINDS[clip.motion] ? clip : null, kind = clip ? (KINDS[clip.motion] ? clip.motion : null) : KINDS[sel] ? sel : null;
   if (loop && (!e.loopWin || Math.abs(e.loopWin[0] - loop[0]) > 1e-6 || Math.abs(e.loopWin[1] - loop[1]) > 1e-6)) loop = null; // nơi khác đã đổi vòng lặp
-  const now = [e.revision, actor, kind, note?.t, note?.until, $('mDistance')?.value, loop && e.playing].join('|'); if (now === sig) return;
-  $('gtBox').hidden = !kind; if (!kind) { $('gtBox').parentElement.classList.remove('gtTune'); $('gtOther').hidden = true; sig = now; mode = { kind: null, note: null, locked: false }; return; }
+  const now = [e.revision, actor, kind, clip?.motion, clip?.t, clip?.until, $('mDistance')?.value, loop && e.playing].join('|'); if (now === sig) return;
+  // đầu phát nằm trong một động tác thì chỉnh động tác đó; đứng ngoài thì hiện phần thêm động tác mới
+  $('gtBox').parentElement.classList.toggle('gtTune', !!clip); $('gtOther').hidden = !clip; $('gtBox').hidden = !kind; if (!kind) { sig = now; mode = { kind: null, note: null, hand: false }; return; }
   if ($('gtBox').offsetParent === null) return; // tab đang đóng: để dành tới lúc mở
-  sig = now; let locked = false;
-  if (note) { const key = [e.revision, actor, note.t, note.until].join('|'); if (checked.key !== key) checked = { key, edited: gaitEdited(p, note) }; locked = checked.edited && force !== key; }
-  const old = !note && !!actor && (p.notes || []).some(n => KINDS[n.motion] && n.actor === actor && !n.gait && n.until > n.t && e.time > n.t - 1e-6 && e.time < n.until - 1e-6);
-  { const key = note ? actor + note.t : ''; if (key !== fineFor) { fineFor = key; adding = false; $('gtFine').open = !!note; } const tune = !!note && !adding; $('gtBox').parentElement.classList.toggle('gtTune', tune); $('gtOther').hidden = !tune; }
-  const fresh = mode.kind !== kind || !$('gtRows').children.length; mode = { kind, note, locked, old }; if (fresh) rows(); paint(); info();
+  sig = now; if (note) { const key = [e.revision, actor, note.t, note.until].join('|'); if (checked.key !== key) { let h = null; try { h = gaitHand(p, note); } catch { } checked = { key, hand: h }; } }
+  { const key = note ? actor + note.t : ''; if (key !== fineFor) { fineFor = key; $('gtFine').open = !!note; } }
+  const fresh = mode.kind !== kind || !$('gtRows').children.length; mode = { kind, note, hand: !!(note && checked.hand && (checked.hand.layer || checked.hand.keep.length)), old: !!clip && !note }; if (fresh) rows(); paint(); info();
 }
+function clean() { const n = mode.note, e = E(); if (!n) return; if (e.unsaved && $('autoKey')?.checked) e.commit(); if (!e.tweenBegin()) return; e.tweenLive(p => retuneGait(p, n, n.gait.set, { hand: null })); e.tweenEnd(`${n.actor} · ${KINDS[n.motion]}: đã bỏ phần sửa tay · Ctrl+Z để hoàn tác`); sig = ''; refresh(); }
 
 // ---------- chỉnh ----------
 function begin() {
-  if (editing) return true; if (mode.locked) return false; if (!mode.note) { editing = { note: null, set: { ...next[mode.kind] } }; return true; }
+  if (editing) return true; if (!mode.note) { editing = { note: null, set: { ...next[mode.kind] } }; return true; }
   const e = E(), was = e.playing; if (e.unsaved && $('autoKey')?.checked) e.commit(); if (!e.tweenBegin()) return false; if (was) e.play(); // đang phát thì phát tiếp, vừa xem vừa chỉnh
-  editing = { t: mode.note.t, until: mode.note.until, actor: mode.note.actor, note: mode.note, set: { ...mode.note.gait.set }, before: JSON.stringify(mode.note.gait.set) }; return true;
+  const n = mode.note, p = e.project; // mỗi lần kéo dựng lại từ cảnh lúc bắt đầu kéo, phần sửa tay tính một lần
+  editing = { note: n, set: { ...n.gait.set }, before: JSON.stringify(n.gait.set), base: { tracks: p.tracks, gait: structuredClone(n.gait), until: n.until }, hand: gaitHand(p, n) }; return true;
 }
 function apply() {
-  frame = 0; if (!editing) return; const { note, set } = editing;
-  if (note) try { E().tweenLive(p => retuneGait(p, note, set)); } catch (err) { say(err.message); }
+  frame = 0; if (!editing) return; const { note, set, base, hand } = editing;
+  if (note) try { E().tweenLive(p => { p.tracks = base.tracks.map(tr => tr.actor === note.actor ? { ...tr, keys: tr.keys.slice() } : tr); note.gait = structuredClone(base.gait); note.until = base.until; retuneGait(p, note, set, { hand }); }); } catch (err) { say(err.message); }
   next[mode.kind] = { ...set }; paint();
 }
 function change(set) { editing.set = set; if (!frame) frame = requestAnimationFrame(apply); }
 function end(what) {
   if (!editing) return; if (frame) { cancelAnimationFrame(frame); apply(); } const { note, before, set } = editing; editing = null;
-  if (note) { E().tweenEnd(before === JSON.stringify(note.gait.set) ? 'Dáng không đổi' : `${note.actor} · ${KINDS[note.motion]}: ${what} · Ctrl+Z để hoàn tác`); checked = { key: [E().revision, note.actor, note.t, note.until].join('|'), edited: false }; }
+  if (note) { E().tweenEnd(before === JSON.stringify(note.gait.set) ? 'Dáng không đổi' : `${note.actor} · ${KINDS[note.motion]}: ${what} · Ctrl+Z để hoàn tác`); }
   else say(`Lần thêm tới: ${what}`);
   sig = ''; refresh();
 }
