@@ -93,11 +93,20 @@ export function easeValue(u,mode){if(isAnimeEase(mode))return animeEase(u,mode);
 // Đoạn kề dùng kiểu khác thì nối theo vận tốc của đoạn đó (vẫn trong mức chặn trên), nên không giật ở chỗ nối.
 const EDGE={smooth:[0,0],linear:[1,1],easeIn:[0,3],easeOut:[3,0],easeInOut:[0,0],hold:[0,0],strike:[0,2.5],overshoot:[4.70158,0]},edgeCache=new Map(),KEY_VALUE=k=>k[1];
 function edgeSlope(mode='smooth',end){if(Object.hasOwn(EDGE,mode))return EDGE[mode][end];let e=edgeCache.get(mode);if(!e){const h=.01;e=[easeValue(h,mode)/h,(1-easeValue(1-h,mode))/h];edgeCache.set(mode,e)}return e[end]}
+// RC21.136 · Vận tốc ghim ở ô thứ 4 của key chuyển động: [t, giá trị, ease, 'n0.8'] = 0,8 × độ dốc đoạn SAU key, 'p0.8' = 0,8 × độ dốc đoạn TRƯỚC key.
+// Chỉnh một key thì hai key kề nó ghim vận tốc đang có (independent-keys.js), nên phần ngoài hai key đó không đổi. Tính theo tỷ lệ nên co giãn thời gian vẫn đúng.
+const PIN=/^([np])(-?\d+(?:\.\d+)?)$/,pinCache=new Map();
+export function keyPin(k){let e=k?.[3];if(typeof e!=='string')return null;let v=pinCache.get(e);if(v===undefined){let m=PIN.exec(e);v=m?[m[1],+m[2]]:null;if(pinCache.size>20000)pinCache.clear();pinCache.set(e,v)}return v}
 function flowTangent(keys,i,read,ei){let p=keys[i-1],k=keys[i],n=keys[i+1];if(!p||!n)return 0;let h0=k[0]-p[0],h1=n[0]-k[0];if(!(h0>0&&h1>0))return 0;
+ if(ei===2&&k.length>3){let pin=keyPin(k);if(pin)return pin[1]*(pin[0]==='n'?(read(n)-read(k))/h1:(read(k)-read(p))/h0)}
  let v=read(k),d0=(v-read(p))/h0,d1=(read(n)-v)/h1;let soft=flowSoft(k[ei]);if(!(d0*d1>0)&&!soft)return 0;let before=flowBias(k[ei])!==null,after=flowBias(n[ei])!==null;
  let m=before&&after?(h1*d0+h0*d1)/(h0+h1):before?d1*edgeSlope(n[ei],0):d0*edgeSlope(k[ei],1),lim=3*(before&&after?Math.min(Math.abs(d0),Math.abs(d1)):Math.abs(before?d0:d1));
  if(!(d0*d1>0)){if(!before||!after)return 0;lim=0}if(soft&&before&&after)lim=Math.max(lim,soft*.54*Math.max(Math.abs(d0*h0),Math.abs(d1*h1))/Math.max(h0,h1));
  return Math.max(-lim,Math.min(lim,m))}
+/** Vận tốc (đơn vị / giây) khi đi qua key thứ i của một track, theo cách nối của kiểu 'flow'. */
+export const keySlope=(keys,i)=>flowTangent(keys,i,KEY_VALUE,2);
+/** Vận tốc của một kiểu đường cong ở đầu (end=0) / cuối (end=1) đoạn, tính bằng số lần độ dốc trung bình. */
+export {edgeSlope};
 // Giá trị trong đoạn [i-1, i] kiểu 'flow'. read = cách đọc giá trị của key, ei = vị trí ô ease trong key (track 2, camera 4).
 function flowValue(keys,i,u,read,ei){let a=keys[i-1],b=keys[i],h=b[0]-a[0],va=read(a);u=flowWarp(u,flowBias(b[ei]));let w=1-u;return va+(read(b)-va)*(u*u*(3-2*u))+h*u*w*(flowTangent(keys,i-1,read,ei)*w-flowTangent(keys,i,read,ei)*u)}
 // Đoạn 'flow' viết thành 4 số cubic-bezier (làm tròn 3 số lẻ) để vẽ và kéo tiếp bằng 2 chấm đỏ.

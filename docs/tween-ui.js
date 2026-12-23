@@ -42,7 +42,7 @@ function info(){let e=E(),card=$('tweenCard');if(!e||!card)return;
  $('tweenInfo').textContent=msg;$('tweenSlider').disabled=!ok;for(let b of ['tweenQ1','tweenHalf','tweenQ3'])$(b).disabled=!both}
 
 function start(){if(cap)return true;let e=E(),tg=target();if(!e?.project||!tg)return false;let c=capture(e.project,tg.id,now(),options());if(!c)return false;if(!e.tweenBegin())return false;cap=c;return true}
-function apply(pose){E().tweenLive(p=>writePose(p,cap,pose,ease()))}
+function apply(pose){try{E().tweenLive(p=>writePose(p,cap,pose,ease()))}catch(err){$('status').textContent=err.message}}
 function finish(label){if(!cap)return;let c=cap;cap=null;sig='';E().tweenEnd(`Tư thế trung gian ${c.id} · ${c.t.toFixed(2)}s: ${label} · Ctrl+Z để hoàn tác`)}
 
 function wire(){

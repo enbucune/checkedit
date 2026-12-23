@@ -1,11 +1,47 @@
 // Isolated manual pose edits on the shared sparse schema-v2 timeline.
 // Protect every existing motion marker before modifying a numeric channel.
-import {sample,presetChannels,isPresetTrack,evalLocal,RIG} from './core.js';
+import {sample,presetChannels,isPresetTrack,evalLocal,RIG,flowBias,flowEase,keySlope,keyPin} from './core.js';
 import {snapTime,frameIndex} from './editing.js';
 import {checkBudget} from './work-budget.js';
 const sig=(a,j,x)=>`${a}|${j}|${x}`;
 function baseValue(p,a,j,x){if(a.startsWith('@object:')){if(j!=='$root')return 0;const o=p.objects[+a.slice(8)],i='xyz'.indexOf(x[1]);return x[0]==='p'?o.position[i]:x[0]==='s'?o.size[i]:0}if(typeof j==='string'&&j.startsWith('acc:'))return x[0]==='s'?1:0;const c=p.characters.find(c=>c.id===a);return j==='$root'?(x==='yaw'?c.yaw||0:c.position['xyz'.indexOf(x)]):0}
 function lower(keys,t){let l=0,r=keys.length;while(l<r){let m=(l+r)>>1;if(keys[m][0]<t)l=m+1;else r=m}return l}
+// RC21.136 · Chỉnh giữa hai key thì CHỈ khúc giữa hai key đó đổi.
+// Đoạn cũ [a, b] có phải đường bậc ba không, và vận tốc hai đầu của nó. null = không cắt chính xác được (nảy, bezier, nhanh / chậm…).
+function cubic(keys,i){const a=keys[i-1],b=keys[i],d=(b[1]-a[1])/(b[0]-a[0]),e=b[2]||'smooth';if(e==='linear')return {line:true,a:d,b:d};if(e==='smooth')return {a:0,b:0};if(e==='easeIn')return {a:0,b:3*d};if(e==='easeOut')return {a:3*d,b:0};if(flowBias(e)===0)return {a:keySlope(keys,i-1),b:keySlope(keys,i)};return null}
+const slopeIn=(a,b,c,t)=>{const h=b[0]-a[0],u=(t-a[0])/h;return (b[1]-a[1])/h*6*u*(1-u)+c.a*(1-4*u+3*u*u)+c.b*(3*u*u-2*u)};
+// Đặt vận tốc `v` cho key thứ i của danh sách mới; side = phía cần giữ nguyên hình. Vận tốc tự tính đã đúng thì khỏi ghim. Trả về false nếu không ghim được.
+function pin(keys,i,v,side){const k=keys[i].slice(0,3);while(k.length<3)k.push('smooth');keys[i]=k;const near=x=>Math.abs(x-v)<=1e-7*Math.max(1,Math.abs(v));if(near(keySlope(keys,i)))return true;
+ const p=keys[i-1],n=keys[i+1];if(!p||!n)return false;const d={n:(n[1]-k[1])/(n[0]-k[0]),p:(k[1]-p[1])/(k[0]-p[0])};for(const s of [side,side==='n'?'p':'n']){if(Math.abs(d[s])<1e-9&&Math.abs(v)>1e-9)continue;const r=Math.abs(v)<1e-9?0:v/d[s];if(Math.abs(r)>1e4)continue;k.push(s+(r.toFixed(7).replace(/\.?0+$/,'').replace(/^-0$/,'0')||'0'));if(Math.abs(keySlope(keys,i)-v)<=1e-5*Math.max(1,Math.abs(v)))return true;k.pop()}return false}
+// Đoạn cong đi từ vận tốc v0 tới v1 giữa hai key, viết thành bezier (x chia đều nên đúng là đường bậc ba).
+function bend(a,b,v0,v1){const d=(b[1]-a[1])/(b[0]-a[0]);if(Math.abs(d)<1e-6)return null;return `cubic-bezier(0.3333,${(v0/d/3).toFixed(4)},0.6667,${(1-v1/d/3).toFixed(4)})`}
+// Các key chặn ở một phía của key đang sửa (side 'p' = trước, 'n' = sau), mang vận tốc của đường cong cũ.
+// Đường bậc ba: 1 key ở mốc kề là trùng khít. Kiểu khác (nhanh / chậm, lực đánh, bezier…): mỗi mốc 1 key, chỗ uốn nhiều thì thêm tối đa 4 key
+// cho lệch không quá 2 % quãng của đoạn đó. Không bám được thì trả về null (làm theo cách cũ).
+function guardSide(p,old,frame,edit,side,marks){
+ const near=side==='p'?marks.at(-1):marks[0],i=lower(old,near[0]),a=old[i-1],b=old[i];if(!a||!b)return null;
+ const read=t=>sample(old,t),oi=side==='p'?i-1:i,inner=!!(old[oi-1]&&old[oi+1]),hold=b[2]==='hold',c=hold?null:cubic(old,i),end=side==='p'?0:1,e=1e-4;
+ const v=c?(end?c.b:c.a):end?(read(b[0])-read(b[0]-e))/e:(read(a[0]+e)-read(a[0]))/e,flows=flowBias(b[2])!==null;
+ const straight=hold||c?.line,loose=!straight&&(c?!inner&&Math.abs(v)>1e-9:!flows),exact=!!c&&!loose||hold/* bezier làm tròn số nên vẫn đặt key ở mọi mốc để tư thế tại mốc đúng tuyệt đối */,slope=t=>c?slopeIn(a,b,c,t):(read(t+e)-read(t-e))/(2*e);
+ const rest=old.filter(k=>frameIndex(p,k[0])!==frame),far=(end?old[oi+1]:old[oi-1])?.[0]??old[oi][0],range=Math.abs(b[1]-a[1]);
+ const build=at=>{const ks=[...rest.map(k=>k.slice()),edit,...at.map(t=>[t,read(t),hold?'hold':c?.line?'linear':'flow'])].sort((x,y)=>x[0]-y[0]),find=t=>ks.findIndex(k=>k[0]===t),o=find(old[oi][0]);
+  if(!straight){let ease='flow';if(loose){const m=find(end?at.at(-1):at[0]);ease=end?bend(ks[m],ks[o],slope(ks[m][0]),v):bend(ks[o],ks[m],v,slope(ks[m][0]));if(!ease)return null;if(!end)ks[m][2]=ease}
+   if(end)ks[o]=[ks[o][0],ks[o][1],ease];
+   if(inner&&!pin(ks,o,loose?keySlope(old,oi):v,side))return null;for(const t of at)if(!pin(ks,find(t),slope(t),side))return null}
+  let err=0,worst=0;for(let n=0;n<=60;n++){const x=near[0]+(far-near[0])*n/60,d=Math.abs(sample(ks,x)-read(x));if(d>err){err=d;worst=x}}
+  return {keys:at.map(t=>ks[find(t)]),outer:ks[o],err,worst}};
+ if(exact){const g=build([near[0]]);return g&&g.err<=1e-3*Math.max(1,range)?g:null}
+ let at=marks.map(m=>m[0]),best=build(at);for(let n=0;n<4&&(!best||best.err>.02*range);n++){const lo=Math.min(near[0],old[oi][0]),hi=Math.max(near[0],old[oi][0]),x=snapTime(p,best&&best.worst>lo&&best.worst<hi?best.worst:(lo+hi)/2);
+  if(!(x>lo&&x<hi)||at.some(t=>frameIndex(p,t)===frameIndex(p,x)))break;at=[...at,x].sort((q,r)=>q-r);const g=build(at);if(g&&(!best||g.err<best.err))best=g}
+ return best&&best.err<=.12*range+1e-9?best:null}
+/** keys = danh sách mới, old = danh sách cũ. Key cũ nào vừa có hàng xóm mới thì giữ vận tốc cũ nếu phía không đụng tới của nó là 'flow'.
+ *  done = các key guardSide đã lo. */
+function holdOutside(old,keys,done){const same=(x,y)=>x===undefined?y===undefined:y!==undefined&&x[0]===y[0]&&x[1]===y[1];
+ for(let i=0;i<keys.length;i++){const k=keys[i];if(done.has(k))continue;const o=lower(old,k[0]),q=old[o];if(!q||q[0]!==k[0]||q[1]!==k[1])continue;
+  const left=same(old[o-1],keys[i-1]),right=same(old[o+1],keys[i+1]);if(left&&right)continue;
+  // phía còn nguyên: hàng xóm bên đó không đổi (hoặc đứng yên cùng giá trị)
+  const flat=n=>n&&n[1]===k[1],p=keys[i-1],n=keys[i+1],keepL=p&&(left||flat(p))&&flowBias(k[2])!==null,keepR=n&&(right||flat(n))&&flowBias(n[2])!==null;
+  if(keepL||keepR)pin(keys,i,keySlope(old,o),keepR?'n':'p');else if(keyPin(k))keys[i]=k.slice(0,3)}}
 // RC21.18 · skipUnchanged: kênh chưa có track mà giá trị không đổi thì bỏ qua (auto-key chỉnh 1 trục vật thể không tạo thêm 8 track).
 export function independentEdits(p,time,edits,ease='smooth',{skipUnchanged=false}={}){
  const t=snapTime(p,time),frame=frameIndex(p,t),index=new Map(p.tracks.map((tr,i)=>[sig(tr.actor,tr.joint,tr.axis),i])),markerCache=new Map();
@@ -26,15 +62,20 @@ export function independentEdits(p,time,edits,ease='smooth',{skipUnchanged=false
   const keys=old.filter(k=>frameIndex(p,k[0])!==frame),atFrames=new Set(keys.map(k=>frameIndex(p,k[0])));
   // Only the original interpolation intervals touching this edit can be affected.
   const at=lower(keys,t),lo=at?keys[at-1][0]:-Infinity,hi=at<keys.length?keys[at][0]:Infinity;
-  const added=[];
+  const added=[],done=new Set();
   // RC21.18 · Phía nào đường cong cũ là hằng số (kênh mới, trước key đầu / sau key cuối, hai key cùng giá trị) thì chỉ cần chặn ở mốc
   // gần nhất: ngoài mốc đó giá trị vẫn là hằng số cũ. Trước đây kênh mới nhận key chặn ở MỌI mốc của cả cảnh (vật thể mới: 9 × 126 key).
-  const same=(a,b)=>Math.abs(a-b)<1e-12,L=keys[at-1],R=keys[at],leftConst=!L||(exact?same(L[1],exact[1]):(!R||same(L[1],R[1]))),rightConst=!R||(exact?same(exact[1],R[1]):(!L||same(L[1],R[1])));
+  const same=(a,b)=>Math.abs(a-b)<1e-12,L=keys[at-1],R=keys[at],still=(()=>{const i=lower(old,t+1e-9);return !old[i]||!old[i-1]||flowBias(old[i][2])===null||Math.abs(keySlope(old,i-1))<1e-9&&Math.abs(keySlope(old,i))<1e-9})()/* RC21.136 · hai key cùng giá trị nhưng kiểu có 'gối' vẫn nhúc nhích ở giữa */,leftConst=!L||(exact?same(L[1],exact[1]):(!R||same(L[1],R[1])&&still)),rightConst=!R||(exact?same(exact[1],R[1]):(!L||same(L[1],R[1])&&still));
   const markers=markersOf(actor);let cand=[];for(let j=lower(markers,lo);j<markers.length&&markers[j][0]<=hi;j++){const m=markers[j];if(!atFrames.has(m[1]))cand.push(m)}
   const before=cand.filter(m=>m[0]<t),after=cand.filter(m=>m[0]>t);cand=[...(leftConst?before.slice(-1):before),...(rightConst?after.slice(0,1):after)];
-  for(const [mt,mf] of cand){const next=lower(old,mt);added.push([mt,read(mt),old[next]?.[2]||'smooth']);atFrames.add(mf);guards++;checkBudget(p,'keys',guards+writes+1)}
+  // RC21.136 · Khớp này không có key ở mốc kề: chặn ở mốc đó bằng key mang vận tốc của đường cong cũ, phần bên ngoài giữ nguyên hình.
+  // Trước đây chặn ở mọi mốc bằng ease cũ nên khớp khựng lại ở từng keyframe. Kiểu cong không cắt được (nảy, bezier…) thì vẫn làm như trước.
+  for(const [side,list,flat] of [['p',before,leftConst],['n',after,rightConst]]){if(flat||!list.length)continue;const g=guardSide(p,old,frame,[t,value,e.ease||ease],side,list);if(!g)continue;
+   for(const k of g.keys){added.push(k);done.add(k);atFrames.add(frameIndex(p,k[0]));guards++;checkBudget(p,'keys',guards+writes+1)}const i=keys.findIndex(k=>k[0]===g.outer[0]);if(i>=0)keys[i]=g.outer;done.add(g.outer);cand=cand.filter(m=>side==='p'?m[0]>t:m[0]<t)}
+  for(const [mt,mf] of cand){const next=lower(old,mt);const oe=old[next]?.[2]||'smooth',fb=flowBias(oe);added.push([mt,read(mt),fb===null?oe:flowEase(fb)]);atFrames.add(mf);guards++;checkBudget(p,'keys',guards+writes+1)}
   added.push([t,value,e.ease||ease]);writes++;checkBudget(p,'keys',guards+writes);
-  const next={...(tr||{actor,joint,axis}),keys:[...keys,...added].sort((a,b)=>a[0]-b[0])};
+  const sorted=[...keys,...added].sort((a,b)=>a[0]-b[0]);if(old.length)holdOutside(old,sorted,done);
+  const next={...(tr||{actor,joint,axis}),keys:sorted};
   if(i===undefined)tracks.push(next);else tracks[i]=next;
  }
  return {tracks,writes,guards,time:t};

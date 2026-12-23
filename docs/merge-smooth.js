@@ -4,7 +4,7 @@
 // Giờ của từng key do người dựng quyết định nên giữ nguyên; tư thế cả người tại từng mốc cũng không đổi.
 // Nhanh / chậm từng khâu: stages() + setStage() (bảng merge-ui.js). even:true = tự chia lại giây cho tốc độ đều (như "Rove Across Time"),
 // khi đó đoạn cố ý đứng yên, đoạn cắt cảnh, đòn đánh / nảy và dữ liệu thu từng frame (mocap, vật lý) vẫn giữ nguyên độ dài.
-import {flowBias,flowSoft,flowEase,jointLimit,sample,sampleCamera,evalLocal,fk,isContactTrack,isAttachTrack} from './core.js';
+import {keyPin,flowBias,flowSoft,flowEase,jointLimit,sample,sampleCamera,evalLocal,fk,isContactTrack,isAttachTrack} from './core.js';
 import {scaleRange} from './library.js';
 import {checkBudget} from './work-budget.js';
 
@@ -102,6 +102,9 @@ export function mergeSmooth(p,{layer='motion',from=0,to=p.duration,even=false}={
   for(let i=1;i<F.length-1;i++){let a=F[i-1],b=F[i];if(b-a>Math.round(.1*fps)||packed[i-1]||locks.has(a)||locks.has(b)||special(a)||special(b)||moved(at(a/fps),at(b/fps))>=STILL)continue;
    for(let [ks] of L){let k=ks.findIndex(x=>fr(x[0])===b);if(k<0)continue;if(ks.some(x=>fr(x[0])===a))ks.splice(k,1);else ks[k][0]=a/fps}
    F.splice(i,1);packed.splice(i,1);i--;res.merged++}}
+
+ // RC21.136 · bỏ vận tốc ghim (sinh ra khi chỉnh giữa hai key) ở các key nằm trong vùng, để vùng được nối mượt lại từ đầu
+ if(!cam)for(let [ks] of lists(p,cam))for(let j=1;j<ks.length-1;j++)if(keyPin(ks[j])&&inside(fr(ks[j-1][0]))&&inside(fr(ks[j+1][0]))){ks[j].length=3;res.eased++}
 
  // Khi tự chia lại giây thì phải ghim tư thế ở mọi mốc, nên lúc đó kiểu có chủ ý cũng được tách ra.
  const lift=new Set();if(!cam&&!even)for(let t of p.tracks)if(t.joint==='$root'&&(t.axis==='y'||t.axis==='py'))t.keys.forEach((k,j)=>{if(j&&OWN.has(k[2])&&Math.abs(k[1]-t.keys[j-1][1])>.01)lift.add(t.actor+'|'+fr(k[0]))});

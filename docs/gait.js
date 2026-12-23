@@ -195,7 +195,9 @@ function swingReserve(w, f, ic, gain = 1) {
   }
   const { small, short } = recovery(w), k = w.flex + small * 6.65 + short * 6.55 - 3.2 * quick(w), early = max(short, small);
   const phase = f + (.021 + .027 * quick(w)) * max(small, quick(w)) * ease(f / .18) * ease((1 - f) / .55);
-  return gain * arc([[0, 31], [.095, k * (.81 + .088 * early)], [.26 - .044 * early, k], [.40, k * (.90 - .063 * early)], [.62, k * .55], [.86, 10], [.96, 5], [1, ic]], phase);
+  // RC21.135 · nhấc gối cao / thấp hơn tự nhiên: cộng dần thành một nhịp êm, không co giật ngay lúc rời đất
+  const lift = w.kneeMore ? w.kneeMore * ease(f / .42) * ease((1 - f) / .5) : 0;
+  return lift + gain * arc([[0, 31], [.095, k * (.81 + .088 * early)], [.26 - .044 * early, k], [.40, k * (.90 - .063 * early)], [.62, k * .55], [.86, 10], [.96, 5], [1, ic]], phase);
 }
 // Bước thật (có l.k) có lúc hông cao / thấp hơn dáng đều: phần nhấc theo gối tắt dần ở hai đầu để bàn chân rời và chạm sàn đúng độ cao 0.
 const liftEnds = (l, lift, floor) => l.k ? mix(floor, lift, ease(l.free / .1) * ease((1 - l.free) / .22)) : lift;
@@ -251,7 +253,7 @@ function runPlan(w, t) {
 }
 // Hai đoạn chân từ hông tới cổ chân: [đùi, cẳng chân] theo thế giới; gối chỉ gập quanh một trục.
 function inverse(w, l) {
-  const d = size(w), turn = l.yaw * .62 - l.s * 1.7 * sin(l.u * TAU - .46), v = matvec(rotation(0, -turn), sub(l.ankle, l.hip));
+  const d = size(w), free = l.yaw * .62 - l.s * 1.7 * sin(l.u * TAU - .46), turn = w.square ? mix(free, l.hipYaw || 0, w.square) : free, v = matvec(rotation(0, -turn), sub(l.ankle, l.hip));
   const h = hypot(v[0], v[1]), D = min(hypot(h, v[2]), w.leg), axis = mul(rotation(0, turn), rotation(0, 0, deg(atan2(v[0], -v[1]))));
   const ang = (j, k) => deg(acos(max(-1, min(1, (j * j + D * D - k * k) / (2 * j * D))))), line = -deg(atan2(v[2], h));
   return [mul(axis, rotation(line - ang(d.l1, d.l2))), mul(axis, rotation(line + ang(d.l2, d.l1)))];
@@ -282,12 +284,14 @@ export function upperBody(w, t, angles) {
   for (const [s, k] of SIDES) {
     const b = TAU * timing(w, t, s).u, amp = w.arm + s * w.arm_bias;
     let arm = 4 + .08 * w.elbow + amp * cos(b - .22) + .066 * amp * sin(2 * b - .65), elbow = w.elbow - min(.43 * w.elbow, .59 * amp) * cos(b - .55) - 1.1 * sin(2 * b - .6);
-    if (run) { arm = 19 + amp * cos(b + .14) + 2.4 * sin(2 * b - .25); elbow = w.elbow - 14 * cos(b - .16) - 4 * sin(2 * b); }
+    // khuỷu gần thẳng (< 40°) thì nhịp gập theo tay cũng nhỏ lại, không gập ngược
+    if (run) { const k = min(1, w.elbow / 40); arm = 19 + amp * cos(b + .14) + 2.4 * sin(2 * b - .25); elbow = w.elbow - k * (14 * cos(b - .16) + 4 * sin(2 * b)); }
+    const { armShift = 0, wide = 0, cross = 0 } = w; arm += armShift; // RC21.135
     const sweep = cos(b - .11), elevate = .85 + .07 * amp * sin(b + .48), gain = min(1.25, amp / 22);
     world['clavicle.' + k] = rotation(lean, chest + .145 * w.arm * cos(a - .16), side + s * elevate);
     world['scapula.' + k] = rotation(lean + 2 * sin(b), chest + .265 * w.arm * cos(a - .30), side + s * (elevate - .13 * amp * sweep));
-    world['upper_arm.' + k] = rotation(arm, chest * .63, s * (w.spread - 1.4 * cos(2 * b)));
-    const fore = mul(rotation(arm - elbow, chest * .52 - s * (run ? 11 : 3), s * (w.spread * .5 + 1.6 * cos(b))), rotation(0, s * gain * (5 + 5.2 * sin(b - .22))));
+    world['upper_arm.' + k] = rotation(arm, chest * .63, s * (w.spread + wide - 1.4 * cos(2 * b)));
+    const fore = mul(rotation(arm - elbow, chest * .52 - s * ((run ? 11 : 3) + cross), s * (w.spread * .5 + wide * .85 + 1.6 * cos(b))), rotation(0, s * gain * (5 + 5.2 * sin(b - .22))));
     world['forearm.' + k] = fore;
     world['hand.' + k] = mul(fore, rotation(3 + gain * 4.1 * sin(b - .48), s * (3 + 2 * cos(b - .57)), s * (2 + gain * 2.5 * sin(b - .34))));
   }
@@ -310,10 +314,73 @@ const STYLE = {
   // bước đầu / bước cuối ngắn hơn; chạy thì tăng và giảm tốc trong hai bước
   up: { walk: [.9], run: [.62, .86] }, down: { walk: [.92], run: [.72, .9] },
 };
+// RC21.135 · Chỉnh sâu dáng di chuyển. Mỗi thông số là số thật (độ, cm cho người cao 1,79 m; nhân vật to nhỏ tự co theo).
+// walk / run = giá trị của dáng tự nhiên. Thông số nào không ghi thì giữ đúng công thức gốc.
+export const GAIT_CONTROLS = [
+  { key: 'armL', group: 'arm', label: 'Tay trái vung', unit: '°', min: 0, max: 60, step: 1, walk: 19, run: 32 },
+  { key: 'armR', group: 'arm', label: 'Tay phải vung', unit: '°', min: 0, max: 60, step: 1, walk: 19, run: 32 },
+  { key: 'armShift', group: 'arm', label: 'Đánh tay ra trước / sau', unit: '°', min: -50, max: 60, step: 1, walk: 0, run: 0 },
+  { key: 'elbow', group: 'arm', label: 'Gập khuỷu', unit: '°', min: 6, max: 115, step: 1, walk: 21, run: 79 },
+  { key: 'spread', group: 'arm', label: 'Dang tay khỏi người', unit: '°', min: 0, max: 45, step: 1, walk: 8, run: 10 },
+  { key: 'cross', group: 'arm', label: 'Đánh chéo vào trong', unit: '°', min: -20, max: 45, step: 1, walk: 0, run: 0 },
+  { key: 'step', group: 'leg', label: 'Độ dài mỗi bước', unit: 'cm', min: 35, max: 90, minRun: 60, maxRun: 145, step: 1, walk: 68, run: 105 },
+  { key: 'width', group: 'leg', label: 'Hai chân cách nhau (ngang)', unit: 'cm', min: 0, max: 45, step: .5, walk: 10.5, run: 8 },
+  { key: 'knee', group: 'leg', label: 'Nhấc chân cao (gập gối)', unit: '°', min: 61, max: 110, minRun: 96, maxRun: 130, step: 1, walk: 61, run: 96 },
+  { key: 'toeout', group: 'leg', label: 'Mũi chân chụm / xoè', unit: '°', min: -15, max: 35, step: 1, walk: 5, run: 4 },
+  { key: 'lean', group: 'body', label: 'Ngả sau / chúi trước', unit: '°', min: -12, max: 38, step: 1, walk: 4.5, run: 10 },
+  { key: 'crouch', group: 'body', label: 'Khuỵu gối, hạ người', unit: 'cm', min: 0, max: 25, step: 1, walk: 0, run: 0 },
+  { key: 'twist', group: 'body', label: 'Vặn vai', unit: '°', min: 0, max: 25, step: 1, walk: 7, run: 8 },
+  { key: 'hips', group: 'body', label: 'Lắc hông', unit: '×', min: 0, max: 3, step: .1, walk: 1, run: 1 },
+  { key: 'head', group: 'body', label: 'Đầu ngẩng / cúi', unit: '°', min: -30, max: 30, step: 1, walk: 0, run: 0 },
+];
+export const GAIT_STYLES = {
+  natural: { label: 'Tự nhiên', walk: {}, run: {} },
+  proud: { label: 'Oai vệ', walk: { armL: 28, armR: 28, spread: 17, elbow: 27, step: 76, width: 18, toeout: 14, lean: -2, twist: 12, head: -4 } },
+  march: { label: 'Hành quân', walk: { armL: 44, armR: 44, elbow: 12, spread: 6, step: 74, knee: 96, lean: 1, twist: 4, hips: .4 } },
+  sneak: { label: 'Rón rén', walk: { armL: 7, armR: 7, elbow: 82, spread: 18, step: 48, knee: 92, width: 14, lean: 22, crouch: 13, twist: 4, head: -10 } },
+  tired: { label: 'Mệt mỏi', walk: { armL: 9, armR: 9, elbow: 9, spread: 6, step: 47, width: 14, lean: 17, crouch: 3, twist: 4, head: 16 } },
+  catwalk: { label: 'Người mẫu', walk: { armL: 23, armR: 23, spread: 13, step: 74, width: 1, lean: 0, twist: 10, hips: 2.1 } },
+  guard: { label: 'Áp sát, tay thủ', walk: { armL: 5, armR: 5, armShift: -38, elbow: 112, spread: 12, cross: 12, step: 50, width: 26, lean: 11, crouch: 8, twist: 6 }, run: { armL: 8, armR: 8, armShift: -45, elbow: 112, spread: 12, cross: 10, width: 14, lean: 16, crouch: 5 } },
+  sprint: { label: 'Nước rút', run: { armL: 50, armR: 50, elbow: 92, step: 132, knee: 118, lean: 17, twist: 11 } },
+  jog: { label: 'Chạy bộ nhẹ', run: { armL: 21, armR: 21, step: 80, lean: 6, twist: 6 } },
+  low: { label: 'Chạy khom', run: { armL: 22, armR: 22, elbow: 95, lean: 32, crouch: 13, head: -10 } },
+  ninja: { label: 'Ninja, tay ra sau', run: { armL: 3, armR: 3, armShift: 45, elbow: 8, spread: 14, lean: 34, crouch: 5, twist: 3, head: -12 } },
+};
+/** Khoảng kéo của một thông số cho đi bộ / chạy. */
+export const gaitRange = (c, kind) => kind === 'run' ? [c.minRun ?? c.min, c.maxRun ?? c.max] : [c.min, c.max];
+/** 'march' hoặc {style?, armL?, …, arm? (cả hai tay)} → chỉ các thông số khác tự nhiên, đã kẹp vào khoảng cho phép. */
+export function resolveGait(kind, g) {
+  if (g === undefined || g === null || g === '') return {};
+  if (typeof g === 'string') g = { style: g };
+  if (typeof g !== 'object' || Array.isArray(g)) throw Error('gait phải là tên kiểu dáng hoặc {style, armL, step, lean…}');
+  const { style, arm, ...own } = g, S = style ? GAIT_STYLES[style] : null;
+  if (style && !S?.[kind]) throw Error(`Kiểu dáng "${style}" không có cho ${kind} (có: ${Object.keys(GAIT_STYLES).filter(k => GAIT_STYLES[k][kind]).join(', ')})`);
+  const all = { ...S?.[kind], ...(arm !== undefined ? { armL: arm, armR: arm } : {}), ...own }, out = {};
+  for (const k in all) {
+    const c = GAIT_CONTROLS.find(x => x.key === k); if (!c) throw Error(`gait không có thông số "${k}" (có: arm, ${GAIT_CONTROLS.map(x => x.key).join(', ')})`);
+    if (all[k] === undefined || all[k] === null) continue;
+    if (typeof all[k] !== 'number' || !Number.isFinite(all[k])) throw Error(`gait.${k} phải là số`);
+    const [a, b] = gaitRange(c, kind); out[k] = max(a, min(b, all[k]));
+  }
+  return out;
+}
+function tune(w, g) {
+  const has = k => g[k] !== undefined, lean0 = w.lean;
+  if (has('armL') || has('armR')) { const L = g.armL ?? w.arm, R = g.armR ?? w.arm; w.arm = (L + R) / 2; w.arm_bias = (L - R) / 2; }
+  for (const [k, to] of [['elbow', 'elbow'], ['width', 'width'], ['toeout', 'toeout'], ['lean', 'lean'], ['twist', 'twist'], ['armShift', 'armShift'], ['cross', 'cross']]) if (has(k)) w[to] = g[k];
+  if (has('lean')) w.tilt += .5 * (g.lean - lean0); // chúi / ngả từ hông, không chỉ gập ngực
+  if (has('spread')) w.wide = g.spread - w.spread;
+  if (has('hips')) for (const k of ['yaw', 'roll', 'sway']) w[k] *= g.hips;
+  if (has('head')) w.gaze += g.head;
+  if (has('knee')) { if (isRun(w)) w.flex = g.knee; else w.kneeMore = g.knee - w.flex; }
+  // mũi chân xoè nhiều / hông lắc mạnh: gối chĩa theo hông như lúc app khoá bàn chân, để đùi không bật một nhịp khi chân bám đất
+  w.square = max(has('toeout') ? clamp01((abs(g.toeout) - 5) / 8) : 0, has('hips') ? clamp01(g.hips - 1) : 0);
+  return w;
+}
 const hermite = (a, b, va, vb, h, u) => a * (1 + 2 * u) * (1 - u) ** 2 + b * u * u * (3 - 2 * u) + h * va * u * (1 - u) ** 2 - h * vb * u * u * (1 - u);
 /** Lập kế hoạch bước. distance cm > 0. start = {L:{x,z,yaw}, R:{…}} chỗ hai cổ chân lúc đầu; end = chỗ hai cổ chân lúc đứng lại (z tính từ đích). */
-export function planGait({ distance, run = false, speed, rig, start, end, seconds, drop = 0, settle = 0 }) {
-  const kind = run ? 'run' : 'walk', S0 = STYLE.step[kind], v = speed || STYLE.speed[kind], up = STYLE.up[kind], down = STYLE.down[kind];
+export function planGait({ distance, run = false, speed, rig, start, end, seconds, drop = 0, settle = 0, gait }) {
+  const kind = run ? 'run' : 'walk', own = resolveGait(kind, gait), S0 = own.step ?? STYLE.step[kind], v = speed || STYLE.speed[kind], up = STYLE.up[kind], down = STYLE.down[kind];
   // số bước: chọn sao cho độ dài bước gần tự nhiên nhất, không sải quá 12 %
   const ratios = n => Array.from({ length: n }, (_, i) => min(up[i] ?? 1, down[n - 1 - i] ?? 1)), stepOf = n => distance / ratios(n).reduce((a, b) => a + b, 0) / S0;
   let n = !run && stepOf(1) <= 1.25 ? 1 : 0; if (!n) { n = 1; while (stepOf(n) > 1.12) n++; } if (stepOf(n) - 1 > 1 - stepOf(n + 1)) n++;
@@ -324,6 +391,7 @@ export function planGait({ distance, run = false, speed, rig, start, end, second
   let w = { ...base, step, n: 120 * T };
   if (run) w = { ...runner(base), step, n: 120 * T, flex: 96 };
   else w.landing *= 1 - .37 * ease((.66 - step / leg) / .098);
+  w = tune(w, own);
   const reach = run ? runReach(w, .5 + w.double) / step : walkReach(w) / step;
   // mốc chạm đất: strike[k] = lúc bước k chạm, at[k] = chỗ đặt (cm)
   const lens = r.map(x => x * step), times = r.map((x, i) => T * (run ? (i === 0 ? FIRST : i === n - 1 ? 1.1 : i === 1 ? 1.06 : 1) : i === 0 ? FIRST : 1)), strike = [0], place = [0];
@@ -357,7 +425,7 @@ export function planGait({ distance, run = false, speed, rig, start, end, second
     const lead = plants[footOf(n)].at(-1); lead.x = mix(lead.x, end[footOf(n)].x, .999); lead.z = distance + end[footOf(n)].z; lead.yaw = 0; lead.last = true;
   }
   plants[footOf(n + 1)].at(-1).close = true;
-  return { kind, w, n, T, step, first, strike, place, tEnd, total: tEnd + .02, distance, hipZ, env, phase, plants, rig, drop, settle };
+  return { kind, w, n, T, step, first, strike, place, tEnd, total: tEnd + .02, distance, hipZ, env, phase, plants, rig, drop, settle, crouch: own.crouch || 0 };
 }
 // Một bàn chân tại t: đứng (free = 0) thì chỗ tì nằm yên, đưa chân (0 < free < 1) thì đi từ lần đặt cũ tới lần đặt mới.
 function footAt(g, k, t) {
@@ -417,6 +485,7 @@ export function gaitPose(g, t) {
   // làm mượt độ cao hông theo thời gian (không dội khi đổi chân trụ), rồi chặn lại đúng tầm chân
   let y = 0; for (const [i, k] of BLUR) { const x = t + i * h; y += k * (x <= 0 || x >= g.tEnd ? tall : stance(g, x).y); }
   if (g.drop && t < .4) y -= g.drop * (1 - ease(t / .4)); // đang khuỵu gối (thủ thế…): đứng lên dần chứ không bật thẳng
+  if (g.crouch) y -= g.crouch * ease(t / .45) * ease((g.tEnd - t) / .45); // đi khuỵu gối: hạ dần lúc bắt đầu, đứng lên lúc dừng
   if (g.settle && t > g.tEnd - .4) y -= g.settle * ease((t - g.tEnd + .4) / .4);
   for (const l of legs) if (l.planted) { const cap = heightAt(w, l, .6); if (cap < y) y = cap; }
   for (const l of legs) {
@@ -427,7 +496,7 @@ export function gaitPose(g, t) {
     const over = softmax(0, y - heightAt(w, { ankle: l.ankle, hip: sub(l.hip, [0, y, 0]) }, min(7, landing(g, l.k, l.next).knee * .5)), .15); if (over > 0) l.ankle = add(l.ankle, [0, over, 0]);
   }
   const world = upperBody(w, ph, steady.angles);
-  legs.forEach(l => { [world['thigh.' + l.k], world['shin.' + l.k]] = inverse(w, l); world['foot.' + l.k] = rotation(l.pitch, l.yaw); });
+  legs.forEach(l => { l.hipYaw = steady.angles[0] * e; [world['thigh.' + l.k], world['shin.' + l.k]] = inverse(w, l); world['foot.' + l.k] = rotation(l.pitch, l.yaw); });
   world.hips = R;
   return { root: add(base, [0, y, 0]), world, legs, e };
 }
@@ -507,11 +576,11 @@ const UPPER = /^(spine|chest|neck|head|[LR]_(clavicle|shoulder|elbow|forearm|wri
 /** Dáng đi / chạy thành clip của app (kênh khớp + gốc + chạm đất). distance m (> 0).
  *  ctx.rig = kích thước xương (cm, tỷ lệ 1), ctx.scale, ctx.start = chỗ hai cổ chân so với gốc nhân vật (m, theo hướng đi),
  *  ctx.rest = góc khớp dáng đứng, ctx.lift = phải nâng gốc bao nhiêu để dáng đứng chạm sàn (m), ctx.settle = lúc dừng hạ lại bao nhiêu (m), ctx.tick(tổng giây) = một frame dài mấy giây của clip. */
-export function gaitClip({ distance, run = false, speed, seconds, tol = 1 }, ctx) {
+export function gaitClip({ distance, run = false, speed, seconds, tol = 1, gait }, ctx) {
   const sc = ctx.scale || 1, rig = ctx.rig, off = rig.hipsZ + rig.hipZ, cm = v => v * 100 / sc, rest = ctx.rest || {};
   const foot = k => { const f = ctx.start?.[k]; return f ? { x: cm(f.side), z: cm(f.fwd) - off, yaw: f.yaw || 0 } : { x: (k === 'L' ? 1 : -1) * rig.hipX, z: 0, yaw: 0 }; };
   const end = { L: { x: rig.hipX, z: 0 }, R: { x: -rig.hipX, z: 0 } };
-  const g = planGait({ distance: cm(distance), run, speed: speed ? speed * 100 / sc : undefined, seconds, rig, start: { L: foot('L'), R: foot('R') }, end, drop: max(0, min(35, cm(ctx.start?.drop || 0))), settle: cm(ctx.settle || 0) });
+  const g = planGait({ distance: cm(distance), run, speed: speed ? speed * 100 / sc : undefined, seconds, rig, start: { L: foot('L'), R: foot('R') }, end, drop: max(0, min(35, cm(ctx.start?.drop || 0))), settle: cm(ctx.settle || 0), gait });
   const tick = ctx.tick?.(g.total) || 1 / 30, last = max(1, Math.round(g.tEnd / tick)), prev = {}, poses = [];
   const keep = (j, v) => v.map((x, i) => { const k = j + i; if (prev[k] !== undefined) x += 360 * Math.round((prev[k] - x) / 360); return prev[k] = x; });
   for (let h = 0; h <= 2 * last; h++) {

@@ -2,7 +2,7 @@
 // Chỉ ghi key tại đúng frame hiện tại; key khác giữ nguyên. Góc khớp trộn bằng quaternion (slerp) nên không bị lật.
 import {evalLocal,Q,BODY_JOINTS} from './core.js';
 import {maskIncludes} from './animation-tools.js';
-import {setKey} from './library.js';
+import {independentEdits} from './independent-keys.js';
 
 const rad=Math.PI/180,near=(v,r)=>v+360*Math.round((r-v)/360);
 const frameOf=(p,t)=>Math.round(t*p.fps);
@@ -40,9 +40,11 @@ export function betweenPose(cap,u){if(!cap.A||!cap.B)throw Error('Cần có key 
 
 // Ghi tư thế đích tại cap.t. Chỉ ghi khớp nào khác nhau giữa A, B, C (khỏi tạo track thừa).
 export function writePose(p,cap,pose,ease='smooth'){
- let changed=0,tol=1e-3,diff=(a=[0,0,0],b=[0,0,0])=>a.some((v,i)=>Math.abs(v-b[i])>tol),src=[cap.A,cap.B,cap.C].filter(Boolean);
+ let changed=0,tol=1e-3,diff=(a=[0,0,0],b=[0,0,0])=>a.some((v,i)=>Math.abs(v-b[i])>tol),src=[cap.A,cap.B,cap.C].filter(Boolean),edits=[],put=(joint,axis,value)=>edits.push({actor:cap.id,joint,axis,value,ease});
  for(let j of tweenJoints(cap.mask,cap.joint)){let vals=src.map(s=>s.rot[j]||[0,0,0]);if(!vals.some(v=>diff(v,vals[0]))&&!diff(pose.rot[j],vals[0]))continue;
-  let v=pose.rot[j]||[0,0,0];[...'xyz'].forEach((ax,i)=>setKey(p,cap.id,j,ax,cap.t,+v[i].toFixed(3),ease));changed++}
+  let v=pose.rot[j]||[0,0,0];[...'xyz'].forEach((ax,i)=>put(j,ax,+v[i].toFixed(3)));changed++}
  if(wantsRoot(cap.mask,cap.root)){let same=src.every(s=>!diff(s.pos,cap.C.pos)&&Math.abs(near(s.yaw,cap.C.yaw)-cap.C.yaw)<tol);
-  if(!same){[...'xyz'].forEach((ax,i)=>setKey(p,cap.id,'$root',ax,cap.t,+pose.pos[i].toFixed(4),ease));setKey(p,cap.id,'$root','yaw',cap.t,+pose.yaw.toFixed(3),ease);changed++}}
+  if(!same){[...'xyz'].forEach((ax,i)=>put('$root',ax,+pose.pos[i].toFixed(4)));put('$root','yaw',+pose.yaw.toFixed(3));changed++}}
+ // RC21.136 · ghi như auto-key: key trước, key sau và mọi thứ bên ngoài giữ nguyên (trước đây khớp thiếu key ở mốc sau bị kéo lệch ngay tại mốc đó)
+ if(edits.length)p.tracks=independentEdits(p,cap.t,edits,ease).tracks;
  return changed}
