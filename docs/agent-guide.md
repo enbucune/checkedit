@@ -139,7 +139,7 @@ Trong trình duyệt có sẵn `window.ams.run([...])`, `ams.inspect(t)`, `ams.r
 - `{"actor":"A","joint":"spine","offset":[0,0.08,0]}`.
 
 **Chuyển động có sẵn:**
-- `walk`, `run`: distance, direction. Có direction thì nhân vật quay tại chỗ trước rồi mới đi. `walk` với distance âm là **lùi lại** mà vẫn nhìn về phía trước: dùng để giãn khoảng cách sau mỗi pha đánh.
+- `walk`, `run`: distance, direction. Có direction thì nhân vật quay tại chỗ trước rồi mới đi. `walk` với distance âm là **lùi lại** mà vẫn nhìn về phía trước: dùng để giãn khoảng cách sau mỗi pha đánh. Từ RC21.134, `walk` / `run` từ 45 cm trở lên trên nền phẳng dùng dáng đi tự nhiên (hông, lưng, tay, gối, ngón chân cùng chuyển động); đi lùi, nhích ngắn, bậc thang và dốc vẫn đi cách cũ. Muốn dáng cũ thì thêm `"style":"simple"`.
 - `jump`: height, distance.
 - `land`.
 - `punch`, `kick`, `spin`: side (tay/chân nào ra đòn, mặc định R).
@@ -501,7 +501,7 @@ Người dùng mở file trên web, bấm Space để xem, chỉnh bằng vòng 
 ## 9. Hạn chế hiện tại
 
 - Không có vật lý và va chạm mesh. Kiểm tra va chạm dùng hình trụ xấp xỉ.
-- `run` là chạy nhanh (jog), không có pha bay.
+- `run` là chạy vừa (~3,2 m/s), có pha bay ngắn giữa hai bước; mất ~0,35 s mỗi mét, cộng ~0,8 s lấy đà và dừng.
 - Kiếm (`equip`) là một capsule dọc lưỡi; đòn kiếm hiện chỉ có chém dọc từ trên xuống (`sword_slash`). Chưa có chém ngang / đâm: muốn trúng ngực/bụng ở tầm gần thì đầu sẽ chặn đường.
 - `reach` giải theo cổ tay/cổ chân, chưa theo đầu ngón. `hit` nhắm cổ tay/cổ chân vào tâm bộ phận rồi lùi lại bằng `stop`, nên đòn vào bộ phận rất nhỏ (ngón tay) có thể lệch vài cm.
 - `evade` hiện chỉ dùng `dodge` (né ngang). Chưa có né lùi/cúi tự động; muốn đỡ thì dùng `block` + `hit` vào tay đỡ.

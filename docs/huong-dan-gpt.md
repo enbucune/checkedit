@@ -106,7 +106,7 @@ Môi trường RC21.55 giữ nguyên: `{"op":"environment","kind":"dragon-cave",
 | `walk` | `distance` (m), `direction?` (độ, tương đối hướng đang nhìn) | ~0,9 s mỗi mét, cộng ~0,3 s khởi động | `distance` âm = lùi lại mà vẫn nhìn trước |
 | `step_back` | `distance` (m, mặc định 0.6) | ~0,7–1,0 s | Bước lùi thủ thế, giữ nguyên hướng nhìn |
 | `turn` | `direction?` (góc quay °, mặc định 90), `side?` `L`/`R` | ~0,74 s | Quay người tại chỗ có nhấc chân chuyển trụ |
-| `run` | `distance`, `direction?` | ~0,4 s mỗi mét, cộng ~0,25 s | |
+| `run` | `distance`, `direction?` | ~0,35 s mỗi mét, cộng ~0,8 s lấy đà và dừng | có pha bay |
 | `jump` | `height`, `distance` | ~1,8 s | |
 | `land` | — | ~0,8 s | |
 | `punch` / `hook` / `uppercut` / `combo_punch` | `side` `L`/`R` | đỉnh đòn 0,38 / 0,40 / 0,40 / 0,70 s | Đánh vào người thật thì dùng `hit` (có thể ghi `"motion":"hook"`…) |

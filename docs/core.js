@@ -356,9 +356,11 @@ function legSpan(p,id,t){let lo=-Infinity,hi=Infinity;for(let tr of actorTracks(
 // Tên các khớp thân dưới do phần bám sàn quyết định tại t (null = tại key, hoặc không áp dụng).
 export const LEG_NODES=['$root','hips',...['L','R'].flatMap(s=>[s+'_hip',s+'_knee',s+'_ankle'])];
 export const footPlantActive=(p,id,t)=>{if(!footPlantOn(p))return false;let l=evalLocal(p,id,t);return !!l&&!!footPlant(p,id,t,l)};
+// RC21.134 · Chân đang ở giữa một bước có sẵn mốc chạm / rời đất (động tác Đi bộ, Chạy…): hai mốc kề nhau cách không quá 1 giây. Bước đó đã đúng, không sắp lại.
+const midStep=(ks,t)=>{let i=ks.findIndex(k=>k[0]>t);return i>0&&ks[i][0]-ks[i-1][0]<=1};
 export function footPlant(p,id,t,local){
  let span=legSpan(p,id,t);if(!span)return null;let [a,b]=span;if(t-a<1e-6||b-t<1e-6||(b-a)*(p.fps||30)<2.5)return null;
- let e=actorTracks(p,id),free=s=>{let ks=e.contacts[s]?.keys;return !ks?.length||!contactAt(ks,t).on&&ks.every(k=>k[0]<=a-FOOT_BLEND||k[0]>=b-1e-9)},held=activeLocks(p,id,t).map(l=>l.joint),sides=['L','R'].filter(s=>free(s)&&!held.some(j=>j.startsWith(s+'_')&&/_(ankle|toe\d_\d|knee)$/.test(j)));if(!sides.length)return null;
+ let e=actorTracks(p,id),free=s=>{let ks=e.contacts[s]?.keys;return !ks?.length||!contactAt(ks,t).on&&ks.every(k=>k[0]<=a-FOOT_BLEND||k[0]>=b-1e-9)&&!midStep(ks,t)},held=activeLocks(p,id,t).map(l=>l.joint),sides=['L','R'].filter(s=>free(s)&&!held.some(j=>j.startsWith(s+'_')&&/_(ankle|toe\d_\d|knee)$/.test(j)));if(!sides.length)return null;
  let sc=local.bodyScale||1,ah=ankleHeight(local),la=evalLocal(p,id,a),lb=evalLocal(p,id,b),wa=fk(la),wb=fk(lb),w=fk(local),flat=v=>[v[0],0,v[2]],down=(x,s)=>{let y=x.pos[s+'_ankle'][1];return y<=ah+.035*sc||y<=ah+.14*sc&&x.pos[s+'_toe2_0'][1]<=.02*sc};
  let feet=[];for(let s of sides){if(!down(wa,s)||!down(wb,s))continue;let j=s+'_ankle',A=wa.pos[j],B=wb.pos[j],qa=wa.q[j],qb=wb.q[j],fa=V.norm(flat(Q.rot(qa,[0,0,1]))),fb=V.norm(flat(Q.rot(qb,[0,0,1]))),d=V.len(flat(V.sub(B,A))),ang=Math.acos(Math.max(-1,Math.min(1,V.dot(fa,fb))))/R;feet.push({s,j,A,B,qa,qb,d,ang,go:d>.015*sc||ang>8})}
  if(!feet.length)return null;

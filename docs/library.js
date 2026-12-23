@@ -7,10 +7,12 @@ export {TOPVIEW_POSES,TOPVIEW_CATS,TOPVIEW_CREDIT} from './topview-poses.js';
 import {checkBudget,maxOf} from './work-budget.js';
 import {remapStudioKeys} from './precision.js';
 import {hit,evade,expect} from './choreo.js';
+import {gaitClip} from './gait.js';
+import {rigBodyOffsets} from './body-proportions.js';
 import {isValidUnit,defaultObjectUnit,objectUnit,formatDimensions,metersToUnit} from './metric.js';
 // AI Motion Studio library: poses, motion clips, timeline ops, notes, prompt, agent API.
 // Pure data functions on the project JSON. Used by the UI (engine.js), the CLI and AI agents alike.
-import {flowBias,SEG,segDist,attachAt,propTransform,propLowest,isAttachTrack,objectName,characterName,ANKLE_HEIGHT as ANK,evalPose,solveTwoBone,solveHinge,jointLimit,cameraChannel,cameraLens,flattenCameraRig,checkMotion,limbHit,Q as QT,APP_VERSION,SCHEMA_VERSION,JOINTS,BODY_JOINTS,OFFSET,HAND_PRESETS,presetAngles,fingerJoints,isPresetTrack,isContactTrack,sample,migrate,validate,optimize,fullReport,stringifyProject,evalLocal,fk,lowestPoint,contactAt,DEFAULT_CAMERA,parseAccJoint,charHasAccJoint} from './core.js';
+import {RIG,hasTerrain,groundAt,flowBias,SEG,segDist,attachAt,propTransform,propLowest,isAttachTrack,objectName,characterName,ANKLE_HEIGHT as ANK,evalPose,solveTwoBone,solveHinge,jointLimit,cameraChannel,cameraLens,flattenCameraRig,checkMotion,limbHit,Q as QT,APP_VERSION,SCHEMA_VERSION,JOINTS,BODY_JOINTS,OFFSET,HAND_PRESETS,presetAngles,fingerJoints,isPresetTrack,isContactTrack,sample,migrate,validate,optimize,fullReport,stringifyProject,evalLocal,fk,lowestPoint,contactAt,DEFAULT_CAMERA,parseAccJoint,charHasAccJoint} from './core.js';
 
 const R=Math.PI/180;
 const snap=(p,t)=>Math.round(t*p.fps)/p.fps;
@@ -109,6 +111,15 @@ const legsSwing=(front,back,frontAng,backAng,frontKnee,backKnee)=>({[front+'_hip
 // Locomotion: steps with foot contacts so planted feet never slide.
 // Locomotion: feet placed geometrically (stride, clearance arc), hips height from reach, legs solved with 2-bone IK.
 function legAngles(hipFwd,H,footFwd,footY,pitch=0,sc=1){let l1=Math.abs(OFFSET.L_knee[1])*sc,l2=Math.abs(OFFSET.L_ankle[1])*sc,dx=footFwd-hipFwd,dy=H-footY,D=Math.min(Math.hypot(dx,dy),l1+l2-1e-4*sc),a1=Math.atan2(dx,dy),al=Math.acos(Math.min(1,(l1*l1+D*D-l2*l2)/(2*l1*D))),kb=Math.PI-Math.acos(Math.max(-1,Math.min(1,(l1*l1+l2*l2-D*D)/(2*l1*l2))));let hip=-(a1+al)/R,knee=kb/R;return {hip:[+hip.toFixed(2),0,0],knee:[+knee.toFixed(2),0,0],ankle:[+(-(hip+knee)+pitch).toFixed(2),0,0]}}
+// RC21.134 · Dáng đi / chạy tự nhiên (gait.js): hông, lưng, tay, gối, ngón chân cùng chuyển động, có bước lấy đà và bước dừng.
+// Đi lùi, nhích dưới 45 cm và đường có bậc / dốc vẫn dùng cách cũ ở dưới (locomotion): chân đặt theo từng bậc, đúng từng cm.
+const GAIT_REST=Object.fromEntries(Object.entries(P('stand')));
+function gaitRig(prop){let o=rigBodyOffsets(prop),at=n=>o[RIG.findIndex(r=>r[0]===n)].map(v=>v*100),hips=at('hips'),hip=at('L_hip'),ball=at('L_toe2_0'),tip=at('L_toe2_1'),a=hips[1]+hip[1]+at('L_knee')[1]+at('L_ankle')[1];return {l1:-at('L_knee')[1],l2:-at('L_ankle')[1],hipX:hip[0],hipY:hip[1],hipZ:hip[2],hipsY:hips[1],hipsZ:hips[2],foot:{a,ball:ball[2],tip:tip[2],heel:4.6*ball[2]/10.6}}}
+// `speed` của lệnh là số NHÂN (ô "Tốc độ ×"), applyMotion đã nhân rồi. Trước RC21.134 nó còn bị hiểu thêm là m/s ở đây, nên bấm Chạy từ giao diện (×1) thành chạy 1 m/s.
+function walkRun({speed:_times,...o},ctx={}){let sc=ctx.scale||1,d=o.distance??2;if(!(d>=.45*sc)||ctx.rough||o.style==='simple')return locomotion(o,ctx);
+ // đi bộ: tổng thời gian bằng đúng cách cũ, để các đòn đã hẹn giờ theo bước đi không bị lệch
+ let n=Math.max(2,Math.round(d/(.62*sc))),seconds=o.run?undefined:d/n/(1.25*sc)*(n+.8)+.17;
+ let {plan,...clip}=gaitClip({distance:d,run:o.run,seconds},{...ctx,rig:gaitRig(ctx.proportions),rest:GAIT_REST});return clip}
 function locomotion({distance=2,run=false,speed},ctx={}){let sc=ctx.scale||1,ank=ANK*sc,l1=Math.abs(OFFSET.L_knee[1])*sc,l2=Math.abs(OFFSET.L_ankle[1])*sc,dirSign=distance<0?-1:1,stepLen=(run?1.0:.62)*sc,v=speed||(run?3.2:1.25)*sc;distance=Math.max(.04*Math.min(1,sc),Math.abs(distance));if(dirSign<0){stepLen=.45*sc;v=speed||.9*sc}
  let n=Math.max(2,Math.round(distance/stepLen)),s=dirSign*distance/n,T=Math.abs(s)/v,clear=(run?.13:.075)*sc,Lr=(l1+l2)*.985,Hmax=ank+l1+l2-.012*sc,ph=[],feet={L:ctx.feet?.L??0,R:ctx.feet?.R??0},lat={L:ctx.lat?.L??0,R:ctx.lat?.R??0},side=(dirSign>0?feet.L<=feet.R:feet.L>=feet.R)?['L','R']:['R','L'];
  let arms=(f,amp)=>({[f+'_shoulder']:[amp,0,f==='L'?6:-6],[(f==='L'?'R':'L')+'_shoulder']:[-amp,0,f==='L'?-6:6],L_elbow:[run?-90:-18,0,0],R_elbow:[run?-90:-18,0,0]});
@@ -125,8 +136,8 @@ function locomotion({distance=2,run=false,speed},ctx={}){let sc=ctx.scale||1,ank
 export function defaultMotionCtx(scale=1){let base={pos:[0,0,0],yaw:0,bodyScale:scale,rot:{}},groundUp=pose=>-lowestPoint(fk({...base,rot:pose}));return {scale,feet:{L:0,R:0},lat:{L:0,R:0},groundUp,plant:pose=>{let w=fk({...base,rot:pose});return {fwd:+(-(w.pos.L_ankle[2]+w.pos.R_ankle[2])/2).toFixed(4),up:+groundUp(pose).toFixed(4)}}}}
 const GUARD=()=>full(P('guard'));
 export const MOTIONS={
- walk:{label:'Đi bộ',group:'Di chuyển',params:['distance','direction'],make:(o,ctx)=>locomotion({...o,run:false},ctx)},
- run:{label:'Chạy',group:'Di chuyển',params:['distance','direction'],make:(o,ctx)=>locomotion({...o,run:true},ctx)},
+ walk:{label:'Đi bộ',group:'Di chuyển',params:['distance','direction'],make:(o,ctx)=>walkRun({...o,run:false},ctx)},
+ run:{label:'Chạy',group:'Di chuyển',params:['distance','direction'],make:(o,ctx)=>walkRun({...o,run:true},ctx)},
  step_back:{label:'Bước lùi thủ thế',group:'Di chuyển',params:['distance'],make:({distance=.6}={},ctx={})=>locomotion({distance:-Math.max(.08,Math.abs(distance)),run:false},ctx)},
  turn:{label:'Quay người tại chỗ',group:'Di chuyển',params:['direction','side'],make:({direction=90,angle,side}={})=>{let raw=Number.isFinite(angle)?angle:direction,mag=Number.isFinite(raw)&&Math.abs(raw)>1?Math.abs(raw):90,isL=side!=null&&String(side).trim()!==''&&/^(l|left|trái|trai)$/i.test(String(side).trim()),ang=!isL&&Number.isFinite(raw)&&raw<-1?-mag:mag,lift1=merge(STAND,{R_hip:[-22,0,-3],R_knee:[44,0,0],R_ankle:[-18,0,0]}),lift2=merge(STAND,{L_hip:[-20,0,3],L_knee:[40,0,0],L_ankle:[-16,0,0]});
   return compileClip([{t:0,contact:{L:2,R:1},hands:{L:'relaxed',R:'relaxed'}},{t:.06,contact:{R:0}},{t:.2,pose:lift1,root:{turn:+(ang*.55).toFixed(2)},ease:'easeInOut'},{t:.36,pose:full(STAND),root:{turn:+(ang*.65).toFixed(2)},contact:{R:2},ease:'easeOut'},{t:.4,contact:{L:0}},{t:.54,pose:lift2,root:{turn:+(ang*.92).toFixed(2)},ease:'easeInOut'},{t:.7,pose:full(STAND),root:{turn:+ang.toFixed(2)},contact:{L:1,R:1},ease:'easeOut'},{t:.74,contact:{L:0,R:0}}])}},
@@ -221,6 +232,11 @@ export function listMotions(p){return {...Object.fromEntries(Object.entries(MOTI
 export function normSide(s){if(s==null||s==='')return null;let k=String(s).trim().toLowerCase();if(k==='l'||k==='left'||k==='trái'||k==='trai')return 'L';if(k==='r'||k==='right'||k==='phải'||k==='phai')return 'R';throw Error(`side phải là L/R (hoặc left/right, trái/phải), không phải "${s}"`)}
 export function applyMotion(p,actor,name,t0,opts={}){if(!p.characters.some(c=>c.id===actor))throw Error(`Không có nhân vật "${actor}" (có: ${p.characters.map(c=>c.id).join(', ')||'chưa có ai'})`);let lBase=evalLocal(p,actor,t0),ctx={scale:lBase?.bodyScale||1,groundUp:pose=>{let l=evalLocal(p,actor,t0);let w=fk({...l,pos:[0,0,0],yaw:0,rot:pose});return -lowestPoint(w)-l.pos[1]}};
  {let l=evalPose(p,actor,snap(p,t0)),w=fk(l),dy=(l.yaw+(opts.direction||0))*R,d=[Math.sin(dy),Math.cos(dy)];ctx.feet={L:(w.pos.L_ankle[0]-l.pos[0])*d[0]+(w.pos.L_ankle[2]-l.pos[2])*d[1],R:(w.pos.R_ankle[0]-l.pos[0])*d[0]+(w.pos.R_ankle[2]-l.pos[2])*d[1]};let rt=[d[1],-d[0]];ctx.lat={L:(w.pos.L_ankle[0]-w.pos.L_hip[0])*rt[0]+(w.pos.L_ankle[2]-w.pos.L_hip[2])*rt[1],R:(w.pos.R_ankle[0]-w.pos.R_hip[0])*rt[0]+(w.pos.R_ankle[2]-w.pos.R_hip[2])*rt[1]}}
+ // RC21.134 · Cho dáng đi mới: chỗ và hướng hai bàn chân lúc bắt đầu, độ cao sàn, một frame dài mấy giây, đường đi có bậc / dốc không.
+ if(name==='walk'||name==='run'){let l=evalLocal(p,actor,snap(p,t0)),w=fk(evalPose(p,actor,snap(p,t0))),dir=l.yaw+(opts.direction||0),s=Math.sin(dir*R),c=Math.cos(dir*R),low=lowestPoint(fk(l)),D=Math.max(0,opts.distance??2);ctx.proportions=lBase?.bodyProportions;ctx.start={};
+  for(let k of ['L','R']){let a=w.pos[k+'_ankle'],x=a[0]-l.pos[0],z=a[2]-l.pos[2],f=QT.rot(w.q[k+'_ankle'],[0,0,1]),turn=((Math.atan2(f[0],f[2])/R-dir)%360+540)%360-180;ctx.start[k]={fwd:x*s+z*c,side:x*c-z*s,yaw:Math.max(-60,Math.min(60,turn))}}
+  ctx.from=l.rot;ctx.lift=+((Math.abs(low)<.08*ctx.scale?0:low)-l.pos[1]).toFixed(4);{let st=fk({...l,pos:[0,0,0],yaw:0,rot:GAIT_REST}),h=x=>(x.pos.L_hip[1]+x.pos.R_hip[1])/2;ctx.start.drop=h(st)+l.pos[1]+ctx.lift-h(w)}/* gốc lệch vài cm (thủ thế thấp hơn đứng thẳng 1,4 cm): lúc dừng trả gốc về đúng độ cao cũ, để đòn đánh ngay sau đó ra y như trước */ctx.settle=Math.abs(ctx.lift)<=.03*ctx.scale?ctx.lift:0;ctx.tick=total=>(opts.duration?total/opts.duration:(opts.speed||1))/p.fps;
+  if(hasTerrain(p)){let ys=[];for(let i=0;i<=Math.ceil(D/.1);i++)for(let side of [-.15,0,.15]){let u=Math.min(D,i*.1);ys.push(groundAt(p,t0,l.pos[0]+s*u+c*side,l.pos[2]+c*u-s*side))}ctx.rough=Math.max(...ys)-Math.min(...ys)>.01}}
  // plant(pose): root offset {fwd, up} (facing frame) that puts the pose's ankles exactly where the actor's feet are now
  ctx.plant=pose=>{let l=evalLocal(p,actor,t0),w=fk({...l,pos:[0,0,0],yaw:0,rot:pose});return {fwd:+((ctx.feet.L+ctx.feet.R)/2-(w.pos.L_ankle[2]+w.pos.R_ankle[2])/2).toFixed(4),up:+ctx.groundUp(pose).toFixed(4)}};
  let clip=MOTIONS[name]?MOTIONS[name].make(opts,ctx):p.library?.motions?.[name]?clone(p.library.motions[name]):null;if(!clip)throw Error('Chuyển động không có: '+name);

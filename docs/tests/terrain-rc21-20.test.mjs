@@ -48,10 +48,10 @@ test('bake giữ độ cao một lần (bỏ cờ terrain ở bản bake)',()=>{
 });
 
 // RC21.21 · bàn chân nghiêng theo mặt dốc; bộ nhớ tạm không làm kết quả cũ khi sửa cảnh.
-const slope=(rx,extra=[])=>{let a=-rx*Math.PI/180;return build([{op:'duration',value:5},{op:'object',name:'Dốc',size:[2,.1,6],position:[0,3.5*Math.sin(a)-.05/Math.cos(a),3.5],rotation:[rx,0,0],terrain:true},{op:'character',id:'A',position:[0,0,0],yaw:0},{op:'motion',actor:'A',name:'walk',distance:3.5,at:.3},...extra])};
+const slope=(rx,extra=[],style)=>{let a=-rx*Math.PI/180;return build([{op:'duration',value:5},{op:'object',name:'Dốc',size:[2,.1,6],position:[0,3.5*Math.sin(a)-.05/Math.cos(a),3.5],rotation:[rx,0,0],terrain:true},{op:'character',id:'A',position:[0,0,0],yaw:0},{op:'motion',actor:'A',name:'walk',distance:3.5,at:.3,...(style?{style}:{})},...extra])};
 const footPitch=(w,s)=>{let a=w.pos[s+'_ankle'],b=w.pos[s+'_toe2_1'];return Math.atan2(b[1]-a[1],Math.hypot(b[0]-a[0],b[2]-a[2]))*180/Math.PI};
 test('dốc 15°: bàn chân đặt nằm theo mặt dốc, mũi chạm mặt dốc, cổ chân cách mặt 8,7/cos15° cm',()=>{
- let flat=slope(0),p=slope(-15),n=0;assert.ok(hipsY(p,'A',4)-hipsY(flat,'A',4)>.5,'đã thật sự đi lên dốc');
+ let flat=slope(0,[],'simple')/* RC21.134: sàn phẳng giờ đi dáng mới, lên dốc vẫn đi cách cũ → so cùng một cách đi */,p=slope(-15),n=0;assert.ok(hipsY(p,'A',4)-hipsY(flat,'A',4)>.5,'đã thật sự đi lên dốc');
  for(let tr of p.tracks.filter(t=>t.actor==='A'&&t.axis==='contact'))for(let k of tr.keys){if(!(k[1]>=.5&&k[0]>.9&&k[0]<3.5))continue;let t=k[0]+.05,s=tr.joint[0],w=fk(evalPose(p,'A',t)),wf=fk(evalPose(flat,'A',t)),a=w.pos[s+'_ankle'],b=w.pos[s+'_toe2_1'];
   let d=footPitch(w,s)-footPitch(wf,s),ga=groundAt(p,t,a[0],a[2]),gb=groundAt(p,t,b[0],b[2]);
   assert.ok(Math.abs(Math.abs(d)-15)<1.5,`chân ${s} @${t}: nghiêng ${d.toFixed(1)}°`);assert.ok(Math.abs(b[1]-gb-(wf.pos[s+'_toe2_1'][1]))<.006,`mũi chân cách mặt dốc ${(b[1]-gb).toFixed(3)}`);assert.ok(Math.abs(a[1]-ga-ANK/Math.cos(15*Math.PI/180))<.006);n++}

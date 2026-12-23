@@ -162,3 +162,4 @@ Xem [releases/RELEASE-1.0-RC21.md](releases/RELEASE-1.0-RC21.md). Tối ưu lõi
 ## Nguồn tài nguyên bên ngoài
 - Nhóm tư thế "Topview" (121 tư thế, `topview-poses.js`): Scene3D built-in assets © Topview, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), từ [topview-3d-builder](https://github.com/topviewai/topview-3d-builder). Đã chỉnh sửa: đổi sang góc khớp của app, bỏ hướng quay và dịch chuyển hông, gối / khuỷu dạng bản lề, bàn tay quy về kiểu gần nhất. Tạo lại bằng `node scripts/topview-poses.mjs <thư mục builtin-assets>`.
 - Đường cong easing: Anime.js 5.0.0 (MIT).
+- Dáng đi / chạy tự nhiên (`gait.js`, RC21.134): công thức viết lại từ [gait-motion-lab](https://github.com/na-bey/gait-motion-lab) (MIT, Copyright (c) 2026 Gait Motion contributors; toàn văn giấy phép ở đầu `gait.js`). Phần bắt đầu, dừng, đặt chân và chọn key là của app này.
