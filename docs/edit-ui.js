@@ -353,17 +353,18 @@ body[data-workspace=film] #camRigGroup{display:block}
   const rowBtn = el('button', { textContent: 'Bật / tắt cam', title: 'Mỗi hình thoi là một key bật cam' });
   const row = el('div', { className: 'scopeRow', id: 'camCutRow', hidden: true }, [rowBtn, cv]);
   lanes?.after(row);
+  const tv = () => globalThis.__amsTimeline?.view() || [0, 1]; // RC21.137 · phần timeline đang thấy
   let drag = null, psig = '';
-  const tOf = e => { const b = cv.getBoundingClientRect(); return Math.max(0, Math.min(1, (e.clientX - b.left) / b.width)) * E.duration; };
+  const tOf = e => { const b = cv.getBoundingClientRect(); return (V => V[0] + (V[1] - V[0]) * Math.max(0, Math.min(1, (e.clientX - b.left) / b.width)))(tv()) * E.duration; };
   const paint = () => {
     const r = rig(), show = !!r && E.workspace === 'film' && lanes && !lanes.hidden;
     document.body.classList.toggle('multicam', !!r);
     row.hidden = !show; if (!show) return;
-    const w = cv.clientWidth, h = cv.clientHeight, s = JSON.stringify([w, h, fr(E.time), r.cuts, r.cams.map(c => c.name), E.duration, drag?.to]);
+    const w = cv.clientWidth, h = cv.clientHeight, s = JSON.stringify([w, h, tv(), fr(E.time), r.cuts, r.cams.map(c => c.name), E.duration, drag?.to]);
     if (!w || s === psig) return; psig = s;
     const d = Math.min(2, devicePixelRatio || 1); cv.width = Math.round(w * d); cv.height = Math.round(h * d);
     const g = cv.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); g.fillStyle = '#101923'; g.fillRect(0, 0, w, h);
-    const X = t => t / E.duration * w, idx = id => r.cams.findIndex(c => c.id === id);
+    const V = tv(), X = t => (t / E.duration - V[0]) / (V[1] - V[0]) * w, idx = id => r.cams.findIndex(c => c.id === id);
     g.font = '11px system-ui,sans-serif'; g.textBaseline = 'middle';
     for (const [a, b, id] of segments()) {
       g.fillStyle = COLORS[idx(id) % COLORS.length] + '55'; g.fillRect(X(a), 3, X(b) - X(a), h - 6);
@@ -371,6 +372,7 @@ body[data-workspace=film] #camRigGroup{display:block}
     }
     const keys = (r.cuts || []).slice(); if (!keys.some(c => c[0] <= 1e-6)) keys.push([0, r.cams[0].id]);
     for (const [t, id] of keys) {
+      const x0 = X(drag && sameFrame(drag.from, t) && drag.id === id ? drag.to : t); if (V[1] - V[0] < 1 && (x0 < -6 || x0 > w + 6)) continue;
       const x = Math.max(5, Math.min(w - 5, X(drag && sameFrame(drag.from, t) && drag.id === id ? drag.to : t)));
       g.fillStyle = COLORS[idx(id) % COLORS.length]; g.strokeStyle = '#fff'; g.beginPath(); g.moveTo(x, 3); g.lineTo(x + 5, h / 2); g.lineTo(x, h - 3); g.lineTo(x - 5, h / 2); g.closePath(); g.fill(); g.stroke();
     }
@@ -378,7 +380,7 @@ body[data-workspace=film] #camRigGroup{display:block}
   };
   cv.onpointerdown = e => {
     const r = rig(); if (!r) return;
-    const b = cv.getBoundingClientRect(), t = tOf(e), tol = 7 / b.width * E.duration;
+    const b = cv.getBoundingClientRect(), t = tOf(e), tol = 7 / b.width * (tv()[1] - tv()[0]) * E.duration;
     const hit = (r.cuts || []).map(c => [Math.abs(c[0] - t), c]).sort((a, b) => a[0] - b[0])[0];
     if (hit && hit[0] < tol) { drag = { from: hit[1][0], id: hit[1][1], to: hit[1][0] }; cv.setPointerCapture(e.pointerId); E.seek(hit[1][0]); }
     else E.seek(Math.round(t * E.fps) / E.fps);

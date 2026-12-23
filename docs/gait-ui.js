@@ -9,7 +9,7 @@ const $ = id => document.getElementById(id), E = () => globalThis.__amsEdit, KIN
 const GROUPS = [['arm', 'Tay'], ['leg', 'Chân'], ['body', 'Tư thế']];
 const next = { walk: {}, run: {} }; // thông số cho lần thêm kế tiếp
 let group = localStorage.getItem('ams-gait-group') || 'arm', linked = localStorage.getItem('ams-gait-link') !== '0';
-let mode = { kind: null, note: null, locked: false }, sig = '', editing = null, frame = 0, loop = null, checked = { key: '', edited: false }, force = false;
+let mode = { kind: null, note: null, locked: false }, sig = '', editing = null, frame = 0, loop = null, checked = { key: '', edited: false }, force = false, adding = false, fineFor = '';
 const say = t => { $('status').textContent = t; };
 const same = (a, b) => JSON.stringify(Object.entries(a).sort()) === JSON.stringify(Object.entries(b).sort());
 
@@ -22,6 +22,7 @@ function css() {
 #gtRows{display:grid;gap:7px}.gtRow{display:grid;grid-template-columns:1fr auto;gap:1px 6px;align-items:center;font-size:12px;color:var(--muted)}.gtRow.on>span:first-child{color:#ffe06b}
 .gtRow>span:last-of-type{display:flex;align-items:center;gap:3px}.gtRow input[type=number]{width:58px;min-height:24px;padding:2px 4px;text-align:right;color:var(--text)}.gtRow i{font-style:normal;width:16px;font-size:11px}
 .gtRow input[type=range]{grid-column:1/-1;width:100%;margin:0;accent-color:var(--accent)}#gtLinkL{display:flex;gap:6px;align-items:center;font-size:12px;color:var(--muted)}#gtLinkL input{width:auto;margin:0}
+#gtFine>summary{cursor:pointer;font-size:12.5px;font-weight:600;color:var(--text);padding:3px 0}#gtFine[open]>summary{margin-bottom:7px}#gtIn{display:grid;gap:8px}.stack.gtTune>#motionSel,.stack.gtTune>.grid2,.stack.gtTune>#addMotion,.stack.gtTune>#motionHint{display:none}#gtOther{border-style:dashed;background:transparent;color:var(--muted)}#gtOther[hidden]{display:none}
 #gtBox.off #gtTabs,#gtBox.off #gtRows,#gtBox.off #gtStyleL{opacity:.45;pointer-events:none}`;
   document.head.append(s);
 }
@@ -31,9 +32,10 @@ function build() {
   box.innerHTML = `<div id="gtHead"><span id="gtTitle"></span><span><button type="button" id="gtPlay" title="Phát lặp riêng đoạn này để vừa xem vừa chỉnh">▶ Xem lặp</button></span></div>
 <div id="gtInfo" role="status"></div>
 <label class="field" id="gtStyleL">Kiểu dáng<select id="gtStyle"></select></label>
-<div id="gtTabs">${GROUPS.map(([k, n]) => `<button type="button" data-g="${k}">${n}</button>`).join('')}</div>
-<label id="gtLinkL"><input type="checkbox" id="gtLink"> Hai tay như nhau</label><div id="gtRows"></div>`;
-  add.before(box); $('gtLink').checked = linked; return true;
+<details id="gtFine"><summary>Chỉnh chi tiết Tay, Chân, Tư thế</summary><div id="gtIn"><div id="gtTabs">${GROUPS.map(([k, n]) => `<button type="button" data-g="${k}">${n}</button>`).join('')}</div>
+<label id="gtLinkL"><input type="checkbox" id="gtLink"> Hai tay như nhau</label><div id="gtRows"></div></div></details>`;
+  add.before(box); $('gtLink').checked = linked;
+  const other = document.createElement('button'); other.type = 'button'; other.id = 'gtOther'; other.textContent = '＋ Thêm động tác khác'; other.hidden = true; other.onclick = () => { other.blur(); adding = true; sig = ''; refresh(); }; box.after(other); return true;
 }
 const values = () => mode.note ? mode.note.gait.set : next[mode.kind];
 const controls = () => GAIT_CONTROLS.filter(c => c.group === group);
@@ -72,11 +74,12 @@ function refresh() {
   const actor = e.selected?.actor, sel = $('motionSel').value, note = actor ? gaitNoteAt(p, actor, e.time) : null, kind = note?.motion || (KINDS[sel] ? sel : null);
   if (loop && (!e.loopWin || Math.abs(e.loopWin[0] - loop[0]) > 1e-6 || Math.abs(e.loopWin[1] - loop[1]) > 1e-6)) loop = null; // nơi khác đã đổi vòng lặp
   const now = [e.revision, actor, kind, note?.t, note?.until, $('mDistance')?.value, loop && e.playing].join('|'); if (now === sig) return;
-  $('gtBox').hidden = !kind; if (!kind) { sig = now; mode = { kind: null, note: null, locked: false }; return; }
+  $('gtBox').hidden = !kind; if (!kind) { $('gtBox').parentElement.classList.remove('gtTune'); $('gtOther').hidden = true; sig = now; mode = { kind: null, note: null, locked: false }; return; }
   if ($('gtBox').offsetParent === null) return; // tab đang đóng: để dành tới lúc mở
   sig = now; let locked = false;
   if (note) { const key = [e.revision, actor, note.t, note.until].join('|'); if (checked.key !== key) checked = { key, edited: gaitEdited(p, note) }; locked = checked.edited && force !== key; }
   const old = !note && !!actor && (p.notes || []).some(n => KINDS[n.motion] && n.actor === actor && !n.gait && n.until > n.t && e.time > n.t - 1e-6 && e.time < n.until - 1e-6);
+  { const key = note ? actor + note.t : ''; if (key !== fineFor) { fineFor = key; adding = false; $('gtFine').open = !!note; } const tune = !!note && !adding; $('gtBox').parentElement.classList.toggle('gtTune', tune); $('gtOther').hidden = !tune; }
   const fresh = mode.kind !== kind || !$('gtRows').children.length; mode = { kind, note, locked, old }; if (fresh) rows(); paint(); info();
 }
 

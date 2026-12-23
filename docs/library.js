@@ -8,6 +8,7 @@ import {checkBudget,maxOf} from './work-budget.js';
 import {remapStudioKeys} from './precision.js';
 import {hit,evade,expect} from './choreo.js';
 import {gaitClip,resolveGait,GAIT_CONTROLS,GAIT_STYLES} from './gait.js';
+import {buildPath,checkPath} from './walk-path.js';
 import {rigBodyOffsets} from './body-proportions.js';
 import {isValidUnit,defaultObjectUnit,objectUnit,formatDimensions,metersToUnit} from './metric.js';
 // AI Motion Studio library: poses, motion clips, timeline ops, notes, prompt, agent API.
@@ -114,9 +115,9 @@ function legAngles(hipFwd,H,footFwd,footY,pitch=0,sc=1){let l1=Math.abs(OFFSET.L
 // RC21.134 · Dáng đi / chạy tự nhiên (gait.js): hông, lưng, tay, gối, ngón chân cùng chuyển động, có bước lấy đà và bước dừng.
 // Đi lùi, nhích dưới 45 cm và đường có bậc / dốc vẫn dùng cách cũ ở dưới (locomotion): chân đặt theo từng bậc, đúng từng cm.
 const GAIT_REST=Object.fromEntries(Object.entries(P('stand')));
-function gaitRig(prop){let o=rigBodyOffsets(prop),at=n=>o[RIG.findIndex(r=>r[0]===n)].map(v=>v*100),hips=at('hips'),hip=at('L_hip'),ball=at('L_toe2_0'),tip=at('L_toe2_1'),a=hips[1]+hip[1]+at('L_knee')[1]+at('L_ankle')[1];return {l1:-at('L_knee')[1],l2:-at('L_ankle')[1],hipX:hip[0],hipY:hip[1],hipZ:hip[2],hipsY:hips[1],hipsZ:hips[2],foot:{a,ball:ball[2],tip:tip[2],heel:4.6*ball[2]/10.6}}}
+function gaitRig(prop){let o=rigBodyOffsets(prop),at=n=>o[RIG.findIndex(r=>r[0]===n)].map(v=>v*100),hips=at('hips'),hip=at('L_hip'),ball=at('L_toe2_0'),tip=at('L_toe2_1'),a=hips[1]+hip[1]+at('L_knee')[1]+at('L_ankle')[1];return {eye:['hips','spine','chest','neck','head'].reduce((y,j)=>y+at(j)[1],7),l1:-at('L_knee')[1],l2:-at('L_ankle')[1],hipX:hip[0],hipY:hip[1],hipZ:hip[2],hipsY:hips[1],hipsZ:hips[2],foot:{a,ball:ball[2],tip:tip[2],heel:4.6*ball[2]/10.6}}}
 // `speed` của lệnh là số NHÂN (ô "Tốc độ ×"), applyMotion đã nhân rồi. Trước RC21.134 nó còn bị hiểu thêm là m/s ở đây, nên bấm Chạy từ giao diện (×1) thành chạy 1 m/s.
-function walkRun({speed:_times,...o},ctx={}){let sc=ctx.scale||1,d=o.distance??2;if(!(d>=.45*sc)||ctx.rough||o.style==='simple')return locomotion(o,ctx);
+function walkRun({speed:_times,...o},ctx={}){let sc=ctx.scale||1,d=ctx.path?ctx.path.length*sc/100:o.distance??2;if(ctx.path&&d<.45*sc)throw Error('Lối đi quá ngắn (cần từ 45 cm)');if(ctx.path&&ctx.rough)throw Error('Lối đi vẽ tay chưa đi được qua bậc thang hoặc dốc');if(!(d>=.45*sc)||ctx.rough||o.style==='simple'&&!ctx.path)return locomotion(o,ctx);
  // đi bộ: tổng thời gian bằng đúng cách cũ, để các đòn đã hẹn giờ theo bước đi không bị lệch
  let n=Math.max(2,Math.round(d/(.62*sc))),seconds=o.run?undefined:d/n/(1.25*sc)*(n+.8)+.17;
  let {plan,...clip}=gaitClip({distance:d,run:o.run,seconds,gait:o.gait},{...ctx,rig:gaitRig(ctx.proportions),rest:GAIT_REST});return {...clip,gait:resolveGait(o.run?'run':'walk',o.gait)}}
@@ -235,28 +236,52 @@ const speedOf=(p,t0,total,o)=>{let v=o.speed||1;if(o.fitUntil!==undefined){t0=sn
 export function applyMotion(p,actor,name,t0,opts={}){if(!p.characters.some(c=>c.id===actor))throw Error(`Không có nhân vật "${actor}" (có: ${p.characters.map(c=>c.id).join(', ')||'chưa có ai'})`);let lBase=evalLocal(p,actor,t0),ctx={scale:lBase?.bodyScale||1,groundUp:pose=>{let l=evalLocal(p,actor,t0);let w=fk({...l,pos:[0,0,0],yaw:0,rot:pose});return -lowestPoint(w)-l.pos[1]}};
  {let l=evalPose(p,actor,snap(p,t0)),w=fk(l),dy=(l.yaw+(opts.direction||0))*R,d=[Math.sin(dy),Math.cos(dy)];ctx.feet={L:(w.pos.L_ankle[0]-l.pos[0])*d[0]+(w.pos.L_ankle[2]-l.pos[2])*d[1],R:(w.pos.R_ankle[0]-l.pos[0])*d[0]+(w.pos.R_ankle[2]-l.pos[2])*d[1]};let rt=[d[1],-d[0]];ctx.lat={L:(w.pos.L_ankle[0]-w.pos.L_hip[0])*rt[0]+(w.pos.L_ankle[2]-w.pos.L_hip[2])*rt[1],R:(w.pos.R_ankle[0]-w.pos.R_hip[0])*rt[0]+(w.pos.R_ankle[2]-w.pos.R_hip[2])*rt[1]}}
  // RC21.134 · Cho dáng đi mới: chỗ và hướng hai bàn chân lúc bắt đầu, độ cao sàn, một frame dài mấy giây, đường đi có bậc / dốc không.
- if(name==='walk'||name==='run'){let l=evalLocal(p,actor,snap(p,t0)),w=fk(evalPose(p,actor,snap(p,t0))),dir=l.yaw+(opts.direction||0),s=Math.sin(dir*R),c=Math.cos(dir*R),low=lowestPoint(fk(l)),D=Math.max(0,opts.distance??2);ctx.proportions=lBase?.bodyProportions;ctx.start={};
+ // RC21.138 · opts.path = [[x, z], …] điểm trên sàn (m, toạ độ cảnh): đi theo đường cong qua các điểm đó, bắt đầu từ chỗ đang đứng.
+ let trail=null;if((name==='walk'||name==='run')&&opts.path){let l=evalLocal(p,actor,snap(p,t0)),k=100/ctx.scale,s=Math.sin(l.yaw*R),c=Math.cos(l.yaw*R),pts=checkPath(opts.path);
+  trail=buildPath([[0,0],...pts.map(([x,z])=>{let dx=(x-l.pos[0])*k,dz=(z-l.pos[2])*k;return [dx*c-dz*s,dx*s+dz*c]})],{radius:name==='run'?95:38,ds:2});trail.start=0;trail.turn=trail.at(0).h/R;/* endYaw: phía sau còn động tác thì dừng lại đúng hướng cũ */if(Number.isFinite(opts.endYaw)){let d=((opts.endYaw-l.yaw-trail.at(trail.length).h/R)%360+540)%360-180;if(Math.abs(d)>1&&Math.abs(d)<=85)trail.finish=d*R}ctx.path=trail;opts={...opts,distance:trail.length*ctx.scale/100,direction:0};}
+ if(name==='walk'||name==='run'){let l=evalLocal(p,actor,snap(p,t0)),w=fk(evalPose(p,actor,snap(p,t0))),dir=l.yaw+(trail?trail.turn:opts.direction||0),s=Math.sin(dir*R),c=Math.cos(dir*R),low=lowestPoint(fk(l)),D=Math.max(0,opts.distance??2);ctx.proportions=lBase?.bodyProportions;ctx.start={};
   for(let k of ['L','R']){let a=w.pos[k+'_ankle'],x=a[0]-l.pos[0],z=a[2]-l.pos[2],f=QT.rot(w.q[k+'_ankle'],[0,0,1]),turn=((Math.atan2(f[0],f[2])/R-dir)%360+540)%360-180;ctx.start[k]={fwd:x*s+z*c,side:x*c-z*s,yaw:Math.max(-60,Math.min(60,turn))}}
   ctx.from=l.rot;ctx.lift=+((Math.abs(low)<.08*ctx.scale?0:low)-l.pos[1]).toFixed(4);{let st=fk({...l,pos:[0,0,0],yaw:0,rot:GAIT_REST}),h=x=>(x.pos.L_hip[1]+x.pos.R_hip[1])/2;ctx.start.drop=h(st)+l.pos[1]+ctx.lift-h(w)}/* gốc lệch vài cm (thủ thế thấp hơn đứng thẳng 1,4 cm): lúc dừng trả gốc về đúng độ cao cũ, để đòn đánh ngay sau đó ra y như trước */ctx.settle=Math.abs(ctx.lift)<=.03*ctx.scale?ctx.lift:0;ctx.tick=total=>speedOf(p,t0,total,opts)/p.fps;
-  if(hasTerrain(p)){let ys=[];for(let i=0;i<=Math.ceil(D/.1);i++)for(let side of [-.15,0,.15]){let u=Math.min(D,i*.1);ys.push(groundAt(p,t0,l.pos[0]+s*u+c*side,l.pos[2]+c*u-s*side))}ctx.rough=Math.max(...ys)-Math.min(...ys)>.01}}
+  if(hasTerrain(p)){let ys=[],Y=Math.sin(l.yaw*R),Z=Math.cos(l.yaw*R),sc=ctx.scale/100;for(let i=0;i<=Math.ceil(D/.1);i++)for(let side of [-.15,0,.15]){let u=Math.min(D,i*.1);if(trail){let q=trail.at(u/sc),x=q.x*sc+side*Math.cos(q.h),z=q.z*sc-side*Math.sin(q.h);ys.push(groundAt(p,t0,l.pos[0]+x*Z+z*Y,l.pos[2]-x*Y+z*Z))}else ys.push(groundAt(p,t0,l.pos[0]+s*u+c*side,l.pos[2]+c*u-s*side))}ctx.rough=Math.max(...ys)-Math.min(...ys)>.01}}
+ // Hướng nhìn: opts.look = [{u, to:[x,y,z]} | {u, actor:'B'} | {u, ahead:true}], u = phần thời gian của cả đoạn (0 = đầu, 1 = cuối).
+ if((name==='walk'||name==='run')&&opts.look?.length){let l=evalLocal(p,actor,snap(p,t0)),k=100/ctx.scale,s=Math.sin(l.yaw*R),c=Math.cos(l.yaw*R),lead=opts._lead||0,keys=checkLook(p,opts.look);
+  ctx.look=total=>{let v=speedOf(p,t0,total,opts),all=lead+total/v,local=q=>{let dx=(q[0]-l.pos[0])*k,dz=(q[2]-l.pos[2])*k;return [dx*c-dz*s,(q[1]-l.pos[1])*k,dx*s+dz*c]};
+   return keys.map(q=>({t:Math.max(0,q.u*all-lead)*v,at:q.ahead?null:q.actor?t=>{let h=fk(evalPose(p,q.actor,Math.min(p.duration,t0+t/v)));return local(h.pos.head)}:()=>local(q.to)}))}}
  // plant(pose): root offset {fwd, up} (facing frame) that puts the pose's ankles exactly where the actor's feet are now
  ctx.plant=pose=>{let l=evalLocal(p,actor,t0),w=fk({...l,pos:[0,0,0],yaw:0,rot:pose});return {fwd:+((ctx.feet.L+ctx.feet.R)/2-(w.pos.L_ankle[2]+w.pos.R_ankle[2])/2).toFixed(4),up:+ctx.groundUp(pose).toFixed(4)}};
  let clip=MOTIONS[name]?MOTIONS[name].make(opts,ctx):p.library?.motions?.[name]?clone(p.library.motions[name]):null;if(!clip)throw Error('Chuyển động không có: '+name);
  let defaultSide=name==='dodge'?'L':'R',sided=!MOTIONS[name]||MOTIONS[name].params.includes('side'),side=normSide(opts.side);if(opts.mirror||(sided&&side&&side!==defaultSide))clip=mirrorClip(clip);
  if(opts.skip?.length){const sk=new Set(opts.skip);for(const k of Object.keys(clip.channels))if(sk.has(splitChannel(k)[0]))delete clip.channels[k]}/* e.g. keep a sword arm as it is while dodging */
- let gait=clip.gait;delete clip.gait;/* RC21.135 · ghi chú nhớ thông số dáng đi / chạy để mở lại chỉnh tiếp (retuneGait) */const remember=n=>{if(gait)n.gait={distance:opts.distance??2,...(Math.abs(opts.direction||0)>1?{direction:opts.direction}:{}),...(opts.skip?.length?{skip:[...opts.skip]}:{}),...(Math.abs(speed-1)>1e-9?{speed}:{}),set:gait}};
+ let gait=clip.gait;delete clip.gait;/* RC21.135 · ghi chú nhớ thông số dáng đi / chạy để mở lại chỉnh tiếp (retuneGait) */const remember=n=>{if(gait)n.gait={distance:+(opts.distance??2).toFixed(4),...(opts.path?{path:checkPath(opts.path)}:{}),...(opts.look?.length?{look:checkLook(p,opts.look)}:{}),...(Math.abs(opts.direction||0)>1?{direction:opts.direction}:{}),...(opts.skip?.length?{skip:[...opts.skip]}:{}),...(Math.abs(speed-1)>1e-9?{speed}:{}),set:gait}};
  let speed=speedOf(p,t0,clip.duration,opts),label=MOTIONS[name]?.label||clip.label||name;
- let loco=['walk','run'].includes(name),turnFirst=loco&&Math.abs(opts.direction||0)>1;
+ let loco=['walk','run'].includes(name);if(trail&&Math.abs(trail.turn)>40){// lối đi bắt đầu lệch hẳn hướng đang đứng: quay tại chỗ trước, góc càng lớn càng lâu
+  let lead=Math.round((.35+.55*Math.abs(trail.turn)/180)*p.fps)/p.fps;t0=snap(p,t0);let l0=evalLocal(p,actor,t0),t1=snap(p,t0+lead);for(let s of ['L','R'])setKey(p,actor,s+'_foot','contact',t0,2);setKey(p,actor,'$root','yaw',t0,+l0.yaw.toFixed(3),'smooth');setKey(p,actor,'$root','yaw',t1,+(l0.yaw+trail.turn).toFixed(3),'easeInOut');
+  let r=applyMotion(p,actor,name,t1,{...opts,_lead:t1-t0,note:false});if(opts.note!==false)remember(addNote(p,{t:t0,until:r.end,actor,text:opts.note||`${actor}: ${label} theo lối vẽ ${opts.distance.toFixed(1)}m`,motion:name}));return {start:t0,end:r.end,speed:r.speed}}
+ let turnFirst=loco&&Math.abs(opts.direction||0)>1;
  if(turnFirst){// turn in place on the balls of both feet, then walk straight ahead
   t0=snap(p,t0);let l0=evalLocal(p,actor,t0);for(let s of ['L','R'])setKey(p,actor,s+'_foot','contact',t0,2);setKey(p,actor,'$root','yaw',t0,+l0.yaw.toFixed(3),'smooth');setKey(p,actor,'$root','yaw',t0+.35,+(l0.yaw+opts.direction).toFixed(3),'easeInOut');
   let r=applyMotion(p,actor,name,t0+.35,{...opts,direction:0,note:false});if(opts.note!==false)remember(addNote(p,{t:t0,until:r.end,actor,text:opts.note||`${actor}: quay ${Math.round(opts.direction)}° rồi ${label}${opts.distance?` ${opts.distance}m`:''}`,motion:name}));return {start:t0,end:r.end}}
  let r=applyClip(p,actor,t0,clip,{speed,direction:opts.direction||0,face:loco});
- if(opts.note!==false)remember(addNote(p,{t:r.start,until:r.end,actor,text:opts.note||`${actor}: ${label}${opts.distance?` ${opts.distance}m`:''}${opts.direction?` hướng ${opts.direction}°`:''}`,motion:name}));return r}
+ if(opts.note!==false)remember(addNote(p,{t:r.start,until:r.end,actor,text:opts.note||`${actor}: ${label}${trail?` theo lối vẽ ${opts.distance.toFixed(1)}m`:opts.distance?` ${opts.distance}m`:''}${opts.direction?` hướng ${opts.direction}°`:''}`,motion:name}));return r}
 // RC21.135 · Chỉnh lại dáng của một đoạn đi / chạy đã có. note = ghi chú của đoạn đó (note.gait nhớ quãng đường, hướng, thông số dáng).
 // Giờ bắt đầu, giờ kết thúc, điểm đến đều giữ nguyên nên những gì đứng sau không bị dời.
 export const gaitNoteAt=(p,actor,t)=>(p.notes||[]).filter(n=>n.gait&&n.actor===actor&&MOTIONS[n.motion]&&n.until>n.t&&t>=n.t-1e-6&&t<=n.until+1e-6).sort((a,b)=>b.t-a.t)[0]||null;
-export function retuneGait(p,note,set){let g=note?.gait;if(!g||!['walk','run'].includes(note.motion))throw Error('Đoạn này không có thông số dáng đi để chỉnh');let own=resolveGait(note.motion,set),turn=Math.abs(g.direction||0)>1?.35:0;if(!(note.until-note.t-turn>.1))throw Error('Đoạn này quá ngắn để chỉnh dáng');
- let r=applyMotion(p,note.actor,note.motion,note.t,{distance:g.distance,direction:g.direction,skip:g.skip,speed:g.speed,fitUntil:note.until,gait:own,note:false});note.gait={...g,set:own};return r}
+export function checkLook(p,look){if(!Array.isArray(look)||look.length>60)throw Error('look phải là danh sách điểm nhìn');return look.map(k=>{if(!Number.isFinite(k?.u))throw Error('look: mỗi điểm cần u (0–1)');let u=+Math.max(0,Math.min(1,k.u)).toFixed(5);if(k.ahead)return {u,ahead:true};if(k.actor){if(!p.characters.some(c=>c.id===k.actor))throw Error('look: không có nhân vật '+k.actor);return {u,actor:k.actor}}if(!Array.isArray(k.to)||k.to.length!==3||!k.to.every(Number.isFinite))throw Error('look: cần to [x, y, z], actor hoặc ahead');return {u,to:k.to.map(v=>+v.toFixed(3))}}).sort((a,b)=>a.u-b.u)}
+/** change = {path?, look?, seconds?}. Đổi lối đi mà sau đoạn này nhân vật chưa có key nào thì giữ tốc độ, giờ kết thúc dài ngắn theo quãng đường; còn lại giờ đầu và giờ cuối đứng yên. */
+export function retuneGait(p,note,set,change={}){let g=note?.gait;if(!g||!['walk','run'].includes(note.motion))throw Error('Đoạn này không có thông số dáng đi để chỉnh');let own=resolveGait(note.motion,set),path=change.path||g.path,look=change.look===undefined?g.look:change.look;
+ let f0=frameOf(p,note.t),f1=frameOf(p,note.until),mine=tr=>tr.actor===note.actor&&GAIT_TRACKS.test(tr.joint),busy=p.tracks.some(tr=>mine(tr)&&tr.keys.some(k=>frameOf(p,k[0])>f1)),free=!!change.path&&!busy;
+ let until=change.seconds?snap(p,note.t+Math.max(.3,change.seconds)):note.until,lead=g.path?0:Math.abs(g.direction||0)>1?.35:0;if(!(until-note.t-lead>.1))throw Error('Đoạn này quá ngắn để chỉnh dáng');
+ let base={distance:g.distance,direction:g.direction,skip:g.skip,look,gait:own,speed:g.speed,note:false,...(path?{path}:{}),...(free?{}:{fitUntil:until})},endYaw=path&&busy?g.endYaw??+evalLocal(p,note.actor,note.until).yaw.toFixed(3):undefined;if(endYaw!==undefined)base.endYaw=endYaw;
+ // thử trên bản sao trước: lối đi không hợp lệ thì cảnh giữ nguyên
+ if(change.path||change.look||change.seconds){let q={...p,tracks:p.tracks.map(tr=>tr.actor===note.actor?{...tr,keys:tr.keys.slice()}:tr)};let r=applyMotion(q,note.actor,note.motion,note.t,base);if(r.end<=note.t)throw Error('Lối đi không hợp lệ')}
+ if(path||free||until!==note.until){for(let tr of p.tracks)if(mine(tr))tr.keys=tr.keys.filter(k=>{let f=frameOf(p,k[0]);return f<=f0||f>f1});p.tracks=p.tracks.filter(tr=>tr.keys.length)/* track rỗng bị đọc thành 0: nhân vật nhảy về gốc toạ độ */}
+ let r=applyMotion(p,note.actor,note.motion,note.t,base),dist=path?pathMeters(p,note.actor,note.t,path,note.motion):g.distance;note.until=r.end;note.gait={...g,distance:dist,set:own};if(path){note.gait.path=checkPath(path);delete note.gait.direction}if(endYaw===undefined)delete note.gait.endYaw;else note.gait.endYaw=endYaw;if(look?.length)note.gait.look=checkLook(p,look);else delete note.gait.look;
+ if(change.seconds||free){let v=r.speed;if(v&&Math.abs(v-1)>1e-9)note.gait.speed=v;else if(change.seconds)delete note.gait.speed}
+ if(path&&/ theo lối vẽ [\d.]+m/.test(note.text||''))note.text=note.text.replace(/ theo lối vẽ [\d.]+m/,` theo lối vẽ ${dist.toFixed(1)}m`);return r}
+const GAIT_TRACKS=/^(\$root|hips|spine|chest|neck|head|[LR]_(clavicle|shoulder|elbow|forearm|wrist|hip|knee|ankle|foot|hand|toe\d_0))$/;
+const pathMeters=(p,actor,t,path,name)=>{let l=evalLocal(p,actor,t),k=100/(l.bodyScale||1);return +(buildPath([[0,0],...path.map(([x,z])=>[(x-l.pos[0])*k,(z-l.pos[2])*k])],{radius:name==='run'?95:38,ds:2}).length/k).toFixed(4)};
+/** Đường cong thật nhân vật sẽ đi (điểm [x, z] theo mét), để vẽ lên màn hình. */
+export function pathLine(p,note){let g=note.gait,l=evalLocal(p,note.actor,note.t),k=100/(l.bodyScale||1),b=buildPath([[0,0],...g.path.map(([x,z])=>[(x-l.pos[0])*k,(z-l.pos[2])*k])],{radius:note.motion==='run'?95:38,ds:2}),n=Math.max(8,Math.min(160,Math.ceil(b.length/8)));return Array.from({length:n+1},(_,i)=>{let q=b.at(b.length*i/n);return [l.pos[0]+q.x/k,l.pos[2]+q.z/k]})}
 // Đoạn đó đã bị sửa key bằng tay (hoặc gộp, làm mượt) sau khi tạo chưa: dựng lại bằng đúng thông số cũ rồi so tư thế.
 export function gaitEdited(p,note){let q=clone(p),m=q.notes.find(n=>n.gait&&n.t===note.t&&n.until===note.until&&n.actor===note.actor);try{retuneGait(q,m,m.gait.set)}catch{return true}
  for(let i=0;i<=24;i++){let t=note.t+(note.until-note.t)*i/24,a=fk(evalPose(p,note.actor,t)),b=fk(evalPose(q,note.actor,t));for(let j in a.pos)if(Math.hypot(a.pos[j][0]-b.pos[j][0],a.pos[j][1]-b.pos[j][1],a.pos[j][2]-b.pos[j][2])>.03*(p.characters.find(c=>c.id===note.actor)?.bodyScale||1))return true}return false}
@@ -278,7 +303,7 @@ export function applyClip(p,actor,t0,clip,{speed=1,direction=0,face=false}={}){t
   if(!had)tr.keys.push(axis==='contact'?[t0,anchor]:[t0,anchor,'smooth']);
   for(let k of keys){let t=T(k[0]);if(frameOf(p,t)<=f0)continue;tr.keys=tr.keys.filter(x=>frameOf(p,x[0])!==frameOf(p,t));tr.keys.push(axis==='contact'?[t,k[1]]:[t,k[1],k[2]||'smooth'])}
   tr.keys.sort((a,b)=>a[0]-b[0])}
- if(end>p.duration)p.duration=Math.ceil(end);return {start:t0,end}}
+ if(end>p.duration)p.duration=Math.ceil(end);return {start:t0,end,speed}}
 // Save a timeline range of one actor as a reusable clip (stored in project.library.motions → shared with AI).
 // RC21.18 · Key của một track trong (t1, t2], kèm đoạn nội suy bị cắt ngang: khi hai key điều khiển nằm ngoài vùng chọn
 // (ví dụ đầu quay từ giây 0 tới giây 4, lưu vùng 1–2 s) thì lấy mẫu từng frame (linear) để clip giữ đúng chuyển động.

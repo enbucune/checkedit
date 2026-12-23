@@ -72,7 +72,10 @@ export function independentEdits(p,time,edits,ease='smooth',{skipUnchanged=false
   // Trước đây chặn ở mọi mốc bằng ease cũ nên khớp khựng lại ở từng keyframe. Kiểu cong không cắt được (nảy, bezier…) thì vẫn làm như trước.
   for(const [side,list,flat] of [['p',before,leftConst],['n',after,rightConst]]){if(flat||!list.length)continue;const g=guardSide(p,old,frame,[t,value,e.ease||ease],side,list);if(!g)continue;
    for(const k of g.keys){added.push(k);done.add(k);atFrames.add(frameIndex(p,k[0]));guards++;checkBudget(p,'keys',guards+writes+1)}const i=keys.findIndex(k=>k[0]===g.outer[0]);if(i>=0)keys[i]=g.outer;done.add(g.outer);cand=cand.filter(m=>side==='p'?m[0]>t:m[0]<t)}
-  for(const [mt,mf] of cand){const next=lower(old,mt);const oe=old[next]?.[2]||'smooth',fb=flowBias(oe);added.push([mt,read(mt),fb===null?oe:flowEase(fb)]);atFrames.add(mf);guards++;checkBudget(p,'keys',guards+writes+1)}
+  for(const [mt,mf] of cand){const next=lower(old,mt);const oe=old[next]?.[2]||'smooth',fb=flowBias(oe);added.push([mt,read(mt),mt>t&&oe==='hold'&&rightConst?e.ease||ease:fb===null?oe:flowEase(fb)]);atFrames.add(mf);guards++;checkBudget(p,'keys',guards+writes+1)}
+  // RC21.139 · Key 'giữ nguyên' app tự đặt cho khớp chưa cử động: đoạn đó vốn đứng yên nên kiểu 'giữ' chưa có tác dụng gì. Nay giá trị ở giữa đã đổi,
+  // để nguyên 'giữ' thì khớp đứng im tới key sau rồi nhảy phắt một cái. Đổi sang kiểu của lần chỉnh này. Key 'giữ' có chủ ý (hai đầu khác giá trị) thì không đụng.
+  if(R&&rightConst&&(R[2]==='hold')&&!same(value,R[1]))keys[at]=[R[0],R[1],e.ease||ease,...R.slice(3)];
   added.push([t,value,e.ease||ease]);writes++;checkBudget(p,'keys',guards+writes);
   const sorted=[...keys,...added].sort((a,b)=>a[0]-b[0]);if(old.length)holdOutside(old,sorted,done);
   const next={...(tr||{actor,joint,axis}),keys:sorted};

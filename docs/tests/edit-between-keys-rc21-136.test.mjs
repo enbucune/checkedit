@@ -45,3 +45,10 @@ test('Gộp & làm mượt bỏ vận tốc ghim; clip lưu ra vẫn đúng hìn
  const m=mergeSmooth(q,{from:0,to:3,even:false});const out=(m.project||m.p||q).tracks.find(t=>t.joint==='R_shoulder');assert.ok(!out.keys.some(keyPin));
  assert.equal(keyPin([0,1,'flow']),null);assert.equal(keyPin([0,1,'flow','x']),null);assert.equal(keySlope(line,1),-30);
 });
+test('RC21.139 · khớp đứng yên bằng key hold do app đặt: chỉnh ở giữa thì về key sau êm, không nhảy phắt; hold có chủ ý giữ nguyên',()=>{
+ for(const keys of [[[0,0,'hold'],[2,0,'hold'],[3,10,'flow']],[[0,0,'hold'],[1,0,'hold'],[2,0,'hold'],[3,10,'flow']]]){const p=proj(keys),q=edit(p,.5,30),next=keys[1][0]===1?1:1;let jump=0;for(let t=.5;t<=3;t+=1/30)jump=Math.max(jump,Math.abs(at(q,t)-at(q,t-1/30)));assert.ok(jump<5,'nhảy '+jump.toFixed(1)+'° trong một khung');assert.ok(off(p,q,next,5)<1e-3)}
+ const step=proj([[0,0,'flow'],[1,-20,'flow'],[2,40,'hold'],[3,40,'flow']]),q=edit(step,1.5,10);assert.equal(q.tracks[0].keys.find(k=>k[0]===2)[2],'hold');assert.ok(Math.abs(at(q,1.95)-10)<1e-9);
+ // như thao tác thật: thủ → đấm → thủ rồi cúi lưng ở giữa
+ const r=runCommands({version:'0.3',fps:30,duration:4,characters:[],objects:[],tracks:[],cameraKeys:[]},[{op:'character',id:'A'}]).project;['guard','punch','guard','crouch'].forEach((n,i)=>applyPose(r,'A',n,i,{ease:'flow'}));r.tracks=independentEdits(r,1.5,[{actor:'A',joint:'spine',axis:'x',value:20},{actor:'A',joint:'chest',axis:'z',value:-12},{actor:'A',joint:'R_wrist',axis:'x',value:35}],'flow').tracks;
+ let top=0;for(let t=1/30;t<=4;t+=1/30){const a=evalPose(r,'A',t).rot,b=evalPose(r,'A',t-1/30).rot;for(const j of ['spine','chest','R_wrist'])for(let i=0;i<3;i++)top=Math.max(top,Math.abs((a[j]?.[i]||0)-(b[j]?.[i]||0)))}assert.ok(top<5,'khớp nhảy '+top.toFixed(1)+'°');
+});

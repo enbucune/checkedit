@@ -103,7 +103,7 @@ Môi trường RC21.55 giữ nguyên: `{"op":"environment","kind":"dragon-cave",
 
 | name | Tham số | Thời lượng gần đúng | Ghi chú |
 |---|---|---|---|
-| `walk` | `distance` (m), `direction?` (độ, tương đối hướng đang nhìn) | ~0,9 s mỗi mét, cộng ~0,3 s khởi động | `distance` âm = lùi lại mà vẫn nhìn trước. Chỉnh dáng đi / chạy: `"gait":"march"` (proud, sneak, tired, catwalk, guard; chạy: sprint, jog, low, ninja, guard) hoặc `"gait":{"armL":40,"width":25,"lean":15}` |
+| `walk` | `distance` (m), `direction?` (độ, tương đối hướng đang nhìn) | ~0,9 s mỗi mét, cộng ~0,3 s khởi động | `distance` âm = lùi lại mà vẫn nhìn trước. Chỉnh dáng đi / chạy: `"gait":"march"` (proud, sneak, tired, catwalk, guard; chạy: sprint, jog, low, ninja, guard) hoặc `"gait":{"armL":40,"width":25,"lean":15}`. Đi theo lối cong: `"path":[[x,z],…]` thay cho distance; nhìn theo điểm: `"look":[{"u":0.3,"to":[x,y,z]},{"u":0.7,"actor":"B"}]` |
 | `step_back` | `distance` (m, mặc định 0.6) | ~0,7–1,0 s | Bước lùi thủ thế, giữ nguyên hướng nhìn |
 | `turn` | `direction?` (góc quay °, mặc định 90), `side?` `L`/`R` | ~0,74 s | Quay người tại chỗ có nhấc chân chuyển trụ |
 | `run` | `distance`, `direction?` | ~0,35 s mỗi mét, cộng ~0,8 s lấy đà và dừng | có pha bay |

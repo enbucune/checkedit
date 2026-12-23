@@ -38,7 +38,7 @@ function build() {
    <label title="Dùng khi gõ số giây. Bật: các hành động phía sau vẫn đúng giờ đã đặt, chỉ khâu kế bên co giãn bù. Tắt: các bước phía sau dời theo"><input id="mgHold" type="checkbox"> Giữ giờ các bước sau</label>
    <button id="mgSplit" title="Bỏ gộp: trả lại các key rời, chuyển động vẫn mượt">Tách khối</button><button id="mgClose" title="Thu key nhỏ lại thành một khối">Thu gọn ▴</button></div>
   <div id="mgRows"></div>`;
-  $('time').after(box);
+  ($('tlScroll') || $('time')).after(box);
   const lane = document.createElement('div'); lane.id = 'mgBlocks'; $('dots').before(lane);
   return true;
 }

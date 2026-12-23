@@ -140,9 +140,13 @@ Trong trình duyệt có sẵn `window.ams.run([...])`, `ams.inspect(t)`, `ams.r
 
 **Ô thứ 4 của key (RC21.136):** key chuyển động có thể là `[t, giá trị, "flow", "n0.8"]`. Đó là vận tốc ghim do app tự đặt khi chỉnh ở giữa hai key (`n` / `p` = số lần độ dốc đoạn sau / trước), để phần ngoài hai key kề không đổi. Tự viết key thì bỏ trống ô này.
 
+**Sửa theo đường chuyển động (RC21.139):** `moveTrail(project, 'A', 'R_hand', khung, [dx,dy,dz], {reach:0.25})` trong `motion-trail.js` dời tay, chân, đầu, hông tại một khung rồi trả về `tracks` mới; `reach` = số giây hai bên mềm theo (dùng khi key dày). Phần: head, hips, L_hand, R_hand, L_foot, R_foot.
+
 **Chuyển động có sẵn:**
 - `walk`, `run`: distance, direction. Có direction thì nhân vật quay tại chỗ trước rồi mới đi. `walk` với distance âm là **lùi lại** mà vẫn nhìn về phía trước: dùng để giãn khoảng cách sau mỗi pha đánh. Từ RC21.134, `walk` / `run` từ 45 cm trở lên trên nền phẳng dùng dáng đi tự nhiên (hông, lưng, tay, gối, ngón chân cùng chuyển động); đi lùi, nhích ngắn, bậc thang và dốc vẫn đi cách cũ. Muốn dáng cũ thì thêm `"style":"simple"`.
   - **Chỉnh dáng (RC21.135):** `"gait":"march"` hoặc `"gait":{"style":"sneak","armR":0,"width":20}`. Kiểu cho `walk`: natural, proud, march, sneak, tired, catwalk, guard; cho `run`: natural, guard, sprint, jog, low, ninja. Thông số: `arm` (cả hai tay) hoặc `armL`/`armR` (° vung), `armShift` (° âm = ra trước), `elbow`, `spread`, `cross`, `step` (cm mỗi bước), `width` (cm giữa hai chân), `knee`, `toeout`, `lean`, `crouch` (cm hạ người), `twist`, `hips` (×), `head` (° dương = cúi). Cm tính cho người cao 1,79 m, nhân vật to nhỏ tự co theo. Khoảng cho phép: `catalog().gait.controls`. Đi bộ giữ nguyên tổng thời gian.
+  - **Lối đi cong (RC21.138):** `{"op":"motion","actor":"A","name":"walk","at":1,"path":[[1,1.5],[0,3],[-1.5,4]]}`. Điểm `[x, z]` trên sàn theo mét, toạ độ cảnh, bắt đầu từ chỗ đang đứng nên không ghi điểm đầu. Chân đặt theo đường cong, vào cua tự chậm lại, lệch hướng quá 40° thì quay tại chỗ trước. Có `path` thì bỏ `distance` và `direction`. Chưa dùng được trên bậc thang, dốc.
+  - **Hướng nhìn:** thêm `"look":[{"u":0.2,"to":[2,1.6,3]},{"u":0.6,"actor":"B"},{"u":0.9,"ahead":true}]`; `u` = phần thời gian của đoạn (0–1), đầu quay tới nơi đúng lúc `u`. Đích ở sau lưng quá 100° thì mặt quay về phía trước. Dùng được cho cả đi thẳng.
 - `jump`: height, distance.
 - `land`.
 - `punch`, `kick`, `spin`: side (tay/chân nào ra đòn, mặc định R).

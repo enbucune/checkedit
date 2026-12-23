@@ -276,7 +276,7 @@ function steadyHead(w, t, world) {
   names.forEach((n, i) => { if (HEAD_WEIGHTS[i]) world[n] = mul(rotation(0, 0, deg(r) * HEAD_WEIGHTS[i]), world[n]); });
 }
 export function upperBody(w, t, angles) {
-  const a = t * TAU, run = isRun(w), [yaw, roll, tilt] = angles, chest = w.twist * cos(a - TAU * w.lag), lean = w.lean + (run ? -3.25 * cos(2 * a + .88) : .65 * cos(2 * a - .92)), side = -w.side * sin(a - .22);
+  const a = t * TAU, run = isRun(w), [yaw, roll, tilt] = angles, chest = w.twist * cos(a - TAU * w.lag), lean = w.lean + (run ? -3.25 * cos(2 * a + .88) : .65 * cos(2 * a - .92)), side = -w.side * sin(a - .22) + (w.bank || 0);
   const world = { hips: hipsMatrix(angles) };
   SPINE.forEach((n, i) => { const b = SHARE[i], arch = sin(PI * b); world[n] = rotation(mix(tilt, lean, b) - w.curve * arch, mix(yaw, chest, b) + .85 * arch * sin(a - .3), mix(roll, side, b) + .6 * arch * sin(a - .5)); });
   world.neck = rotation(.6 * lean + .55 * w.gaze + .84 * w.curve, .6 * chest, .4 * side);
@@ -379,7 +379,7 @@ function tune(w, g) {
 }
 const hermite = (a, b, va, vb, h, u) => a * (1 + 2 * u) * (1 - u) ** 2 + b * u * u * (3 - 2 * u) + h * va * u * (1 - u) ** 2 - h * vb * u * u * (1 - u);
 /** Lập kế hoạch bước. distance cm > 0. start = {L:{x,z,yaw}, R:{…}} chỗ hai cổ chân lúc đầu; end = chỗ hai cổ chân lúc đứng lại (z tính từ đích). */
-export function planGait({ distance, run = false, speed, rig, start, end, seconds, drop = 0, settle = 0, gait }) {
+export function planGait({ distance, run = false, speed, rig, start, end, seconds, drop = 0, settle = 0, gait, path }) {
   const kind = run ? 'run' : 'walk', own = resolveGait(kind, gait), S0 = own.step ?? STYLE.step[kind], v = speed || STYLE.speed[kind], up = STYLE.up[kind], down = STYLE.down[kind];
   // số bước: chọn sao cho độ dài bước gần tự nhiên nhất, không sải quá 12 %
   const ratios = n => Array.from({ length: n }, (_, i) => min(up[i] ?? 1, down[n - 1 - i] ?? 1)), stepOf = n => distance / ratios(n).reduce((a, b) => a + b, 0) / S0;
@@ -421,14 +421,39 @@ export function planGait({ distance, run = false, speed, rig, start, end, second
   for (let k = 1; k <= n; k++) plants[footOf(k)].push({ on: strike[k], off: k === n ? Infinity : strike[k + 1] + overlap(k + 1), x: width(k), z: place[k], yaw: toe(k), land: amp[k], push: k === n ? 0 : run ? 1 : .5 + .5 * amp[k + 1] });
   { // bước khép: chân sau về ngang chân trước, đặt phẳng
     const k = footOf(n + 1), list = plants[k], last = list.at(-1); last.off = tn + (run ? overlap(n) : max(.12 * T, overlap(n))); last.push = run ? .95 : .55 + .25 * amp[n];
-    list.push({ on: tClose, off: Infinity, x: end[k].x, z: distance + end[k].z, yaw: 0, land: 0, push: 0 });
-    const lead = plants[footOf(n)].at(-1); lead.x = mix(lead.x, end[footOf(n)].x, .999); lead.z = distance + end[footOf(n)].z; lead.yaw = 0; lead.last = true;
+    list.push({ on: tClose, off: Infinity, x: end[k].x, z: distance + end[k].z, yaw: end[k].yaw || 0, land: 0, push: 0 });
+    const lead = plants[footOf(n)].at(-1); lead.x = mix(lead.x, end[footOf(n)].x, .999); lead.z = distance + end[footOf(n)].z; lead.yaw = end[footOf(n)].yaw || 0; lead.last = true;
   }
   plants[footOf(n + 1)].at(-1).close = true;
-  return { kind, w, n, T, step, first, strike, place, tEnd, total: tEnd + .02, distance, hipZ, env, phase, plants, rig, drop, settle, crouch: own.crouch || 0 };
+  return { kind, w, n, T, step, first, strike, place, tEnd, total: tEnd + .02, distance, hipZ, env, phase, plants, rig, drop, settle, crouch: own.crouch || 0, path, turn0: path ? headingAt(path, 0) : 0, turnIn: 1.25 * times[0], turnOut: path?.finish ? { a: path.finish, from: max(0, tEnd - times.slice(-2).reduce((x, y) => x + y, 0) - CLOSE * T), to: tn + .6 * CLOSE * T } : null };
 }
+// ---- RC21.138 · Đi theo lối cong (g.path, cm). Kế hoạch bước vẫn lập trên đường thẳng; mỗi lúc t, bàn chân được đặt lên đường cong thật rồi
+// nhìn lại từ hệ của thân (gốc = điểm hông trên đường, trục Z = hướng thân), nên mọi phép giải chân ở dưới dùng y nguyên và chỗ tì không trượt.
+const headingAt = (path, z) => (path.at(z).h * 2 + path.at(z + 14).h * 2 + path.at(z + 30).h) / 5; // thân quay trước đường một chút, như người thật
+const bendOf = (path, z) => (path.at(z + 25).h - path.at(z - 25).h) / 50; // độ cong quanh điểm z (1/cm)
+// Người đi bộ trên đường cong chậm lại xấp xỉ theo độ cong mũ −1/3 (Hicheur và cs. 2005), chạy thì bị giới hạn bởi lực văng.
+// Vào cua thì chậm lại: giờ của kế hoạch bước chạy chậm hơn giờ thật, vừa đủ để lực văng không quá sức người.
+function cornering(g) {
+  const most = isRun(g.w) ? 620 : 150, dt = .02, N = Math.ceil(g.total / dt), raw = [];
+  for (let i = 0; i <= N; i++) { const t = i * dt, v = max(1, (g.hipZ(t + .03) - g.hipZ(t - .03)) / .06), k = abs(bendOf(g.path, g.hipZ(t))); raw.push(max(.5, min(1, sqrt(most / max(1e-6, v * v * k)), isRun(g.w) ? 1 : (1 / 170 / max(1e-6, k)) ** (1 / 3)))); }
+  const low = raw.map((_, i) => min(...raw.slice(max(0, i - 8), i + 9))), rate = low.map((_, i) => { let a = 0, b = 0; for (let j = -14; j <= 14; j++) { const w = 15 - abs(j), x = low[max(0, min(N, i + j))]; a += w * x; b += w; } return a / b; });
+  const clip = [0]; for (let i = 1; i <= N; i++) clip.push(clip[i - 1] + dt * 2 / (rate[i] + rate[i - 1]));
+  const read = (A, x) => { const f = max(0, min(N, x / dt)), i = min(N - 1, Math.floor(f)); return mix(A[i], A[i + 1], f - i); };
+  return { rate: t => read(rate, t), toClip: t => read(clip, t) + max(0, t - N * dt), toPlan: c => { let a = 0, b = N; while (b - a > 1) { const m = (a + b) >> 1; if (clip[m] <= c) a = m; else b = m; } return min(g.total, (a + (c - clip[a]) / (clip[b] - clip[a])) * dt); } };
+}
+function bodyAt(g, t) {
+  if (g.body?.t === t) return g.body; const z = g.hipZ(t), p = g.path.at(z), late = 1 - ease(t / g.turnIn), h = headingAt(g.path, z) + ((g.path.start ?? g.turn0) - g.turn0) * late + (g.turnOut ? g.turnOut.a * ease((t - g.turnOut.from) / (g.turnOut.to - g.turnOut.from)) : 0);
+  // cua nhanh thì cả người nghiêng vào trong
+  const v = (g.hipZ(t + .03) - g.hipZ(t - .03)) / .06, k = bendOf(g.path, z), q = (g.warp ? g.warp.rate(t) : 1) * v, run = isRun(g.w), top = run ? 13 : 4, bank = max(-top, min(top, deg(atan2(q * q * k, 981)) * (run ? .8 : .45)));
+  return g.body = { t, z, x: p.x, y: p.z, h, bank };
+}
+function bendFoot(g, t, f) {
+  const b = bodyAt(g, t), a = g.path.at(f.spot[1]), x = f.spot[0], yaw = a.h + f.yaw * RAD, X = a.x + x * cos(a.h) + f.shift * sin(yaw) - b.x, Z = a.z - x * sin(a.h) + f.shift * cos(yaw) - b.y;
+  return { ...f, yaw: deg(yaw - b.h), ankle: [X * cos(b.h) - Z * sin(b.h), f.ankle[1], b.z + X * sin(b.h) + Z * cos(b.h)] };
+}
+const footAt = (g, k, t) => { const f = footFlat(g, k, t); return g.path ? bendFoot(g, t, f) : f; };
 // Một bàn chân tại t: đứng (free = 0) thì chỗ tì nằm yên, đưa chân (0 < free < 1) thì đi từ lần đặt cũ tới lần đặt mới.
-function footAt(g, k, t) {
+function footFlat(g, k, t) {
   const { w } = g, s = k === 'L' ? 1 : -1, list = g.plants[k], length = .5, endU = .5 + w.double, { flat, roll } = flatPhase(w, length);
   let i = 0; while (i + 1 < list.length && list[i + 1].on <= t) i++;
   const p = list[i], q = list[i + 1];
@@ -439,12 +464,13 @@ function footAt(g, k, t) {
     else if (p.off === Infinity) u = min(roll, (t - p.on) / (2 * g.T));
     else { const d = p.off - p.on, f = flat * 2 * g.T, a = max(f + .02, d - (endU - roll) * 2 * g.T), x = t - p.on; u = x < f ? x / (2 * g.T) : x < a ? mix(flat, roll, (x - f) / (a - f)) : mix(roll, endU, (x - a) / (d - a)); }
     const pitch = u <= flat || u > roll ? pitchAt(u, p.land, p.push) : 0, o = sole(w, pitch, 0), az = p.yaw * RAD;
-    return { s, k, u, free: 0, pitch, yaw: p.yaw, toe: o.toe, planted: true, at: p, gripping: abs(pitch) < .35, ankle: [p.x + o.shift * sin(az), o.depth, p.z + o.shift * cos(az)] };
+    return { s, k, u, free: 0, pitch, yaw: p.yaw, toe: o.toe, planted: true, at: p, gripping: abs(pitch) < .35, spot: [p.x, p.z], shift: o.shift, ankle: [p.x + o.shift * sin(az), o.depth, p.z + o.shift * cos(az)] };
   }
   const f = (t - p.off) / (q.on - p.off), u = endU + f * (1 - endU), pitch = pitchAt(u, q.land, p.push), o = sole(w, pitch, f), turn = ease(f), yaw = mix(p.yaw, q.yaw, turn), az = yaw * RAD;
   const go = q.z - p.z, share = clamp01(go / (2 * w.step)), carry = isRun(w) ? runCarry(w, f) : walkCarry(f);
+  const spot = [mix(p.x, q.x, turn) + s * w.sweep * sin(PI * f) ** 2, p.z + go * carry + carryExtra(w, f) * share];
   return {
-    s, k, u, free: max(f, 1e-9), pitch, yaw, toe: o.toe, share, close: !!q.close, ic: min(10, w.bend + 1) * q.land + 2 * (1 - q.land),
+    spot, shift: o.shift, s, k, u, free: max(f, 1e-9), pitch, yaw, toe: o.toe, share, close: !!q.close, ic: min(10, w.bend + 1) * q.land + 2 * (1 - q.land),
     next: q, ankle: [mix(p.x, q.x, turn) + s * w.sweep * sin(PI * f) ** 2 + o.shift * sin(az), o.depth, p.z + go * carry + carryExtra(w, f) * share + o.shift * cos(az)],
   };
 }
@@ -454,8 +480,8 @@ const steadyHeight = (g, ph) => {
   const N = 240, H = g.heights ||= Array.from({ length: N }, (_, i) => walkPlan(g.w, i / N).root[1]), x = ph * N, i = Math.floor(x); return mix(H[i % N], H[(i + 1) % N], x - i);
 };
 function stance(g, t) {
-  const { w, rig } = g, e = g.env(t), ph = mod(g.phase(t), 1), steady = pelvicFrame(w, ph), angles = steady.angles.map(v => v * e), R = hipsMatrix(angles);
-  const tall = rig.foot.a + rig.l1 + rig.l2 - .02, base = [steady.base[0] * e, 0, g.hipZ(t) + steady.base[2] * e], legs = [footAt(g, 'L', t), footAt(g, 'R', t)];
+  const { w, rig } = g, e = g.env(t), ph = mod(g.phase(t), 1), steady = pelvicFrame(w, ph), angles = steady.angles.map(v => v * e), bank = g.path ? bodyAt(g, t).bank : 0; angles[1] -= .6 * bank; const R = hipsMatrix(angles);
+  const tall = rig.foot.a + rig.l1 + rig.l2 - .02, base = [steady.base[0] * e, 0, g.hipZ(t) + steady.base[2] * e], legs = [footAt(g, 'L', t), footAt(g, 'R', t)]; base[0] += .8 * tall * sin(bank * RAD);
   let y = mix(tall, steadyHeight(g, ph), e);
   for (const l of legs) {
     l.hip = hipPoint(w, base, R, l.s);
@@ -495,7 +521,8 @@ export function gaitPose(g, t) {
     // sắp chạm đất mà chân gần thẳng băng: co chân lên vài mm để gối luôn còn hơi gập
     const over = softmax(0, y - heightAt(w, { ankle: l.ankle, hip: sub(l.hip, [0, y, 0]) }, min(7, landing(g, l.k, l.next).knee * .5)), .15); if (over > 0) l.ankle = add(l.ankle, [0, over, 0]);
   }
-  const world = upperBody(w, ph, steady.angles);
+  w.bank = g.path ? -bodyAt(g, t).bank : 0; const world = upperBody(w, ph, steady.angles);
+  if (g.path) w.square = 1; // rẽ: gối luôn chĩa theo hông, khớp với cách app khoá bàn chân
   legs.forEach(l => { l.hipYaw = steady.angles[0] * e; [world['thigh.' + l.k], world['shin.' + l.k]] = inverse(w, l); world['foot.' + l.k] = rotation(l.pitch, l.yaw); });
   world.hips = R;
   return { root: add(base, [0, y, 0]), world, legs, e };
@@ -528,7 +555,28 @@ export function gaitJoints(g, t, rest = {}) {
     for (let i = 0; i < 5; i++) out[`${l.k}_toe${i}_0`] = [max(-65, min(40, l.toe - l.pitch)), 0, 0];
   }
   const hipsJoint = sub(root, matvec(world.hips, [0, rig.hipY, rig.hipZ])); // khớp hông của app nằm trên hai háng một đoạn
+  if (g.path) { // gốc nhân vật nằm trên đường, quay theo hướng thân; `off` = khoảng từ gốc tới đường nối hai háng
+    const b = bodyAt(g, t), off = rig.hipsZ + rig.hipZ, x = hipsJoint[0], z = hipsJoint[2] + rig.hipZ - b.z - off, h0 = g.path.start ?? g.turn0, o = g.path.at(0);
+    return { joints: out, root: { side: b.x - o.x + x * cos(b.h) + z * sin(b.h) + off * sin(h0), up: hipsJoint[1] - rig.hipsY, fwd: b.y - o.z - x * sin(b.h) + z * cos(b.h) + off * cos(h0), turn: deg(b.h) }, legs };
+  }
   return { joints: out, root: { side: hipsJoint[0], up: hipsJoint[1] - rig.hipsY, fwd: hipsJoint[2] + rig.hipZ }, legs };
+}
+
+// ---- RC21.138 · Hướng nhìn: xoay thêm ngực, cổ, đầu cho mặt hướng về đích. keys = [{t, dir(t) → [trái, lên, trước] tính từ mắt, hoặc null = nhìn theo lối đi}]
+const LOOK = [['chest', .2, 24, .1, 10], ['neck', .35, 42, .4, 28], ['head', .45, 52, .5, 34]]; // khớp, phần xoay ngang, giới hạn, phần ngửa cúi, giới hạn
+// Không đặt điểm nhìn mà đi đường cong: đầu quay về chỗ sắp tới trước khi thân quay (người thật sớm hơn thân 0,2–0,6 giây, tính theo quãng đường cố định).
+const roadAhead = (g, t) => { const b = bodyAt(g, t), q = g.path.at(b.z + (isRun(g.w) ? 170 : 105)), x = q.x - b.x, z = q.z - b.y, fade = 1 - ease((t - g.tEnd + .7) / .6), a = max(-50, min(50, .85 * deg(atan2(x * cos(b.h) - z * sin(b.h), x * sin(b.h) + z * cos(b.h))))); return a * fade * ease(t / .3); };
+const facing = J => { let m = [[1, 0, 0], [0, 1, 0], [0, 0, 1]]; for (const j of ['hips', 'spine', 'chest', 'neck', 'head']) if (J[j]) m = mul(m, appMatrix(J[j])); const f = matvec(m, [0, 0, 1]); return [deg(atan2(f[0], f[2])), deg(atan2(f[1], hypot(f[0], f[2])))]; };
+function lookAt(J, keys, t, road = 0) {
+  const now = facing(J), want = k => { const d = k?.dir?.(t); if (!d) return [road, 0]; const a = deg(atan2(d[0], d[2])), up = deg(atan2(d[1], hypot(d[0], d[2]))), m = abs(a);
+    // đích ở sau lưng thì không vặn cổ ra sau được: quá 100° mặt quay dần về phía trước, nên đích lướt qua sau lưng đầu không giật từ trái sang phải
+    const fade = m > 100 ? 1 - ease((m - 100) / 65) : 1; return [(Math.sign(a) * min(m, 100) - now[0]) * fade, (max(-50, min(50, up)) - now[1]) * fade]; };
+  let i = -1; while (i + 1 < keys.length && keys[i + 1].t <= t + 1e-6) i++; let c = want(keys[i]); const n = keys[i + 1];
+  if (n) { const gap = min(.5, i >= 0 ? n.t - keys[i].t : max(.05, n.t)), u = ease((t - n.t + gap) / gap); if (u > 0) { const d = want(n); c = [mix(c[0], d[0], u), mix(c[1], d[1], u)]; } }
+  if (abs(c[0]) < .01 && abs(c[1]) < .01) return J; const goal = [now[0] + c[0], now[1] + c[1]], add = LOOK.map(() => [0, 0]), out = { ...J };
+  for (let n = 0; n < 6; n++) { const f = facing(out), dy = goal[0] - f[0], dp = goal[1] - f[1]; if (abs(dy) < .05 && abs(dp) < .05) break;
+    LOOK.forEach(([j, a, la, b, lb], q) => { add[q][0] = max(-la, min(la, add[q][0] + a * dy)); add[q][1] = max(-lb, min(lb, add[q][1] + b * dp)); const o = J[j] || [0, 0, 0]; out[j] = [o[0] - add[q][1], o[1] + add[q][0], o[2]]; }); }
+  return out;
 }
 
 // ------------------------------------------------------------------ chọn key
@@ -540,7 +588,7 @@ function flowAt(T, val, n, i, t) {
 const appMatrix = ([x, y, z]) => mul(rotation(x), mul(rotation(0, y), rotation(0, 0, z)));
 // Vị trí cổ chân và ức bàn chân (cm) từ góc khớp của app.
 function footPoints(rig, get) {
-  const at = j => [get(j, 0), get(j, 1), get(j, 2)], root = [get('root', 0), get('root', 1), get('root', 2)], H = appMatrix(at('hips'));
+  const at = j => [get(j, 0), get(j, 1), get(j, 2)], root = [get('root', 0), get('root', 1), get('root', 2)], hips = appMatrix(at('hips')), T = rig.turns ? rotation(0, get('turn', 0)) : null, H = T ? mul(T, hips) : hips;
   return SIDES.map(([s, k]) => {
     const A = mul(H, appMatrix(at(k + '_hip'))), B = mul(A, rotation(get(k + '_knee', 0))), F = mul(B, appMatrix(at(k + '_ankle')));
     const ankle = add(add(add(root, matvec(H, [s * rig.hipX, rig.hipY, rig.hipZ])), matvec(A, [0, -rig.l1, 0])), matvec(B, [0, -rig.l2, 0]));
@@ -551,7 +599,7 @@ function footPoints(rig, get) {
  *  poses[i] = tư thế chính xác ở mỗi nửa frame; trả về danh sách frame. must = frame bắt buộc có key. */
 function chooseKeys(rig, poses, must, last, tol) {
   const keys = [...new Set([0, last, ...must])].filter(f => f >= 0 && f <= last).sort((a, b) => a - b), dist = (a, b) => hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
-  const exact = poses.map(p => footPoints(rig, (j, i) => p.v[j][i])), BODY = [['chest', 3.5], ['hips', 2.5], ['L_shoulder', 6], ['R_shoulder', 6], ['L_elbow', 8], ['R_elbow', 8]], HINGE = /_(knee|elbow)$/;
+  const exact = poses.map(p => footPoints(rig, (j, i) => p.v[j][i])), BODY = [['chest', 3.5], ['hips', 2.5], ['L_shoulder', 6], ['R_shoulder', 6], ['L_elbow', 8], ['R_elbow', 8], ...(rig.turns ? [['turn', 2.5]] : []), ...(rig.looks ? [['neck', 4], ['head', 4]] : [])], HINGE = /^turn$|_(knee|elbow)$/;
   const worst = n => { // sai lệch lớn nhất bên trong đoạn key [n, n+1]
     const T = keys, a = keys[n], b = keys[n + 1]; let top = 0, at = -1;
     for (let h = 2 * a + 1; h < 2 * b; h++) {
@@ -577,36 +625,41 @@ const UPPER = /^(spine|chest|neck|head|[LR]_(clavicle|shoulder|elbow|forearm|wri
  *  ctx.rig = kích thước xương (cm, tỷ lệ 1), ctx.scale, ctx.start = chỗ hai cổ chân so với gốc nhân vật (m, theo hướng đi),
  *  ctx.rest = góc khớp dáng đứng, ctx.lift = phải nâng gốc bao nhiêu để dáng đứng chạm sàn (m), ctx.settle = lúc dừng hạ lại bao nhiêu (m), ctx.tick(tổng giây) = một frame dài mấy giây của clip. */
 export function gaitClip({ distance, run = false, speed, seconds, tol = 1, gait }, ctx) {
-  const sc = ctx.scale || 1, rig = ctx.rig, off = rig.hipsZ + rig.hipZ, cm = v => v * 100 / sc, rest = ctx.rest || {};
+  const sc = ctx.scale || 1, path = ctx.path, rig = { ...ctx.rig, turns: !!path }, off = rig.hipsZ + rig.hipZ, cm = v => v * 100 / sc, rest = ctx.rest || {};
   const foot = k => { const f = ctx.start?.[k]; return f ? { x: cm(f.side), z: cm(f.fwd) - off, yaw: f.yaw || 0 } : { x: (k === 'L' ? 1 : -1) * rig.hipX, z: 0, yaw: 0 }; };
-  const end = { L: { x: rig.hipX, z: 0 }, R: { x: -rig.hipX, z: 0 } };
-  const g = planGait({ distance: cm(distance), run, speed: speed ? speed * 100 / sc : undefined, seconds, rig, start: { L: foot('L'), R: foot('R') }, end, drop: max(0, min(35, cm(ctx.start?.drop || 0))), settle: cm(ctx.settle || 0), gait });
-  const tick = ctx.tick?.(g.total) || 1 / 30, last = max(1, Math.round(g.tEnd / tick)), prev = {}, poses = [];
+  const out = path?.finish || 0, end = { L: { x: rig.hipX * cos(out), z: -rig.hipX * sin(out), yaw: deg(out) }, R: { x: -rig.hipX * cos(out), z: rig.hipX * sin(out), yaw: deg(out) } }; // out = góc xoay thêm lúc dừng
+  const g = planGait({ distance: cm(distance), run, speed: speed ? speed * 100 / sc : undefined, seconds, rig, start: { L: foot('L'), R: foot('R') }, end, drop: max(0, min(35, cm(ctx.start?.drop || 0))), settle: cm(ctx.settle || 0), gait, path });
+  if (path) { g.warp = cornering(g); g.body = null; } const clipOf = t => path ? g.warp.toClip(t) : t, planOf = c => path ? g.warp.toPlan(c) : c, total = clipOf(g.total), tEnd = clipOf(g.tEnd);
+  const looks = ctx.look?.(total) || []; rig.looks = looks.length > 0 || !!path;
+  const tick = ctx.tick?.(total) || 1 / 30, last = max(1, Math.round(tEnd / tick)), prev = {}, poses = [];
   const keep = (j, v) => v.map((x, i) => { const k = j + i; if (prev[k] !== undefined) x += 360 * Math.round((prev[k] - x) / 360); return prev[k] = x; });
   for (let h = 0; h <= 2 * last; h++) {
-    const t = min(g.tEnd, h * tick / 2), p = gaitJoints(g, h === 2 * last ? g.tEnd : t, rest), v = { root: [p.root.side, p.root.up, p.root.fwd] };
+    const t = min(tEnd, h * tick / 2), p = gaitJoints(g, h === 2 * last ? g.tEnd : planOf(t), rest), v = { root: [p.root.side, p.root.up, p.root.fwd], ...(path ? { turn: keep('turn', [p.root.turn]) } : {}) }; if (h === 2 * last) for (const j in p.joints) p.joints[j] = (rest[j] || [0, 0, 0]).slice();
+    if (looks.length || path) p.joints = lookAt(p.joints, looks.map(k => ({ t: k.t, dir: k.at && (() => { const q = k.at(t); if (!q) return null; const d = [q[0] - v.root[0], q[1] - v.root[1] - rig.eye, q[2] - v.root[2]], a = (path ? p.root.turn : 0) * RAD; return [d[0] * cos(a) - d[2] * sin(a), d[1], d[0] * sin(a) + d[2] * cos(a)]; }) })), t, path && h < 2 * last ? roadAhead(g, planOf(t)) : 0);
     const b = ctx.from && t < .32 ? ease(t / .32) : 1; // thân trên chuyển dần từ tư thế đang có (tay thủ thế hạ xuống êm)
     for (const j in p.joints) v[j] = keep(j, b < 1 && UPPER.test(j) ? p.joints[j].map((x, i) => { const a = ctx.from[j]?.[i] || 0; return mix(a, x + 360 * Math.round((a - x) / 360), b); }) : p.joints[j]);
     poses.push({ v, planted: p.legs.map(l => l.planted), flat: p.legs.map(l => !!l.planted && l.gripping) });
   }
-  for (const j in poses[2 * last].v) if (j !== 'root') poses[2 * last].v[j] = (rest[j] || [0, 0, 0]).slice(); poses[2 * last].v.root = [0, -g.settle, g.distance];
+  { const v = poses[2 * last].v; if (path) v.root[1] = -g.settle; else v.root = [0, -g.settle, g.distance]; }
   // Đi: khoá bàn chân từ lúc nằm phẳng tới lúc nhấc gót. Chạy: chân chạm quá nhanh, khoá chân nhả trong 0,15 giây sẽ níu lại nên không khoá.
   const contact = { L: [], R: [] }, must = [], mark = (k, f, v) => { const list = contact[k]; f = max(0, min(last, f)); if (list.length && list.at(-1)[0] >= f) return; list.push([f, v]); must.push(f); };
   ['L', 'R'].forEach((k, s) => {
     for (const p of g.plants[k]) {
-      const from = p.still ? 0 : p.on, to = p.off === Infinity ? g.tEnd : p.off, a = Math.ceil(from / tick - 1e-6), b = Math.floor(to / tick + 1e-6); let f0 = -1, f1 = -1;
+      const from = p.still ? 0 : clipOf(p.on), to = p.off === Infinity ? tEnd : clipOf(p.off), a = Math.ceil(from / tick - 1e-6), b = Math.floor(to / tick + 1e-6); let f0 = -1, f1 = -1;
       for (let f = max(0, a); f <= min(last, b); f++) if (poses[2 * f].flat[s]) { if (f0 < 0) f0 = f; f1 = f; } else if (f0 >= 0) break;
       if (p.off === Infinity) { mark(k, f0 < 0 ? last : f0, 1); continue; }
-      if (!run && !(p.still && k === g.first) && f1 > f0) { mark(k, f0, 1); mark(k, f1, 0); } else mark(k, max(0, a), 0);
+      const spin = path && f1 > f0 ? abs(poses[2 * f1].v.turn[0] - poses[2 * f0].v.turn[0]) : 0; // thân xoay nhiều lúc chân đang tì: khoá sẽ vặn bàn chân theo thân, nên để chân theo đúng key
+      if (!run && spin < 6 && !(p.still && k === g.first) && f1 > f0) { mark(k, f0, 1); mark(k, f1, 0); } else mark(k, max(0, a), 0);
       mark(k, max(b, f1 + 1), 0); // mốc rời đất: vẫn là 0, để app biết chân đang giữa một bước
     }
   });
-  const keys = chooseKeys(rig, poses, must, last, tol), time = f => +(f === last ? g.tEnd : f * tick).toFixed(4), ch = {}, push = (k, key) => (ch[k] ||= []).push(key), ONE = /_(knee|elbow|toe\d_0)$/;
+  const keys = chooseKeys(rig, poses, must, last, tol), time = f => +(f === last ? tEnd : f * tick).toFixed(4), ch = {}, push = (k, key) => (ch[k] ||= []).push(key), ONE = /_(knee|elbow|toe\d_0)$/;
   for (const f of keys) {
     if (!f) continue; const v = poses[2 * f].v, t = time(f);
-    for (const j in v) if (j !== 'root') for (let i = 0; i < (ONE.test(j) ? 1 : 3); i++) push(j + '.' + 'xyz'[i], [t, +v[j][i].toFixed(2), 'flow']);
+    if (path) push('$root.turn', [t, +v.turn[0].toFixed(3), 'flow']);
+    for (const j in v) if (j !== 'root' && j !== 'turn') for (let i = 0; i < (ONE.test(j) ? 1 : 3); i++) push(j + '.' + 'xyz'[i], [t, +v[j][i].toFixed(2), 'flow']);
     ['side', 'up', 'fwd'].forEach((n, i) => push('$root.' + n, [t, +(v.root[i] * sc / 100 + (n === 'up' ? ctx.lift || 0 : 0)).toFixed(4), 'flow']));
   }
-  for (const k of ['L', 'R']) { for (const [f, v] of contact[k]) push(k + '_foot.contact', [f ? time(f) : 0, v]); push(k + '_foot.contact', [+g.total.toFixed(4), 0]); push(k + '_hand.preset', [+g.total.toFixed(4), 'relaxed', 'smooth']); }
-  return { duration: +g.total.toFixed(4), channels: ch, plan: g };
+  for (const k of ['L', 'R']) { for (const [f, v] of contact[k]) push(k + '_foot.contact', [f ? time(f) : 0, v]); push(k + '_foot.contact', [+total.toFixed(4), 0]); push(k + '_hand.preset', [+total.toFixed(4), 'relaxed', 'smooth']); }
+  return { duration: +total.toFixed(4), channels: ch, plan: g };
 }
