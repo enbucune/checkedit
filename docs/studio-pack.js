@@ -44,9 +44,9 @@ const parse=(s,d)=>{try{return JSON.parse(s)??d}catch{return d}};
 // RC21.18 · Kiểm tra hết (đủ file, thư viện đọc được) rồi mới ghi: gói hỏng thì máy này không bị đổi gì.
 export async function importPack(file,{scene=true,stores,storage:ls=globalThis.localStorage,backupKey=sceneBackupKey()}={}){
   const zip=await readZip(await file.arrayBuffer()),raw=zip.get('manifest.json');
-  if(!raw)throw Error('Không thấy manifest.json · đây không phải gói kho AI Motion Studio');
+  if(!raw)throw Error('Không thấy manifest.json · đây không phải gói kho Motion Studio');
   const m=JSON.parse(new TextDecoder().decode(raw));
-  if(m.type!==PACK_TYPE)throw Error('File không phải gói kho AI Motion Studio');
+  if(m.type!==PACK_TYPE)throw Error('File không phải gói kho Motion Studio');
   const missing=[...(m.models||[]),...(m.accessories||[])].filter(r=>!zip.get(r.file)).map(r=>r.file);
   if(missing.length)throw Error('Gói thiếu file '+missing.join(', ')+' · chưa nạp gì vào máy này');
   const rec=r=>{const {file:_f,bytes:_b,...meta}=r;return {...meta,blob:new Blob([zip.get(r.file)])}};

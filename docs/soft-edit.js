@@ -2,7 +2,7 @@
 // chỉ ghi đúng một khung thì khung kế nhảy giật về chỗ cũ. Ở đây độ chỉnh tắt dần sang các key hai bên, y như kéo trên đường chuyển động.
 // Ngoài các động tác có sẵn thì không đụng gì: key người dựng tự đặt luôn giữ nguyên.
 import { evalLocal, fk, jointLimit, Q, V } from './core.js';
-import { softRadius, softZone, footStep } from './motion-trail.js';
+import { reachFrames, stayFrames, softZone, footStep } from './motion-trail.js';
 import { reachLimb } from './precision.js';
 
 const R = Math.PI / 180, fr = (p, t) => Math.round(t * p.fps), isPose = tr => !['contact', 'preset', 'attach'].includes(tr.axis), XYZ = ['x', 'y', 'z'];
@@ -20,25 +20,26 @@ export const insideClip = (p, id, frame) => (p.notes || []).some(n => n.motion &
 
 /**
  * p = cảnh trước khi chỉnh, tracks = sau khi ghi key tại `frame`. Trả về {tracks, keys: số key kề mềm theo}, hoặc null nếu không cần.
- * Tư thế tại chính khung đó giữ nguyên tuyệt đối.
+ * Tư thế tại chính khung đó giữ nguyên tuyệt đối. reach: xem moveTrail (người dựng tự đặt thời gian hồi về gốc).
  */
-export function softenEdit(p, tracks, id, frame) {
-  if (!insideClip(p, id, frame)) return null;
+export function softenEdit(p, tracks, id, frame, reach = 'auto') {
+  if (typeof reach !== 'object' && !insideClip(p, id, frame)) return null; // người dựng tự đặt thời gian hồi thì ở đâu cũng theo
   const t = frame / p.fps, a = evalLocal(p, id, t), b = evalLocal({ ...p, tracks }, id, t); if (!a || !b) return null;
   const A = fk(a), B = fk(b), size = a.bodyScale || 1, moved = Math.max(...a.pos.map((v, i) => Math.abs(v - b.pos[i]))) > .002 || Math.abs(a.yaw - b.yaw) > .3 || turned(a.rot.hips, b.rot.hips) > .3 * R;
   let out = tracks; const soft = new Set();
   for (const [name, [has, tips]] of Object.entries(moved ? WHOLE : LIMBS)) {
     const joints = Object.keys({ ...a.rot, ...b.rot }).filter(j => has(j) && turned(a.rot[j], b.rot[j]) > .3 * R), leg = name.endsWith('_leg') ? name[0] + '_foot' : null;
     if (!joints.length && !moved || leg && footStep(p, id, leg, frame)) continue; // chân đang bám đất: để khoá chân lo
-    const r = softenPart({ p, base: out, id, frame, t, a, b, A, B, size, moved, has, tips, joints, leg }); out = r.tracks; for (const f of r.frames) soft.add(f);
+    const r = softenPart({ p, base: out, id, frame, t, a, b, A, B, size, moved, has, tips, joints, leg, reach }); out = r.tracks; for (const f of r.frames) soft.add(f);
   }
   return out === tracks ? null : { tracks: out, keys: soft.size };
 }
 
-function softenPart({ p, base, id, frame, t, a, b, A, B, size, moved, has, tips, joints, leg }) {
+function softenPart({ p, base, id, frame, t, a, b, A, B, size, moved, has, tips, joints, leg, reach }) {
   const own = p.tracks.filter(tr => tr.actor === id && isPose(tr) && has(tr.joint)), K = [...new Set(own.flatMap(tr => tr.keys.map(k => fr(p, k[0]))))].sort((x, y) => x - y);
   const dist = Math.max(...tips.map(j => V.len(V.sub(A.pos[j], B.pos[j]))), ...joints.map(j => .12 * size * turned(a.rot[j], b.rot[j]))) / size;
-  const zone = softZone(K, frame, frame, softRadius(K, p.fps, frame, dist), fr(p, p.duration), leg ? k => !!footStep(p, id, leg, k) : undefined);
+  const last = fr(p, p.duration), hold = frame + (leg ? 0 : stayFrames(reach, p.fps, last - frame)), zone = softZone(K, frame, hold, reachFrames(reach, K, p.fps, frame, dist), last, leg ? k => !!footStep(p, id, leg, k) : undefined);
+  if (hold > frame) zone.keys.push(...new Set([...K.filter(k => k > frame && k < hold), hold])); // giữ nguyên độ chỉnh trong lúc tay ở trên cao
   const turn = new Map(joints.map(j => [j, Q.mul(Q.inv(quat(a.rot[j])), quat(b.rot[j]))])), shift = b.pos.map((v, i) => v - a.pos[i]), spin = b.yaw - a.yaw;
   // Kéo IK (vai và khuỷu cùng đổi): ở key kề, đầu mút cũng đi đúng đường cũ cộng độ dời tắt dần. Lúc đấm khớp quay rất nhanh, chỉ cộng góc thì tay văng đi chỗ khác.
   // byIK = khuỷu và hướng bàn tay y như IK tự tính: key kề giải IK thẳng từ dáng gốc, khỏi cộng góc. Xoay riêng một khớp thì chỉ cộng góc, không đụng khớp khác. Dời thân thì hai bàn chân giữ đường cũ.

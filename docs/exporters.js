@@ -1,7 +1,7 @@
 import {bodyOffset,bodyShape} from './body-proportions.js';
 import {checkBudget,maxOf} from './work-budget.js';
 import {propModel} from './prop-models.js';
-// AI Motion Studio — exporters: BVH, glTF (.glb), OpenPose keypoints, Google Flow pack, ZIP. Pure JS (browser + Node).
+// Motion Studio — exporters: BVH, glTF (.glb), OpenPose keypoints, Google Flow pack, ZIP. Pure JS (browser + Node).
 import {APP_VERSION,RIG,OFFSET,Q,V,fk,evalPose,evalAccessories,evalObjectBones,sample,sampleCamera,cameraChannel,DEFAULT_CAMERA,cameraLens,lensToFov,flatCameraKeys,propTransform,propLowest,attachAt,objectName,ANKLE_HEIGHT} from './core.js';
 import {camWords,propHolds} from './library.js';
 const R=Math.PI/180,num=v=>{let s=(+v).toFixed(5);s=s.replace(/0+$/,'').replace(/\.$/,'');return s==='-0'?'0':s};
@@ -53,7 +53,7 @@ function mannequin(jointIndex,spec,R0){let m=meshBuilder(),scale=spec.bodyScale|
  for(let s of ['L','R']){m.box(...shape(s+'_wrist',[0,-.045,0],[.09,.10,.035]));m.box(...shape(s+'_ankle',[0,-.025,.07],[.11,.06,.19]))}return m}
 export function makeGLB(p,{fps=p.fps,t0=0,t1=p.duration,aspect=16/9}={}){
  const ts=frameTimes(p,t0,t1,fps),T=ts.map(t=>+(t-t0).toFixed(6)),chunks=[];let byteLen=0;
- const g={asset:{version:'2.0',generator:'AI Motion Studio '+APP_VERSION},scene:0,scenes:[{name:'AI Motion Studio',nodes:[],extras:{fps,duration:+(t1-t0).toFixed(6),start:t0,source:'AI Motion Studio '+APP_VERSION}}],nodes:[],meshes:[],materials:[],skins:[],cameras:[],accessors:[],bufferViews:[],buffers:[],animations:[{name:'Scene',samplers:[],channels:[]}]};
+ const g={asset:{version:'2.0',generator:'Motion Studio '+APP_VERSION},scene:0,scenes:[{name:'Motion Studio',nodes:[],extras:{fps,duration:+(t1-t0).toFixed(6),start:t0,source:'Motion Studio '+APP_VERSION}}],nodes:[],meshes:[],materials:[],skins:[],cameras:[],accessors:[],bufferViews:[],buffers:[],animations:[{name:'Scene',samplers:[],channels:[]}]};
  const view=(arr,target)=>{let bytes=new Uint8Array(arr.buffer,arr.byteOffset,arr.byteLength),pad=(4-byteLen%4)%4;if(pad){chunks.push(new Uint8Array(pad));byteLen+=pad}g.bufferViews.push({buffer:0,byteOffset:byteLen,byteLength:bytes.length,...(target?{target}:{})});chunks.push(bytes);byteLen+=bytes.length;return g.bufferViews.length-1};
  const acc=(arr,type,ct,target,minmax)=>{let n={SCALAR:1,VEC3:3,VEC4:4,MAT4:16}[type],a={bufferView:view(arr,target),componentType:ct,count:arr.length/n,type};if(minmax){let mn=Array(n).fill(Infinity),mx=Array(n).fill(-Infinity);for(let i=0;i<arr.length;i++){let k=i%n;if(arr[i]<mn[k])mn[k]=arr[i];if(arr[i]>mx[k])mx[k]=arr[i]}a.min=mn.map(v=>Math.fround(v));a.max=mx.map(v=>Math.fround(v))}g.accessors.push(a);return g.accessors.length-1};
  const timeAcc=acc(new Float32Array(T),'SCALAR',5126,null,true),oneAcc=acc(new Float32Array([0]),'SCALAR',5126,null,true);
@@ -171,7 +171,7 @@ export function makeFlowPack(p,{t0=0,t1=p.duration,seg=2,aspect='16:9'}={}){let 
   segments.push({i:i+1,a,b,prompt:L.join('\n')})}
  let imagePrompt=['Redraw this 3D pose reference as a finished film frame.','Keep EXACTLY: every limb angle of each character, their positions and size in the frame, the camera angle and framing.',...p.characters.map(c=>`- the ${colorWord(c.color)} mannequin = ${c.id}${c.name?` "${c.name}"`:''}${c.desc?`: ${c.desc}`:''}`),...(p.objects||[]).map((o,i)=>`- the box "${objectName(o,i)}" (${(o.size||[]).map(v=>+(+v).toFixed(2)).join('×')} m) = ${o.desc||objectName(o,i)}`),'Remove the mannequins, coloured outlines and grid floor; add a real setting. Style: [your style here]. No text.'].join('\n');
  let text=['=== PROMPT VẼ LẠI KHUNG (dùng cho mọi ảnh trong thư mục khung/) ===',imagePrompt,'',...segments.flatMap(s=>[`=== SHOT ${s.i} ===`,s.prompt,''])].join('\n');
- let readme=[`GÓI CHO GOOGLE FLOW · ${segments.length} đoạn · ${t0.toFixed(2)}–${t1.toFixed(2)}s · ${aspect} · tạo bởi AI Motion Studio ${APP_VERSION}`,'',
+ let readme=[`GÓI CHO GOOGLE FLOW · ${segments.length} đoạn · ${t0.toFixed(2)}–${t1.toFixed(2)}s · ${aspect} · tạo bởi Motion Studio ${APP_VERSION}`,'',
   '1) Vẽ lại khung: đưa từng ảnh trong thư mục khung/ (kèm ảnh nhân vật của anh) vào công cụ tạo ảnh (Gemini / Nano Banana, Higgsfield…), dán "PROMPT VẼ LẠI KHUNG" trong prompts.txt.',
   '2) Trong Flow chọn chế độ dùng ảnh làm khung đầu / khung cuối (Frames to Video):',...segments.map(s=>`   - Đoạn ${s.i}: khung đầu ${frames.find(f=>f.t===s.a&&f.camT===undefined).file} → khung cuối ${lastOf(s.i-1).file}, dán prompt "SHOT ${s.i}"`),
   '   Khung cuối của đoạn trước = khung đầu của đoạn sau nên các clip nối liền nhau (trừ chỗ cắt camera: có ảnh "_het-shot-truoc" riêng cho khung cuối).','3) Ghép các clip theo thứ tự.','',
@@ -181,6 +181,11 @@ export function makeFlowPack(p,{t0=0,t1=p.duration,seg=2,aspect='16:9'}={}){let 
 // ------------------------------------------------------------------ ZIP (store, no compression; UTF-8 names)
 const CRC=(()=>{let t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
 export function crc32(b){let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=CRC[(c^b[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0}
+// RC21.146 · RGBA → PNG. canvas.toBlob của Chrome chờ trang rảnh mới nén (hơn 1 giây mỗi ảnh khi đang xuất), nên nén thẳng bằng CompressionStream.
+// Ghi đúng số màu và độ trong suốt, không bị nhân sẵn alpha như khi đi qua canvas.
+export async function pngFromRGBA(px,w,h){let row=w*4,raw=new Uint8Array((row+1)*h);for(let y=0;y<h;y++){let o=y*(row+1),i=y*row;raw[o]=1;/* lọc Sub: ghi hiệu với điểm bên trái */for(let x=0;x<row;x++)raw[o+1+x]=x<4?px[i+x]:px[i+x]-px[i+x-4]}
+ let z=new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new CompressionStream('deflate'))).arrayBuffer()),part=(type,data)=>{let b=new Uint8Array(12+data.length),v=new DataView(b.buffer);v.setUint32(0,data.length);for(let i=0;i<4;i++)b[4+i]=type.charCodeAt(i);b.set(data,8);v.setUint32(8+data.length,crc32(b.subarray(4,8+data.length)));return b},head=new Uint8Array(13),v=new DataView(head.buffer);v.setUint32(0,w);v.setUint32(4,h);head.set([8,6,0,0,0],8);
+ let all=[new Uint8Array([137,80,78,71,13,10,26,10]),part('IHDR',head),part('sRGB',new Uint8Array([0])),part('IDAT',z),part('IEND',new Uint8Array())],out=new Uint8Array(all.reduce((n,a)=>n+a.length,0)),o=0;for(let a of all){out.set(a,o);o+=a.length}return out}
 export function zipStore(files,date=new Date()){let enc=new TextEncoder(),parts=[],central=[],off=0,dos=((((date.getFullYear()-1980)&127)<<25)|((date.getMonth()+1)<<21)|(date.getDate()<<16)|(date.getHours()<<11)|(date.getMinutes()<<5)|(date.getSeconds()>>1))>>>0;
  for(let f of files){let name=enc.encode(f.name),data=typeof f.data==='string'?enc.encode(f.data):f.data instanceof Uint8Array?f.data:new Uint8Array(f.data),crc=crc32(data),h=new DataView(new ArrayBuffer(30)),c=new DataView(new ArrayBuffer(46));
   h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint32(10,dos,true);h.setUint32(14,crc,true);h.setUint32(18,data.length,true);h.setUint32(22,data.length,true);h.setUint16(26,name.length,true);

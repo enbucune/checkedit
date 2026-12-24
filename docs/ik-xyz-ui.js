@@ -9,10 +9,10 @@ const AX = ['x', 'y', 'z'];
 
 function css() {
   const s = document.createElement('style');
-  s.textContent = `#ikXyz{position:absolute;left:52px;bottom:12px;z-index:6;background:rgba(15,23,34,.92);border:1px solid #2a3a4e;border-radius:8px;padding:6px 8px;font:12px system-ui;color:#d6e2f0;display:flex;flex-direction:column;gap:5px;min-width:210px}
-#ikXyz[hidden]{display:none}#ikXyz .t{color:#8da0b6}#ikXyz .r{display:flex;gap:4px;align-items:center}
-#ikXyz button{padding:2px 7px;min-width:26px}#ikXyz button.on{background:#2f6fd6;color:#fff;border-color:#2f6fd6}
-#ikXyz input{width:64px;text-align:right}#ikXyz .ax{width:12px;font-weight:600}#ikXyz .ax.x{color:#ff6b6b}#ikXyz .ax.y{color:#6bdc6b}#ikXyz .ax.z{color:#5aa9ff}#ikXyz .scrub{width:22px;cursor:ew-resize;user-select:none;touch-action:none}`;
+  s.textContent = `#ikXyz{position:absolute;left:52px;bottom:12px;z-index:6;background:rgba(20,16,33,.92);border:1px solid #342e4a;border-radius:8px;padding:6px 8px;font:12px system-ui;color:#dbd6f0;display:flex;flex-direction:column;gap:5px;min-width:210px}
+#ikXyz[hidden]{display:none}#ikXyz .t{color:#978fb4}#ikXyz .r{display:flex;gap:4px;align-items:center}
+#ikXyz button{padding:2px 7px;min-width:26px}#ikXyz button.on{background:#6d50d4;color:#fff;border-color:#6d50d4}
+#ikXyz input{width:64px;text-align:right}#ikXyz .ax{width:12px;font-weight:600}#ikXyz .ax.x{color:#ff6b6b}#ikXyz .ax.y{color:#6bdc6b}#ikXyz .ax.z{color:#9982f6}#ikXyz .scrub{width:22px;cursor:ew-resize;user-select:none;touch-action:none}`;
   document.head.append(s);
 }
 

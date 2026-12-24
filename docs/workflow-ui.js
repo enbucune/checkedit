@@ -116,17 +116,16 @@ function keyBar() {
 
 // ---------- Menu ⬇ Xuất trên thanh đầu, dùng được ở Animation lẫn Camera Studio ----------
 const EXPORTS = [
+  ['@video', 'Video, phông xanh, nền trong…', 'Chọn kiểu nền, khổ và đoạn rồi xuất'],
   ['download', 'Dự án (.json)', 'Lưu project JSON để mở lại sau'],
+  ['glbBtn', 'Cả cảnh 3D (.glb)', 'Mở trong Blender / Unity / Unreal'],
+  ['-more'],
   ['briefBtn', 'Gói gửi AI (ai-brief.json)', 'Mô tả chuyển động cho Claude / ChatGPT'],
   ['promptBtn', 'Prompt video (.txt)', 'Prompt mô tả cảnh cho AI tạo video'],
-  ['glbBtn', 'Cả cảnh 3D (.glb)', 'Mở trong Blender / Unity / Unreal'],
   ['bvhBtn', 'Chuyển động xương (.bvh)', 'Mocap cho phần mềm 3D'],
   ['reportBtn', 'Báo cáo chuyển động (.json)', 'Kiểm tra lỗi chuyển động'],
-  ['-film'],
-  ['record', '● Ghi video xem trước', 'Ghi thời gian thực qua camera quay', 'film'],
   ['ctlBtn', 'Video điều khiển (MP4)', 'Theo cài đặt ở tab Xuất', 'film'],
-  ['flowBtn', 'Gói Flow (.zip)', 'Theo cài đặt ở tab Xuất', 'film'],
-  ['@export', 'Cài đặt xuất…', 'Mở tab Xuất: kích thước, đoạn, chế độ', 'film']
+  ['flowBtn', 'Gói Flow (.zip)', 'Theo cài đặt ở tab Xuất', 'film']
 ];
 function exportMenu() {
   const rec = $('record')?.closest('.grp');
@@ -139,11 +138,12 @@ function exportMenu() {
   const set = open => { pop.hidden = !open; btn.setAttribute('aria-expanded', String(open)); wrap.classList.toggle('open', open); if (open) place(pop, btn) };
   const fill = () => {
     const film = ws() === 'film';
-    pop.replaceChildren(...EXPORTS.filter(r => !r[3] || film).filter(r => film || r[0] !== '-film').map(([id, text, tip]) => {
-      if (id === '-film') { const s = document.createElement('div'); s.className = 'wfSep'; return s }
+    pop.classList.remove('all');
+    pop.replaceChildren(...EXPORTS.filter(r => !r[3] || film).map(([id, text, tip]) => {
+      if (id === '-more') { const s = item('Kiểu khác…', '', ev => { ev.stopPropagation(); pop.classList.add('all'); place(pop, btn) }); s.className = 'wfMore'; return s } // RC21.146 · chế độ Gọn: các kiểu ít dùng nằm sau dòng này
       const b = item(text, '', () => {
         set(false);
-        if (id === '@export') { document.querySelector('.tabs button[data-tab="export"]')?.click(); return }
+        if (id === '@video') { globalThis.__amsBackdropUI?.openExport(); return }
         const src = $(id); if (src && !src.disabled) src.click();
       });
       b.dataset.src = id; b.title = tip; if (id[0] !== '@') b.disabled = !$(id) || $(id).disabled; return b;
@@ -160,12 +160,12 @@ function exportMenu() {
 // Chỉ chuyển nhóm (details.rc2Group) giữa các tab; không đụng tab Xuất vì luật ẩn / hiện của Camera Studio dựa vào nó.
 // Mỗi lần đổi Studio: trả mọi nhóm về chỗ gốc rồi áp kế hoạch của Studio đó, nên không lệch dần.
 const TAB_NAMES = {
-  animation: { edit: 'Tạo dáng', motionlab: 'Chuyển động', production: 'Vật lý & va chạm', scene: 'Cảnh', library: 'Dự án' },
-  film: { edit: 'Camera', production: 'Phân cảnh', export: 'Xuất' }
+  animation: { edit: 'Tạo dáng', motionlab: 'Chuyển động', production: 'Vật lý', scene: 'Dựng cảnh', library: 'Dự án' },
+  film: { edit: 'Camera', scene: 'Dựng cảnh', production: 'Phân cảnh', export: 'Xuất' }
 };
 const TAB_ORDER = {
   animation: ['edit', 'motionlab', 'production', 'scene', 'library', 'export'],
-  film: ['edit', 'production', 'export', 'motionlab', 'scene', 'library']
+  film: ['edit', 'scene', 'production', 'export', 'motionlab', 'library']
 };
 // tab đích: [id có trong nhóm, ...] theo thứ tự; nhóm khác giữ nguyên tab gốc. Công cụ dùng chung ô "Nhân vật & nhóm khớp" ở lại tab Vật lý.
 const TAB_PLAN = {
@@ -243,12 +243,13 @@ function addMenu() {
     const rows = [head('Vật thể & bối cảnh')];
     const close = () => { pop.hidden = true };
     if ($('addObj')) rows.push(item('＋ Vật thể trống (chỗ camera đang nhìn)', '', ev => { ev.stopPropagation(); close(); $('addObj').click() }));
+    if ($('bdAddFile')) rows.push(item('＋ Ảnh hoặc model 3D từ máy…', '', ev => { ev.stopPropagation(); close(); $('bdAddFile').click() }));
     const picker = $('assetPicker');
     for (const o of picker ? [...picker.options].filter(o => o.value) : []) rows.push(item('＋ ' + o.textContent, '', ev => { ev.stopPropagation(); close(); picker.value = o.value; $('assetAdd')?.click() }));
     if ($('propLib')) rows.push(item('🧰 Đạo cụ có sẵn (thư viện)…', '', ev => {
       ev.stopPropagation(); close();
       const tab = $('propLib').closest('.tab[data-tab]'), d = $('propLib').closest('details');
-      document.querySelector(`.tabs button[data-tab="${tab?.dataset.tab}"]`)?.click(); if (d) { d.open = true; d.scrollIntoView({ block: 'start' }) }
+      document.querySelector(`.tabs button[data-tab="${tab?.dataset.tab}"]`)?.click(); if (d) { d.open = true; const box = d.closest('.tabbody'); requestAnimationFrame(() => { box.scrollTop += d.getBoundingClientRect().top - box.getBoundingClientRect().top - 8 }) }
     }));
     for (const r of rows) r.classList?.add('wfAddExtra');
     // Nhóm vật thể ngắn nên đặt trên cùng; danh sách nhân vật trong kho có thể rất dài.

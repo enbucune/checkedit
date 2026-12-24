@@ -1,0 +1,9 @@
+// RC21.145 · Dọn giao diện: không bỏ chức năng nào, mọi nút dời chỗ vẫn còn id gốc, một tông màu.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+const src=f=>fs.readFileSync(new URL('../'+f,import.meta.url),'utf8'),look=src('look-ui.js'),html=src('index.html');
+test('nạp sau cùng, có trong importmap',()=>{assert.match(html,/import\('\.\/simple-ui\.js\?v=[^']+'\)\)\.then\(\(\)=>import\('\.\/look-ui\.js\?v=/);for(const f of ['index.html','index-webgpu.html'])assert.match(src(f),/"\.\/look-ui\.js":/)});
+test('nút gom vào menu chỉ dời chỗ, không xoá',()=>{for(const id of ['newProject','download','jsonBtn','loopSel','beatLoop','addNote','rc5OpenTimeline','scopeToggle','exactSeek','copyPose','pastePose','tlZoom','sxLen'])assert.ok(look.includes(`$('${id}')`),id);assert.ok(!/\.remove\(\)|innerHTML *= *''/.test(look),'không xoá phần tử nào');for(const id of ['newProject','download','jsonBtn','loopSel','copyPose','exactSeek','addNote'])assert.ok(html.includes(`id="${id}"`)||src('engine.js').includes(id)||src('workspaces.js').includes(id)||src('rc16.js').includes(id)||fs.readdirSync(new URL('../',import.meta.url)).some(f=>f.endsWith('.js')&&f!=='look-ui.js'&&src(f).includes(id)),id)});
+test('mỗi việc một chỗ: bản trùng ẩn bằng CSS, bản chính còn trên thanh công cụ',()=>{for(const id of ['#pwBtns','#clHold','#tidyHintBtn'])assert.ok(look.includes(id),id);const s=src('simple-ui.js');for(const id of ['sxTrail','sxDraw','sxLook','sxHold'])assert.ok(s.includes(`'${id}'`),id);assert.match(html,/id="helpBtn"/)});
+test('một tông tím: nền, viền, nút của khung không còn xanh dương cũ',()=>{const blue=/#(285a82|233e56|182b3b|1a2532|141d28|223043|2470b3|286da8)\b/i;for(const f of ['index.html','tidy.css','workspaces.css','gait-ui.js','motion-trail-ui.js','merge-ui.js','simple-ui.js'])assert.ok(!blue.test(src(f)),f);assert.match(html,/--accent:#a592f7/)});

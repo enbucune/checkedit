@@ -232,6 +232,7 @@ Mục này dành cho model được giao **dựng môi trường** cho cảnh: n
 | op | Tham số | Việc làm |
 |---|---|---|
 | `lighting` | `value`: `studio` / `dojo` / `day` / `dusk` / `night` | Chọn ánh sáng + nền trời của cả cảnh. Ghi vào `project.studio.lighting`; web tự áp khi nạp. `studio` = nền xám trung tính, `dojo` = võ đường trong nhà, đèn ấm, `day` = ban ngày nắng trong, `dusk` = hoàng hôn nắng cam thấp, `night` = đêm trăng xanh lạnh |
+| `backdrop` | `kind`: `scene` / `color` / `green`; `color`, `chroma` (`#rrggbb`), `shadow`, `keyShadow` (0–1), `props`, `keyProps` (true/false) | Phía sau nhân vật: cảnh 3D, màu trơn hoặc phông xanh để ghép (mặc định `#00b140`, chỉ giữ nhân vật và đồ đang cầm). Ảnh và video nền do người dùng chọn trên web, AI không đặt được. Ghi vào `project.studio.backdrop` |
 | `object` | `name`, `desc`, `shape?`, `position`, `size?`, `color?`, `rotation?`, `terrain?`, `unit?` | Thêm một khối bối cảnh. `rotation` = `[rx,ry,rz]` độ, hoặc một số = xoay quanh trục đứng (ry). Không ghi `size` thì lấy cỡ mẫu của `shape` |
 | `world` | `kind`, `x?`, `z?`, `scale?` (0.25–4) | Thêm nhanh một bộ cảnh dựng sẵn, tâm đặt ở `(x, z)`. Xem 5f.5 |
 | `key` | `actor:"@object:<i>"`, `joint:"$root"`, `axis`, `at`, `value`, `ease?` | Keyframe cho vật thể (cửa mở, đá lăn…). Xem 5f.7 |

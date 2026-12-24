@@ -19,7 +19,7 @@ function css() {
   s.textContent = `#gtBox{display:grid;gap:7px;padding:8px;border:1px solid var(--line);border-radius:8px;background:rgba(0,0,0,.14)}#gtBox[hidden]{display:none}
 #gtHead{display:flex;gap:6px;align-items:center;justify-content:space-between;font-size:12px;font-weight:600;color:var(--text)}#gtHead button{flex:none;width:auto;min-height:26px;padding:3px 8px;font-size:11.5px}
 #gtInfo{font-size:11.5px;line-height:1.4;color:var(--muted)}#gtInfo.warn{color:#ffcf7a}#gtInfo button{width:auto;margin-top:5px;min-height:26px;padding:3px 8px;font-size:11.5px}
-#gtTabs{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}#gtTabs button{min-height:28px;padding:3px;font-size:12px}#gtTabs button.on{background:#285a82;border-color:#7fc4ff}
+#gtTabs{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}#gtTabs button{min-height:28px;padding:3px;font-size:12px}#gtTabs button.on{background:#3d2f7b;border-color:#b1a0f8}
 #gtRows{display:grid;gap:7px}.gtRow{display:grid;grid-template-columns:1fr auto;gap:1px 6px;align-items:center;font-size:12px;color:var(--muted)}.gtRow.on>span:first-child{color:#ffe06b}
 .gtRow>span:last-of-type{display:flex;align-items:center;gap:3px}.gtRow input[type=number]{width:58px;min-height:24px;padding:2px 4px;text-align:right;color:var(--text)}.gtRow i{font-style:normal;width:16px;font-size:11px}
 .gtRow input[type=range]{grid-column:1/-1;width:100%;margin:0;accent-color:var(--accent)}#gtLinkL{display:flex;gap:6px;align-items:center;font-size:12px;color:var(--muted)}#gtLinkL input{width:auto;margin:0}
@@ -67,7 +67,7 @@ function info() {
     el.textContent = 'Có chỗ sửa tay trong đoạn này. Đổi dáng hay nắn lối đi vẫn giữ nguyên chỗ đó. ';
     const b = document.createElement('button'); b.type = 'button'; b.textContent = 'Bỏ phần sửa tay'; b.title = 'Đưa đoạn này về đúng dáng của các thanh bên dưới'; b.onclick = () => clean(); el.append(document.createElement('br'), b);
   } else if (mode.old) el.textContent = 'Đoạn đi / chạy ở mốc này được tạo từ bản cũ hoặc là kiểu bước cơ bản nên chưa nhớ thông số. Muốn chỉnh dáng thì xoá động tác đó rồi thêm lại.';
-  else if (mode.note) el.textContent = 'Kéo thanh là nhân vật đổi ngay. Giờ và điểm đến giữ nguyên.';
+  else if (mode.note) el.textContent = '';
   else if (!(d >= .45)) el.textContent = 'Đi lùi hoặc nhích dưới 45 cm dùng bước cơ bản, chưa chỉnh dáng được.';
   else el.textContent = 'Chọn nhân vật, chỉnh trước rồi bấm Thêm. Hoặc thêm xong kéo tiếp, nhân vật đổi ngay.';
 }

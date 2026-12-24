@@ -103,18 +103,18 @@ export function installDriveUI(E) {
 #driveWrap{position:relative;display:inline-flex;margin-left:auto;flex:none}
 #driveBtn.on{border-color:#2ecc71;color:#bff5d4}
 #driveBtn.err{border-color:#ff5d6c;color:#ffc2c8}
-#drivePop{position:absolute;top:calc(100% + 6px);right:0;z-index:60;width:320px;max-width:90vw;padding:10px;display:grid;gap:7px;background:var(--panel,#161b22);border:1px solid var(--line2,#334);border-radius:9px;box-shadow:0 8px 28px #000a;font-size:12px}
+#drivePop{position:absolute;top:calc(100% + 6px);right:0;z-index:60;width:320px;max-width:90vw;padding:10px;display:grid;gap:7px;background:var(--panel,#191622);border:1px solid var(--line2,#334);border-radius:9px;box-shadow:0 8px 28px #000a;font-size:12px}
 #drivePop[hidden]{display:none}
-#drivePop label{display:grid;gap:3px;color:var(--muted,#8b98a8)}
-#drivePop label.chk{display:flex;align-items:center;gap:6px;color:var(--text,#e6ebf1)}
+#drivePop label{display:grid;gap:3px;color:var(--muted,#928ca7)}
+#drivePop label.chk{display:flex;align-items:center;gap:6px;color:var(--text,#e8e6f1)}
 #drivePop input[type=text]{width:100%;min-width:0;padding:4px 6px;font-size:12px}
 #drivePop .row{display:flex;gap:6px;flex-wrap:wrap}
 #drivePop .row button{flex:1 1 auto;padding:4px 8px;font-size:12px}
-#drivePop .st{color:var(--muted,#8b98a8);line-height:1.4;overflow-wrap:anywhere}
+#drivePop .st{color:var(--muted,#928ca7);line-height:1.4;overflow-wrap:anywhere}
 #drivePop .st.ok{color:#7ee2a8}#drivePop .st.err{color:#ff9aa5}
 #drivePop .list{display:grid;gap:3px;max-height:180px;overflow:auto}
 #drivePop .list button{text-align:left;padding:3px 6px;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#drivePop .list small{color:var(--muted,#8b98a8);margin-left:6px}
+#drivePop .list small{color:var(--muted,#928ca7);margin-left:6px}
 #drivePop .setup[hidden],#drivePop .list[hidden]{display:none}
 ` }));
 

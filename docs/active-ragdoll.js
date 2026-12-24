@@ -15,7 +15,7 @@ function protect(p,id,t){const c=actorTracks(p,id).contacts;return (p.livePins||
 export function activeRagdoll(p,id,a,b,{impulse=140,direction=0,vertical=0,drive=0.35,damping=6,recovery=.4,hit='chest',gravity=9.81}={}){
  const r=interval(p,id,a,b);if(!Object.hasOwn(masses,hit))throw Error('Điểm tác động không hợp lệ');
  for(let [v,l,h] of [[impulse,0,600],[direction,-360,360],[vertical,-1,1],[drive,0,1],[damping,1,20],[recovery,0,1],[gravity,0,20]])if(!Number.isFinite(v)||v<l||v>h)throw Error('Thông số ragdoll ngoài giới hạn');
- if(r.ts.some(t=>protect(p,id,t))||(p.livePins||[]).some(x=>x.actor===id&&x.from<=r.b&&x.to>=r.a))throw Error('Đoạn có khóa tay/chân; hãy nhả khóa trước khi mô phỏng ragdoll');
+ if(r.ts.some(t=>protect(p,id,t))||(p.livePins||[]).some(x=>x.actor===id&&x.from<=r.b&&x.to>=r.a))throw Error('Đoạn có khoá tay/chân; hãy nhả khoá trước khi mô phỏng ragdoll');
  const base=evalLocal(p,id,r.a),state=structuredClone(base),v=[0,0,0],omega=Object.fromEntries(joints.map(j=>[j,[0,0,0]]));
  for(let j of joints)state.rot[j]??=[0,0,0];
  const force=V.mul(V.norm([Math.sin(direction*RAD),vertical,Math.cos(direction*RAD)]),impulse),w0=fk(state);

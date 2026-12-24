@@ -11,13 +11,13 @@ const EASES = [['flow', 'Liền mạch'], ['smooth', 'Mượt (dừng ở key)']
 
 function css() {
   const s = document.createElement('style');
-  s.textContent = `#geDlg{width:min(1400px,94vw);height:min(860px,88vh);padding:0;border:1px solid #2a3a4e;border-radius:10px;background:#0b121b;color:#d6e2f0}
+  s.textContent = `#geDlg{width:min(1400px,94vw);height:min(860px,88vh);padding:0;border:1px solid #342e4a;border-radius:10px;background:#0f0d19;color:#dbd6f0}
 #geDlg[open]{display:flex;flex-direction:column}#geDlg::backdrop{background:rgba(0,0,0,.55)}
-#geDlg .geBar{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:8px 10px;border-bottom:1px solid #22303f;font:12px system-ui}
-#geDlg .geBar strong{margin-right:6px}#geDlg .geBar .sp{flex:1}#geDlg button.on{background:#2f6fd6;color:#fff;border-color:#2f6fd6}
+#geDlg .geBar{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:8px 10px;border-bottom:1px solid #28223f;font:12px system-ui}
+#geDlg .geBar strong{margin-right:6px}#geDlg .geBar .sp{flex:1}#geDlg button.on{background:#6d50d4;color:#fff;border-color:#6d50d4}
 #geDlg .geAx{font-weight:700;min-width:34px}#geCanvas{flex:1;width:100%;min-height:0;display:block;cursor:crosshair;touch-action:none}
-#geDlg .geFoot{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:7px 10px;border-top:1px solid #22303f;font:12px system-ui;color:#8da0b6}
-#geDlg .geFoot input{width:80px}#geDlg .geFoot label{display:flex;gap:4px;align-items:center;color:#d6e2f0}`;
+#geDlg .geFoot{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:7px 10px;border-top:1px solid #28223f;font:12px system-ui;color:#978fb4}
+#geDlg .geFoot input{width:80px}#geDlg .geFoot label{display:flex;gap:4px;align-items:center;color:#dbd6f0}`;
   document.head.append(s);
 }
 

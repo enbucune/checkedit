@@ -4,7 +4,7 @@
 // Giờ của từng key do người dựng quyết định nên giữ nguyên; tư thế cả người tại từng mốc cũng không đổi.
 // Nhanh / chậm từng khâu: stages() + setStage() (bảng merge-ui.js). even:true = tự chia lại giây cho tốc độ đều (như "Rove Across Time"),
 // khi đó đoạn cố ý đứng yên, đoạn cắt cảnh, đòn đánh / nảy và dữ liệu thu từng frame (mocap, vật lý) vẫn giữ nguyên độ dài.
-import {keyPin,flowBias,flowSoft,flowEase,jointLimit,sample,sampleCamera,evalLocal,fk,isContactTrack,isAttachTrack} from './core.js';
+import {tempoPoints,keyPin,flowBias,flowSoft,flowEase,jointLimit,sample,sampleCamera,evalLocal,fk,isContactTrack,isAttachTrack} from './core.js';
 import {scaleRange} from './library.js';
 import {checkBudget} from './work-budget.js';
 
@@ -121,7 +121,7 @@ export function mergeSmooth(p,{layer='motion',from=0,to=p.duration,even=false}={
  const fixed=raw.map(x=>x?'dense':null),segs=F.length-1;
  for(let [ks,i,who] of lists(p,cam))for(let j=1;j<ks.length;j++){let a=fr(ks[j-1][0]),b=fr(ks[j][0]),e=ks[j][i]||'smooth';if(!inside(a)||!inside(b))continue;
   if(e==='hold'||EFFECT.has(e)){if(!same(ks[j-1],ks[j],i))for(let s=0;s<segs;s++)if(F[s]>=a&&F[s+1]<=b)fixed[s]=e==='hold'?'cut':'effect';continue}
-  if(flowBias(e)!==null||own(e,who,b)||baked(e,a,b))continue;while(ks[j].length<i)ks[j].push(0);ks[j][i]='flow';res.eased++}
+  if(flowBias(e)!==null||own(e,who,b)||baked(e,a,b)||tempoPoints(e)/* RC21.146 · đường tốc độ anh tự vẽ thì giữ */)continue;while(ks[j].length<i)ks[j].push(0);ks[j][i]='flow';res.eased++}
 
  // 2b · gối động tác: tại key mà cả người đang chạy ở CẢ hai phía, khớp cũ lướt qua key trong lúc khớp mới bắt đầu, khỏi dừng hết cả người.
  // Không gối khi: phía sau cố ý đứng yên, chân + độ cao thân (kẻo lún sàn), ngón tay, hoặc lướt qua sẽ vượt giới hạn khớp.

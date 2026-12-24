@@ -17,11 +17,11 @@ const top = () => maxZoom(dur(), fps(), base());
 function css() {
   const s = document.createElement('style');
   s.textContent = `#tlScroll{overflow-x:auto;overflow-y:hidden;position:relative;scrollbar-width:none}#tlScroll::-webkit-scrollbar{height:0}#tlScroll.zoomed{scrollbar-width:auto}#tlScroll.zoomed::-webkit-scrollbar{height:11px}
-#tlScroll.zoomed::-webkit-scrollbar-track{background:#101923;border-radius:6px}#tlScroll.zoomed::-webkit-scrollbar-thumb{background:#4d6a86;border-radius:6px;border:2px solid #101923}#tlScroll.zoomed::-webkit-scrollbar-thumb:hover{background:#7fa6cb}
+#tlScroll.zoomed::-webkit-scrollbar-track{background:#141122;border-radius:6px}#tlScroll.zoomed::-webkit-scrollbar-thumb{background:#5c5380;border-radius:6px;border:2px solid #141122}#tlScroll.zoomed::-webkit-scrollbar-thumb:hover{background:#9083c7}
 #tlInner{position:relative;box-sizing:border-box;min-width:100%;padding:3px ${PAD}px 0}#tlScroll.pan,#tlScroll.pan *{cursor:grabbing!important}#tlInner #notes{margin-left:0;margin-right:0}
 #tlZoom{display:flex;align-items:center;gap:4px;flex:none}#tlZoom button{height:24px;min-width:26px;padding:0 7px;font-size:12px}#tlZoom input{width:92px;margin:0;padding:0;accent-color:var(--accent)}#tlZoom b{font-size:11px;font-weight:600;color:var(--muted);min-width:34px;text-align:right}
-#ticks i.fr{background:rgba(255,255,255,.05)}#ticks b.fr{opacity:.55;font-size:8.5px}#ticks b.sec{opacity:1;color:#dbe7f3;font-weight:600}
-#tlTip{position:fixed;z-index:60;pointer-events:none;background:#0d1620;border:1px solid #4d6a86;color:#eaf3fc;font:11px system-ui;padding:2px 7px;border-radius:5px;transform:translate(-50%,-100%);white-space:nowrap}#tlTip[hidden]{display:none}`;
+#ticks i.fr{background:rgba(255,255,255,.05)}#ticks b.fr{opacity:.55;font-size:8.5px}#ticks b.sec{opacity:1;color:#e0dbf3;font-weight:600}
+#tlTip{position:fixed;z-index:60;pointer-events:none;background:#120f1e;border:1px solid #5c5380;color:#efecfa;font:11px system-ui;padding:2px 7px;border-radius:5px;transform:translate(-50%,-100%);white-space:nowrap}#tlTip[hidden]{display:none}`;
   document.head.append(s);
 }
 function build() {

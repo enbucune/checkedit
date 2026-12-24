@@ -201,7 +201,7 @@ if (E) {
 body[data-workspace=film] #camRigGroup{display:block}
 #camRigCard .rows{display:grid;gap:5px}
 #camRigCard .row{display:grid;grid-template-columns:54px minmax(0,1fr) auto;gap:5px;align-items:center;padding:4px;border:1px solid var(--line);border-radius:7px}
-#camRigCard .row.edit{border-color:var(--accent);background:#4aa3ff14}
+#camRigCard .row.edit{border-color:var(--accent);background:#8d73f414}
 #camRigCard .row button{padding:3px 8px;font-size:12px;min-width:0}
 #camRigCard .onoff{font-weight:700;background:var(--panel2);color:var(--muted)}
 #camRigCard .onoff.on{background:#1f9d55;border-color:#2ecc71;color:#fff}

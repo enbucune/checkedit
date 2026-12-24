@@ -13,12 +13,34 @@ export function bezierEase(str){if(bezCache.has(str))return bezCache.get(str);le
 // flowWarp có độ dốc 1 ở hai đầu, nên vận tốc tại hai key và mọi đoạn khác giữ nguyên tuyệt đối. Trả về null nếu không phải kiểu flow.
 // 'flow(s,k)', k từ 0 tới 1 = độ gối tại CHÍNH key đó: khớp đang chạy được lướt nhẹ qua key (tối đa khoảng 8 % quãng vừa đi) thay vì dừng phắt,
 // khớp sắp chạy được lấy đà trước, nên chỗ chuyển động tác không khựng. Giá trị tại key vẫn đúng tuyệt đối. Nút Gộp & làm mượt tự đặt k.
-const FLOW=/^flow\((-?(?:\d+\.?\d*|\.\d+))(?:,(\d+\.?\d*|\.\d+))?\)$/,FLOW0=[0,0],flowCache=new Map();
-function flowOf(e){if(e==='flow')return FLOW0;if(typeof e!=='string'||e.charCodeAt(0)!==102)return null;let s=flowCache.get(e);if(s===undefined){let m=FLOW.exec(e);s=m?[Math.max(-1,Math.min(1,+m[1])),Math.min(1,+(m[2]||0))]:null;flowCache.set(e,s)}return s}
+// RC21.146 · Đường tốc độ tự do: danh sách điểm 'u:v', u = chỗ trong đoạn (0 đầu, 1 cuối), v = nhanh gấp mấy lần tốc độ trung bình (0 = đứng yên, âm = lùi lại).
+//   'tempo(0:0,0.3:1.8,1:0)'            đi thẳng từ key trước tới key sau theo đúng tốc độ đã vẽ.
+//   'flow(0,0|0.33,0.67|0:1,0.5:0.3,1:1)' như trên nhưng vẫn đi theo đường cong Liền mạch xuyên qua key; hai số giữa = độ dốc của đường cong đó lúc vẽ.
+// Giờ và tư thế của key không đổi: tổng quãng đường luôn được chia lại cho vừa đúng một đoạn. Giữa hai điểm nối bằng đường cong không vọt quá hai điểm.
+const TEMPO_PTS='-?\\d*\\.?\\d+:-?\\d*\\.?\\d+(?:,-?\\d*\\.?\\d+:-?\\d*\\.?\\d+){1,31}',TEMPO=new RegExp(`^tempo\\((${TEMPO_PTS})\\)$`),tempoCache=new Map(),TN=256;
+function hermite(P){let n=P.length,h=[],d=[],m=[];for(let i=0;i<n-1;i++){h.push(P[i+1][0]-P[i][0]);d.push((P[i+1][1]-P[i][1])/h[i])}for(let i=1;i<n-1;i++)m[i]=d[i-1]*d[i]<=0?0:3*(h[i-1]+h[i])/((2*h[i]+h[i-1])/d[i-1]+(h[i]+2*h[i-1])/d[i]);
+ const end=(h0,h1,d0,d1)=>{let v=((2*h0+h1)*d0-h0*d1)/(h0+h1);return v*d0<=0?0:d0*d1<=0&&Math.abs(v)>3*Math.abs(d0)?3*d0:v};if(n===2)m=[d[0],d[0]];else{m[0]=end(h[0],h[1],d[0],d[1]);m[n-1]=end(h[n-2],h[n-3],d[n-2],d[n-3])}
+ return u=>{if(u<=P[0][0])return P[0][1];if(u>=P[n-1][0])return P[n-1][1];let i=0;while(u>P[i+1][0])i++;let s=(u-P[i][0])/h[i],s2=s*s,s3=s2*s;return (2*s3-3*s2+1)*P[i][1]+(s3-2*s2+s)*h[i]*m[i]+(3*s2-2*s3)*P[i+1][1]+(s3-s2)*h[i]*m[i+1]}}
+/** Tốc độ (chưa chia lại) và quãng đường của một danh sách điểm [[u, v], …]. Trả về null nếu điểm sai hoặc cộng lại gần như không đi đâu. */
+export function tempoCurve(P){if(!Array.isArray(P)||P.length<2||P.length>32||P[0][0]!==0||P.at(-1)[0]!==1||P.some((p,i)=>!p.every(Number.isFinite)||Math.abs(p[1])>50||i&&p[0]-P[i-1][0]<.004))return null;
+ let speed=hermite(P),S=[],A=[0];for(let i=0;i<=TN;i++)S.push(speed(i/TN));for(let i=0;i<TN;i++)A.push(A[i]+(S[i]+4*speed((i+.5)/TN)+S[i+1])/6/TN);let total=A[TN];if(!(total>.02))return null;
+ return {total,speed:u=>speed(u)/total,at:u=>{if(u<=0)return 0;if(u>=1)return 1;let x=u*TN,i=Math.min(TN-1,Math.floor(x)),f=x-i;return (A[i]+(S[i]*f+(S[i+1]-S[i])*f*f/2)/TN+(A[i+1]-A[i]-(S[i]+S[i+1])/2/TN)*f*f*(3-2*f))/total}}}
+const readPts=s=>s.split(',').map(x=>x.split(':').map(Number));
+function tempoOf(e){let c=tempoCache.get(e);if(c===undefined){let m=TEMPO.exec(e),P=m&&readPts(m[1]),f=P&&tempoCurve(P);c=f?{points:P,...f}:null;if(tempoCache.size>4000)tempoCache.clear();tempoCache.set(e,c)}return c}
+// Chỗ trên đường cong Liền mạch (hai độ dốc y1, y2) ứng với quãng đường p. Ngoài 0–1 là lấy đà / quá đà: để nguyên cho flowValue đi thẳng.
+function flowAt(p,y1,y2){if(p<=0||p>=1)return p;let lo=0,hi=1;for(let i=0;i<30;i++){let u=(lo+hi)/2,w=1-u;if(3*y1*u*w*w+3*y2*u*u*w+u*u*u<p)lo=u;else hi=u}return (lo+hi)/2}
+/** Các điểm của đường tốc độ riêng, null nếu đoạn dùng kiểu có sẵn. */
+export const tempoPoints=e=>typeof e!=='string'?null:e.charCodeAt(0)===116?tempoOf(e)?.points||null:flowOf(e)?.[2]?.points||null;
+/** Viết danh sách điểm thành ease. bez = 4 số của đoạn Liền mạch (flowBezier), không có thì đi thẳng. */
+export function tempoEase(P,bez=null,soft=0){let n=(v,k)=>String(+v.toFixed(k)),s=P.map(([u,v])=>n(u,3)+':'+n(v,3)).join(',');return bez?`flow(0,${n(soft,2)}|${n(Math.max(0,Math.min(1,bez[1])),3)},${n(Math.max(0,Math.min(1,bez[3])),3)}|${s})`:`tempo(${s})`}
+const FLOW=new RegExp('^flow\\((-?(?:\\d+\\.?\\d*|\\.\\d+))(?:,(\\d+\\.?\\d*|\\.\\d+))?(?:\\|(\\d*\\.?\\d+),(\\d*\\.?\\d+)\\|('+TEMPO_PTS+'))?\\)$'),FLOW0=[0,0,null],flowCache=new Map();
+function flowOf(e){if(e==='flow')return FLOW0;if(typeof e!=='string'||e.charCodeAt(0)!==102)return null;let s=flowCache.get(e);if(s===undefined){let m=FLOW.exec(e);s=m?[Math.max(-1,Math.min(1,+m[1])),Math.min(1,+(m[2]||0)),null]:null;if(m?.[5]){let P=readPts(m[5]),f=tempoCurve(P),y1=Math.min(1,+m[3]),y2=Math.min(1,+m[4]),lu=NaN,lv=0;s=f?[s[0],s[1],{points:P,...f,warp:u=>{if(u!==lu){lu=u;lv=flowAt(f.at(u),y1,y2)}return lv}}]:null}if(flowCache.size>4000)flowCache.clear();flowCache.set(e,s)}return s}
 export const flowBias=e=>flowOf(e)?.[0]??null,flowSoft=e=>flowOf(e)?.[1]??0;
 export const flowEase=(s,k=0)=>{s=+Math.max(-1,Math.min(1,s)).toFixed(2)||0;k=+Math.max(0,Math.min(1,k)).toFixed(2);return k?`flow(${s},${k})`:s?`flow(${s})`:'flow'};
 export const flowWarp=(u,s)=>s?u+5.1*s*u*u*(1-u)*(1-u):u;
-export const isEase=e=>e==null||EASES.includes(e)||flowBias(e)!==null||(typeof e==='string'&&!!bezierEase(e));
+/** Thời điểm bên trong đoạn sau khi đổi nhịp, cho mọi dạng 'flow' (kể cả đường tốc độ riêng). */
+export const flowTime=(u,e)=>{let f=flowOf(e);return !f?u:f[2]?f[2].warp(u):flowWarp(u,f[0])};
+export const isEase=e=>e==null||EASES.includes(e)||flowBias(e)!==null||(typeof e==='string'&&(!!bezierEase(e)||!!tempoOf(e)));
 export const DEFAULT_CAMERA=[0,15,5,0,1,0];
 // Tiêu cự camera (mm, khung 35mm: cao 24mm) lưu ở cameraKeys[i][8]; thiếu thì = 31.26mm ≈ góc dọc 42° như cũ.
 export const DEFAULT_LENS=31.26;
@@ -92,7 +114,7 @@ export const isPresetTrack=t=>t.axis==='preset'&&/^[LR]_hand$/.test(t.joint);
 export const isContactTrack=t=>t.axis==='contact'&&/^[LR]_foot$/.test(t.joint);
 
 // ---------- Sampling (identical maths to v0.11) ----------
-export function easeValue(u,mode){if(isAnimeEase(mode))return animeEase(u,mode);switch(mode){case 'linear':return u;case 'hold':return u>=1?1:0;case 'easeIn':return u*u*u;case 'easeOut':{let v=1-u;return 1-v*v*v}case 'easeInOut':return u<.5?4*u*u*u:1-Math.pow(2-2*u,3)/2;case 'strike':return Math.pow(u,2.5);case 'overshoot':{let c=1.70158,v=u-1;return 1+(c+1)*v*v*v+c*v*v}}if(typeof mode==='string'&&mode.charCodeAt(0)===99){let f=bezierEase(mode);if(f)return f(u)}return u*u*(3-2*u)}
+export function easeValue(u,mode){if(isAnimeEase(mode))return animeEase(u,mode);switch(mode){case 'linear':return u;case 'hold':return u>=1?1:0;case 'easeIn':return u*u*u;case 'easeOut':{let v=1-u;return 1-v*v*v}case 'easeInOut':return u<.5?4*u*u*u:1-Math.pow(2-2*u,3)/2;case 'strike':return Math.pow(u,2.5);case 'overshoot':{let c=1.70158,v=u-1;return 1+(c+1)*v*v*v+c*v*v}}if(typeof mode==='string'){let c=mode.charCodeAt(0);if(c===99){let f=bezierEase(mode);if(f)return f(u)}else if(c===116){let f=tempoOf(mode);if(f)return f.at(u)}}return u*u*(3-2*u)}
 // RC21.128 · 'flow' (Liền mạch): đường cong đi XUYÊN QUA key, không phanh về 0 ở từng key như 'smooth'.
 // Độ dốc tại key = trung bình độ dốc hai đoạn kề, chặn ở 3 lần đoạn thoải hơn nên không bao giờ vọt quá giá trị key
 // (chân không lún sàn, khớp không vượt giới hạn). Đổi chiều, đứng yên, key đầu / cuối: dốc = 0, tức vẫn dừng đúng chỗ cần dừng.
@@ -114,7 +136,7 @@ export const keySlope=(keys,i)=>flowTangent(keys,i,KEY_VALUE,2);
 /** Vận tốc của một kiểu đường cong ở đầu (end=0) / cuối (end=1) đoạn, tính bằng số lần độ dốc trung bình. */
 export {edgeSlope};
 // Giá trị trong đoạn [i-1, i] kiểu 'flow'. read = cách đọc giá trị của key, ei = vị trí ô ease trong key (track 2, camera 4).
-function flowValue(keys,i,u,read,ei){let a=keys[i-1],b=keys[i],h=b[0]-a[0],va=read(a);u=flowWarp(u,flowBias(b[ei]));let w=1-u;return va+(read(b)-va)*(u*u*(3-2*u))+h*u*w*(flowTangent(keys,i-1,read,ei)*w-flowTangent(keys,i,read,ei)*u)}
+function flowValue(keys,i,u,read,ei){let a=keys[i-1],b=keys[i],h=b[0]-a[0],va=read(a);u=flowTime(u,b[ei]);if(u<0||u>1)return u<0?va+(read(b)-va)*u:read(b)+(read(b)-va)*(u-1);let w=1-u;return va+(read(b)-va)*(u*u*(3-2*u))+h*u*w*(flowTangent(keys,i-1,read,ei)*w-flowTangent(keys,i,read,ei)*u)}
 // Đoạn 'flow' viết thành 4 số cubic-bezier (làm tròn 3 số lẻ) để vẽ và kéo tiếp bằng 2 chấm đỏ.
 export function flowBezier(keys,i,read=KEY_VALUE,ei=2){let a=keys[i-1],b=keys[i],h=b[0]-a[0],d=read(b)-read(a);if(!d)return [.333,0,.667,1];let r=v=>+v.toFixed(3);return [.333,r(flowTangent(keys,i-1,read,ei)*h/d/3),.667,r(1-flowTangent(keys,i,read,ei)*h/d/3)]}
 export function sample(keys,t){let n=keys.length;if(!n)return 0;if(t<=keys[0][0])return keys[0][1];if(t>keys[n-1][0])return keys[n-1][1];
@@ -212,7 +234,7 @@ export function validate(p){let errors=[],warnings=[],E=(m)=>errors.push(m),W=(m
  if(p.cameraRig!==undefined){let r=p.cameraRig;if(!r||typeof r!=='object'||!Array.isArray(r.cams)||!r.cams.length)E('cameraRig.cams phải là mảng có ít nhất 1 camera');else{let cids=new Set();r.cams.forEach((c,j)=>{let n=`cameraRig.cams[${j}]`;if(typeof c?.id!=='string'||!c.id)E(n+': thiếu id');else if(cids.has(c.id))E(n+`: trùng id "${c.id}"`);else cids.add(c.id);if(c?.keys!==undefined){if(!Array.isArray(c.keys))E(n+'.keys phải là mảng');else checkCamKeys(c.keys,n+'.keys')}});if(typeof r.edit!=='string'||!cids.has(r.edit))E('cameraRig.edit phải trỏ tới camera có thật');if(r.cuts!==undefined){if(!Array.isArray(r.cuts))E('cameraRig.cuts phải là mảng');else r.cuts.forEach((c,j)=>{let n=`cameraRig.cuts[${j}]`;if(!Array.isArray(c)||c.length<2||!fin(c[0])||c[0]<0||!cids.has(c[1]))E(n+': phải là [t ≥ 0, camId có thật]');else if(c[0]>dur+1e-9)W(n+`: t=${c[0]}s vượt duration`)})}}}
  if(p.notes!==undefined){if(!Array.isArray(p.notes))E('notes phải là mảng');else p.notes.forEach((n,i)=>{if(!fin(n?.t)||typeof n?.text!=='string')E(`notes[${i}]: cần {t, text}`);else if(n.until!==undefined&&(!fin(n.until)||n.until<n.t))W(`notes[${i}]: until phải ≥ t`)})}
  if(p.intendedContacts!==undefined&&(!Array.isArray(p.intendedContacts)||p.intendedContacts.some(c=>!fin(c?.from)||!fin(c?.to))))E('intendedContacts phải là [{from,to,actors?}]');
- if(p.livePins!==undefined){if(!Array.isArray(p.livePins)||p.livePins.length>100)E('livePins phải là mảng tối đa 100 khóa');else p.livePins.forEach((c,i)=>{if(!c||!ids.has(c.actor)||!['L_wrist','R_wrist','L_ankle','R_ankle'].includes(c.joint)||!fin(c.from)||!fin(c.to)||c.from<0||c.to<=c.from||c.to>dur+1e-8||!vec3(c.target)||!fin(c.fade)||c.fade<0||c.fade>600||(c.rotation!=null&&(!Array.isArray(c.rotation)||c.rotation.length!==4||!c.rotation.every(fin)||Math.abs(Math.hypot(...c.rotation)-1)>.001)))E('livePins['+i+']: dữ liệu khóa không hợp lệ')})}
+ if(p.livePins!==undefined){if(!Array.isArray(p.livePins)||p.livePins.length>100)E('livePins phải là mảng tối đa 100 khoá');else p.livePins.forEach((c,i)=>{if(!c||!ids.has(c.actor)||!['L_wrist','R_wrist','L_ankle','R_ankle'].includes(c.joint)||!fin(c.from)||!fin(c.to)||c.from<0||c.to<=c.from||c.to>dur+1e-8||!vec3(c.target)||!fin(c.fade)||c.fade<0||c.fade>600||(c.rotation!=null&&(!Array.isArray(c.rotation)||c.rotation.length!==4||!c.rotation.every(fin)||Math.abs(Math.hypot(...c.rotation)-1)>.001)))E('livePins['+i+']: dữ liệu khoá không hợp lệ')})}
  if(Array.isArray(p.livePins))for(let [i,c] of p.livePins.entries()){let r=c?.reference;if(r!=null&&(!vec3(r.offset)||!(r.rotation==null||(Array.isArray(r.rotation)&&r.rotation.length===4&&r.rotation.every(fin)&&Math.abs(Math.hypot(...r.rotation)-1)<.001))||!(r.kind==='actor'&&ids.has(r.actor)&&r.actor!==c.actor&&(r.joint==='$root'||JOINT_SET.has(r.joint))||r.kind==='object'&&Number.isInteger(r.index)&&!!p.objects?.[r.index])))E('livePins['+i+']: reference không hợp lệ');if(c?.assist!==undefined&&typeof c.assist!=='boolean')E('livePins['+i+']: assist không hợp lệ');if(c?.fullBody!==undefined&&typeof c.fullBody!=='boolean')E('livePins['+i+']: fullBody không hợp lệ')}
  if(p.studio?.ikKeys!==undefined&&(!Array.isArray(p.studio.ikKeys)||p.studio.ikKeys.some(k=>!k||typeof k.actor!=='string'||!['L_wrist','R_wrist','L_ankle','R_ankle','hips','spine','L_shoulder','R_shoulder','L_toe','R_toe'].includes(k.joint)||!fin(k.t)||k.t<0||!vec3(k.target)||!vec3(k.pole)||Math.hypot(...k.pole)<1e-8||!Array.isArray(k.rotation)||k.rotation.length!==4||!k.rotation.every(fin)||Math.abs(Math.hypot(...k.rotation)-1)>1e-4||typeof k.pose!=='string')))E('studio.ikKeys không hợp lệ');
  if(p.studio?.manualLocks!==undefined&&(!Array.isArray(p.studio.manualLocks)||p.studio.manualLocks.some(k=>!k||typeof k.actor!=='string'||!Number.isSafeInteger(k.frame)||k.frame<0)))E('studio.manualLocks không hợp lệ');
@@ -442,6 +464,36 @@ export function lockHold(p,id,t,local){let L=activeLocks(p,id,t),ch={};if(!L.len
    let miss=V.sub(l.pos,fk(local).pos[j]),d=V.len(miss);worst=Math.max(worst,d);if(d>1e-6)local.pos=V.add(local.pos,miss)}
   if(worst<2e-5)break}
  return ch}
+// ---------- RC21.144 · Giữ dáng ----------
+// Tay, đầu, thân trên hoặc chân làm việc riêng (giơ tay vẫy, chống hông, gật đầu…) trong khi phần còn lại vẫn đi / chạy như cũ.
+// Là LỚP PHỦ lúc hiển thị, không ghi vào key nào: dời, kéo dài, xoá thì chuyển động bên dưới còn nguyên.
+// Nằm trên ghi chú: {t, until, actor, text, hold:{parts, pose:{khớp:[x,y,z]}, in, out, sway?:{a,b,hz}, clip?:{len,keys}}}. Đưa lên trong `in` giây, trả về trong `out` giây.
+// Tay, chân: pose là góc khớp. Đầu, thân trên: pose là góc CỘNG THÊM vào chuyển động bên dưới, nên vẫn nhún theo bước.
+const HOLD_JOINTS=(()=>{const arm=s=>JOINTS.filter(j=>new RegExp(`^${s}_(clavicle|shoulder|elbow|forearm|wrist|finger)`).test(j)),leg=s=>JOINTS.filter(j=>new RegExp(`^${s}_(hip|knee|ankle|toe)`).test(j));return {body:['spine','chest'],head:['neck','head'],L_arm:arm('L'),R_arm:arm('R'),L_leg:leg('L'),R_leg:leg('R')}})();
+export const HOLD_PARTS=Object.keys(HOLD_JOINTS),holdJoints=part=>HOLD_JOINTS[part]||[],holdPartOf=j=>HOLD_PARTS.find(k=>HOLD_JOINTS[k].includes(j))||null,holdAdds=part=>part==='body'||part==='head';
+export const isHold=n=>!!(n&&n.hold&&n.actor&&Array.isArray(n.hold.parts)&&n.until>n.t);
+export const holdsOf=(p,id)=>(p.notes||[]).filter(n=>isHold(n)&&(!id||n.actor===id)).sort((a,b)=>a.t-b.t);
+/** Cảnh không có lớp giữ dáng: dùng khi cần ghi dáng đang thấy thành key, không thì dáng giữ bị cộng hai lần. */
+export const withoutHolds=p=>(p.notes||[]).some(n=>n.hold)?{...p,notes:p.notes.filter(n=>!n.hold)}:p;
+/** Thời gian đưa lên và trả về (giây), co lại nếu khối quá ngắn. */
+export function holdRamps(n){let len=n.until-n.t,a=Math.max(0,n.hold.in??.35),b=Math.max(0,n.hold.out??.4),k=a+b>len*.9?len*.9/(a+b):1;return [a*k,b*k]}
+/** Nhịp chuyển từ 0 sang 1. bias: -1 = từ từ trước rồi nhanh, 1 = nhanh trước rồi êm dần. over: lố qua đích một chút rồi mới về (0–0,4). */
+export function rampShape(u,bias=0,over=0){u=Math.max(0,Math.min(1,u));if(over)over*=(u**8)*(1-u)**2/.0067108864;u=Math.max(0,Math.min(1,flowWarp(u,Math.max(-1,Math.min(1,bias||0)))));return u*u*u*(u*(6*u-15)+10)+(over||0)}
+/** Dáng giữ hiện rõ bao nhiêu tại t (0 = chuyển động gốc, 1 = đúng dáng giữ). lag: khớp ở ngọn đi sau một chút cho mềm.
+ *  hold.inBias, inOver, outBias, outOver chỉnh nhịp lúc đưa lên và lúc hồi về gốc; hold.lag (0–3) = bàn tay đi trễ nhiều hay ít. */
+export function holdWeight(n,t,lag=0){if(t<=n.t||t>=n.until)return 0;let h=n.hold,[a,b]=holdRamps(n),d=lag*(h.lag??1),la=Math.min(d,a*.5),lb=Math.min(d,b*.5);if(t<n.t+a)return rampShape((t-n.t-la)/(a-la),h.inBias,h.inOver);let e=n.until-b;return t>e?1-rampShape((t-e-lb)/(b-lb),h.outBias,h.outOver):1}
+const holdQ=r=>Q.euler(r[0]*R,r[1]*R,r[2]*R),HOLD_LAG=j=>/finger/.test(j)?.07:/wrist|forearm/.test(j)?.05:/elbow/.test(j)?.025:0;
+// Góc Euler của q sát nhất với `near`: xuất file nội suy giữa các khung không bị quay vòng.
+export function eulerNear(q,near){let e=Q.toEuler(q).map(v=>v/R),wrap=v=>v.map((x,i)=>x+360*Math.round((near[i]-x)/360)),A=wrap(e),B=wrap([e[0]+180,180-e[1],e[2]+180]),far=v=>v.reduce((s,x,i)=>s+Math.abs(x-near[i]),0);return far(B)<far(A)?B:A}
+/** Hướng khớp j (quaternion) mà khối muốn có tại t; null = khối không quản khớp này. */
+export function holdTarget(n,j,t){let h=n.hold,c=h.clip;if(c&&!/finger/.test(j)){let u=(t-n.t)/(n.until-n.t)*c.len,v=[0,0,0],any=false;for(let i=0;i<3;i++){let k=c.keys[j+'|'+'xyz'[i]];if(k?.length){v[i]=sample(k,u);any=true}}return any?holdQ(v):null}
+ let s=h.sway;if(s?.a?.[j]&&s.b?.[j]){let u=.5-.5*Math.cos(2*Math.PI*(s.hz||1)*(t-n.t)+1.2);return Q.slerp(holdQ(s.a[j]),holdQ(s.b[j]),u)}
+ let r=h.pose?.[j];if(r)return holdQ(r);return /finger|toe/.test(j)||/^(spine|chest|neck|head)$/.test(j)?null:[0,0,0,1]}
+/** Phủ mọi khối giữ dáng đang có hiệu lực lên local. Trả về các khớp đã đổi. */
+export function holdLayer(p,id,t,local){let ch={},L=null;for(let n of p.notes||[])if(n.hold&&n.actor===id&&t>n.t&&t<n.until&&isHold(n))(L||(L=[])).push(n);if(!L)return ch;if(L.length>1)L.sort((a,b)=>a.t-b.t);
+ for(let n of L)for(let part of n.hold.parts)for(let j of HOLD_JOINTS[part]||[]){let w=holdWeight(n,t,HOLD_LAG(j));if(Math.abs(w)<1e-6)continue;let g=holdTarget(n,j,t);if(!g)continue;let r=local.rot[j]||[0,0,0],q0=holdQ(r),q=holdAdds(part)?Q.mul(q0,Q.slerp([0,0,0,1],g,w)):Q.slerp(q0,g,w),near=r;
+   if(!holdAdds(part)){let e=eulerNear(g,r);near=r.map((v,i)=>v+(e[i]-v)*w)}let v=eulerNear(q,near);if(v.every(Number.isFinite)){local.rot[j]=v;ch[j]=v}}
+ return ch}
 // Runtime world-space wrist/ankle constraints, evaluated identically by viewport and exporters.
 // Live reference targets. Cyclic references fall back to the stored world anchor.
 export function pinTarget(p,c,t,stack=new Set([c.actor])){let r=c.reference;if(!r)return {pos:c.target,q:c.rotation};let w;if(r.kind==='actor'){if(stack.has(r.actor)||!p.characters.some(x=>x.id===r.actor))return {pos:c.target,q:c.rotation};let f=fk(evalPose(p,r.actor,t,stack));w={pos:f.pos[r.joint],q:f.q[r.joint]}}else{if(!p.objects?.[r.index]||stack.has(attachAt(p,r.index,t)?.to))return {pos:c.target,q:c.rotation};w=propTransform(p,r.index,t,stack)}if(!w.pos||!w.q)return {pos:c.target,q:c.rotation};return {pos:V.add(w.pos,Q.rot(w.q,r.offset)),q:r.rotation?Q.mul(w.q,r.rotation):null}}
@@ -479,7 +531,7 @@ export function livePinLock(p,id,t,local,stack=new Set([id])){
  }
  const changed={};for(let [j,v] of Object.entries(best.l.rot)){let b=local.rot[j]||[0,0,0];if(v.some((x,i)=>Math.abs(x-b[i])>1e-10)){local.rot[j]=v;changed[j]=v;}}local.pos=best.l.pos;return changed;
 }
-export function evalPose(p,id,t,stack=new Set()){let l=evalLocal(p,id,t);if(l){footLock(p,id,t,l);if(!stack.has(id)){let next=new Set(stack);next.add(id);livePinLock(p,id,t,l,next)}_poseFilter?.(p,id,t,l);if(p.studio?.locks)lockHold(p,id,t,l)}return l}
+export function evalPose(p,id,t,stack=new Set()){let l=evalLocal(p,id,t);if(l){footLock(p,id,t,l);if(!stack.has(id)){let next=new Set(stack);next.add(id);livePinLock(p,id,t,l,next)}holdLayer(p,id,t,l);_poseFilter?.(p,id,t,l);if(p.studio?.locks)lockHold(p,id,t,l)}return l}
 // Lowest point of the body (sole/head/hands) for auto-grounding. Returns y of the lowest surface.
 // RC20 Xbot: heel sole is XBOT_ANKLE below the ankle; toe bones sit on the sole itself.
 const TOE_SOLE=Math.max(0,XBOT_ANKLE+XBOT_RIG.find(r=>r[0]==='L_toe2_0')[2][1]);

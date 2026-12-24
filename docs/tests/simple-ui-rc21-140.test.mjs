@@ -16,5 +16,5 @@ test('mọi tên nhóm được đổi / thu gọn đều có thật trong app, 
  assert.ok(!/\.remove\(\)/.test(ui),'không gỡ phần tử nào khỏi giao diện');assert.match(ui,/sxOld/);
 });
 test('nạp sau cùng, nút trên khung 3D nối đúng chỗ, bảng phím tắt có hướng dẫn mới',()=>{
- const h=src('index.html');assert.match(h,/import\('\.\/motion-trail-ui\.js\?v=[^']+'\)\)(\.then\(\(\)=>import\('\.\/clips-ui\.js\?v=[^']+'\)\))?\.then\(\(\)=>import\('\.\/simple-ui\.js\?v=/);assert.match(src('path-walk-ui.js'),/__amsPathUI = \{ start/);assert.match(h,/Phóng to \/ thu nhỏ timeline/);assert.match(h,/nút Vẽ lối đi/);
+ const h=src('index.html');assert.match(h,/import\('\.\/motion-trail-ui\.js\?v=[^']+'\)\)(\.then\(\(\)=>import\('\.\/clips-ui\.js\?v=[^']+'\)\))?(\.then\(\(\)=>import\('\.\/holds-ui\.js\?v=[^']+'\)\))?\.then\(\(\)=>import\('\.\/simple-ui\.js\?v=/);assert.match(src('path-walk-ui.js'),/__amsPathUI = \{ start/);assert.match(h,/Phóng to \/ thu nhỏ timeline/);assert.match(h,/nút Vẽ lối đi/);
 });

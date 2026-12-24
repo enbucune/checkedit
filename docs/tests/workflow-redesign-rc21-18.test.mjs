@@ -39,8 +39,8 @@ test('đợt 1: một nút Lưu key ▾ / Xoá key ▾, menu Xuất chung, tên 
   assert.match(w,/selected:[^\n]*src: 'scopeDelete'/);assert.match(w,/all: \{ label: 'mọi key tại mốc'[^\n]*src: 'delKey'/);
   // nút gốc ẩn nhưng vẫn ở DOM; độ đặc hiệu vượt luật Camera Studio hiện #delKey
   assert.match(c,/body\.wf\.wf #allKey,body\.wf\.wf #camKey,body\.wf\.wf #delKey,body\.wf\.wf #scopeSave,body\.wf\.wf #scopeDelete\{display:none!important\}/);
-  assert.match(w,/film: \{ edit: 'Camera', production: 'Phân cảnh', export: 'Xuất' \}/);
-  for(const id of ['download','briefBtn','promptBtn','glbBtn','bvhBtn','reportBtn','record','ctlBtn','flowBtn'])assert.match(w,new RegExp(`\\['${id}', `));
+  assert.match(w,/film: \{ edit: 'Camera', scene: 'Dựng cảnh', production: 'Phân cảnh', export: 'Xuất' \}/);
+  for(const id of ['download','briefBtn','promptBtn','glbBtn','bvhBtn','reportBtn','@video','ctlBtn','flowBtn'])assert.match(w,new RegExp(`\\['${id}', `));
 });
 
 test('chọn cả nhân vật: phạm vi không có joint:null để nút Xoá key đang chọn bật khi có key',()=>{
@@ -68,9 +68,9 @@ test('đợt 2: vùng thời gian dùng chung, C/V theo vùng dán nhiều lần
 test('đợt 3: tab theo trình tự làm việc, không đụng tab Xuất, tìm công cụ theo tab hiện tại (mã nguồn)',()=>{
   const fs=globalThis.process.getBuiltinModule('node:fs'),src=f=>fs.readFileSync(new URL('../'+f,import.meta.url),'utf8');
   const w=src('workflow-ui.js'),u=src('workspace-ui.js'),e=src('engine.js');
-  assert.match(w,/animation: \{ edit: 'Tạo dáng', motionlab: 'Chuyển động', production: 'Vật lý & va chạm', scene: 'Cảnh', library: 'Dự án' \}/);
+  assert.match(w,/animation: \{ edit: 'Tạo dáng', motionlab: 'Chuyển động', production: 'Vật lý', scene: 'Dựng cảnh', library: 'Dự án' \}/);
   assert.match(w,/animation: \['edit', 'motionlab', 'production', 'scene', 'library', 'export'\]/);
-  assert.match(w,/film: \['edit', 'production', 'export'/);
+  assert.match(w,/film: \['edit', 'scene', 'production', 'export'/);
   const plan=/const TAB_PLAN = \{([^]*?)\n\};/.exec(w)[1];
   assert.doesNotMatch(plan,/export:/,'không chuyển nhóm vào tab Xuất');
   assert.doesNotMatch(plan,/film:/,'Camera Studio giữ nhóm ở chỗ gốc');

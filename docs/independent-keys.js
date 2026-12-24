@@ -102,7 +102,7 @@ export function poseEdits(p,actor,time,desired,ease='smooth'){
 // at all existing motion markers, then remove only that actor's range locks.
 // No changes to camera, other actors, or object tracks. Inter-marker curves are
 // re-interpolated; this is intentionally a separate command, not auto-key.
-import {evalPose,isContactTrack} from './core.js';
+import {evalPose,isContactTrack,withoutHolds} from './core.js';
 export function detachActorConstraints(p,id,ease='smooth'){
  const c=p.characters.find(x=>x.id===id);if(!c)throw Error('Không tìm thấy nhân vật');
  const range=p.tracks.some(tr=>tr.actor===id&&isContactTrack(tr))||(p.livePins||[]).some(x=>x.actor===id);if(!range)return null;
@@ -111,7 +111,7 @@ export function detachActorConstraints(p,id,ease='smooth'){
  if(!byFrame.has(frameIndex(p,p.duration)))byFrame.set(frameIndex(p,p.duration),p.duration);
  const times=[...byFrame.values()].sort((a,b)=>a-b),channels=[...['x','y','z','yaw'].map(x=>['$root',x]),...RIG.flatMap(([j])=>[...'xyz'].map(x=>[j,x]))];
  checkBudget(p,'frames',times.length);checkBudget(p,'keys',times.length*channels.length);
- const poses=times.map(t=>evalPose(p,id,t)),keepAcc=p.tracks.filter(tr=>tr.actor===id&&tr.joint?.startsWith('acc:')),tracks=p.tracks.filter(tr=>tr.actor!==id);
+ const bare=withoutHolds(p),poses=times.map(t=>evalPose(bare,id,t)),keepAcc=p.tracks.filter(tr=>tr.actor===id&&tr.joint?.startsWith('acc:')),tracks=p.tracks.filter(tr=>tr.actor!==id);
  for(const [joint,axis] of channels){const base=baseValue(p,id,joint,axis),vals=poses.map(l=>joint==='$root'?(axis==='yaw'?l.yaw:l.pos['xyz'.indexOf(axis)]):l.rot[joint]?.['xyz'.indexOf(axis)]||0);if(vals.every(v=>Math.abs(v-base)<1e-10))continue;tracks.push({actor:id,joint,axis,keys:times.map((t,i)=>[t,vals[i],ease])})}
  tracks.push(...keepAcc);
  return {...p,tracks,livePins:(p.livePins||[]).filter(x=>x.actor!==id)};

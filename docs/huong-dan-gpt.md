@@ -220,7 +220,7 @@ Chỉ số vật thể đếm từ 0 theo thứ tự tạo, **kể cả các kh�
 7. Mỗi `actor`, `target`, `name` tư thế/chuyển động, `part` đều đúng chính tả như tài liệu.
 8. Camera nhìn được mặt nhân vật chính.
 
-### B10. Khi người dùng dán "BÁO CÁO TỪ AI MOTION STUDIO"
+### B10. Khi người dùng dán "BÁO CÁO TỪ MOTION STUDIO" (bản cũ ghi "AI MOTION STUDIO")
 
 Báo cáo liệt kê các dòng do app đo thật:
 - **✖ = phải sửa** (lệnh lỗi, đòn không trúng, né hụt, `expect` không đạt, xuyên vật thể, lỗi chuyển động nặng).

@@ -105,11 +105,11 @@ function toggleKid(kind, key) {
 // ---------- bảng điều khiển gọn (mở bằng nút ◎ Null trên thanh công cụ) ----------
 function css() {
   const s = document.createElement('style');
-  s.textContent = `#nullBox{position:absolute;right:12px;top:52px;z-index:6;width:250px;background:rgba(14,22,32,.94);border:1px solid #2a3a4e;border-radius:8px;padding:8px;font:12px system-ui;color:#d6e2f0;display:grid;gap:6px}
+  s.textContent = `#nullBox{position:absolute;right:12px;top:52px;z-index:6;width:250px;background:rgba(18,15,31,.94);border:1px solid #342e4a;border-radius:8px;padding:8px;font:12px system-ui;color:#dbd6f0;display:grid;gap:6px}
 #nullBox[hidden]{display:none}#nullBox .r{display:flex;gap:4px;align-items:center}#nullBox select{flex:1;min-width:0}#nullBox input[type=number]{width:70px}
-#nullBox .t{color:#8da0b6;font-size:11px}#nullBox .chips{display:flex;flex-wrap:wrap;gap:4px}#nullBox .chips button{padding:2px 7px;font-size:11px}
-#nullBox button.on{background:#2f6fd6;color:#fff;border-color:#2f6fd6}#nullBox .ax{width:34px;font-weight:700;cursor:ew-resize;user-select:none;touch-action:none}
-#nullBox .ax.x{color:#ff5f5f}#nullBox .ax.y{color:#5fdc6a}#nullBox .ax.z{color:#57a6ff}#nullBox .ax.yaw{color:#ffc04d}
+#nullBox .t{color:#978fb4;font-size:11px}#nullBox .chips{display:flex;flex-wrap:wrap;gap:4px}#nullBox .chips button{padding:2px 7px;font-size:11px}
+#nullBox button.on{background:#6d50d4;color:#fff;border-color:#6d50d4}#nullBox .ax{width:34px;font-weight:700;cursor:ew-resize;user-select:none;touch-action:none}
+#nullBox .ax.x{color:#ff5f5f}#nullBox .ax.y{color:#5fdc6a}#nullBox .ax.z{color:#977ff5}#nullBox .ax.yaw{color:#ffc04d}
 #nullBox .keys{display:flex;flex-wrap:wrap;gap:3px}#nullBox .keys button{padding:1px 5px;font-size:10px}`;
   document.head.append(s);
 }

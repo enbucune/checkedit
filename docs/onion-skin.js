@@ -84,7 +84,7 @@ globalThis.__amsOnion = ctx => {
 const bar = $('camSeg')?.parentElement;
 if (bar && !$('onionBtn')) {
   const seg = document.createElement('div'); seg.className = 'seg'; seg.id = 'onionSeg';
-  seg.innerHTML = `<button type="button" id="onionBtn"></button><select id="onionMode" aria-label="Kiểu bóng mờ" title="Pose to Pose: bóng ở key trước / sau · Straight Ahead: bóng cách vài frame">${MODES.map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}</select><span id="onionInfo" style="font-size:11px;color:#8da0b6;align-self:center"></span>`;
+  seg.innerHTML = `<button type="button" id="onionBtn"></button><select id="onionMode" aria-label="Kiểu bóng mờ" title="Pose to Pose: bóng ở key trước / sau · Straight Ahead: bóng cách vài frame">${MODES.map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}</select><span id="onionInfo" style="font-size:11px;color:#978fb4;align-self:center"></span>`;
   bar.append(seg); const _tp=()=>{const pop=document.querySelector('.tidyPop');if(pop&&seg.parentElement!==pop){pop.append(seg);const mb=document.querySelector('.tidyMenuBtn');if(mb)mb.title='Công cụ khác: tham chiếu, khoá khớp, kích thước, bóng mờ, null, tên';}};_tp();setInterval(_tp,1000);/* gọn: nằm trong menu ⋯ */
   const btn = $('onionBtn'), sel = $('onionMode');
   const redraw = () => { sig = ''; const e = E(); if (e?.project) e.seek(e.time); };

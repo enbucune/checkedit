@@ -7,7 +7,7 @@ body.tidy #rc8Nav #p3dBar{margin-left:auto!important}
 
 /* ---- Thanh công cụ viewport: 1 hàng, nhẹ hơn ---- */
 body.tidy .viewport .toolbar{flex-wrap:nowrap;gap:6px;top:8px;left:8px;right:8px;z-index:9}
-body.tidy .viewport .toolbar>.seg{padding:2px;border-radius:7px;background:rgba(16,24,34,.86);border-color:rgba(58,80,105,.7)}
+body.tidy .viewport .toolbar>.seg{padding:2px;border-radius:7px;background:rgba(20,16,34,.86);border-color:rgba(70,63,100,.7)}
 body.tidy .viewport .toolbar>.seg.tidyEmpty{display:none}
 body.tidy .seg button{height:26px;padding:0 8px}
 body.tidy .seg button kbd{display:none}
@@ -29,14 +29,14 @@ body.tidy #prodViewTools{bottom:10px;right:10px;max-width:220px;gap:3px}
 body.tidy #prodViewTools>*:not(#tidyViewToggle){display:none}
 body.tidy #prodViewTools.open>*:not(#tidyViewToggle){display:revert}
 body.tidy #prodViewTools.open>#prodCube{display:grid}
-body.tidy #tidyViewToggle{order:99;pointer-events:auto;height:28px!important;padding:0 11px!important;font-size:12px!important;border-radius:7px;background:rgba(16,24,34,.86)!important;border:1px solid rgba(58,80,105,.7)}
+body.tidy #tidyViewToggle{order:99;pointer-events:auto;height:28px!important;padding:0 11px!important;font-size:12px!important;border-radius:7px;background:rgba(20,16,34,.86)!important;border:1px solid rgba(70,63,100,.7)}
 body.tidy #prodViewTools.open #tidyViewToggle{border-color:var(--accent);color:var(--accent)}
-body.tidy #prodViewTools.open{background:rgba(16,24,34,.9);padding:6px;border:1px solid var(--line);border-radius:9px;pointer-events:auto}
+body.tidy #prodViewTools.open{background:rgba(20,16,34,.9);padding:6px;border:1px solid var(--line);border-radius:9px;pointer-events:auto}
 
 /* ---- Hướng dẫn chuột: ẩn sau nút ? ---- */
 body.tidy #navHint{display:none}
 body.tidy .viewport.tidyHint #navHint{display:block;left:46px;bottom:10px}
-#tidyHintBtn{position:absolute;left:10px;bottom:10px;z-index:8;width:28px;height:28px;padding:0;border-radius:50%;font-weight:700;color:var(--muted);background:rgba(16,24,34,.86);border:1px solid rgba(58,80,105,.7)}
+#tidyHintBtn{position:absolute;left:10px;bottom:10px;z-index:8;width:28px;height:28px;padding:0;border-radius:50%;font-weight:700;color:var(--muted);background:rgba(20,16,34,.86);border:1px solid rgba(70,63,100,.7)}
 .viewport.tidyHint #tidyHintBtn{color:var(--accent);border-color:var(--accent)}
 
 /* ---- Timeline ---- */

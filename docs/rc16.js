@@ -20,7 +20,7 @@ function splitter(){const tl=document.querySelector('.timeline'),stage=document.
  const apply=px=>{if(px)stage.style.setProperty('--rc16-tl',px+'px');else stage.style.removeProperty('--rc16-tl');window.dispatchEvent(new Event('resize'))};
  const saved=+pref('tl');if(saved>0)apply(saved);
  h.addEventListener('pointerdown',e=>{if(e.button!==0)return;e.preventDefault();h.setPointerCapture(e.pointerId);h.classList.add('drag');const bottom=stage.getBoundingClientRect().bottom,max=Math.round(stage.clientHeight*.75);
-  const mv=ev=>{let px=Math.round(Math.max(120,Math.min(max,bottom-ev.clientY)));apply(px);pref('tl',String(px))};
+  const mv=ev=>{let px=Math.round(Math.max(156,Math.min(max,bottom-ev.clientY)));apply(px);pref('tl',String(px))};
   const up=()=>{h.classList.remove('drag');h.removeEventListener('pointermove',mv)};h.addEventListener('pointermove',mv);h.addEventListener('pointerup',up,{once:true});h.addEventListener('pointercancel',up,{once:true})});
  h.addEventListener('dblclick',()=>{apply(0);pref('tl','0')})}
 // ---------- right panel: tools/library drawer, "Khớp" first and open when a joint is picked
