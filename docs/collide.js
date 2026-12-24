@@ -21,7 +21,7 @@ function pushCapsules(pt,caps,side=null){let out=pt.slice(),moved=false;for(let 
 function torsoCaps(w,sc){let P=w.pos;return [[P.hips,P.chest||P.spine,.13*sc],[P.chest||P.spine,P.neck,.12*sc],[P.neck,V.add(P.head,[0,.09*sc,0]),.1*sc]]}
 export function bodyCollide(p,id,t,local){let o=collideOpts(p);if(!o||!local)return {};let changed={},sc=local.bodyScale||1,e=actorTracks(p,id),ankleH=ankleHeight(local),terr=hasTerrain(p);
  const apply=r=>{if(!r)return;for(let j in r)if(r[j].every(Number.isFinite)){local.rot[j]=r[j];changed[j]=r[j]}};
- const leg=(s,target,q)=>{let w=fk(local);apply(solveHinge(w,local,s+'_hip',s+'_knee',s+'_ankle',target,q||w.q[s+'_ankle'],Q.rot(w.q.hips,[0,0,1]),1))};
+ const leg=(s,target,q)=>{let w=fk(local),H=w.pos[s+'_hip'],u=V.norm(V.sub(w.pos[s+'_ankle'],H)),k=V.sub(w.pos[s+'_knee'],H),bend=V.sub(k,V.mul(u,V.dot(k,u)));/* RC21.148 · gối đang gập về đâu thì giữ về đó, chân gần thẳng mới lấy hướng hông (trước đây nhích vài mm là gối lật khi đang co sâu) */apply(solveHinge(w,local,s+'_hip',s+'_knee',s+'_ankle',target,q||w.q[s+'_ankle'],V.len(bend)>.12*sc?V.norm(bend):Q.rot(w.q.hips,[0,0,1]),1))};
  const arm=(s,target)=>{let w=fk(local),pole=V.sub(w.pos[s+'_elbow'],w.pos[s+'_shoulder']);apply(solveHinge(w,local,s+'_shoulder',s+'_elbow',s+'_wrist',target,w.q[s+'_wrist'],pole,-1))};
  const pinned=j=>(p.livePins||[]).some(c=>c.actor===id&&c.joint===j&&t>=c.from-1e-9&&t<=c.to+1e-9);/* khớp đang ghim: giữ đúng chỗ ghim */
  const floorAt=(x,z)=>terr?groundHit(p,t,x,z).y:0,floorOwn=terr;/* có địa hình: footLock lo sàn + mặt khối */

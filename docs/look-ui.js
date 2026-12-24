@@ -32,7 +32,7 @@ button.primary,#play{background:linear-gradient(#6b52c4,#583fae)!important;borde
 #gtRows{gap:5px}.gtRow{grid-template-columns:96px minmax(0,1fr) 72px!important;gap:8px!important;min-height:30px;line-height:1.25}.gtRow input[type=range]{grid-column:2!important;grid-row:1}.gtRow>span:last-of-type{grid-column:3;grid-row:1}.gtRow input[type=number]{width:54px!important;min-height:26px}
 /* chỗ trùng: giữ một bản */
 #pwBtns,#clHold,#tidyHintBtn,body[data-workspace=animation] label:has(>#trail){display:none!important}body:not(.lkJoint) #amsQuick{display:none}#amsQuick .tidyEmpty{display:none}
-#pwBox:not(:has(#pwPath:not([hidden]),.pwL)){display:none}
+#pwBox:not(:has(#pwPath:not([hidden]),.pwL,#pwFix,.pwO)){display:none}
 /* Character Studio */
 #characterStudio #libList button{display:flex;align-items:center;height:34px;padding:0 12px!important;line-height:1.2;margin-bottom:5px}#characterStudio .charCenter{display:flex;flex-direction:column}#characterStudio #libStage{flex:1;min-height:320px;display:flex;flex-direction:column}#characterStudio #libView{flex:1;min-height:0}
 @media(max-width:1240px){.topbar .brand{display:none}}@media(max-width:1120px){.topbar #status{display:none}.topbar{gap:5px!important}}`;
