@@ -40,11 +40,11 @@ test('một cam: giữ nguyên cameraKeys', () => {
   assert.deepEqual(flatCameraKeys(p),p.cameraKeys);
 });
 
-test('giao diện: bảng Nhiều camera, hàng timeline Bật / tắt cam, hộp camera tắt khi quay', () => {
-  let ui=readFileSync(new URL('edit-ui.js',here),'utf8'),e=readFileSync(new URL('engine.js',here),'utf8'),ws=readFileSync(new URL('workspaces.js',here),'utf8');
-  assert.match(ui,/camRigCard/);assert.match(ui,/camCutRow/);assert.match(ui,/'BẬT'/);assert.match(ui,/'TẮT'/);
+test('giao diện: bảng Nhiều camera, mục Chuyển cam, hộp camera tắt khi quay', () => {
+  let ui=readFileSync(new URL('cam-ui.js',here),'utf8'),e=readFileSync(new URL('engine.js',here),'utf8'),ws=readFileSync(new URL('workspaces.js',here),'utf8');
+  assert.match(ui,/camRigCard/);assert.match(ui,/cuLane/);assert.match(ui,/cuStrip/);assert.ok(!/'TẮT'/.test(ui),'không còn nút ghi TẮT mà bấm vào lại là bật');
   assert.match(ws,/filmIds=\['camRigCard'/);
-  assert.match(ui,/keyBtn/);assert.match(ui,/E\.keyCam\(c\.id\)/);assert.match(e,/keyCam\(id\)\{/,'nút Ghi key của từng cam');
+  assert.match(ui,/E\(\)\.keyCam\(c\.id\)/);assert.match(e,/keyCam\(id\)\{/,'nút Ghi key của từng cam');
   assert.match(e,/scopes=rg\?rg\.cams\.map\(c=>\(\{camera:true,cam:c\.id\}\)\)/,'mỗi cam một hàng key riêng');
   assert.match(readFileSync(new URL('workspaces.css',here),'utf8'),/body\[data-workspace=film\]:not\(\.multicam\) #scopeLanes/);
   assert.match(e,/updateActiveMarker\(\);applySegHi\(\);camBoxes\.visible=false\}/,'hộp camera tắt ngay sau khi vẽ màn hình');

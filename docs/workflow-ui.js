@@ -67,7 +67,7 @@ function keyBar() {
   del.main.onclick = () => { if (noteSel()) window.ams.deleteNote(); else doDel(); del.main.blur() };
   const sync = () => {
     if (film()) {
-      save.main.textContent = '🎥 Ghi key camera'; save.main.title = $('camKey').title; save.main.classList.add('cam');
+      { const r = globalThis.__amsEdit?.project?.cameraRig, n = r?.cams.find(c => c.id === r.edit)?.name; save.main.textContent = 'Ghi key ' + (n || 'camera') } /* nhiều cam: nói rõ đang ghi cho cam nào */ save.main.title = $('camKey').title; save.main.classList.add('cam');
       del.main.textContent = 'Delete'; del.main.title = 'Xoá key camera tại mốc này (Delete)';
     } else {
       save.main.textContent = '◆ Ghi key · ' + SAVE[saveScope].label; save.main.title = SAVE[saveScope].tip + ' · ▾ để đổi'; save.main.classList.remove('cam');
