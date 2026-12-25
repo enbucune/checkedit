@@ -247,7 +247,7 @@
               "floor",
               "wall",
               "tree",
-              "house"
+              "house", "bar", "rope"
             ],
             "description": "Hình dáng hiển thị 3D (tuỳ chọn; mặc định là hộp). Vật vẫn tính như hộp size; trục dài là X, chuôi / báng ở đầu -X."
           },

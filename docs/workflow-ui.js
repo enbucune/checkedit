@@ -62,7 +62,8 @@ function keyBar() {
   const delSrc = () => film() ? $('delKey') : $(DEL[delScope].src);
   const noteSel = () => !!window.ams?.noteSelected?.(); // RC21.72 · ghi chú đang chọn thì Delete xoá ghi chú
   const doSave = () => { if (film()) $('camKey').click(); else SAVE[saveScope].run() };
-  const doDel = () => { const b = delSrc(); if (b && !b.disabled) b.click() };
+  const chosen = () => globalThis.__amsEdit?.keySel?.length || 0; // RC21.149 · có key đang tô vàng thì Delete xoá đúng các key đó
+  const doDel = () => { if (chosen()) { globalThis.__amsEdit.deleteChosen(); return } const b = delSrc(); if (b && !b.disabled) b.click() };
   save.main.onclick = () => { doSave(); save.main.blur() };
   del.main.onclick = () => { if (noteSel()) window.ams.deleteNote(); else doDel(); del.main.blur() };
   const sync = () => {
@@ -76,6 +77,7 @@ function keyBar() {
     }
     save.main.disabled = !!saveSrc()?.disabled;
     del.main.disabled = !!delSrc()?.disabled;
+    if (chosen()) { del.main.textContent = `Xoá ${chosen()} key`; del.main.title = 'Xoá các key đang tô vàng (Delete)'; del.main.disabled = false }
     if (noteSel()) { del.main.textContent = 'Delete'; del.main.title = 'Xoá ghi chú đang chọn (Delete)'; del.main.disabled = false }
   };
   const fill = () => {
@@ -107,7 +109,7 @@ function keyBar() {
   anchor.before(bar);
   // Tên nút cũ (vẫn dùng qua menu chuột phải / trợ năng) cho đúng nghĩa.
   $('delKey').textContent = 'Xoá mọi key tại mốc';
-  document.addEventListener('ams:note', sync);
+  document.addEventListener('ams:note', sync); document.addEventListener('ams:range', sync);
   const mo = new MutationObserver(sync);
   for (const id of ['camKey', 'allKey', 'delKey', 'scopeSave', 'scopeDelete']) if ($(id)) mo.observe($(id), { attributes: true, attributeFilter: ['disabled', 'title'] });
   new MutationObserver(sync).observe(document.body, { attributes: true, attributeFilter: ['data-workspace'] });
@@ -225,7 +227,7 @@ function sharedRange() {
       s.value = fmt(r.start); t.value = fmt(r.end);
       for (const el of [s, t]) el.dispatchEvent(new Event('input', { bubbles: true }));
     }
-    const info = $('selInfo'); if (info && !/công cụ theo đoạn/.test(info.textContent)) info.textContent += ' · đã điền cho công cụ theo đoạn';
+    const info = $('selInfo'); if (info && !/công cụ theo đoạn/.test(info.textContent)) info.append(Object.assign(document.createElement('small'), { textContent: ' · đã điền cho công cụ theo đoạn' }));
   });
   for (const [a, b] of RANGE_PAIRS) for (const id of [a, b]) { const el = $(id); if (el && !/vùng chọn/.test(el.title)) el.title = (el.title ? el.title + ' · ' : '') + 'Tự điền khi kéo chọn vùng trên thanh thời gian' }
 }
@@ -244,6 +246,8 @@ function addMenu() {
     const close = () => { pop.hidden = true };
     if ($('addObj')) rows.push(item('＋ Vật thể trống (chỗ camera đang nhìn)', '', ev => { ev.stopPropagation(); close(); $('addObj').click() }));
     if ($('bdAddFile')) rows.push(item('＋ Ảnh hoặc model 3D từ máy…', '', ev => { ev.stopPropagation(); close(); $('bdAddFile').click() }));
+    const props = $('propLib') ? [...$('propLib').querySelectorAll('.propgrid button')] : [], quick = name => props.find(b => b.querySelector('span')?.textContent === name); // vài món hay dùng để leo trèo, đu
+    for (const [name, label] of [['Khối hộp', 'Khối vuông 1 m để trèo'], ['Xà đơn', 'Xà đơn để đu'], ['Dây đu', 'Dây đu']]) if (quick(name)) rows.push(item('＋ ' + label, '', ev => { ev.stopPropagation(); close(); const who = $('propEquipWho'), was = who?.value; if (who) who.value = 'floor'; quick(name).click(); if (who) who.value = was; }));
     const picker = $('assetPicker');
     for (const o of picker ? [...picker.options].filter(o => o.value) : []) rows.push(item('＋ ' + o.textContent, '', ev => { ev.stopPropagation(); close(); picker.value = o.value; $('assetAdd')?.click() }));
     if ($('propLib')) rows.push(item('🧰 Đạo cụ có sẵn (thư viện)…', '', ev => {

@@ -1,6 +1,6 @@
 // RC21.110 · Chống xuyên cho tay chân (đăng ký vào core.evalPose qua setPoseFilter khi trang nạp file này).
 // Bàn / ghế dùng đúng các khối của mô hình (PROP_PARTS: mặt bàn, chân bàn…) nên chân để dưới gầm bàn hay ngồi ghế không bị đẩy nhầm.
-import {fk,evalLocal,Q,V,actorTracks,hasTerrain,groundHit,solveHinge,attachAt,propTransform,ankleHeight,setPoseFilter,setPropFilter,jointLimit,JOINTS} from './core.js';
+import {fk,evalLocal,Q,V,actorTracks,hasTerrain,groundHit,solveHinge,attachAt,propTransform,ankleHeight,setPoseFilter,setPropFilter,jointLimit,JOINTS,handOnProp} from './core.js';
 import {PROP_PARTS} from './prop-models.js';
 function objectBoxes(o,tf){const parts=PROP_PARTS[o?.shape];if(!parts)return [{pos:tf.pos,q:tf.q,size:tf.size}];return parts.map(pt=>({pos:V.add(tf.pos,Q.rot(tf.q,pt.c.map((v,k)=>v*tf.size[k]))),q:tf.q,size:pt.s.map((v,k)=>v*Math.abs(tf.size[k]))}))}
 // RC21.110 · Chống xuyên (bật mặc định, tắt ở p.studio.collide = {floor,props,self,plant}: false):
@@ -13,13 +13,13 @@ export function collideOpts(p){let c=p?.studio?.collide;if(c===false)return null
 function keyTimesOf(p,id){let s=new Set();for(let tr of p.tracks)if(tr.actor===id&&tr.axis!=='contact')for(let k of tr.keys)s.add(+k[0].toFixed(6));return [...s].sort((a,b)=>a-b)}
 const _segDist=(pt,a,b)=>{let ab=V.sub(b,a),l2=V.dot(ab,ab),u=l2<1e-12?0:Math.max(0,Math.min(1,V.dot(V.sub(pt,a),ab)/l2)),c=V.add(a,V.mul(ab,u));return {c,d:V.len(V.sub(pt,c))}};
 // đẩy điểm ra khỏi các hộp vật thể (bán kính r); ưu tiên đẩy lên trên nếu điểm ở gần mặt trên
-function pushProps(p,t,id,pt,r,upBias){let out=pt.slice(),moved=false;for(let i=0;i<(p.objects||[]).length;i++){let o=p.objects[i];if(!o||o.hidden||o.noCollide||o.terrain)continue;/* khối địa hình: footLock đã đặt chân lên mặt */if(attachAt(p,i,t)?.to)continue;let tf;try{tf=propTransform(p,i,t)}catch{continue}if(!tf?.pos||tf.held)continue;for(let bx of objectBoxes(o,tf)){let inv=Q.inv(bx.q),lc=Q.rot(inv,V.sub(out,bx.pos)),h=bx.size.map(v=>Math.abs(v)/2+r);if(Math.abs(lc[0])>=h[0]||Math.abs(lc[1])>=h[1]||Math.abs(lc[2])>=h[2])continue;
+function pushProps(p,t,id,pt,r,upBias){let out=pt.slice(),moved=false;for(let i=0;i<(p.objects||[]).length;i++){let o=p.objects[i];if(!o||o.hidden||o.noCollide||o.terrain||o.shape==='rope')continue;/* khối địa hình: footLock đã đặt chân lên mặt */if(attachAt(p,i,t)?.to)continue;let tf;try{tf=propTransform(p,i,t)}catch{continue}if(!tf?.pos||tf.held)continue;for(let bx of objectBoxes(o,tf)){let inv=Q.inv(bx.q),lc=Q.rot(inv,V.sub(out,bx.pos)),h=bx.size.map(v=>Math.abs(v)/2+r);if(Math.abs(lc[0])>=h[0]||Math.abs(lc[1])>=h[1]||Math.abs(lc[2])>=h[2])continue;
  let d=[0,1,2].map(k=>h[k]-Math.abs(lc[k])),k=d[0]<=d[1]&&d[0]<=d[2]?0:d[1]<=d[2]?1:2;if(upBias&&lc[1]>-h[1]*.2&&d[1]<upBias)k=1;let push=[0,0,0];push[k]=(lc[k]>=0?1:-1)*(d[k]+1e-3);if(k===1&&lc[1]<0&&upBias)push[1]=d[1]+2*Math.abs(lc[1])+1e-3;/* chân: luôn lên mặt trên */out=V.add(out,Q.rot(bx.q,push));moved=true}}return moved?out:null}
 // đẩy điểm ra khỏi các khúc thân (capsule). side = hướng ra ngoài của chính tay / chân đó: lún càng sâu càng đẩy về phía này,
 // nên khi thân nghiêng qua, tay đi vòng một bên chứ không nhảy từ bên này sang bên kia (RC21.133).
 function pushCapsules(pt,caps,side=null){let out=pt.slice(),moved=false;for(let [a,b,rad] of caps){let {c,d}=_segDist(out,a,b);if(d>=rad)continue;let dir=d>1e-6?V.mul(V.sub(out,c),1/d):side||[1,0,0];if(side){let m=V.add(V.mul(dir,d/rad),V.mul(side,1.2*(1-d/rad)));if(V.len(m)>1e-6)dir=V.norm(m)}out=V.add(c,V.mul(dir,rad+1e-3));moved=true}return moved?out:null}
 function torsoCaps(w,sc){let P=w.pos;return [[P.hips,P.chest||P.spine,.13*sc],[P.chest||P.spine,P.neck,.12*sc],[P.neck,V.add(P.head,[0,.09*sc,0]),.1*sc]]}
-export function bodyCollide(p,id,t,local){let o=collideOpts(p);if(!o||!local)return {};let changed={},sc=local.bodyScale||1,e=actorTracks(p,id),ankleH=ankleHeight(local),terr=hasTerrain(p);
+export function bodyCollide(p,id,t,local){let o=collideOpts(p);if(!o||!local)return local?handOnProp(p,id,t,local):{};let changed={},sc=local.bodyScale||1,e=actorTracks(p,id),ankleH=ankleHeight(local),terr=hasTerrain(p);
  const apply=r=>{if(!r)return;for(let j in r)if(r[j].every(Number.isFinite)){local.rot[j]=r[j];changed[j]=r[j]}};
  const leg=(s,target,q)=>{let w=fk(local),H=w.pos[s+'_hip'],u=V.norm(V.sub(w.pos[s+'_ankle'],H)),k=V.sub(w.pos[s+'_knee'],H),bend=V.sub(k,V.mul(u,V.dot(k,u)));/* RC21.148 · gối đang gập về đâu thì giữ về đó, chân gần thẳng mới lấy hướng hông (trước đây nhích vài mm là gối lật khi đang co sâu) */apply(solveHinge(w,local,s+'_hip',s+'_knee',s+'_ankle',target,q||w.q[s+'_ankle'],V.len(bend)>.12*sc?V.norm(bend):Q.rot(w.q.hips,[0,0,1]),1))};
  const arm=(s,target)=>{let w=fk(local),pole=V.sub(w.pos[s+'_elbow'],w.pos[s+'_shoulder']);apply(solveHinge(w,local,s+'_shoulder',s+'_elbow',s+'_wrist',target,w.q[s+'_wrist'],pole,-1))};
@@ -41,7 +41,7 @@ export function bodyCollide(p,id,t,local){let o=collideOpts(p);if(!o||!local)ret
   if(o.self){r=pushCapsules(target,torsoCaps(w,sc).map(c=>[c[0],c[1],c[2]+.04*sc]),Q.rot(w.q.chest||w.q.hips,[s==='L'?1:-1,0,0]));if(r)target=r}
   if(V.len(V.sub(target,a))>1e-4)arm(s,target)}
  if(o.floor&&!floorOwn)floorGuard(local,apply,pinned);
- return changed}
+ return Object.assign(changed,handOnProp(p,id,t,local))/* RC21.149 · tay thứ hai theo vật, sau khi tay chính đã yên chỗ */}
 // RC21.133 · Không gì được xuyên sàn (Y = 0): thân, đầu, gối, bàn chân, bàn tay. Chạy cả LÚC ĐANG KÉO (engine.js guardDraft) lẫn khi xem / xuất,
 // nên dáng đang kéo = dáng được lưu, thả tay không bật. Chạm sàn thì trượt trên sàn: bàn chân lăn phẳng dần, bàn tay xoè theo mặt sàn, thân tựa lên sàn.
 const CORE={hips:.06,spine:.06,chest:.12,neck:.04,head:.09,L_shoulder:.05,R_shoulder:.05,L_knee:.04,R_knee:.04},ELBOW=.04,WRIST=.045,FINGER=.012;

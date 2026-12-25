@@ -12,7 +12,7 @@ const at=(p,f)=>p.tracks[0].keys.find(k=>Math.round(k[0]*p.fps)===f)?.[1];
 
 test('Shift+Delete luôn xoá mọi key tại mốc như menu ghi; vùng chọn dùng Ctrl/⌘+Delete',()=>{
   const e=src('engine.js'),w=src('workflow-ui.js');
-  assert.match(e,/if\(c==='Delete'\|\|c==='Backspace'\)\{e\.preventDefault\(\);if\(e\.repeat\)return;if\(workspace\(\)==='film'\|\|e\.shiftKey\)deleteKey\(\);else \$\('scopeDelete'\)\.click\(\);return\}/);
+  assert.match(e,/if\(c==='Delete'\|\|c==='Backspace'\)\{e\.preventDefault\(\);if\(e\.repeat\)return;if\(!e\.shiftKey&&selFrames\.size&&selLayer===workspaceLayer\(\)\)deleteChosen\(\);else if\(workspace\(\)==='film'\|\|e\.shiftKey\)deleteKey\(\);else \$\('scopeDelete'\)\.click\(\);return\}/); // RC21.149 · Delete trơn: có key đang tô vàng thì xoá đúng các key đó
   assert.doesNotMatch(e,/e\.shiftKey\)selFrames\.size\?deleteSelection\(\)/);
   assert.match(e,/if\(mod\)\{if\(c==='Delete'\|\|c==='Backspace'\)\{e\.preventDefault\(\);if\(!e\.repeat&&selFrames\.size\)deleteSelection\(\);return\}/);
   assert.match(w,/item\('Vùng đang chọn trên timeline', 'Ctrl\/⌘\+Delete'/);

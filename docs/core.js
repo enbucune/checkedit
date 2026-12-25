@@ -426,6 +426,7 @@ function footLockCore(p,id,t,local){let e=actorTracks(p,id),changed={},ankle=ank
   let lm=terr?poseMemo(p,id,st.start):null,lockLocal=lm?lm.l:evalLocal(p,id,st.start),lw=lm?lm.w:fk(lockLocal),lockPos=lw.pos[s+'_ankle'].slice(),lockQ=lw.q[s+'_ankle'];lockPos[1]=lockSnapY(p,st.start,lw,s,ankle);let tilt=null;if(terr&&lw.pos[s+'_ankle'][1]<ankle+.02){tilt=tiltQ(footHit(p,st.start,lw,s).n);if(tilt)lockQ=Q.mul(tilt,lockQ)}/* RC21.21 · chân đặt trên dốc: lòng bàn chân nằm theo mặt dốc */
   let turn=Math.abs((((local.yaw+(local.rot.hips?.[1]||0))-(lockLocal.yaw+(lockLocal.rot.hips?.[1]||0)))%360+540)%360-180),ow=st.mode===2?0:Math.min(1,Math.max(0,1-(turn-15)/25));
   let cw=fk(local),cur=V.add(cw.pos[s+'_ankle'],[0,raise[s],0]),target=V.lerp(cur,lockPos,w),fwd=Q.rot(cw.q.hips,[0,0,1]);
+  {/* RC21.149 · gập sâu ở hông (cúi nhặt đồ, ngồi xổm): hướng mặt hông gần trùng với hướng chân nên gối bị lật; lúc đó gối quay theo phía trên của hông, đúng như xương bánh chè */let a=V.norm(V.sub(target,cw.pos[s+'_hip'])),up=Q.rot(cw.q.hips,[0,1,0]),sn=V.dot(a,fwd),cs=-V.dot(a,up),k=Math.max(0,Math.min(1,(.4-cs)/.25));if(sn>0&&k>0){k=k*k*(3-2*k);fwd=V.norm(V.lerp(fwd,V.add(V.mul(fwd,cs),V.mul(up,sn)),k))}}
   // out of reach (lunge): lift the heel up to 8 cm instead of sliding the foot
   {let hp=cw.pos[s+'_hip'],Lmax=Math.max(1e-5,V.len(V.sub(cw.pos[s+'_knee'],hp))+V.len(V.sub(cw.pos[s+'_ankle'],cw.pos[s+'_knee']))-.001*(local.bodyScale||1)),hx=Math.hypot(target[0]-hp[0],target[2]-hp[2]);if(V.len(V.sub(target,hp))>Lmax&&hx<Lmax){let y=hp[1]-Math.sqrt(Lmax*Lmax-hx*hx);target=[target[0],Math.min(Math.max(target[1],y),lockPos[1]+.08*(local.bodyScale||1)),target[2]]}}
   let r=solveHinge(cw,local,s+'_hip',s+'_knee',s+'_ankle',target,null,fwd,1);if(!r)continue;
@@ -481,7 +482,7 @@ export function holdRamps(n){let len=n.until-n.t,a=Math.max(0,n.hold.in??.35),b=
 export function rampShape(u,bias=0,over=0){u=Math.max(0,Math.min(1,u));if(over)over*=(u**8)*(1-u)**2/.0067108864;u=Math.max(0,Math.min(1,flowWarp(u,Math.max(-1,Math.min(1,bias||0)))));return u*u*u*(u*(6*u-15)+10)+(over||0)}
 /** Dáng giữ hiện rõ bao nhiêu tại t (0 = chuyển động gốc, 1 = đúng dáng giữ). lag: khớp ở ngọn đi sau một chút cho mềm.
  *  hold.inBias, inOver, outBias, outOver chỉnh nhịp lúc đưa lên và lúc hồi về gốc; hold.lag (0–3) = bàn tay đi trễ nhiều hay ít. */
-export function holdWeight(n,t,lag=0){if(t<=n.t||t>=n.until)return 0;let h=n.hold,[a,b]=holdRamps(n),d=lag*(h.lag??1),la=Math.min(d,a*.5),lb=Math.min(d,b*.5);if(t<n.t+a)return rampShape((t-n.t-la)/(a-la),h.inBias,h.inOver);let e=n.until-b;return t>e?1-rampShape((t-e-lb)/(b-lb),h.outBias,h.outOver):1}
+export function holdWeight(n,t,lag=0){let h=n.hold,[a,b]=holdRamps(n);if(t<=n.t||t>n.until||t===n.until&&b>0)return 0;let d=lag*(h.lag??1),la=Math.min(d,a*.5),lb=Math.min(d,b*.5);if(t<n.t+a)return rampShape((t-n.t-la)/(a-la),h.inBias,h.inOver);let e=n.until-b;return t>e?1-rampShape((t-e-lb)/(b-lb),h.outBias,h.outOver):1}
 const holdQ=r=>Q.euler(r[0]*R,r[1]*R,r[2]*R),HOLD_LAG=j=>/finger/.test(j)?.07:/wrist|forearm/.test(j)?.05:/elbow/.test(j)?.025:0;
 // Góc Euler của q sát nhất với `near`: xuất file nội suy giữa các khung không bị quay vòng.
 export function eulerNear(q,near){let e=Q.toEuler(q).map(v=>v/R),wrap=v=>v.map((x,i)=>x+360*Math.round((near[i]-x)/360)),A=wrap(e),B=wrap([e[0]+180,180-e[1],e[2]+180]),far=v=>v.reduce((s,x,i)=>s+Math.abs(x-near[i]),0);return far(B)<far(A)?B:A}
@@ -490,20 +491,36 @@ export function holdTarget(n,j,t){let h=n.hold,c=h.clip;if(c&&!/finger/.test(j))
  let s=h.sway;if(s?.a?.[j]&&s.b?.[j]){let u=.5-.5*Math.cos(2*Math.PI*(s.hz||1)*(t-n.t)+1.2);return Q.slerp(holdQ(s.a[j]),holdQ(s.b[j]),u)}
  let r=h.pose?.[j];if(r)return holdQ(r);return /finger|toe/.test(j)||/^(spine|chest|neck|head)$/.test(j)?null:[0,0,0,1]}
 /** Phủ mọi khối giữ dáng đang có hiệu lực lên local. Trả về các khớp đã đổi. */
-export function holdLayer(p,id,t,local){let ch={},L=null;for(let n of p.notes||[])if(n.hold&&n.actor===id&&t>n.t&&t<n.until&&isHold(n))(L||(L=[])).push(n);if(!L)return ch;if(L.length>1)L.sort((a,b)=>a.t-b.t);
+export function holdLayer(p,id,t,local){let ch={},L=null;for(let n of p.notes||[])if(n.hold&&n.actor===id&&t>n.t&&(t<n.until||t>=p.duration-1e-9&&n.until>=p.duration-1e-9)&&isHold(n))(L||(L=[])).push(n);if(!L)return ch;if(L.length>1)L.sort((a,b)=>a.t-b.t);
  for(let n of L)for(let part of n.hold.parts)for(let j of HOLD_JOINTS[part]||[]){let w=holdWeight(n,t,HOLD_LAG(j));if(Math.abs(w)<1e-6)continue;let g=holdTarget(n,j,t);if(!g)continue;let r=local.rot[j]||[0,0,0],q0=holdQ(r),q=holdAdds(part)?Q.mul(q0,Q.slerp([0,0,0,1],g,w)):Q.slerp(q0,g,w),near=r;
    if(!holdAdds(part)){let e=eulerNear(g,r);near=r.map((v,i)=>v+(e[i]-v)*w)}let v=eulerNear(q,near);if(v.every(Number.isFinite)){local.rot[j]=v;ch[j]=v}}
  return ch}
 // Runtime world-space wrist/ankle constraints, evaluated identically by viewport and exporters.
 // Live reference targets. Cyclic references fall back to the stored world anchor.
 export function pinTarget(p,c,t,stack=new Set([c.actor])){let r=c.reference;if(!r)return {pos:c.target,q:c.rotation};let w;if(r.kind==='actor'){if(stack.has(r.actor)||!p.characters.some(x=>x.id===r.actor))return {pos:c.target,q:c.rotation};let f=fk(evalPose(p,r.actor,t,stack));w={pos:f.pos[r.joint],q:f.q[r.joint]}}else{if(!p.objects?.[r.index]||stack.has(attachAt(p,r.index,t)?.to))return {pos:c.target,q:c.rotation};w=propTransform(p,r.index,t,stack)}if(!w.pos||!w.q)return {pos:c.target,q:c.rotation};return {pos:V.add(w.pos,Q.rot(w.q,r.offset)),q:r.rotation?Q.mul(w.q,r.rotation):null}}
-function legacyPinLock(p,id,t,local,stack=new Set([id])){let changed={};for(let c of p.livePins||[]){if(c.actor!==id||t<c.from-1e-9||t>c.to+1e-9)continue;let j=c.joint,s=j[0],arm=j.endsWith('wrist'),upper=s+(arm?'_shoulder':'_hip'),mid=s+(arm?'_elbow':'_knee'),w=fk(local),weight=c.fade>0?Math.max(0,Math.min(1,(t-c.from)/c.fade,(c.to-t)/c.fade)):1;weight=weight*weight*(3-2*weight);if(weight<=0)continue;let goal=pinTarget(p,c,t,stack),target=V.lerp(w.pos[j],goal.pos,weight),pole=V.sub(w.pos[mid],w.pos[upper]);let orientation=goal.q?Q.slerp(w.q[j],goal.q,weight):null;
+// RC21.149 · Hai tay một vật: tay kia nắm thêm vào vật mà chính người này đang cầm. Vật đi theo tay chính, tay này đi theo vật, nên hai hàm khoá bên dưới bỏ qua
+// (nếu không sẽ lặp vòng), và handOnProp tính sau cùng, khi tay chính đã yên chỗ. second:true = tay thứ hai: tay chính thả thì nó cũng thôi bám.
+export const ridesOwn=(p,c,t)=>{if(c.second===true)return true;if(c.reference?.kind!=='object')return false;let h=attachAt(p,c.reference.index,t);return h?.to===c.actor&&h.joint!==c.joint};
+/** Quãng tay kia (tay chính) giữ vật i gần lúc t nhất về phía trước: [từ, tới, key cầm] hoặc null. */
+function mainHold(p,i,c,t){let K=p.tracks.find(x=>x.actor==='@object:'+i&&x.axis==='attach')?.keys||[],out=null;for(let k=0;k<K.length&&K[k][0]<=t+1e-9;k++)if(K[k][1]?.to===c.actor&&K[k][1].joint!==c.joint)out=[K[k][0],K[k+1]?.[0]??Infinity,K[k][1]];return out}
+export function handOnProp(p,id,t,local){let changed={};for(let c of p.livePins||[]){let r=c.reference;if(c.actor!==id||t<c.from-1e-9||t>c.to+1e-9||r?.kind!=='object'||!/_wrist$/.test(c.joint)||!ridesOwn(p,c,t))continue;
+ let m=mainHold(p,r.index,c,t);if(!m)continue;let gone=t>=m[1]-1e-9,last=c.to>=p.duration-1e-6,u=c.fade?Math.min(1,(t-c.from)/c.fade,last?1:(c.to-t)/c.fade):1;if(gone){if(!c.second)continue;u=Math.min(u,1-(t-m[1])/(c.fade||.15))}u=Math.max(0,u);u=u*u*(3-2*u);if(u<=0)continue;
+ let s=c.joint[0],sh=s+'_shoulder',el=s+'_elbow',fa=s+'_forearm',w=fk(local),pos,q;
+ if(gone){/* tay chính vừa thả: tay này rời ra êm theo thân người, không bám vào chỗ vật rơi */let v=fk(evalPose(p,id,m[1]-1e-6)),k=Q.inv(v.q.chest);pos=V.add(w.pos.chest,Q.rot(w.q.chest,Q.rot(k,V.sub(v.pos[c.joint],v.pos.chest))));q=Q.mul(w.q.chest,Q.mul(k,v.q[c.joint]))}
+ else{let h=m[2],hq=w.q[h.joint],oq=Q.mul(hq,Q.euler(...h.rot.map(v=>v*R)));pos=V.add(V.add(w.pos[h.joint],Q.rot(hq,h.offset)),Q.rot(oq,r.offset));q=r.rotation?Q.mul(oq,r.rotation):null}
+ let put=(j,v)=>{if(v.every(Number.isFinite)){local.rot[j]=v;changed[j]=v}},goal=V.lerp(w.pos[c.joint],pos,u),pole=V.sub(w.pos[el],w.pos[sh]),cl=s+'_clavicle';
+ for(let k=0;k<2;k++){/* tay hơi thiếu: nhô vai ra tối đa 24 độ */let S=w.pos[sh],miss=V.len(V.sub(goal,S))-.995*(V.len(V.sub(w.pos[el],S))+V.len(V.sub(w.pos[c.joint],w.pos[el])));if(miss<=0)break;let a=V.norm(V.sub(S,w.pos[cl])),b=V.norm(V.sub(goal,w.pos[cl])),th=Math.acos(Math.max(-1,Math.min(1,V.dot(a,b))));if(th<1e-3)break;
+  let turn=Q.slerp([0,0,0,1],Q.fromUnit(a,b),Math.min(1,Math.min(miss/.1,1)*24*R/th*(k?.6:1))),par=w.q[PARENT_OF[cl]],e=Q.toEuler(Q.mul(Q.inv(par),Q.mul(turn,w.q[cl]))).map((x,i)=>{x/=R;let L=jointLimit(cl,'xyz'[i]);return L?Math.max(L[0],Math.min(L[1],x)):x});put(cl,e);w=fk(local)}
+ let sol=solveHinge(w,local,sh,el,c.joint,goal,null,pole,-1);if(!sol)continue;for(let j in sol)put(j,sol[j]);
+ if(q){/* xoay bàn tay theo vật: phần vặn dọc cẳng tay để cẳng tay lo, cổ tay chỉ gập phần còn lại */let v=fk(local),g=Q.mul(Q.inv(v.q[el]),Q.slerp(v.q[c.joint],q,u)),y=2*Math.atan2(g[1],g[3])/R;y=((y+180)%360+360)%360-180;let lim=jointLimit(fa,'y');if(lim)y=Math.max(lim[0],Math.min(lim[1],y));put(fa,[0,y,0]);put(c.joint,Q.toEuler(Q.mul(Q.inv(Q.euler(0,y*R,0)),g)).map(x=>x/R))}}
+ return changed}
+function legacyPinLock(p,id,t,local,stack=new Set([id])){let changed={};for(let c of p.livePins||[]){if(c.actor!==id||t<c.from-1e-9||t>c.to+1e-9||ridesOwn(p,c,t))continue;let j=c.joint,s=j[0],arm=j.endsWith('wrist'),upper=s+(arm?'_shoulder':'_hip'),mid=s+(arm?'_elbow':'_knee'),w=fk(local),weight=c.fade>0?Math.max(0,Math.min(1,(t-c.from)/c.fade,(c.to-t)/c.fade)):1;weight=weight*weight*(3-2*weight);if(weight<=0)continue;let goal=pinTarget(p,c,t,stack),target=V.lerp(w.pos[j],goal.pos,weight),pole=V.sub(w.pos[mid],w.pos[upper]);let orientation=goal.q?Q.slerp(w.q[j],goal.q,weight):null;
  if(c.assist&&arm&&(p.livePins||[]).filter(x=>x.actor===id&&t>=x.from&&t<=x.to).length===1&&V.len(V.sub(target,w.pos[upper]))>V.len(V.sub(w.pos[mid],w.pos[upper]))+V.len(V.sub(w.pos[j],w.pos[mid]))-.01*(local.bodyScale||1)){for(let n of ['spine','chest',s+'_clavicle']){let f=fk(local),a=V.norm(V.sub(f.pos[upper],f.pos[n])),b=V.norm(V.sub(target,f.pos[n]));if(V.len(a)<.5||V.len(b)<.5)continue;let turn=Q.slerp([0,0,0,1],Q.fromUnit(a,b),.18*weight),par=RIG.find(x=>x[0]===n)[1],v=Q.toEuler(Q.mul(Q.inv(f.q[par]),Q.mul(turn,f.q[n]))).map((x,i)=>{x/=R;let lim=jointLimit(n,'xyz'[i]);return lim?Math.max(lim[0],Math.min(lim[1],x)):x});if(v.every(Number.isFinite)){local.rot[n]=v;changed[n]=v}}w=fk(local)}
  let r=solveHinge(w,local,upper,mid,j,target,orientation,pole,arm?-1:1);if(!r)continue;for(let k in r){if(r[k].every(Number.isFinite)){local.rot[k]=r[k];changed[k]=r[k]}}}return changed}
 // Multi-effector IK. Goals are sampled once from the unmodified pose, so pin order and
 // fade do not depend on solver iteration. Root motion is opt-in; support feet are protected.
 export function livePinLock(p,id,t,local,stack=new Set([id])){
- const active=(p.livePins||[]).filter(c=>c.actor===id&&t>=c.from-1e-9&&t<=c.to+1e-9).sort((a,b)=>a.joint.localeCompare(b.joint));
+ const active=(p.livePins||[]).filter(c=>c.actor===id&&t>=c.from-1e-9&&t<=c.to+1e-9&&!ridesOwn(p,c,t)).sort((a,b)=>a.joint.localeCompare(b.joint));
  if(!active.length)return {};
  if(!active.some(c=>c.fullBody)&&active.length===1)return legacyPinLock(p,id,t,local,stack);
  const base=fk(local),origin=local.pos.slice(),copy=l=>({...l,pos:l.pos.slice(),yaw:l.yaw,rot:Object.fromEntries(Object.entries(l.rot).map(([j,v])=>[j,v.slice()]))});
@@ -531,7 +548,7 @@ export function livePinLock(p,id,t,local,stack=new Set([id])){
  }
  const changed={};for(let [j,v] of Object.entries(best.l.rot)){let b=local.rot[j]||[0,0,0];if(v.some((x,i)=>Math.abs(x-b[i])>1e-10)){local.rot[j]=v;changed[j]=v;}}local.pos=best.l.pos;return changed;
 }
-export function evalPose(p,id,t,stack=new Set()){let l=evalLocal(p,id,t);if(l){footLock(p,id,t,l);if(!stack.has(id)){let next=new Set(stack);next.add(id);livePinLock(p,id,t,l,next)}holdLayer(p,id,t,l);_poseFilter?.(p,id,t,l);if(p.studio?.locks)lockHold(p,id,t,l)}return l}
+export function evalPose(p,id,t,stack=new Set()){let l=evalLocal(p,id,t);if(l){footLock(p,id,t,l);if(!stack.has(id)){let next=new Set(stack);next.add(id);livePinLock(p,id,t,l,next)}holdLayer(p,id,t,l);(_poseFilter||handOnProp)(p,id,t,l);if(p.studio?.locks)lockHold(p,id,t,l)}return l}
 // Lowest point of the body (sole/head/hands) for auto-grounding. Returns y of the lowest surface.
 // RC20 Xbot: heel sole is XBOT_ANKLE below the ankle; toe bones sit on the sole itself.
 const TOE_SOLE=Math.max(0,XBOT_ANKLE+XBOT_RIG.find(r=>r[0]==='L_toe2_0')[2][1]);
@@ -604,9 +621,15 @@ export function evalObjectBones(p,i,t){let o=p?.objects?.[i];if(!o?.bones?.lengt
   if(!out)out={};(out[tr.joint]||(out[tr.joint]=[0,0,0]))[ai]=sample(tr.keys,t)}
  return out}
 // World transform of prop i at time t (attachments follow the holder's joint, including foot lock).
-export function propTransform(p,i,t,stack=new Set()){let o=p.objects[i],tr=ax=>p.tracks.find(x=>x.actor==='@object:'+i&&x.joint==='$root'&&x.axis===ax),val=(ax,d)=>{let k=tr(ax);return k&&k.keys.length?sample(k.keys,t):d};
+// RC21.149 · Dây đu: lắc theo người đang đu, buông tay rồi còn lắc dư và tắt dần. Góc lắc nằm trong ghi chú của đoạn đi (gait.ropes: {name, yaw, th:[[u, độ]…]}),
+// không ghi key nào vào dây: xoá hay dựng lại lối đi thì dây tự đứng yên lại.
+export function ropeSwing(p,i,t,pos,q,size){let o=p.objects?.[i];if(o?.shape!=='rope')return null;let name=objectName(o,i),best=null;for(let n of p.notes||[])for(let r of n.gait?.ropes||[])if(r.name===name&&r.th?.length>1&&n.until>n.t){let at=u=>n.t+u*(n.until-n.t),a=at(r.th[0][0]);if(t>a&&(!best||a>best.a))best={a,r,at}}if(!best)return null;
+ let {r,at}=best,T=r.th,end=at(T.at(-1)[0]),len=Math.abs(size[1]),deg;if(t<=end){let k=1;while(k<T.length-1&&at(T[k][0])<t)k++;let a=at(T[k-1][0]),b=at(T[k][0]);deg=T[k-1][1]+(T[k][1]-T[k-1][1])*(b>a?Math.min(1,(t-a)/(b-a)):1)}else{let s=t-end;if(s>14)return null;let w=Math.sqrt(14.7/Math.max(.3,len)),a=T.at(-1)[1],v=(a-T.at(-2)[1])/Math.max(1e-3,end-at(T.at(-2)[0])),d=1/2.4;deg=Math.exp(-s*d)*(a*Math.cos(w*s)+(v+a*d)/w*Math.sin(w*s))}
+ let y=(r.yaw||0)*R,h=-deg*R/2,qs=Q.mul([Math.cos(y)*Math.sin(h),0,-Math.sin(y)*Math.sin(h),Math.cos(h)],q),top=V.add(pos,Q.rot(q,[0,size[1]/2,0]));return {pos:V.sub(top,Q.rot(qs,[0,size[1]/2,0])),q:qs,deg}}
+export function propTransform(p,i,t,stack=new Set(),still=false){let o=p.objects[i],tr=ax=>p.tracks.find(x=>x.actor==='@object:'+i&&x.joint==='$root'&&x.axis===ax),val=(ax,d)=>{let k=tr(ax);return k&&k.keys.length?sample(k.keys,t):d};
  let pos=[0,1,2].map(k=>val('p'+'xyz'[k],o.position[k])),rotDeg=[0,1,2].map(k=>val('r'+'xyz'[k],0)),size=[0,1,2].map(k=>val('s'+'xyz'[k],o.size[k])),q=Q.euler(...rotDeg.map(v=>v*R)),held=attachAt(p,i,t);
  if(held&&p.characters.some(c=>c.id===held.to)){let w=fk(evalPose(p,held.to,t,stack)),jp=w.pos[held.joint],jq=w.q[held.joint];if(jp){pos=V.add(jp,Q.rot(jq,held.offset));q=Q.mul(jq,Q.euler(...held.rot.map(v=>v*R)));rotDeg=Q.toEuler(q).map(v=>v/R)}}
+ if(!still&&!held&&o.shape==='rope'){let r=ropeSwing(p,i,t,pos,q,size);if(r){pos=r.pos;q=r.q;rotDeg=Q.toEuler(q).map(v=>v/R)}}
  if(_propFilter&&!held){let d=_propFilter(p,i,t,{pos,q,size});if(d)pos=V.add(pos,d)}/* RC21.112 · chống xuyên vật thể (collide.js) */
  let bones=o?.bones?.length?evalObjectBones(p,i,t):undefined;
  return bones!==undefined?{pos,rotDeg,q,size,held,bones}:{pos,rotDeg,q,size,held}}

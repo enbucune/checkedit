@@ -6,7 +6,7 @@ import {RIG,fk,evalPose,Q,V,propTransform,propLowest,objectName} from './core.js
 export const UNITS=Object.freeze(['mm','cm','m']);
 export const UNIT_META=Object.freeze({mm:{label:'mm · Milimét',factor:1000,step:1,fine:.5,decimals:0},cm:{label:'cm · Centimét',factor:100,step:.5,fine:.1,decimals:1},m:{label:'m · Mét',factor:1,step:.01,fine:.005,decimals:3}});
 export const isValidUnit=u=>u==='mm'||u==='cm'||u==='m';
-const SCENERY=new Set(['floor','wall','tree','house','box']);
+const SCENERY=new Set(['floor','wall','tree','house','box','bar','rope']);
 // unit an object gets when none is stored: scenery / terrain / anything ≥ 2 m → m, a phone → mm, the rest → cm
 export function defaultObjectUnit(o){if(isValidUnit(o?.unit))return o.unit;if(o?.terrain||o?.structure||SCENERY.has(o?.shape))return 'm';if(o?.shape==='phone')return 'mm';if(Array.isArray(o?.size)&&Math.max(...o.size.map(v=>Math.abs(+v||0)))>=2)return 'm';return 'cm'}
 export const objectUnit=o=>defaultObjectUnit(o);
